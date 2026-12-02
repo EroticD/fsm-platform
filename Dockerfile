@@ -145,7 +145,12 @@ COPY --from=prisma-cli --chown=nextjs:nodejs /cli/node_modules ./node_modules
 COPY --chown=nextjs:nodejs LICENSE ./LICENSE
 
 COPY --chown=nextjs:nodejs docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh \
+# npm og npx er byggeverktøy og brukes ikke ved kjøring: oppstartsskriptet
+# kaller Prisma-CLI-en og node direkte. De fjernes fordi npm-en i base-imaget
+# drar med seg en egen node-tar som stadig får nye HIGH-CVE-er, og den er ikke
+# en del av appens angrepsflate.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+ && chmod +x /usr/local/bin/docker-entrypoint.sh \
  && mkdir -p /app/uploads \
  && chown -R nextjs:nodejs /app/uploads
 

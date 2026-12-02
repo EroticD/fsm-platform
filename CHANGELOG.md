@@ -5,6 +5,12 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.9 — 2026-12-02
+
+Container-imaget fjerner npm og npx fra kjøresteget. De er byggeverktøy, brukes
+ikke ved oppstart, og npm-en i base-imaget drar med seg en egen node-tar som
+Trivy flagger med 18 HIGH-CVE-er. Ingen funksjonelle endringer.
+
 ## 0.9.8 — 2026-12-02
 
 ### Rettet etter tilbakemelding fra produksjon
