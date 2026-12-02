@@ -5,6 +5,8 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.8 — 2026-12-02
+
 ### Rettet etter tilbakemelding fra produksjon
 - Sesjonscookien varer i 30 døgn og fornyes ved bruk, ikke 12 timer. Samme
   levetid brukes både av next-auth og av cookien som skrives ved innlogging.

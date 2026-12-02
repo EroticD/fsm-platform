@@ -67,5 +67,12 @@ export function scimPayloadTooLarge(): NextResponse {
  * slik at SCIM-klienten aldri får `http://0.0.0.0:3000` når appen står bak proxy.
  */
 export function scimBaseUrl(request: Request): string {
-  return publicBaseUrl(request.headers);
+  // SCIM-klienten forventer absolutte URL-er i `meta.location` og Location.
+  // Konfigurert URL vinner; er den ikke satt (test/utvikling), brukes
+  // forespørselens egen origin.
+  const configured = process.env.APP_URL || process.env.NEXTAUTH_URL;
+  if (configured && !/localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]/.test(configured)) {
+    return publicBaseUrl(request.headers);
+  }
+  return new URL(request.url).origin;
 }
