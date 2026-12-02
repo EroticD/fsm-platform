@@ -5,6 +5,12 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.11 — 2026-12-02
+
+Middleware-omdirigeringen for kundeportalen bruker absolutt URL igjen
+(konfigurert adresse, ellers forespørselens vert). En relativ `Location` fra
+middleware gir 500 i Next, som vist i E2E-testen for kundeportalen.
+
 ## 0.9.10 — 2026-12-02
 
 Prisma-CLI-steget i Dockerfile pinnet `effect` til 3.22.6 også der, så det

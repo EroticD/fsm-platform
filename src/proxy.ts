@@ -67,12 +67,12 @@ export async function proxy(request: NextRequest) {
   if (token?.role === "CUSTOMER") {
     const { pathname, searchParams } = request.nextUrl;
     if (!isAllowedForCustomer(pathname, searchParams)) {
-      // Relativ Location: en absolutt URL bygget fra request.url ville lekket
-      // containerens interne vert (for eksempel 0.0.0.0:3000) bak en proxy.
-      const redirect = new NextResponse(null, {
-        status: 307,
-        headers: { Location: "/kundeportal" },
-      });
+      // Middleware må svare med en absolutt URL. Bruk konfigurert adresse når
+      // den finnes, ellers den offentlige verten fra forespørselen (proxyen
+      // setter Host). Aldri containerens interne adresse.
+      const configured = process.env.APP_URL || process.env.NEXTAUTH_URL;
+      const base = configured || request.nextUrl.origin;
+      const redirect = NextResponse.redirect(new URL("/kundeportal", base));
       redirect.headers.set("Content-Security-Policy", csp);
       redirect.headers.set("x-request-id", requestId);
       return redirect;
