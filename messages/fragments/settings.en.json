@@ -38,7 +38,25 @@
       "reset": "Reset to defaults",
       "saved": "Status settings were saved.",
       "error": "The status settings could not be saved. Check that at least one open and one closed status are active.",
-      "categories": { "OPEN": "Open", "PLANNED": "Planned", "CLOSED": "Closed" }
+      "categories": { "OPEN": "Open", "PLANNED": "Planned", "CLOSED": "Closed" },
+      "custom": {
+        "title": "Custom statuses",
+        "description": "Add your own names such as “Waiting for parts” or “Needs another visit”. Each custom status has a category that determines how the work order behaves.",
+        "empty": "No custom statuses yet.",
+        "label": "Name",
+        "labelPlaceholder": "E.g. Waiting for parts",
+        "state": "State",
+        "toggle": "Turn on or off",
+        "active": "Active",
+        "inactive": "Deactivated",
+        "deactivate": "Deactivate",
+        "activate": "Activate",
+        "add": "Add status",
+        "hint": "Custom statuses are display names: the built-in status for the category controls lists, closing and reports. Deactivated statuses are hidden from the picker, but work orders already using them keep the name.",
+        "errors": {
+          "duplicate": "A custom status with this name already exists."
+        }
+      }
     },
     "branding": {
       "title": "White-label settings",

@@ -55,6 +55,21 @@ beforeEach(() => {
   mocks.createWorkOrder.mockResolvedValue({ ok: true });
 });
 
+describe("POST /api/technician/workorders/create – omdirigering", () => {
+  it("sender relativ Location uten vertsnavn etter vellykket opprettelse", async () => {
+    const form = new FormData();
+    form.set("title", "Bytt filter");
+
+    const response = await POST(request(form));
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("/mine-oppdrag");
+    // Bak en proxy er request-URLen intern (0.0.0.0:3000) og skal ikke lekke.
+    expect(response.headers.get("location")).not.toContain("localhost");
+    expect(response.headers.get("location")).not.toContain("0.0.0.0");
+  });
+});
+
 describe("POST /api/technician/workorders/create – kroppsgrense", () => {
   it("avviser Content-Length over 1 MB og sender brukeren tilbake til skjemaet", async () => {
     const response = await POST(

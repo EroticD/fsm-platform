@@ -395,6 +395,17 @@
       "allDay": "Hele dagen",
       "openWorkOrder": "Åpne oppdrag",
       "openJobDetails": "Åpne oppdraget",
+      "toForm": "Til skjema",
+      "heroStatus": {
+        "title": "Status",
+        "enRoute": "På vei",
+        "onSite": "På stedet",
+        "done": "Fullført",
+        "pending": "Oppdaterer …",
+        "error": "Statusen kunne ikke oppdateres. Prøv igjen.",
+        "current": "Allerede registrert",
+        "locked": "Kan ikke settes ennå"
+      },
       "overdueEmpty": "Ingen forfalte oppdrag.",
       "availableEmpty": "Ingen ledige oppdrag akkurat nå.",
       "laterEmpty": "Ingen kommende oppdrag.",

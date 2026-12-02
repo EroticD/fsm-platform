@@ -35,6 +35,7 @@ import FieldProgressRing from "@/components/field/FieldProgressRing";
 import FieldStatLink from "@/components/field/FieldStatLink";
 import FieldModeStrip from "@/components/field/FieldModeStrip";
 import TodayWarmup from "@/components/mine-oppdrag/TodayWarmup";
+import HeroStatusActions from "@/components/mine-oppdrag/HeroStatusActions";
 import { isValidCoordinates } from "@/lib/maps-links";
 
 /** Feltportalen viser de nærmeste oppdragene, ikke hele historikken. */
@@ -352,6 +353,7 @@ export default async function TechnicianDashboard({
   const searchQuery = resolvedParams.q?.trim() || "";
   const accessScope = workOrderScope(user);
   const canClaim = hasPermission(user, "workorders.update");
+  const canUpdateStatus = hasPermission(user, "workorders.update");
   const assignedLimit = listLimit(resolvedParams.a);
   const unassignedLimit = listLimit(resolvedParams.u);
   const historyLimit = listLimit(resolvedParams.h);
@@ -606,11 +608,18 @@ export default async function TechnicianDashboard({
     hero?.contact?.phone?.trim() || hero?.customer?.phone?.trim() || "";
   const heroDraft = hero?.reportDrafts[0];
   const heroTemplateId = heroDraft?.templateId ?? hero?.templates[0]?.id;
-  const heroHref = hero
-    ? heroTemplateId
+  // Hovedlenken går alltid til oppdraget. Skjemaet er en egen, sekundær vei.
+  const heroHref = hero ? `/mine-oppdrag/${hero.id}` : "";
+  const heroFormHref =
+    hero && heroTemplateId
       ? `/mine-oppdrag/${hero.id}/skjema/${heroTemplateId}`
-      : `/mine-oppdrag/${hero.id}`
-    : "";
+      : "";
+  // Samme øktvalg som detaljsiden: første åpne visitt, ellers den siste.
+  const heroVisit = hero
+    ? (hero.visits.find((visit) => visit.status !== "DONE") ??
+      hero.visits.at(-1) ??
+      null)
+    : null;
   const timeLabels = {
     timeNotSet: t("orders.fieldList.timeNotSet"),
     allDay: t("orders.fieldList.allDay"),
@@ -1100,11 +1109,9 @@ export default async function TechnicianDashboard({
                   className="field-cta w-full justify-between px-5 text-lg shadow-[0_16px_36px_rgba(217,255,67,0.16)]"
                 >
                   <span>
-                    {!heroTemplateId
-                      ? t("orders.fieldList.openJob")
-                      : heroDraft
-                        ? t("orders.fieldList.continueForm")
-                        : t("orders.fieldList.startForm")}
+                    {heroTemplateId
+                      ? t("orders.fieldList.openJobDetails")
+                      : t("orders.fieldList.openJob")}
                   </span>
                   <Icon
                     name="arrowRight"
@@ -1113,17 +1120,40 @@ export default async function TechnicianDashboard({
                   />
                 </Link>
 
-                {/* Hovedknappen går rett til skjemaet. Beskrivelse, utstyr og
-                    forrige rapport ligger på oppdraget, så montøren trenger en
-                    egen vei dit uten å lete i listen. */}
-                {heroTemplateId && (
+                {/* Hovedknappen åpner oppdraget: der ligger beskrivelse, utstyr
+                    og tidligere rapporter. Skjemaet er en egen, sekundær vei. */}
+                {heroFormHref && (
                   <Link
-                    href={`/mine-oppdrag/${hero.id}`}
+                    href={heroFormHref}
+                    title={
+                      heroDraft
+                        ? t("orders.fieldList.continueForm")
+                        : t("orders.fieldList.startForm")
+                    }
                     className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--field-line)] bg-surface/5 px-4 text-sm font-black text-paper no-underline transition hover:border-signal/60 hover:bg-surface/10"
                   >
                     <Icon name="file" className="h-4 w-4" />
-                    {t("orders.fieldList.openJobDetails")}
+                    {t("orders.fieldList.toForm")}
                   </Link>
+                )}
+
+                {canUpdateStatus && heroVisit && (
+                  <HeroStatusActions
+                    workOrderId={hero.id}
+                    visitId={heroVisit.id}
+                    status={heroVisit.status}
+                    canUpdate={canUpdateStatus}
+                    labels={{
+                      title: t("orders.fieldList.heroStatus.title"),
+                      enRoute: t("orders.fieldList.heroStatus.enRoute"),
+                      onSite: t("orders.fieldList.heroStatus.onSite"),
+                      done: t("orders.fieldList.heroStatus.done"),
+                      pending: t("orders.fieldList.heroStatus.pending"),
+                      error: t("orders.fieldList.heroStatus.error"),
+                      current: t("orders.fieldList.heroStatus.current"),
+                      locked: t("orders.fieldList.heroStatus.locked"),
+                    }}
+                  />
                 )}
 
                 <div className="flex gap-2">

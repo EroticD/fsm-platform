@@ -40,13 +40,39 @@ describe("fieldAccess – policy matrix", () => {
     }
   });
 
-  it("montør ser ikke kundekontakt eller fakturabeløp", () => {
+  it("montør ser kundekontakt, men ikke fakturabeløp", () => {
+    // Kontaktopplysninger er intern arbeidsinformasjon: montøren trenger
+    // telefon og e-post for å gjøre jobben. Fakturabeløp er fortsatt skjult.
     expect(
-      fieldAccess(actor(), "customerContact", { customerId: "c1" }).masked,
-    ).toBe(true);
+      fieldAccess(actor(), "customerContact", { customerId: "c1" }),
+    ).toEqual({ level: "full", masked: false, source: "role" });
     expect(
       fieldAccess(actor(), "billingAmounts", { customerId: "c1" }).masked,
     ).toBe(true);
+  });
+
+  it("egendefinert rolle med kundetilgang ser kontaktinfo uten maskering", () => {
+    // Produksjonsfeilen: en egendefinert rolle har base USER. Matrisen ga
+    // «none», så kontoret fikk maskert telefon/e-post selv med customers.view.
+    const customView = actor({
+      role: "USER",
+      permissionsCustomized: true,
+      permissions: ["customers.view"],
+    });
+    expect(fieldAccess(customView, "customerContact", { customerId: "c1" })).toEqual(
+      { level: "full", masked: false, source: "role" },
+    );
+
+    // Rollemalen kan også gi rettighetene uten en tilpasset liste.
+    const customManage = actor({
+      role: "USER",
+      permissionsCustomized: false,
+      permissions: [],
+      roleDefinition: { permissions: ["customers.view", "customers.manage"] },
+    });
+    expect(
+      fieldAccess(customManage, "customerContact", { customerId: "c1" }).masked,
+    ).toBe(false);
   });
 
   it("montør ser egne lønnsbeløp, men ikke andres", () => {
@@ -59,10 +85,15 @@ describe("fieldAccess – policy matrix", () => {
     ).toBe(true);
   });
 
-  it("kundeportalen ser bare egne kontakt- og fakturafelt", () => {
+  it("kundeportalen ser kontaktinfo, men bare egne fakturafelt", () => {
     const customer = actor({ role: "CUSTOMER", customerId: "c1", id: "cu1" });
     expect(
       fieldAccess(customer, "customerContact", { customerId: "c1" }).masked,
+    ).toBe(false);
+    // Kontaktinfo er ikke feltmaskert: portalen får aldri rader fra andre
+    // kunder fordi spørringene er scopet til egen customerId.
+    expect(
+      fieldAccess(customer, "customerContact", { customerId: "c2" }).masked,
     ).toBe(false);
     expect(
       fieldAccess(customer, "billingAmounts", { customerId: "c2" }).masked,
@@ -72,12 +103,23 @@ describe("fieldAccess – policy matrix", () => {
     ).toBe(true);
   });
 
-  it("USER og inaktive kontoer får ingenting", () => {
+  it("alle roller ser kontaktinfo uten maskering", () => {
+    for (const role of ["ADMIN", "OFFICE", "TECHNICIAN", "USER", "CUSTOMER"]) {
+      expect(
+        fieldAccess(actor({ role }), "customerContact", { customerId: "c1" }),
+      ).toEqual({ level: "full", masked: false, source: "role" });
+    }
+  });
+
+  it("USER får ikke beløp, og inaktive kontoer får ingenting", () => {
     expect(fieldAccess(actor({ role: "USER" }), "billingAmounts").masked).toBe(
       true,
     );
     expect(
       fieldAccess(actor({ isActive: false }), "billingAmounts").masked,
+    ).toBe(true);
+    expect(
+      fieldAccess(actor({ isActive: false }), "customerContact").masked,
     ).toBe(true);
   });
 
@@ -126,7 +168,7 @@ describe("maskering", () => {
     expect(JSON.stringify(redacted)).not.toContain("5000");
   });
 
-  it("maskerer kontaktinfo og signaturer uten å fjerne uskyldige felt", () => {
+  it("kontaktinfo maskeres ikke for noen roller", () => {
     const contact = {
       id: "ct1",
       name: "Kari",
@@ -134,19 +176,26 @@ describe("maskering", () => {
       phone: "91234567",
       role: "Drift",
     };
-    const redacted = redactRecord(actor(), contact, {
-      group: "customerContact",
-      fields: CUSTOMER_CONTACT_FIELDS,
-      customerId: "c1",
-    });
-    expect(redacted).toMatchObject({
-      id: "ct1",
-      name: "Kari",
-      role: "Drift",
-      email: "k•••@•••.no",
-      phone: "•• •• •• 67",
-    });
+    for (const role of ["ADMIN", "OFFICE", "TECHNICIAN", "USER", "CUSTOMER"]) {
+      const visible = redactRecord(
+        actor({
+          role,
+          customerId: role === "CUSTOMER" ? "c2" : "c1",
+          id: "cu1",
+        }),
+        contact,
+        {
+          group: "customerContact",
+          fields: CUSTOMER_CONTACT_FIELDS,
+          customerId: "c1",
+        },
+      );
+      expect(visible).toEqual(contact);
+      expect(visible.redactedFields).toBeUndefined();
+    }
+  });
 
+  it("maskerer signaturer for rapporter utenfor egen kunde", () => {
     const report = {
       id: "r1",
       technicianSignatureUrl: "/uploads/signature-1.png",

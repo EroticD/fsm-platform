@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Prisma, WorkStatus } from "@prisma/client";
 import { statusKeysByCategory } from "@/lib/work-order-status";
+import { WORK_ORDER_STATUS_LABEL_KEYS } from "@/lib/work-order-status-colors";
 import prisma from "@/lib/prisma";
 import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
@@ -20,7 +21,7 @@ import SavedViews, { ListSearchShortcuts } from "@/components/SavedViews";
 import Icon, { type IconName } from "@/components/icons";
 import OrderViewTabs from "./ViewTabs";
 import { quickAssignTechnician } from "./assign-actions";
-import { formatAddress } from "@/lib/address";
+import { formatAddress, workOrderAddress } from "@/lib/address";
 import {
   addDaysUtc,
   formatDateRangeLocalized,
@@ -36,6 +37,7 @@ import {
 } from "@/lib/search-filters";
 import { scheduledTodayWhere } from "@/lib/work-order-date-where";
 import { searchWorkOrderIds } from "@/lib/search-sql";
+import { workOrderStatusDisplayLabel } from "@/server/work-order-status-settings";
 
 // ---------------------------------------------------------------------------
 // Hjelpere (utenfor komponenten slik at render forblir ren)
@@ -346,6 +348,7 @@ export default async function WorkOrdersPage({
       customer: { select: { name: true, address: true, postalCode: true, city: true } },
       site: { select: { name: true, address: true, postalCode: true, city: true } },
       technicians: { select: { name: true } },
+      customStatus: { select: { id: true, label: true } },
       templates: { select: { id: true } },
       reports: { select: { id: true } },
       tags: { select: { id: true, name: true, color: true } },
@@ -651,9 +654,7 @@ export default async function WorkOrdersPage({
                 </thead>
                 <tbody>
                   {orders.map((wo) => {
-                    const address = wo.site
-                      ? formatAddress(wo.site)
-                      : formatAddress(wo.customer);
+                    const address = formatAddress(workOrderAddress(wo));
                     const scheduledEnd = wo.scheduledTo ?? wo.scheduledFor;
                     const overdue =
                       scheduledEnd !== null &&
@@ -715,7 +716,14 @@ export default async function WorkOrdersPage({
                           </p>
                         </td>
                         <td className="whitespace-nowrap px-3 py-2 align-top">
-                          <StatusBadge status={wo.status} />
+                          <StatusBadge
+                            status={wo.status}
+                            label={workOrderStatusDisplayLabel(
+                              wo.status,
+                              wo.customStatus,
+                              (status) => t(WORK_ORDER_STATUS_LABEL_KEYS[status]),
+                            )}
+                          />
                         </td>
                         <td className="relative z-10 max-w-[15rem] px-3 py-2 align-top text-xs">
                           {wo.technicians.length > 0 ? (
@@ -826,9 +834,7 @@ export default async function WorkOrdersPage({
           <Card as="section" className="overflow-hidden md:hidden">
             <div className="divide-y divide-[var(--line,#dedcd1)]">
               {orders.map((wo) => {
-                const address = wo.site
-                  ? formatAddress(wo.site)
-                  : formatAddress(wo.customer);
+                const address = formatAddress(workOrderAddress(wo));
                 const scheduledEnd = wo.scheduledTo ?? wo.scheduledFor;
                 const overdue =
                   scheduledEnd !== null &&
@@ -866,7 +872,14 @@ export default async function WorkOrdersPage({
                           {address ? ` · ${address}` : ""}
                         </p>
                       </div>
-                      <StatusBadge status={wo.status} />
+                      <StatusBadge
+                        status={wo.status}
+                        label={workOrderStatusDisplayLabel(
+                          wo.status,
+                          wo.customStatus,
+                          (status) => t(WORK_ORDER_STATUS_LABEL_KEYS[status]),
+                        )}
+                      />
                     </div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
                         <span

@@ -1,4 +1,4 @@
-import { formatAddress } from "@/lib/address";
+import { formatAddress, workOrderAddress } from "@/lib/address";
 import {
   addDaysUtc,
   dateOnlyInOslo,
@@ -122,7 +122,7 @@ export function toCalendarEvent(wo: WorkOrderForCalendar): CalendarEventData | n
     startEditable: movable,
     durationEditable: movable,
     extendedProps: {
-      address: formatAddress(wo.customer),
+      address: formatAddress(workOrderAddress(wo)),
       title: wo.title,
       status: wo.status,
       workOrderId: wo.id,
@@ -256,7 +256,7 @@ export function toVisitCalendarEvent(
     startEditable: movable,
     durationEditable: movable,
     extendedProps: {
-      address: formatAddress(visit.workOrder.customer),
+      address: formatAddress(workOrderAddress(visit.workOrder)),
       title: visit.workOrder.title,
       customer: visit.workOrder.customer?.name ?? "",
       status: visit.workOrder.status,

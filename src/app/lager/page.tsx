@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { requireModulePage } from "@/lib/module-guards";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
+import { getActiveDepartments, getDefaultDepartmentId } from "@/lib/departments";
 import { formatQuantity } from "@/lib/inventory";
 import { listInventory } from "@/server/inventory";
 import {
@@ -13,6 +14,7 @@ import {
 } from "./actions";
 import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
+import FormValuePersistence from "@/components/FormValuePersistence";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import Card from "@/components/ui/Card";
@@ -46,7 +48,15 @@ export default async function InventoryPage({
   const query = param(resolved.q);
   const meldt = param(resolved.meldt);
   const feil = param(resolved.feil);
+  const skjema = param(resolved.skjema);
   const canManage = hasPermission(user, "equipment.manage");
+  const isAdmin = user.role === "ADMIN";
+  const departments =
+    isAdmin && canManage ? await getActiveDepartments() : [];
+  const defaultDepartmentId =
+    isAdmin && canManage ? ((await getDefaultDepartmentId()) ?? "") : "";
+  // Feil fra lokasjonsskjemaet vises ved skjemaet, ikke bare øverst på siden.
+  const locationFailed = Boolean(feil) && skjema === "lokasjon";
   const result = await listInventory(user, { q: query });
   if (!result.ok) redirect("/");
 
@@ -91,7 +101,11 @@ export default async function InventoryPage({
           {t("inventory.feedback.saved")}
         </p>
       )}
-      <ErrorBanner message={feil ? t("inventory.feedback.error") : undefined} />
+      <ErrorBanner
+        message={
+          feil && !locationFailed ? t("inventory.feedback.error") : undefined
+        }
+      />
 
       <Card as="section" className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
@@ -299,16 +313,49 @@ export default async function InventoryPage({
 
           {canManage && (
             <form
+              id="location-create-form"
               action={createInventoryLocationAction}
               className="mt-5 grid gap-3 border-t border-line pt-4"
             >
               <h3 className="type-eyebrow text-ink">
                 {t("inventory.locations.create")}
               </h3>
+              <FormValuePersistence
+                formId="location-create-form"
+                storageKey="fsm:inventory-create-location"
+                restore={locationFailed}
+              />
+              {locationFailed && (
+                <ErrorBanner message={t("inventory.feedback.error")} />
+              )}
               <input type="hidden" name="returnTo" value="/lager" />
               <Field id="location-name" label={t("inventory.locations.name")} required>
                 <Input id="location-name" name="name" required />
               </Field>
+              {isAdmin && (
+                <Field
+                  id="location-department"
+                  label={t("orders.new.department")}
+                  required
+                >
+                  <Select
+                    id="location-department"
+                    name="departmentId"
+                    defaultValue={defaultDepartmentId}
+                    required
+                  >
+                    {departments.map((department) => (
+                      <option key={department.id} value={department.id}>
+                        {department.isDefault
+                          ? t("orders.new.departmentDefault", {
+                              name: department.name,
+                            })
+                          : department.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
               <Field id="location-type" label={t("inventory.locations.detailTitle")}>
                 <Select id="location-type" name="type" defaultValue="WAREHOUSE">
                   <option value="WAREHOUSE">{t("inventory.locationType.warehouse")}</option>

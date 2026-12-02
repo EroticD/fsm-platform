@@ -941,6 +941,28 @@ model WorkOrderStatusSetting {
   updatedById String?
 }
 
+/// Egendefinert oppdragsstatus, opprettet av kunden i innstillingene.
+///
+/// En egen status er et visningslag oppå den innebygde `WorkStatus`-en:
+/// `category` bestemmer hvordan oppdraget oppfører seg i lister, lukkelogikk
+/// og rapporter, mens `status` på oppdraget alltid er den innebygde verdien.
+/// Deaktiverte statuser skjules i velgeren, men oppdrag som allerede bruker
+/// dem beholder navnet som historikk.
+model WorkOrderCustomStatus {
+  id        String                  @id @default(cuid())
+  /// Trimmet visningsnavn. Unikt slik at to statuser ikke kan se like ut.
+  label     String                  @unique
+  category  WorkOrderStatusCategory @default(OPEN)
+  sortOrder Int                     @default(0)
+  isActive  Boolean                 @default(true)
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @updatedAt
+
+  workOrders WorkOrder[]
+
+  @@index([isActive, sortOrder])
+}
+
 /// Standard status for nye oppdrag. PENDING betyr «åpen, venter på planlegging».
 model WorkOrderSettings {
   id            String     @id @default("default")
@@ -1004,6 +1026,11 @@ model WorkOrder {
   /// Siste dag oppdraget varer (inklusiv). Tom betyr éndagsoppdrag.
   scheduledTo           DateTime?  @db.Date
   status                WorkStatus @default(PENDING)
+  /// Egendefinert visningsstatus. `status` er alltid den innebygde statusen
+  /// som styrer logikk; denne gir bare et mer presist navn i grensesnittet.
+  /// Nullstilles når brukeren velger en innebygd status.
+  customStatusId        String?
+  customStatus          WorkOrderCustomStatus? @relation(fields: [customStatusId], references: [id], onDelete: SetNull)
   creatorName           String?
   createdAt             DateTime   @default(now())
   updatedAt             DateTime   @default(now()) @updatedAt
@@ -1070,6 +1097,7 @@ model WorkOrder {
   @@index([customerId])
   @@index([siteId])
   @@index([status])
+  @@index([customStatusId])
   @@index([scheduledFor])
   @@index([contractId])
   @@index([orderNumber])

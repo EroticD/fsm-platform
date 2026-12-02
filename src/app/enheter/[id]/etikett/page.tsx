@@ -15,6 +15,7 @@ import PageShell from "@/components/PageShell";
 import Card from "@/components/ui/Card";
 import { buttonClassName } from "@/components/ui/Button";
 import PrintButton from "@/components/equipment/PrintButton";
+import { publicBaseUrl } from "@/lib/public-url";
 
 export const dynamic = "force-dynamic";
 
@@ -24,16 +25,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 async function absoluteAppUrl(): Promise<string> {
-  const configured = (process.env.APP_URL ?? process.env.NEXTAUTH_URL ?? "").replace(
-    /\/$/,
-    "",
-  );
-  if (configured) return configured;
-  const headerStore = await headers();
-  const host =
-    headerStore.get("x-forwarded-host") ?? headerStore.get("host") ?? "localhost";
-  const proto = headerStore.get("x-forwarded-proto") ?? "http";
-  return `${proto}://${host}`;
+  // Samme kilde som e-post og invitasjoner: konfigurert URL vinner, og
+  // Host/X-Forwarded-Host brukes bare bak en betrodd proxy.
+  return publicBaseUrl(await headers());
 }
 
 export default async function EquipmentLabelPage({

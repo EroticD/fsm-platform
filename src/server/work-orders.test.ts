@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
       delete: vi.fn(),
       count: vi.fn(),
     },
+    workOrderCustomStatus: { findUnique: vi.fn() },
     user: { findFirst: vi.fn(), findMany: vi.fn() },
     contact: { findUnique: vi.fn(), create: vi.fn() },
     customerSite: { findFirst: vi.fn() },
@@ -207,8 +208,91 @@ describe("work-orders-tjenesten", () => {
     expect(result).toEqual({ ok: true });
     expect(tx.workOrder.updateMany).toHaveBeenCalledWith({
       where: { id: "wo-1", status: "OPEN" },
-      data: { status: "COMPLETED" },
+      data: { status: "COMPLETED", customStatusId: null },
     });
+  });
+
+  it("lagrer egen status og utleder innebygd status fra kategorien", async () => {
+    mocks.prisma.workOrder.findFirst.mockResolvedValue({
+      id: "wo-1",
+      departmentId: "dep-a",
+      customerId: null,
+      status: "PENDING",
+    });
+    mocks.prisma.workOrderCustomStatus.findUnique.mockResolvedValue({
+      id: "cs-1",
+      label: "Venter på deler",
+      category: "PLANNED",
+      isActive: true,
+    });
+    const tx = withTransaction();
+
+    const result = await changeWorkOrderStatus(
+      actor(),
+      "wo-1",
+      "custom:cs-1",
+      "office",
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(tx.workOrder.updateMany).toHaveBeenCalledWith({
+      where: { id: "wo-1", status: "PENDING" },
+      data: { status: "PLANNED", customStatusId: "cs-1" },
+    });
+  });
+
+  it("kan gi nytt visningsnavn uten å endre innebygd status", async () => {
+    mocks.prisma.workOrder.findFirst.mockResolvedValue({
+      id: "wo-1",
+      departmentId: "dep-a",
+      customerId: null,
+      status: "PENDING",
+    });
+    mocks.prisma.workOrderCustomStatus.findUnique.mockResolvedValue({
+      id: "cs-open",
+      label: "Ny henvendelse",
+      category: "OPEN",
+      isActive: true,
+    });
+    const tx = withTransaction();
+
+    const result = await changeWorkOrderStatus(
+      actor(),
+      "wo-1",
+      "custom:cs-open",
+      "office",
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(tx.workOrder.updateMany).toHaveBeenCalledWith({
+      where: { id: "wo-1", status: "PENDING" },
+      data: { status: "PENDING", customStatusId: "cs-open" },
+    });
+  });
+
+  it("avviser en deaktivert egen status", async () => {
+    mocks.prisma.workOrder.findFirst.mockResolvedValue({
+      id: "wo-1",
+      departmentId: "dep-a",
+      customerId: null,
+      status: "PENDING",
+    });
+    mocks.prisma.workOrderCustomStatus.findUnique.mockResolvedValue({
+      id: "cs-1",
+      label: "Venter på deler",
+      category: "PLANNED",
+      isActive: false,
+    });
+    withTransaction();
+
+    const result = await changeWorkOrderStatus(
+      actor(),
+      "wo-1",
+      "custom:cs-1",
+      "office",
+    );
+
+    expect(result).toEqual({ ok: false, error: "ugyldig-status" });
   });
 
   it("lar en åpen status endres fritt uten grunn", async () => {
@@ -1359,7 +1443,7 @@ describe("work-orders-tjenesten", () => {
     expect(result).toEqual({ ok: true });
     expect(tx.workOrder.updateMany).toHaveBeenCalledWith({
       where: { id: "wo-1", status: "IN_PROGRESS" },
-      data: { status: "COMPLETED" },
+      data: { status: "COMPLETED", customStatusId: null },
     });
     expect(mocks.prisma.report.findFirst).not.toHaveBeenCalled();
   });

@@ -1,5 +1,6 @@
 // i18n-ignore-file: SCIM-feil og loggertekst er protokoll-/driftsdata.
 import { NextResponse } from "next/server";
+import { publicBaseUrl } from "@/lib/public-url";
 import {
   SCIM_CONTENT_TYPE,
   scimErrorBody,
@@ -59,7 +60,12 @@ export function scimPayloadTooLarge(): NextResponse {
   );
 }
 
-/** Absolutt base-URL til `meta.location` og Location-headeren. */
+/**
+ * Absolutt base-URL til `meta.location` og Location-headeren.
+ *
+ * Bruker konfigurert URL (`APP_URL`/`NEXTAUTH_URL`) og avviser loopback-verter,
+ * slik at SCIM-klienten aldri får `http://0.0.0.0:3000` når appen står bak proxy.
+ */
 export function scimBaseUrl(request: Request): string {
-  return new URL(request.url).origin;
+  return publicBaseUrl(request.headers);
 }

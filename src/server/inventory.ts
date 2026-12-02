@@ -16,6 +16,7 @@ import {
   type ServiceFailure,
   type ServiceResult,
 } from "@/server/actor";
+import { getDefaultDepartmentId } from "@/lib/departments";
 import { requireModule } from "@/server/modules";
 import {
   canTakeFromStock,
@@ -725,9 +726,17 @@ export async function createInventoryLocation(
   if (!name) {
     return fail("invalid", { code: INVENTORY_ERROR_CODES.invalidLocation });
   }
-  const departmentId = isAdminActor(actor) && hasValue(input.departmentId)
-    ? cleanId(input.departmentId)
-    : actor.departmentId;
+  // Administrator kan velge avdeling, og faller tilbake til standardavdelingen
+  // når valget mangler. Alle andre bruker egen avdeling; vi gjetter aldri for
+  // dem, fordi en lokasjon utenfor egen avdeling ville brutt avdelingssperren.
+  let departmentId: string | null;
+  if (isAdminActor(actor)) {
+    departmentId = hasValue(input.departmentId)
+      ? cleanId(input.departmentId)
+      : await getDefaultDepartmentId();
+  } else {
+    departmentId = actor.departmentId;
+  }
   if (!departmentId) {
     return fail("invalid", { code: INVENTORY_ERROR_CODES.invalidLocation });
   }

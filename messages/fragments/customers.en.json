@@ -214,6 +214,7 @@
       "template": "Checklist (optional)",
       "noTemplate": "No checklist",
       "hint": "The checklist is attached to each new work order, but the report is always new and empty. If the start date is today, the first work order is created immediately. If it is in the past, the next future interval is used.",
+      "endDateHint": "The end date follows the start date and interval. If you change the start date, the end date moves by the same number of days.",
       "create": "Create service agreement",
       "missingDepartment": "You must be assigned to a department to create service agreements.",
       "empty": "No service agreements registered for this customer.",

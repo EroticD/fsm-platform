@@ -38,7 +38,25 @@
       "reset": "Nullstill til standard",
       "saved": "Statusoppsettet er lagret.",
       "error": "Statusoppsettet kunne ikke lagres. Kontroller at minst én åpen og én lukket status er aktiv.",
-      "categories": { "OPEN": "Åpen", "PLANNED": "Planlagt", "CLOSED": "Lukket" }
+      "categories": { "OPEN": "Åpen", "PLANNED": "Planlagt", "CLOSED": "Lukket" },
+      "custom": {
+        "title": "Egne statuser",
+        "description": "Legg til egne navn som «Venter på deler» eller «Krever nytt besøk». Hver egen status har en kategori som bestemmer hvordan oppdraget oppfører seg.",
+        "empty": "Ingen egne statuser ennå.",
+        "label": "Navn",
+        "labelPlaceholder": "F.eks. Venter på deler",
+        "state": "Tilstand",
+        "toggle": "Slå av eller på",
+        "active": "Aktiv",
+        "inactive": "Deaktivert",
+        "deactivate": "Deaktiver",
+        "activate": "Aktiver",
+        "add": "Legg til status",
+        "hint": "Egne statuser er et visningsnavn: den innebygde statusen for kategorien styrer lister, lukking og rapporter. Deaktiverte statuser skjules i velgeren, men oppdrag som allerede bruker dem beholder navnet.",
+        "errors": {
+          "duplicate": "Det finnes allerede en egen status med dette navnet."
+        }
+      }
     },
     "branding": {
       "title": "White-label Innstillinger",

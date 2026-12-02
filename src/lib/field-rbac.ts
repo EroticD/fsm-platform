@@ -4,8 +4,12 @@
  *
  * Modulen er ren og DB-fri. Den brukes av lesetjenester, API-ruter, søk og
  * eksport for å fjerne eller maskere sensitive felt før data forlater serveren.
- * Standardmatrisen bevarer dagens tilgang for ADMIN og OFFICE, mens montører og
- * kundeportalbrukere får minste privilegium.
+ *
+ * Kundekontakt (telefon/e-post) maskeres ikke. Kundeportalen får bare lese sin
+ * egen kunde fordi spørringene er scopet til aktørens `customerId`, ikke fordi
+ * feltene obfuskeres. For interne roller er kontaktopplysninger nødvendig
+ * arbeidsinformasjon. Matrisen står derfor med «full» for alle roller i denne
+ * gruppen, mens de øvrige gruppene beholder minste privilegium.
  *
  * En administrator kan gi et enkeltfelt eksplisitt med de samme nøklene i
  * brukerens `permissions`-liste (også når listen er tilpasset). Ukjente verdier
@@ -36,11 +40,12 @@ export const FIELD_POLICY_MATRIX: Record<
   Record<"ADMIN" | "OFFICE" | "TECHNICIAN" | "CUSTOMER" | "USER", FieldAccessLevel>
 > = {
   customerContact: {
+    // Ikke feltmaskert: tilgangen styres av kundescopingen i spørringene.
     ADMIN: "full",
     OFFICE: "full",
-    TECHNICIAN: "none",
-    CUSTOMER: "own",
-    USER: "none",
+    TECHNICIAN: "full",
+    CUSTOMER: "full",
+    USER: "full",
   },
   billingAmounts: {
     ADMIN: "full",

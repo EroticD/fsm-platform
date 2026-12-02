@@ -82,7 +82,7 @@ describe("transitionWorkOrderStatus", () => {
     expect(result).toEqual({ ok: true });
     expect(tx.workOrder.updateMany).toHaveBeenCalledWith({
       where: { id: "wo-1", status: "OPEN" },
-      data: { status: "COMPLETED" },
+      data: { status: "COMPLETED", customStatusId: null },
     });
     expect(markResolved).toHaveBeenCalledWith(tx, "wo-1", expect.any(Date));
   });
@@ -286,7 +286,7 @@ describe("transitionWorkOrderStatus", () => {
     expect(result).toEqual({ ok: true });
     expect(tx.workOrder.updateMany).toHaveBeenCalledWith({
       where: { id: "wo-1", status: "OPEN" },
-      data: { status: "PLANNED" },
+      data: { status: "PLANNED", customStatusId: null },
     });
     expect(tx.auditLog.create).toHaveBeenCalledWith({
       data: expect.objectContaining({

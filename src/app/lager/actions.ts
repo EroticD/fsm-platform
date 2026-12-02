@@ -36,10 +36,14 @@ function backWith(
   key: "meldt" | "feil",
   value: string,
   fallback: string,
+  extra: Record<string, string> = {},
 ): string {
   const path = safeRelativeTarget(String(formData.get("returnTo") ?? fallback));
   const url = new URL(path, "http://local.invalid");
   url.searchParams.set(key, value);
+  for (const [name, extraValue] of Object.entries(extra)) {
+    url.searchParams.set(name, extraValue);
+  }
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
@@ -113,10 +117,14 @@ export async function createInventoryLocationAction(formData: FormData) {
     assignedUserId: formData.get("assignedUserId"),
   });
   if (!result.ok) {
-    redirect(backWith(formData, "feil", detailsCode(result) || result.reason, "/lager"));
+    redirect(
+      backWith(formData, "feil", detailsCode(result) || result.reason, "/lager", {
+        skjema: "lokasjon",
+      }),
+    );
   }
   revalidateInventory(undefined, result.data.id);
-  redirect(`/lager/lokasjoner/${result.data.id}?meldt=created`);
+  redirect(backWith(formData, "meldt", "location-created", "/lager"));
 }
 
 export async function updateInventoryLocationAction(formData: FormData) {

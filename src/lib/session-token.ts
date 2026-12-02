@@ -1,8 +1,9 @@
 import { cookies, headers } from "next/headers";
 import { encode } from "next-auth/jwt";
+import { SESSION_MAX_AGE_SECONDS } from "@/lib/session-constants";
 
-/** Samme levetid som `session.maxAge` i auth-options.ts. */
-export const SESSION_MAX_AGE = 12 * 60 * 60;
+/** Samme levetid som `session.maxAge`; se `session-constants.ts`. */
+export const SESSION_MAX_AGE = SESSION_MAX_AGE_SECONDS;
 
 export type SessionUser = {
   id: string;

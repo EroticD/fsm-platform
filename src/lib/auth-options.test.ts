@@ -20,8 +20,18 @@ vi.mock("@/lib/audit", () => ({
   auditStandalone: mocks.auditStandalone,
   auditRequestContext: mocks.auditRequestContext,
 }));
+vi.mock("next-auth/next", () => ({
+  getServerSession: vi.fn(),
+}));
+vi.mock("@/lib/prisma", () => ({
+  default: { user: { findUnique: vi.fn() } },
+}));
 
-import { authOptions, SESSION_ABSOLUTE_MAX_AGE } from "./auth-options";
+import {
+  authOptions,
+  SESSION_MAX_AGE_SECONDS,
+  SESSION_UPDATE_AGE_SECONDS,
+} from "./auth-options";
 import { verifyCredentials } from "@/lib/credentials";
 
 const mockedVerify = vi.mocked(verifyCredentials);
@@ -176,7 +186,7 @@ describe("NextAuth authorize", () => {
 describe("jwt callback", () => {
   const jwt = authOptions.callbacks!.jwt!;
 
-  it("setter absolutt starttid ved innlogging", async () => {
+  it("setter rolle, id og øktversjon ved innlogging", async () => {
     const token = await jwt({
       token: {},
       user: { id: "u1", role: "OFFICE", sessionVersion: 2 },
@@ -186,41 +196,128 @@ describe("jwt callback", () => {
       id: "u1",
       role: "OFFICE",
       sessionVersion: 2,
-      sessionIssuedAt: expect.any(Number),
     });
   });
 
-  it("avviser en økt som er eldre enn absolutt levetid", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const token = await jwt({
-      token: {
-        id: "u1",
-        sessionIssuedAt: now - SESSION_ABSOLUTE_MAX_AGE - 1,
-      },
-    } as never);
+  it("lar et eksisterende token passere uendret", async () => {
+    const token = {
+      id: "u1",
+      role: "OFFICE",
+      sessionVersion: 2,
+      exp: Math.floor(Date.now() / 1000) + 60,
+    };
 
-    expect(token).toBeNull();
-    expect(mocks.auditStandalone).toHaveBeenCalledWith(
-      expect.objectContaining({
-        entityId: "u1",
-        actionCode: "auth.session.expired",
-        metadata: expect.objectContaining({ reason: "absolute_max_age" }),
-      }),
-    );
+    const result = await jwt({ token } as never);
+
+    expect(result).not.toBeNull();
+    expect(result).toEqual(token);
   });
 
-  it("fornyer en økt som fortsatt er innenfor levetiden", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const token = await jwt({
-      token: {
-        id: "u1",
-        role: "OFFICE",
-        sessionVersion: 2,
-        sessionIssuedAt: now - 60,
+  it("kaster ikke ut en økt bare fordi den er gammel", async () => {
+    // En økt som har levd lenger enn den gamle sjudøgnsfristen skal fortsatt
+    // leve: det er inaktivitet, ikke alder, som nå avgjør.
+    const token = {
+      id: "u1",
+      role: "OFFICE",
+      sessionVersion: 2,
+      sessionIssuedAt: Math.floor(Date.now() / 1000) - 400 * 24 * 60 * 60,
+    };
+
+    const result = await jwt({ token } as never);
+
+    expect(result).not.toBeNull();
+    expect(result).toMatchObject({ id: "u1", sessionVersion: 2 });
+    // Ingen «sesjon utløpt»-rad skal skrives for en aktiv økt.
+    expect(mocks.auditStandalone).not.toHaveBeenCalledWith(
+      expect.objectContaining({ actionCode: "auth.session.expired" }),
+    );
+  });
+});
+
+describe("sesjonens levetid", () => {
+  it("bruker 30 døgns glidende vindu med fornyelse hver time", () => {
+    expect(SESSION_MAX_AGE_SECONDS).toBe(30 * 24 * 60 * 60);
+    expect(SESSION_UPDATE_AGE_SECONDS).toBe(60 * 60);
+
+    expect(authOptions.session).toMatchObject({
+      strategy: "jwt",
+      maxAge: 30 * 24 * 60 * 60,
+      updateAge: 60 * 60,
+    });
+
+    // 30 døgn, ikke 12 timer.
+    expect(authOptions.session!.maxAge! / (24 * 60 * 60)).toBe(30);
+    // Fornyelsen må skje mye oftere enn fristen, ellers kan en aktiv bruker
+    // rekke å bli kastet ut mellom to fornyelser.
+    expect(authOptions.session!.updateAge).toBe(60 * 60);
+    expect(authOptions.session!.updateAge!).toBeLessThan(
+      authOptions.session!.maxAge!,
+    );
+  });
+});
+
+describe("session callback", () => {
+  const sessionCb = authOptions.callbacks!.session!;
+  type SessionShape = {
+    expires: string;
+    user?: { id?: string; role?: string; sessionVersion?: number };
+  };
+
+  it("beholder utløpsdatoen NextAuth har regnet ut", async () => {
+    const expires = new Date(
+      Date.now() + SESSION_MAX_AGE_SECONDS * 1000,
+    ).toISOString();
+    const result = (await sessionCb({
+      session: { user: { name: "Kari", email: "kari@example.test" }, expires },
+      token: { id: "u1", role: "OFFICE", sessionVersion: 2 },
+    } as never)) as SessionShape;
+
+    // Callbacken skal ikke sette en kortere frist selv.
+    expect(result.expires).toBe(expires);
+  });
+
+  it("sender øktversjonen videre uendret, også når den er utdatert", async () => {
+    const result = (await sessionCb({
+      session: {
+        user: { name: "Kari", email: "kari@example.test" },
+        expires: new Date(Date.now() + 1000).toISOString(),
       },
+      token: { id: "u1", role: "OFFICE", sessionVersion: 4 },
+    } as never)) as SessionShape;
+
+    expect(result.user?.sessionVersion).toBe(4);
+    expect(result.user?.id).toBe("u1");
+    expect(result.user?.role).toBe("OFFICE");
+  });
+
+  it("avviser fortsatt en sesjon med gammel sessionVersion", async () => {
+    const { getServerSession } = await import("next-auth/next");
+    const prisma = (await import("@/lib/prisma")).default;
+
+    // Økten er langlivet, men bærer versjon 4 mens databasen står på 5
+    // (passordet er byttet). Da skal getCurrentUser avvise den.
+    const session = await sessionCb({
+      session: {
+        user: { name: "Kari", email: "kari@example.test" },
+        expires: new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000).toISOString(),
+      },
+      token: { id: "u1", role: "OFFICE", sessionVersion: 4 },
     } as never);
 
-    expect(token).toMatchObject({ id: "u1", role: "OFFICE" });
+    vi.mocked(getServerSession).mockResolvedValue(session as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: "u1",
+      isActive: true,
+      sessionVersion: 5,
+      department: null,
+      roleDefinition: null,
+    } as never);
+
+    const { getCurrentUser } = await vi.importActual<typeof import("./session")>(
+      "@/lib/session",
+    );
+
+    expect(await getCurrentUser()).toBeNull();
   });
 });
 

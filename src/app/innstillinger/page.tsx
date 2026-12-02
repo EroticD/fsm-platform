@@ -71,8 +71,10 @@ import {
   sendTestEmailAction,
 } from "./email-actions";
 import {
+  createWorkOrderCustomStatusAction,
   resetWorkOrderStatusAction,
   saveWorkOrderStatusAction,
+  toggleWorkOrderCustomStatusAction,
 } from "./status-actions";
 import {
   createDocumentTagAction,
@@ -643,6 +645,8 @@ export default async function SettingsPage({
             ok={resolvedParams.ok}
             save={saveWorkOrderStatusAction}
             reset={resetWorkOrderStatusAction}
+            createCustom={createWorkOrderCustomStatusAction}
+            toggleCustom={toggleWorkOrderCustomStatusAction}
           />
         )}
 

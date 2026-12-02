@@ -67,7 +67,12 @@ export async function proxy(request: NextRequest) {
   if (token?.role === "CUSTOMER") {
     const { pathname, searchParams } = request.nextUrl;
     if (!isAllowedForCustomer(pathname, searchParams)) {
-      const redirect = NextResponse.redirect(new URL("/kundeportal", request.url));
+      // Relativ Location: en absolutt URL bygget fra request.url ville lekket
+      // containerens interne vert (for eksempel 0.0.0.0:3000) bak en proxy.
+      const redirect = new NextResponse(null, {
+        status: 307,
+        headers: { Location: "/kundeportal" },
+      });
       redirect.headers.set("Content-Security-Policy", csp);
       redirect.headers.set("x-request-id", requestId);
       return redirect;

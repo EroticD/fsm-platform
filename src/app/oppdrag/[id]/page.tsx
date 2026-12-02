@@ -18,6 +18,7 @@ import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import StatusBadge from "@/components/StatusBadge";
+import WorkOrderStatusOptions from "@/components/WorkOrderStatusOptions";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import EmptyState from "@/components/EmptyState";
@@ -31,6 +32,11 @@ import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { staffForDepartment, workOrderScope } from "@/lib/access";
 import { statusSelectOptions } from "@/lib/work-order-status";
+import {
+  loadWorkOrderStatusConfig,
+  selectableCustomStatuses,
+  workOrderStatusDisplayLabel,
+} from "@/server/work-order-status-settings";
 import {
   addContactToCustomer,
   assignTechnician,
@@ -68,6 +74,7 @@ import {
 import { verifiedSubmittedTemplateId } from "@/lib/report-submission";
 import { slaRemainingMinutes, slaStateAt } from "@/lib/sla";
 import { moduleEnabled } from "@/server/modules";
+import { workOrderAddress } from "@/lib/address";
 
 type ReportField = {
   id: string;
@@ -437,6 +444,7 @@ export default async function AdminWorkOrderPage({
       technicians: true,
       templates: true,
       tags: true,
+      customStatus: true,
       skillRequirements: { include: { skill: true } },
       reports: {
         where: { deletedAt: null },
@@ -547,6 +555,18 @@ export default async function AdminWorkOrderPage({
   // En låst rapport påvirker ikke valgene – den låser bare rapporten.
   // PENDING er systemets startstatus og tilbys ikke som manuelt valg.
   const allowedStatusOptions = statusSelectOptions(workOrder.status, isAdmin);
+  // Egne statuser er globale og aktive; de grupperes etter kategori i velgeren.
+  const statusConfig = await loadWorkOrderStatusConfig();
+  const availableCustomStatuses = selectableCustomStatuses(
+    workOrder.status,
+    isAdmin,
+    statusConfig.customStatuses,
+  );
+  const currentStatusLabel = workOrderStatusDisplayLabel(
+    workOrder.status,
+    workOrder.customStatus,
+    (status) => statusLabels[status],
+  );
   // Kansellering er en egen, avsluttende handling med egen bekreftelse.
   const canCancelNow =
     canUpdate &&
@@ -607,11 +627,8 @@ export default async function AdminWorkOrderPage({
   const isOverdue = Boolean(
     scheduledEnd && !isClosed && scheduledEnd < startOfToday,
   );
-  const hasAddress = Boolean(
-    workOrder.site?.address ??
-      workOrder.address ??
-      workOrder.customer?.address,
-  );
+  const resolvedAddress = workOrderAddress(workOrder);
+  const hasAddress = Boolean(resolvedAddress.address);
   const feedbackKey = ok ? DETAIL_FEEDBACK_MESSAGE_KEYS[ok] : undefined;
   const canCompleteNow =
     canUpdate && !isClosed && statusOptions.includes("COMPLETED");
@@ -626,7 +643,7 @@ export default async function AdminWorkOrderPage({
           <span className="flex flex-wrap items-center gap-2">
             <StatusBadge
               status={workOrder.status}
-              label={statusLabels[workOrder.status]}
+              label={currentStatusLabel}
             />
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-0.5 text-xs font-bold text-[var(--muted,#62685f)]">
               <span className="type-eyebrow">{t("date")}</span>
@@ -831,21 +848,9 @@ export default async function AdminWorkOrderPage({
                 <NavigateLink
                   latitude={workOrder.site?.latitude ?? workOrder.latitude}
                   longitude={workOrder.site?.longitude ?? workOrder.longitude}
-                  address={
-                    workOrder.site?.address ??
-                    workOrder.address ??
-                    workOrder.customer?.address
-                  }
-                  postalCode={
-                    workOrder.site?.postalCode ??
-                    workOrder.postalCode ??
-                    workOrder.customer?.postalCode
-                  }
-                  city={
-                    workOrder.site?.city ??
-                    workOrder.city ??
-                    workOrder.customer?.city
-                  }
+                  address={resolvedAddress.address ?? undefined}
+                  postalCode={resolvedAddress.postalCode ?? undefined}
+                  city={resolvedAddress.city ?? undefined}
                   label={t("fieldTools.navigate")}
                   newTabLabel={t("fieldTools.newTab")}
                 />
@@ -1074,13 +1079,23 @@ export default async function AdminWorkOrderPage({
                         className="w-full font-bold disabled:opacity-60"
                       >
                         <option value={workOrder.status} disabled>
-                          {statusLabels[workOrder.status]} ({t("orders.detail.currentStatus")})
+                          {currentStatusLabel} ({t("orders.detail.currentStatus")})
                         </option>
-                        {statusOptions.map((status) => (
-                          <option key={status} value={status}>
-                            {statusLabels[status]}
-                          </option>
-                        ))}
+                        <WorkOrderStatusOptions
+                          statusOptions={statusOptions}
+                          customStatuses={availableCustomStatuses}
+                          statusLabels={statusLabels}
+                          currentCustomStatusId={workOrder.customStatusId}
+                          groupLabels={{
+                            OPEN: t("settings.workOrderStatus.categories.OPEN"),
+                            PLANNED: t(
+                              "settings.workOrderStatus.categories.PLANNED",
+                            ),
+                            CLOSED: t(
+                              "settings.workOrderStatus.categories.CLOSED",
+                            ),
+                          }}
+                        />
                       </Select>
                       {isAdmin && isClosed && (
                         <label className="text-xs font-bold text-[var(--muted,#62685f)]">

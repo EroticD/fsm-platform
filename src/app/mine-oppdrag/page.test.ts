@@ -196,8 +196,10 @@ describe("/mine-oppdrag – feltets I dag", () => {
     )?.[0];
     const ctaHref = ctaTag?.match(/href="([^"]+)"/)?.[1];
 
-    expect(heroTitleHref).toBe("/mine-oppdrag/wo-1/skjema/tpl-1");
+    // Helten åpner oppdraget; skjemaet er en egen, sekundær knapp.
+    expect(heroTitleHref).toBe("/mine-oppdrag/wo-1");
     expect(ctaHref).toBe(heroTitleHref);
+    expect(html).toContain('href="/mine-oppdrag/wo-1/skjema/tpl-1"');
     // Snarveiene i helten skal fortsatt være egne, fungerende lenker.
     expect(html).toContain("tel:99999999");
     expect(html).toContain('href="#forfalt"');

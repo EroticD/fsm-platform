@@ -6,6 +6,7 @@ import { CONTRACT_INTERVAL_MONTHS } from "@/lib/contracts";
 import { formatDateLocalized, toDateOnly } from "@/lib/dates";
 import type { CustomerDetailData } from "@/server/customers";
 import CustomerTabPanel from "./CustomerTabPanel";
+import ContractDateFields from "./ContractDateFields";
 import {
   CUSTOMER_CONTROL,
   CUSTOMER_INK_BUTTON,
@@ -170,51 +171,23 @@ export default async function CustomerContractsTab({
                 </div>
               )}
             </div>
-            <div>
-              <label
-                htmlFor="contract-start-date"
-                className={CUSTOMER_LABEL}
-              >
-                {t("customers.contracts.startDate")} *
-              </label>
-              <input
-                id="contract-start-date"
-                type="date"
-                name="startDate"
-                required
-                defaultValue={toDateOnly(new Date())}
-                className={CUSTOMER_CONTROL}
-              />
-            </div>
-            <div>
-              <label htmlFor="contract-end-date" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.endDate")}
-              </label>
-              <input
-                id="contract-end-date"
-                type="date"
-                name="endDate"
-                className={CUSTOMER_CONTROL}
-              />
-            </div>
-            <div>
-              <label htmlFor="contract-interval" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.interval")} *
-              </label>
-              <select
-                id="contract-interval"
-                name="intervalMonths"
-                required
-                defaultValue="12"
-                className={CUSTOMER_CONTROL}
-              >
-                {CONTRACT_INTERVAL_MONTHS.map((months) => (
-                  <option key={months} value={months}>
-                    {t("customers.contracts.intervalMonths", { months })}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <ContractDateFields
+              startId="contract-start-date"
+              endId="contract-end-date"
+              intervalId="contract-interval"
+              startLabel={t("customers.contracts.startDate")}
+              endLabel={t("customers.contracts.endDate")}
+              intervalLabel={t("customers.contracts.interval")}
+              hint={t("customers.contracts.endDateHint")}
+              defaultStartDate={toDateOnly(new Date())}
+              defaultIntervalMonths={12}
+              intervalOptions={CONTRACT_INTERVAL_MONTHS.map((months) => ({
+                value: months,
+                label: t("customers.contracts.intervalMonths", { months }),
+              }))}
+              startRequired
+              intervalRequired
+            />
             <div>
               <label htmlFor="contract-status" className={CUSTOMER_LABEL}>
                 {t("customers.contracts.statusLabel")}
@@ -758,61 +731,29 @@ export default async function CustomerContractsTab({
                             </option>
                           </select>
                         </div>
-                        <div>
-                          <label
-                            htmlFor={`contract-start-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.startDate")}
-                          </label>
-                          <input
-                            id={`contract-start-${contract.id}`}
-                            type="date"
-                            name="startDate"
-                            required
-                            defaultValue={toDateOnly(contract.startDate)}
-                            className={CUSTOMER_CONTROL}
-                          />
-                        </div>
-                        <div>
-                          <label
-                            htmlFor={`contract-end-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.endDate")}
-                          </label>
-                          <input
-                            id={`contract-end-${contract.id}`}
-                            type="date"
-                            name="endDate"
-                            defaultValue={
-                              contract.endDate ? toDateOnly(contract.endDate) : ""
-                            }
-                            className={CUSTOMER_CONTROL}
-                          />
-                        </div>
-                        <div>
-                          <label
-                            htmlFor={`contract-interval-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.interval")}
-                          </label>
-                          <select
-                            id={`contract-interval-${contract.id}`}
-                            name="intervalMonths"
-                            defaultValue={contract.intervalMonths}
-                            className={CUSTOMER_CONTROL}
-                          >
-                            {CONTRACT_INTERVAL_MONTHS.map((months) => (
-                              <option key={months} value={months}>
-                                {t("customers.contracts.intervalMonths", {
-                                  months,
-                                })}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                        <ContractDateFields
+                          startId={`contract-start-${contract.id}`}
+                          endId={`contract-end-${contract.id}`}
+                          intervalId={`contract-interval-${contract.id}`}
+                          startLabel={t("customers.contracts.startDate")}
+                          endLabel={t("customers.contracts.endDate")}
+                          intervalLabel={t("customers.contracts.interval")}
+                          hint={t("customers.contracts.endDateHint")}
+                          defaultStartDate={toDateOnly(contract.startDate)}
+                          defaultEndDate={
+                            contract.endDate ? toDateOnly(contract.endDate) : ""
+                          }
+                          defaultIntervalMonths={contract.intervalMonths}
+                          intervalOptions={CONTRACT_INTERVAL_MONTHS.map(
+                            (months) => ({
+                              value: months,
+                              label: t("customers.contracts.intervalMonths", {
+                                months,
+                              }),
+                            }),
+                          )}
+                          startRequired
+                        />
                         <div>
                           <label
                             htmlFor={`contract-renewal-${contract.id}`}

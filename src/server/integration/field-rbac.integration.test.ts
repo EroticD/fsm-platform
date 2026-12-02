@@ -108,7 +108,7 @@ afterAll(async () => {
 });
 
 describeIntegration("feltnivå-RBAC mot ekte database", () => {
-  it("OFFICE ser full kundekontakt, montør får maskert verdi", async () => {
+  it("OFFICE og montør ser full kundekontakt", async () => {
     const officeResult = await getCustomerDetail(office, customerId, {
       tab: "mer",
       orderPage: 1,
@@ -126,16 +126,15 @@ describeIntegration("feltnivå-RBAC mot ekte database", () => {
     expect(techResult.ok).toBe(true);
     if (!techResult.ok) return;
     const techContact = techResult.data.customer.contacts[0];
-    expect(techContact.email).toBe("k•••@•••.test");
-    expect(techContact.phone).toBe("•• •• •• 67");
-    expect(techResult.data.customer.email).toBe("k•••@•••.test");
-    expect(JSON.stringify(techResult.data)).not.toContain(
-      "kontakt@example.test",
-    );
-    expect(JSON.stringify(techResult.data)).not.toContain("91234567");
+    // Kontaktinfo er ikke maskert; tilgangen styres av kundescopingen.
+    expect(techContact.email).toBe("kontakt@example.test");
+    expect(techContact.phone).toBe("91234567");
+    expect(techResult.data.customer.email).toBe("kunde@example.test");
+    expect(JSON.stringify(techResult.data)).toContain("kontakt@example.test");
+    expect(JSON.stringify(techResult.data)).toContain("91234567");
   });
 
-  it("søket viser maskert kontaktinfo til montør", async () => {
+  it("søket viser rå kontaktinfo til montør", async () => {
     const techUser = {
       ...technician,
       department: { id: departmentId, name: "Test", isActive: true },
@@ -146,8 +145,8 @@ describeIntegration("feltnivå-RBAC mot ekte database", () => {
       pageSize: 20,
     });
     const serialized = JSON.stringify(result);
-    expect(serialized).not.toContain("kontakt@example.test");
-    expect(serialized).not.toContain("91234567");
+    expect(serialized).toContain("kontakt@example.test");
+    expect(serialized).toContain("91234567");
   });
 
   it("ADMIN og OFFICE ser fakturabeløp, montør får null", async () => {
@@ -164,12 +163,11 @@ describeIntegration("feltnivå-RBAC mot ekte database", () => {
     if (!techResult.ok) return;
     expect(techResult.data.total).toBeNull();
     expect(techResult.data.outstanding).toBeNull();
-    expect(techResult.data.customer.email).toBe("k•••@•••.test");
+    // Beløpene er skjult, men kontaktinfo er rå fordi raden er scopet.
+    expect(techResult.data.customer.email).toBe("kunde@example.test");
     expect(JSON.stringify(techResult.data)).not.toContain("12500");
-    expect(JSON.stringify(techResult.data)).not.toContain(
-      "kontakt@example.test",
-    );
-    expect(JSON.stringify(techResult.data)).not.toContain("91234567");
+    expect(JSON.stringify(techResult.data)).toContain("kontakt@example.test");
+    expect(JSON.stringify(techResult.data)).toContain("91234567");
   });
 
   it("kundeportalen ser egne fakturabeløp", async () => {

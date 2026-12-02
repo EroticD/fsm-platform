@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { formatAddress } from "@/lib/address";
+import { formatAddress, workOrderAddress } from "@/lib/address";
 import {
   addMonthsUtc,
   formatDateLocalized,
@@ -170,14 +170,18 @@ export default async function CalendarPage({
 
   const workOrders = await prisma.workOrder.findMany({
     where: boardWhere,
-    // Bare feltene kortene under leser: tittel, status, periode, kundenavn og
-    // adresse (formatAddress) samt montørenes id-er for tildelingsmatchen.
+    // Bare feltene kortene under leser: tittel, status, periode, kundenavn,
+    // arbeidsstedet (workOrderAddress med kundens adresse som fallback) samt
+    // montørenes id-er for tildelingsmatchen.
     select: {
       id: true,
       title: true,
       status: true,
       scheduledFor: true,
       scheduledTo: true,
+      address: true,
+      postalCode: true,
+      city: true,
       customer: {
         select: { name: true, address: true, postalCode: true, city: true },
       },
@@ -358,51 +362,52 @@ export default async function CalendarPage({
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {unassignedJobs.map((workOrder) => (
-              <DraggableWorkOrder
-                key={workOrder.id}
-                workOrderId={workOrder.id}
-                label={t("calendar.dnd.dragWorkOrder", {
-                  title: workOrder.title,
-                })}
-              >
-                <Link
-                  href={`/oppdrag/${workOrder.id}`}
-                  draggable={false}
-                  className="group block rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 transition hover:border-[var(--ink,#101310)] hover:shadow-[2px_2px_0_var(--signal,#d8ff3e)]"
+            {unassignedJobs.map((workOrder) => {
+              const address = formatAddress(workOrderAddress(workOrder));
+              return (
+                <DraggableWorkOrder
+                  key={workOrder.id}
+                  workOrderId={workOrder.id}
+                  label={t("calendar.dnd.dragWorkOrder", {
+                    title: workOrder.title,
+                  })}
                 >
-                  <span className={`${EYEBROW} block`}>
-                    {formatDateRangeLocalized(
-                      workOrder.scheduledFor,
-                      workOrder.scheduledTo,
-                      locale,
-                    ) || t("calendar.common.noDate")}
-                  </span>
-                  <p className="mt-1 text-sm font-bold leading-tight text-[var(--ink,#101310)] group-hover:underline group-hover:decoration-[var(--signal,#d8ff3e)] group-hover:decoration-2 group-hover:underline-offset-4">
-                    {workOrder.title}
-                  </p>
-                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--muted,#62685f)]">
-                    <Icon name="building" className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">
-                      {workOrder.customer?.name ||
-                        t("calendar.common.noCustomer")}
+                  <Link
+                    href={`/oppdrag/${workOrder.id}`}
+                    draggable={false}
+                    className="group block rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 transition hover:border-[var(--ink,#101310)] hover:shadow-[2px_2px_0_var(--signal,#d8ff3e)]"
+                  >
+                    <span className={`${EYEBROW} block`}>
+                      {formatDateRangeLocalized(
+                        workOrder.scheduledFor,
+                        workOrder.scheduledTo,
+                        locale,
+                      ) || t("calendar.common.noDate")}
                     </span>
-                  </p>
-                  {formatAddress(workOrder.customer) && (
-                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--muted,#62685f)]">
-                      <Icon name="pin" className="h-3.5 w-3.5 shrink-0" />
+                    <p className="mt-1 text-sm font-bold leading-tight text-[var(--ink,#101310)] group-hover:underline group-hover:decoration-[var(--signal,#d8ff3e)] group-hover:decoration-2 group-hover:underline-offset-4">
+                      {workOrder.title}
+                    </p>
+                    <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--muted,#62685f)]">
+                      <Icon name="building" className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">
-                        {formatAddress(workOrder.customer)}
+                        {workOrder.customer?.name ||
+                          t("calendar.common.noCustomer")}
                       </span>
                     </p>
-                  )}
-                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--ink,#101310)]">
-                    {t("calendar.page.assignTechnician")}
-                    <Icon name="arrowRight" className="h-3.5 w-3.5" />
-                  </span>
-                </Link>
-              </DraggableWorkOrder>
-            ))}
+                    {address && (
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--muted,#62685f)]">
+                        <Icon name="pin" className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{address}</span>
+                      </p>
+                    )}
+                    <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[var(--ink,#101310)]">
+                      {t("calendar.page.assignTechnician")}
+                      <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                    </span>
+                  </Link>
+                </DraggableWorkOrder>
+              );
+            })}
           </div>
         </section>
       )}
@@ -527,6 +532,9 @@ export default async function CalendarPage({
                           WORK_ORDER_STATUS_LABEL_KEYS[
                             workOrder.status as keyof typeof WORK_ORDER_STATUS_LABEL_KEYS
                           ];
+                        const address = formatAddress(
+                          workOrderAddress(workOrder),
+                        );
 
                         return (
                           <DraggableWorkOrder
@@ -582,15 +590,13 @@ export default async function CalendarPage({
                                     t("calendar.common.noCustomer")}
                                 </span>
                               </p>
-                              {formatAddress(workOrder.customer) && (
+                              {address && (
                                 <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--muted,#62685f)]">
                                   <Icon
                                     name="pin"
                                     className="h-3.5 w-3.5 shrink-0"
                                   />
-                                  <span className="truncate">
-                                    {formatAddress(workOrder.customer)}
-                                  </span>
+                                  <span className="truncate">{address}</span>
                                 </p>
                               )}
                             </Link>

@@ -28,14 +28,12 @@ import {
   cleanEmail,
   cleanMarkdown,
   cleanPhone,
-  cleanStatus,
   cleanText,
 } from "@/lib/sanitize";
 import {
   commentCreateSchema,
   workOrderCreateSchema,
   workOrderDateSchema,
-  workOrderStatusSchema,
   workOrderTemplateSchema,
   workOrderUpdateSchema,
 } from "@/lib/schemas";
@@ -50,7 +48,7 @@ import {
   recomputeWorkOrderSchedule,
 } from "./visits";
 import { startClock } from "./sla";
-import { getDefaultWorkOrderStatus } from "./work-order-status-settings";
+import { getDefaultWorkOrderStatus, resolveWorkOrderStatusSelection } from "./work-order-status-settings";
 import { logServerError } from "@/lib/log-context";
 
 /** Millisekunder i et døgn. Kalenderdatoer lagres som UTC-midnatt. */
@@ -1009,12 +1007,19 @@ export async function changeWorkOrderStatus(
   const access = await requireAccess(user, "workorders.update", workOrderId);
   if (!access || !user) return { ok: false, error: "ikke-tilgang" };
 
-  const parsed = workOrderStatusSchema.safeParse({
-    status: cleanStatus(rawStatus),
-  });
-  if (!parsed.success) return { ok: false, error: "ugyldig-data" };
-  const status = parsed.data.status as WorkStatus;
   const from = access.status as WorkStatus;
+
+  // Statusvelgeren sender enten en innebygd enum-verdi eller `custom:<id>`.
+  // Egne statuser er et visningslag: den innebygde statusen utledes fra
+  // kategorien, og valget valideres mot databasen (må finnes og være aktiv).
+  const selection = await resolveWorkOrderStatusSelection(rawStatus, from);
+  if (!selection.ok) {
+    return {
+      ok: false,
+      error: selection.reason === "inactive" ? "ugyldig-status" : "ugyldig-data",
+    };
+  }
+  const status = selection.status;
 
   const fromClosed = isClosedStatus(from);
   const reason = cleanText(rawReason, { maxLength: 1000 });
@@ -1031,18 +1036,22 @@ export async function changeWorkOrderStatus(
     return { ok: false, error: "ugyldig-status" };
   }
 
+  const statusLabel = selection.customStatusLabel
+    ? `${selection.customStatusLabel} (${status})`
+    : status;
   const action =
     context === "field"
-      ? `Montør endret status til: ${status}`
+      ? `Montør endret status til: ${statusLabel}`
       : fromClosed
-        ? `Administrator gjenåpnet oppdraget: ${from} → ${status}. Grunn: ${reason}`
-        : `${user.role === "TECHNICIAN" ? "Montør" : "Kontoret"} endret status til: ${status}`;
+        ? `Administrator gjenåpnet oppdraget: ${from} → ${statusLabel}. Grunn: ${reason}`
+        : `${user.role === "TECHNICIAN" ? "Montør" : "Kontoret"} endret status til: ${statusLabel}`;
 
   const result = await transitionWorkOrderStatus({
     workOrderId,
     from,
     to: status,
     isAdmin: user.role === "ADMIN",
+    customStatusId: selection.customStatusId,
     // Åpne statuser kan byttes fritt, også når en rapport er låst. Rapporten
     // og oppdraget har hver sin livssyklus. Bare den bevisste
     // administratorgjenåpningen av et lukket oppdrag overstyrer reglene –

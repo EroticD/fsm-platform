@@ -6,14 +6,12 @@ import { LIMITS, cleanColor, cleanText, escapeHtml } from "@/lib/sanitize";
 import { formatDate } from "@/lib/dates";
 import { isSafeLogoUrl } from "@/lib/logo";
 import { neutralizeUrls } from "@/lib/neutralize-urls";
+import { publicBaseUrl } from "@/lib/public-url";
 
 /** Gjør en opplastet logo til en absolutt URL som e-postklienten kan hente. */
 function safeEmailLogoUrl(value: string | null | undefined): string {
   if (!isSafeLogoUrl(value)) return "";
-  const base =
-    process.env.APP_URL ||
-    process.env.NEXTAUTH_URL ||
-    "http://localhost:3000";
+  const base = publicBaseUrl();
   try {
     return new URL(value as string, base).toString();
   } catch {
@@ -85,10 +83,7 @@ export async function sendNotificationEmail(
   );
   const primaryColor = cleanColor(branding?.primaryColor) || "#2563eb";
   const logoUrl = safeEmailLogoUrl(branding?.logoUrl);
-  const base =
-    process.env.APP_URL ||
-    process.env.NEXTAUTH_URL ||
-    "http://localhost:3000";
+  const base = publicBaseUrl();
 
   let link = "";
   if (href) {

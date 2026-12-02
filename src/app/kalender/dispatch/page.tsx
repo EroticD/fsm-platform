@@ -26,7 +26,7 @@ import {
   dispatchDateWhere,
 } from "@/app/kalender/dispatch/query";
 import { markdownToPlainText } from "@/lib/markdown";
-import { formatAddress } from "@/lib/address";
+import { formatAddress, workOrderAddress } from "@/lib/address";
 import { scoreCandidatesForVisits } from "@/server/dispatch";
 import {
   addDaysUtc,
@@ -83,6 +83,9 @@ type DispatchVisitRow = Prisma.VisitGetPayload<{
         title: true;
         status: true;
         description: true;
+        address: true;
+        postalCode: true;
+        city: true;
         customer: {
           select: { name: true; address: true; postalCode: true; city: true };
         };
@@ -198,6 +201,9 @@ export default async function DispatchPage({
           title: true,
           status: true,
           description: true,
+          address: true,
+          postalCode: true,
+          city: true,
           customer: {
             select: {
               name: true,
@@ -271,7 +277,7 @@ export default async function DispatchPage({
       visitStatus: visit.status,
       customerName:
         visit.workOrder.customer?.name || t("calendar.common.noCustomer"),
-      address: formatAddress(visit.workOrder.customer),
+      address: formatAddress(workOrderAddress(visit.workOrder)),
       productModel: visit.workOrder.product?.model ?? null,
       description: visit.workOrder.description
         ? markdownToPlainText(visit.workOrder.description).slice(0, 240)

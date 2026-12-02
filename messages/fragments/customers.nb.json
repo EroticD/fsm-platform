@@ -214,6 +214,7 @@
       "template": "Sjekkliste (valgfritt)",
       "noTemplate": "Ingen sjekkliste",
       "hint": "Sjekklisten festes til hvert nye oppdrag, men rapporten er alltid ny og tom. Er startdatoen i dag, opprettes første oppdrag med en gang. Er den i fortiden, brukes neste framtidige intervall.",
+      "endDateHint": "Sluttdatoen følger startdato og intervall. Endrer du startdatoen, flyttes sluttdatoen like mange dager.",
       "create": "Opprett serviceavtale",
       "missingDepartment": "Du må være knyttet til en avdeling for å opprette serviceavtaler.",
       "empty": "Ingen serviceavtaler registrert på denne kunden.",

@@ -1182,6 +1182,17 @@
         "allDay": "Cały dzień",
         "openWorkOrder": "Otwórz zlecenie",
         "openJobDetails": "Otwórz zlecenie",
+        "toForm": "Do formularza",
+        "heroStatus": {
+          "title": "Status",
+          "enRoute": "W drodze",
+          "onSite": "Na miejscu",
+          "done": "Zakończona",
+          "pending": "Aktualizowanie …",
+          "error": "Nie udało się zaktualizować statusu. Spróbuj ponownie.",
+          "current": "Już ustawione",
+          "locked": "Nie można jeszcze ustawić"
+        },
         "overdueEmpty": "Brak zaległych zleceń.",
         "availableEmpty": "Brak dostępnych zleceń.",
         "laterEmpty": "Brak nadchodzących zleceń.",
@@ -1925,6 +1936,7 @@
         "template": "Lista kontrolna (opcjonalnie)",
         "noTemplate": "Brak listy kontrolnej",
         "hint": "Lista kontrolna jest dołączana do każdego nowego zlecenia, ale raport jest zawsze nowy i pusty. Jeśli data rozpoczęcia to dzisiaj, pierwsze zlecenie zostanie utworzone natychmiast. Jeśli data jest w przeszłości, zostanie użyty następny przyszły interwał.",
+        "endDateHint": "Data końca jest powiązana z datą rozpoczęcia i interwałem. Zmiana daty rozpoczęcia przesuwa datę końca o tę samą liczbę dni.",
         "create": "Utwórz umowę serwisową",
         "missingDepartment": "Aby tworzyć umowy serwisowe, musisz być przypisany do działu.",
         "empty": "Brak umów serwisowych dla tego klienta.",
@@ -2386,7 +2398,25 @@
         "reset": "Przywróć domyślne",
         "saved": "Ustawienia statusów zostały zapisane.",
         "error": "Nie udało się zapisać ustawień statusów. Sprawdź, czy aktywny jest co najmniej jeden otwarty i jeden zamknięty status.",
-        "categories": { "OPEN": "Otwarty", "PLANNED": "Zaplanowany", "CLOSED": "Zamknięty" }
+        "categories": { "OPEN": "Otwarty", "PLANNED": "Zaplanowany", "CLOSED": "Zamknięty" },
+        "custom": {
+          "title": "Własne statusy",
+          "description": "Dodaj własne nazwy, np. „Czeka na części” lub „Wymaga kolejnej wizyty”. Każdy własny status ma kategorię, która określa zachowanie zlecenia.",
+          "empty": "Brak własnych statusów.",
+          "label": "Nazwa",
+          "labelPlaceholder": "Np. Czeka na części",
+          "state": "Stan",
+          "toggle": "Włącz lub wyłącz",
+          "active": "Aktywny",
+          "inactive": "Wyłączony",
+          "deactivate": "Wyłącz",
+          "activate": "Włącz",
+          "add": "Dodaj status",
+          "hint": "Własne statusy to nazwa wyświetlana: wbudowany status kategorii steruje listami, zamykaniem i raportami. Wyłączone statusy są ukryte w selektorze, ale zlecenia, które już ich używają, zachowują nazwę.",
+          "errors": {
+            "duplicate": "Własny status o tej nazwie już istnieje."
+          }
+        }
       },
       "branding": {
         "title": "Ustawienia white label",

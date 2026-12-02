@@ -60,6 +60,7 @@ import {
   updateStatus,
 } from "./actions";
 import VisitStatusButton from "./visit-status-button";
+import { workOrderAddress } from "@/lib/address";
 
 /** Field Pulse-flater. Samme verdier som app-skallet, skrevet direkte. */
 const FIELD_APP = "field-app";
@@ -707,23 +708,12 @@ export default async function TechnicianWorkOrderPage({
     workOrder.customer?.contacts?.find((contact) => contact.phone)?.phone ||
     workOrder.customer?.phone ||
     null;
-  const mapAddress = {
-    address:
-      workOrder.site?.address ||
-      workOrder.address ||
-      workOrder.customer?.address,
-    postalCode:
-      workOrder.site?.postalCode ||
-      workOrder.postalCode ||
-      workOrder.customer?.postalCode,
-    city:
-      workOrder.site?.city || workOrder.city || workOrder.customer?.city,
-  };
+  const mapAddress = workOrderAddress(workOrder);
   const mapQuery = [mapAddress.address, mapAddress.postalCode, mapAddress.city]
     .filter(Boolean)
     .join(", ");
-  const mapLatitude = workOrder.site?.latitude ?? workOrder.latitude;
-  const mapLongitude = workOrder.site?.longitude ?? workOrder.longitude;
+  const mapLatitude = workOrder.address ? workOrder.latitude : (workOrder.site?.latitude ?? workOrder.latitude);
+  const mapLongitude = workOrder.address ? workOrder.longitude : (workOrder.site?.longitude ?? workOrder.longitude);
   const hasMapTarget =
     Boolean(mapQuery) || isValidCoordinates(mapLatitude, mapLongitude);
   const customerHref =

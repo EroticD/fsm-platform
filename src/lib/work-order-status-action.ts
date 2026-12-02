@@ -231,20 +231,37 @@ export async function transitionWorkOrderStatus(params: {
   from: WorkStatus;
   to: WorkStatus;
   isAdmin: boolean;
+  /**
+   * Egen status som skal vises på oppdraget. `undefined`/`null` betyr at
+   * oppdraget skal vise den innebygde statusen. Feltet skrives alltid, slik
+   * at et gammelt egendefinert navn aldri blir stående etter et statusbytte.
+   */
+  customStatusId?: string | null;
   /** Administrator kan bevisst overstyre tilstandsmaskinen (med grunn). */
   force?: boolean;
   actor: AuditActor;
   action: string;
   metadata?: Prisma.InputJsonValue;
 }): Promise<StatusTransitionResult> {
-  if (!params.force && !canTransition(params.from, params.to, params.isAdmin)) {
+  // En egen status kan gi et nytt visningsnavn uten å endre den innebygde
+  // statusen (for eksempel «Venter på deler» på et oppdrag som står i
+  // WAITING). Da er det bare etiketten som skrives; livssyklusen står stille.
+  if (params.from === params.to) {
+    if (!params.customStatusId) return { ok: false, error: "ugyldig-status" };
+  } else if (
+    !params.force &&
+    !canTransition(params.from, params.to, params.isAdmin)
+  ) {
     return { ok: false, error: "ugyldig-status" };
   }
 
   const changed = await prisma.$transaction(async (tx) => {
     const result = await tx.workOrder.updateMany({
       where: { id: params.workOrderId, status: params.from },
-      data: { status: params.to },
+      data: {
+        status: params.to,
+        customStatusId: params.customStatusId ?? null,
+      },
     });
     if (result.count === 0) return false;
 
@@ -254,7 +271,9 @@ export async function transitionWorkOrderStatus(params: {
     // konfigurerbare; derfor brukes `isClosedStatus` i stedet for å hardkode
     // COMPLETED/CANCELLED.
     let reopened: Awaited<ReturnType<typeof reopenWorkOrderState>> | null = null;
-    if (isClosedStatus(params.to)) {
+    if (params.from === params.to) {
+      // Bare etiketten endres; verken lukking eller gjenåpning skal kjøres.
+    } else if (isClosedStatus(params.to)) {
       await closeWorkOrderState(tx, {
         workOrderId: params.workOrderId,
         cancelled: params.to === "CANCELLED",

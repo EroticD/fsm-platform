@@ -343,6 +343,12 @@ TRUST_PROXY_HOPS=1
   `TRUST_PROXY` har en annen verdi enn `true`/`false`.
 - Uten `TRUST_PROXY` ignoreres `X-Forwarded-For` helt, og IP-baserte
   rate limits er inaktive. Det er trygt mot spoofing, men gir svakere vern.
+- Offentlige lenker (e-postvarsler, invitasjoner, tilbakestilling av passord,
+  QR-etiketter) bygges fra `APP_URL`, deretter `NEXTAUTH_URL`. Bare når
+  `TRUST_PROXY=true` kan appen bruke `X-Forwarded-Host`/`Host` fra proxyen.
+  Bak en proxy må `TRUST_PROXY=true` derfor settes selv om `APP_URL` er
+  konfigurert; uten den ignoreres proxyens vert, og loopback-adresser som
+  `0.0.0.0:3000` brukes aldri i produksjon.
 
 Test at en klientstyrt header ikke kan endre nøkkelen:
 

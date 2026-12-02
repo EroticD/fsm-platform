@@ -1,7 +1,7 @@
-import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { assertSameOrigin } from "@/lib/origin";
+import { internalRedirect } from "@/lib/public-url";
 import { allowRequestDb } from "@/lib/rate-limit-db";
 import { FORM_BODY_LIMIT, readFormDataWithLimit } from "@/lib/request-body";
 import { createWorkOrder as createWorkOrderService } from "@/server/work-orders";
@@ -17,41 +17,41 @@ import { createWorkOrder as createWorkOrderService } from "@/server/work-orders"
  * returnerer aldri rå JSON til en vanlig skjemainnsending – det ville etterlatt
  * montøren på en hvit side uten vei tilbake.
  */
-function backToForm(request: Request, error: string) {
-  return NextResponse.redirect(
-    new URL(`/mine-oppdrag/ny?error=${encodeURIComponent(error)}`, request.url),
-    { status: 303 },
+function backToForm(error: string) {
+  return internalRedirect(
+    `/mine-oppdrag/ny?error=${encodeURIComponent(error)}`,
+    303,
   );
 }
 
 export async function POST(request: Request) {
   if (!assertSameOrigin(request)) {
-    return backToForm(request, "origin");
+    return backToForm("origin");
   }
 
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.redirect(new URL("/api/auth/signin", request.url));
+    return internalRedirect("/api/auth/signin");
   }
   if (!user.isActive || !hasPermission(user, "workorders.create")) {
-    return NextResponse.redirect(new URL("/", request.url));
+    return internalRedirect("/");
   }
   if (!user.departmentId) {
-    return backToForm(request, "avdeling");
+    return backToForm("avdeling");
   }
 
   // Maks 10 nye oppdrag per minutt per bruker. Skjemaet brukes manuelt, så
   // grensen treffes bare ved hamring eller en kompromittert konto.
   const limit = await allowRequestDb(`workorder-create:${user.id}`, 10, 60_000);
   if (!limit.allowed) {
-    return backToForm(request, "rate-limit");
+    return backToForm("rate-limit");
   }
 
   const parsed = await readFormDataWithLimit(request, FORM_BODY_LIMIT);
   if (!parsed.ok) {
     // Skjemaet har ingen egen melding for 413, så store kropper behandles som
     // ugyldig data og brukeren sendes tilbake til skjemaet.
-    return backToForm(request, "ugyldig-data");
+    return backToForm("ugyldig-data");
   }
 
   const formData = parsed.data;
@@ -77,10 +77,9 @@ export async function POST(request: Request) {
 
   if (!result.ok) {
     if (result.error === "ikke-tilgang") {
-      return NextResponse.redirect(new URL("/", request.url));
+      return internalRedirect("/");
     }
     return backToForm(
-      request,
       result.error === "avdeling" ||
         result.error === "duplikat-ordrenummer" ||
         result.error === "ugyldig-data"
@@ -89,5 +88,5 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.redirect(new URL("/mine-oppdrag", request.url), { status: 303 });
+  return internalRedirect("/mine-oppdrag", 303);
 }

@@ -1,6 +1,6 @@
 // i18n-ignore-file: revisjonshandlinger er stabile driftsdata.
-import { NextResponse } from "next/server";
 import { auditRequestContext, auditStandalone } from "@/lib/audit";
+import { internalRedirect } from "@/lib/public-url";
 import { createSessionCookie, setPendingTwoFactor } from "@/lib/session-token";
 import { moduleEnabled } from "@/server/modules";
 import {
@@ -16,10 +16,8 @@ export const dynamic = "force-dynamic";
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
-function failure(request: Request, code = "SsoInvalidClaims") {
-  return NextResponse.redirect(
-    new URL(`/logg-inn?error=${encodeURIComponent(code)}`, request.url),
-  );
+function failure(code = "SsoInvalidClaims") {
+  return internalRedirect(`/logg-inn?error=${encodeURIComponent(code)}`);
 }
 
 /**
@@ -30,7 +28,6 @@ function failure(request: Request, code = "SsoInvalidClaims") {
  * svaret klienten får.
  */
 async function reject(
-  request: Request,
   reason: string,
   code = "SsoInvalidClaims",
   provider: string | null = null,
@@ -50,7 +47,7 @@ async function reject(
   } catch {
     // Revisjonsraden er best effort, som for passordinnlogging.
   }
-  return failure(request, code);
+  return failure(code);
 }
 
 /**
@@ -62,27 +59,27 @@ async function reject(
  */
 export async function POST(request: Request, context: RouteContext) {
   if (!(await moduleEnabled("sso"))) {
-    return reject(request, "module_disabled", "SsoDisabled");
+    return reject("module_disabled", "SsoDisabled");
   }
 
   const { slug } = await context.params;
   const config = findSamlProvider(slug);
-  if (!config) return reject(request, "unknown_provider", "SsoConfiguration", slug);
+  if (!config) return reject("unknown_provider", "SsoConfiguration", slug);
 
   let formData: FormData;
   try {
     formData = await request.formData();
   } catch {
-    return reject(request, "invalid_form_data", "SsoInvalidClaims", slug);
+    return reject("invalid_form_data", "SsoInvalidClaims", slug);
   }
 
   const samlResponse = formData.get("SAMLResponse");
   const relayState = formData.get("RelayState");
   if (typeof samlResponse !== "string" || !samlResponse) {
-    return reject(request, "missing_response", "SsoInvalidClaims", slug);
+    return reject("missing_response", "SsoInvalidClaims", slug);
   }
   if (!config.allowIdpInitiated && (typeof relayState !== "string" || !relayState)) {
-    return reject(request, "missing_relay_state", "SsoInvalidClaims", slug);
+    return reject("missing_relay_state", "SsoInvalidClaims", slug);
   }
 
   try {
@@ -94,7 +91,6 @@ export async function POST(request: Request, context: RouteContext) {
     });
     if (!result.ok) {
       return reject(
-        request,
         result.reason,
         result.reason === "not_provisioned"
           ? "SsoNotProvisioned"
@@ -128,11 +124,9 @@ export async function POST(request: Request, context: RouteContext) {
         } catch {
           // Revisjonsraden er best effort, som for passordinnlogging.
         }
-        return NextResponse.redirect(
-          new URL("/logg-inn/2fa/oppsett", request.url),
-        );
+        return internalRedirect("/logg-inn/2fa/oppsett");
       }
-      return NextResponse.redirect(new URL("/logg-inn/2fa", request.url));
+      return internalRedirect("/logg-inn/2fa");
     }
 
     await createSessionCookie({
@@ -147,7 +141,7 @@ export async function POST(request: Request, context: RouteContext) {
       slug,
       typeof relayState === "string" ? relayState : null,
     );
-    return NextResponse.redirect(new URL(callbackUrl, request.url));
+    return internalRedirect(callbackUrl);
   } catch (error) {
     if (!(error instanceof SamlConfigError)) {
       console.error(
@@ -155,10 +149,10 @@ export async function POST(request: Request, context: RouteContext) {
         error instanceof Error ? error.name : "unknown",
       );
     }
-    return reject(request, "server_error", "SsoServerError", slug);
+    return reject("server_error", "SsoServerError", slug);
   }
 }
 
-export async function GET(request: Request) {
-  return reject(request, "wrong_method");
+export async function GET() {
+  return reject("wrong_method");
 }

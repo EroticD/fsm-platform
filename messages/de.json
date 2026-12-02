@@ -1182,6 +1182,17 @@
         "allDay": "Ganztägig",
         "openWorkOrder": "Auftrag öffnen",
         "openJobDetails": "Auftrag öffnen",
+        "toForm": "Zum Formular",
+        "heroStatus": {
+          "title": "Status",
+          "enRoute": "Unterwegs",
+          "onSite": "Vor Ort",
+          "done": "Erledigt",
+          "pending": "Wird aktualisiert …",
+          "error": "Der Status konnte nicht aktualisiert werden. Bitte erneut versuchen.",
+          "current": "Bereits gesetzt",
+          "locked": "Kann noch nicht gesetzt werden"
+        },
         "overdueEmpty": "Keine überfälligen Aufträge.",
         "availableEmpty": "Derzeit keine verfügbaren Aufträge.",
         "laterEmpty": "Keine kommenden Aufträge.",
@@ -1925,6 +1936,7 @@
         "template": "Checkliste (optional)",
         "noTemplate": "Keine Checkliste",
         "hint": "Die Checkliste wird jedem neuen Auftrag beigefügt, der Bericht ist jedoch immer neu und leer. Wenn das Startdatum heute ist, wird der erste Auftrag sofort erstellt. Liegt es in der Vergangenheit, wird das nächste zukünftige Intervall verwendet.",
+        "endDateHint": "Das Enddatum folgt dem Startdatum und dem Intervall. Wenn Sie das Startdatum ändern, verschiebt sich das Enddatum um dieselbe Anzahl Tage.",
         "create": "Servicevereinbarung erstellen",
         "missingDepartment": "Sie müssen einer Abteilung zugewiesen sein, um Servicevereinbarungen erstellen zu können.",
         "empty": "Keine Servicevereinbarungen für diesen Kunden registriert.",
@@ -2386,7 +2398,25 @@
         "reset": "Auf Standard zurücksetzen",
         "saved": "Die Statuseinstellungen wurden gespeichert.",
         "error": "Die Statuseinstellungen konnten nicht gespeichert werden. Prüfen Sie, ob mindestens ein offener und ein geschlossener Status aktiv ist.",
-        "categories": { "OPEN": "Offen", "PLANNED": "Geplant", "CLOSED": "Geschlossen" }
+        "categories": { "OPEN": "Offen", "PLANNED": "Geplant", "CLOSED": "Geschlossen" },
+        "custom": {
+          "title": "Eigene Status",
+          "description": "Fügen Sie eigene Namen hinzu, z. B. «Wartet auf Teile» oder «Neuer Besuch erforderlich». Jeder eigene Status hat eine Kategorie, die das Verhalten des Arbeitsauftrags bestimmt.",
+          "empty": "Noch keine eigenen Status.",
+          "label": "Name",
+          "labelPlaceholder": "Z. B. Wartet auf Teile",
+          "state": "Zustand",
+          "toggle": "Ein- oder ausschalten",
+          "active": "Aktiv",
+          "inactive": "Deaktiviert",
+          "deactivate": "Deaktivieren",
+          "activate": "Aktivieren",
+          "add": "Status hinzufügen",
+          "hint": "Eigene Status sind Anzeigenamen: Der integrierte Status der Kategorie steuert Listen, Abschluss und Berichte. Deaktivierte Status werden in der Auswahl ausgeblendet, Arbeitsaufträge, die sie bereits verwenden, behalten den Namen.",
+          "errors": {
+            "duplicate": "Ein eigener Status mit diesem Namen existiert bereits."
+          }
+        }
       },
       "branding": {
         "title": "White-Label-Einstellungen",

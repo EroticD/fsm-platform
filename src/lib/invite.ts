@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
+import { publicBaseUrl } from "@/lib/public-url";
 
 // Hvor lenge en invitasjonslenke er gyldig (7 dager).
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -38,6 +39,5 @@ export async function createInviteToken(
 
 /** Bygger den fulle invitasjons-URLen som sendes/kopieres til brukeren. */
 export function buildInviteUrl(token: string): string {
-  const base = (process.env.NEXTAUTH_URL || "http://localhost:3000").replace(/\/$/, "");
-  return `${base}/aktiver-konto?token=${token}`;
+  return `${publicBaseUrl()}/aktiver-konto?token=${token}`;
 }

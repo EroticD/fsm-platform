@@ -18,6 +18,7 @@ import { hashToken } from "@/lib/invite";
 import { allowRequestDb } from "@/lib/rate-limit-db";
 import { clientIpFrom } from "@/lib/client-ip";
 import { cleanEmail } from "@/lib/sanitize";
+import { publicBaseUrl } from "@/lib/public-url";
 
 export default async function ForgotPasswordPage({ searchParams }: { searchParams: Promise<{ success?: string; error?: string }> }) {
   const resolvedParams = await searchParams;
@@ -68,7 +69,7 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
         data: { resetToken: hashToken(token), resetTokenExpiry: expiry }
       });
 
-      const resetUrl = `${process.env.NEXTAUTH_URL || "http://localhost:3000"}/tilbakestill-passord?token=${token}`;
+      const resetUrl = `${publicBaseUrl(requestHeaders)}/tilbakestill-passord?token=${token}`;
 
       // Lokal hjelp når SMTP ikke er satt opp. Aldri i produksjon: en gyldig
       // tilbakestillingslenke i serverloggen er det samme som kontotilgang.

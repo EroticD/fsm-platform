@@ -395,6 +395,17 @@
       "allDay": "All day",
       "openWorkOrder": "Open work order",
       "openJobDetails": "Open work order",
+      "toForm": "To form",
+      "heroStatus": {
+        "title": "Status",
+        "enRoute": "On my way",
+        "onSite": "On site",
+        "done": "Completed",
+        "pending": "Updating …",
+        "error": "The status could not be updated. Try again.",
+        "current": "Already set",
+        "locked": "Cannot be set yet"
+      },
       "overdueEmpty": "No overdue work orders.",
       "availableEmpty": "No available work orders right now.",
       "laterEmpty": "No upcoming work orders.",

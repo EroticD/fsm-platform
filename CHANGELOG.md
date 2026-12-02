@@ -5,6 +5,28 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+### Rettet etter tilbakemelding fra produksjon
+- Sesjonscookien varer i 30 døgn og fornyes ved bruk, ikke 12 timer. Samme
+  levetid brukes både av next-auth og av cookien som skrives ved innlogging.
+- Avtalers sluttdato følger startdato og intervall; en manuelt valgt sluttdato
+  beholdes.
+- Lagerlokasjon kan opprettes av admin uten egen avdeling: admin får
+  avdelingsvalg, serveren faller tilbake til standardavdelingen, og feil vises
+  i skjemaet.
+- Egendefinerte oppdragsstatuser: ny `WorkOrderCustomStatus`, `customStatusId`
+  på oppdrag og innstillings-UI. Enum-statusen styrer fortsatt logikken, mens
+  den egne statusen er visningsnavnet.
+- Kontaktmaskering er fjernet: kontor, admin og montør ser telefon og e-post.
+  Portalen er avgrenset til egen kunde i spørringene.
+- Oppdragets adresse vises i kalender, dispatch, oppdragslister og detaljsider
+  når den er lagt inn; ellers kundested eller kunde.
+- Hero-kortet i feltappen åpner oppdraget, har egen «Til skjema»-knapp og
+  På vei / På stedet / Fullført.
+- Alle brukerlenker bygges fra `publicBaseUrl`: `APP_URL`, deretter
+  `NEXTAUTH_URL`, deretter `X-Forwarded-Host` kun med `TRUST_PROXY=true`.
+  Loopback-verter avvises i produksjon, og omdirigeringer bruker relativ
+  `Location`.
+
 ## 0.9.7 — 2026-11-14
 
 ## 0.9.6 — 2026-11-13

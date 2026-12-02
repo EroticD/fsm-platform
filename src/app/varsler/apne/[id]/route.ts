@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { internalRedirect } from "@/lib/public-url";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser } from "@/lib/session";
 import { openNotification } from "@/server/notifications";
@@ -11,12 +11,12 @@ export const dynamic = "force-dynamic";
  * lagrede, rolle-trygge lenken. Klienten kan aldri sende en egen href.
  */
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const user = await getCurrentUser();
   if (!user?.isActive) {
-    return NextResponse.redirect(new URL("/api/auth/signin", request.url));
+    return internalRedirect("/api/auth/signin");
   }
 
   const { id } = await params;
@@ -24,8 +24,8 @@ export async function GET(
   revalidatePath("/varsler");
 
   if (!result.ok || !result.data.href) {
-    return NextResponse.redirect(new URL("/varsler", request.url));
+    return internalRedirect("/varsler");
   }
 
-  return NextResponse.redirect(new URL(result.data.href, request.url));
+  return internalRedirect(result.data.href);
 }

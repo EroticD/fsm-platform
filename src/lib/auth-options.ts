@@ -1,6 +1,5 @@
 // i18n-ignore-file: revisjons- og loggtekst er stabile driftsdata.
 import type { NextAuthOptions } from "next-auth";
-import type { JWT } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { verifyCredentials } from "@/lib/credentials";
 import {
@@ -23,11 +22,20 @@ import { logger } from "@/lib/logger";
 import { resolveSsoUser, recordSsoLogin } from "@/server/sso";
 
 /**
- * Absolutt levetid for en innlogging, uavhengig av aktivitet. NextAuth
- * fornyer `exp` hver gang sesjonen leses, så uten dette ville en aktiv økt
- * kunne leve evig. Verdien lagres i tokenet ved innlogging.
+ * Hvor lenge en økt lever uten aktivitet. NextAuth skriver sesjonscookien på
+ * nytt med en fersk utløpsdato når den brukes, slik at fristen glir framover
+ * for en aktiv bruker. En økt som ikke har vært i bruk på 30 døgn dør.
  */
-export const SESSION_ABSOLUTE_MAX_AGE = 7 * 24 * 60 * 60;
+export { SESSION_MAX_AGE_SECONDS, SESSION_UPDATE_AGE_SECONDS } from "@/lib/session-constants";
+import { SESSION_MAX_AGE_SECONDS, SESSION_UPDATE_AGE_SECONDS } from "@/lib/session-constants";
+
+/**
+ * Hvor ofte fornyelsen skal skje. Uten dette ville hver eneste
+ * sesjonsforespørsel skrevet en ny cookie; med én time holder vi nede både
+ * cookiestørrelse og belastning, og en aktiv bruker fornyes fortsatt langt
+ * oftere enn 30-døgnsfristen.
+ */
+
 
 /** Aktøren for avviste forsøk der vi ikke vet hvilken konto det gjaldt. */
 const UNKNOWN_ACTOR = { id: "", name: null, email: null };
@@ -273,11 +281,22 @@ export const authOptions: NextAuthOptions = {
     ...ssoConfig.providers.map(ssoOidcProvider),
   ],
   session: {
-    strategy: "jwt", // Bruker tokens for sikkerhet
-    // Kortere økt enn NextAuths standard på 30 dager: en deaktivert bruker
-    // mister da tilgangen innen rimelig tid, og skrivehandlingene sjekker
-    // uansett isActive mot databasen.
-    maxAge: 12 * 60 * 60,
+    /**
+     * Glidende 30-døgnsøkt: en aktiv bruker blir aldri kastet ut, mens en økt
+     * som ikke har vært i bruk på 30 døgn utløper. Den gamle 12-timersfristen
+     * tvang brukerne til å logge inn hver dag fordi `exp` aldri ble skjøvet
+     * framover.
+     *
+     * Vi har bevisst ingen kortere absolutt frist: en slik frist ville kastet
+     * ut nettopp de aktive brukerne vi vil beholde. Tilbakekalling skjer i
+     * stedet umiddelbart – `sessionVersion` ugyldiggjør alle økter ved
+     * passord-, rolle-, rettighets- og 2FA-endring, og `getCurrentUser()`
+     * avviser i tillegg hver forespørsel der brukeren er deaktivert. En
+     * langlivet cookie gir derfor ikke langlivet tilgang etter en endring.
+     */
+    strategy: "jwt",
+    maxAge: SESSION_MAX_AGE_SECONDS,
+    updateAge: SESSION_UPDATE_AGE_SECONDS,
   },
   pages: {
     signIn: "/logg-inn",
@@ -430,45 +449,18 @@ export const authOptions: NextAuthOptions = {
         token.role = user.role;
         token.id = user.id;
         token.sessionVersion = user.sessionVersion;
-        // Dette er det absolutte starttidspunktet. NextAuths egen `iat`
-        // overskrives ved hver fornyelse, så den kan ikke brukes alene.
-        token.sessionIssuedAt = Math.floor(Date.now() / 1000);
       }
 
-      if (typeof token.sessionIssuedAt !== "number") {
-        // Eldre tokens uten feltet får fristen regnet fra første gangs bruk
-        // etter oppgraderingen, i stedet for å bli avvist umiddelbart.
-        token.sessionIssuedAt = Math.floor(Date.now() / 1000);
-      }
-
-      const issuedAt = token.sessionIssuedAt as number;
-      const age = Math.floor(Date.now() / 1000) - issuedAt;
-      if (age > SESSION_ABSOLUTE_MAX_AGE) {
-        // En utløpt økt er en sikkerhetshendelse: brukeren må logge inn på
-        // nytt. Loggingen er best effort og påvirker aldri avvisningen.
-        await auditAuth({
-          entityType: "User",
-          entityId: typeof token.id === "string" ? token.id : "unknown",
-          action: "Sesjon utløpt",
-          actionCode: "auth.session.expired",
-          outcome: "SUCCESS",
-          retentionClass: "SECURITY_1Y",
-          actor: {
-            id: typeof token.id === "string" ? token.id : "",
-            name: typeof token.name === "string" ? token.name : null,
-            email: typeof token.email === "string" ? token.email : null,
-          },
-          metadata: {
-            reason: "absolute_max_age",
-            absoluteMaxAgeSeconds: SESSION_ABSOLUTE_MAX_AGE,
-            ageSeconds: age,
-          },
-        });
-        // Null gjør at NextAuth avviser sesjonen og sletter cookien. Typen i
-        // NextAuth 4 tillater ikke null, men runtime håndterer det.
-        return null as unknown as JWT;
-      }
-
+      // Tokenet returneres uendret. `exp` settes av NextAuth når
+      // sesjonscookien skrives på nytt, og en fast frist her ville gjort
+      // 30-døgns glidning om til en hard utløpsdato fra innloggingstidspunktet
+      // – altså nøyaktig feilen vi retter (brukerne ble kastet ut på faste
+      // tidspunkt uansett hvor aktive de var).
+      //
+      // Uten en absolutt frist er det `sessionVersion` som gir tilbakekalling:
+      // den ligger i tokenet uendret og sammenlignes med databasen i
+      // getCurrentUser(), så passord-, rolle- og 2FA-endringer dreper alle
+      // eksisterende JWTs umiddelbart.
       return token;
     },
     async session({ session, token }) {
