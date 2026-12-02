@@ -100,8 +100,11 @@ export default async function CalendarPage({
 
   const params = await searchParams;
   const vis = firstParam(params.vis);
-  const calendarView = vis ? CALENDAR_VIEWS[vis] : undefined;
-  if (calendarView) {
+
+  // Kalenderen åpner i månedsvisning. Ressursoversikten er egen fane og nås
+  // med ?vis=ressurs; ukjente verdier faller tilbake til måned.
+  if (vis !== "ressurs") {
+    const calendarView = CALENDAR_VIEWS[vis ?? ""] ?? CALENDAR_VIEWS.maned;
     return (
       <CalendarViewPage
         {...calendarView}

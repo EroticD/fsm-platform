@@ -88,12 +88,6 @@ export function calendarViewHref(
 // (/kalender/maned, /uke og /uke-2) redirecter hit, slik at bokmerker virker.
 const BASE_TABS: CalendarTabDefinition[] = [
   {
-    key: "resources",
-    href: "/kalender",
-    labelKey: "calendar.common.resources",
-    icon: "grid",
-  },
-  {
     key: "month",
     href: calendarViewHref("maned"),
     labelKey: "calendar.common.month",
@@ -127,6 +121,12 @@ const BASE_TABS: CalendarTabDefinition[] = [
     labelKey: "calendar.common.timeDay",
     icon: "calendar",
     viewParam: "dag",
+  },
+  {
+    key: "resources",
+    href: "/kalender?vis=ressurs",
+    labelKey: "calendar.common.resources",
+    icon: "grid",
   },
 ];
 
