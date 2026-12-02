@@ -425,7 +425,9 @@
       "newTab": "åpnes i ny fane",
       "historyTitle": "Fullførte oppdrag / Historikk ({count})",
       "loadMore": "Vis flere ({count})",
-      "showingCount": "Viser {shown} av {total}"
+      "showingCount": "Viser {shown} av {total}",
+      "calendarFeedTitle": "Kalenderabonnement",
+      "calendarFeedHint": "Abonner på dine oppdrag i Google Calendar eller Outlook. Oppdateringer, flyttinger og kanselleringer slås inn automatisk. Les-only."
     },
     "fieldDetail": {
       "notFoundTitle": "Oppdraget finnes ikke",

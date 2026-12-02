@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { addDaysUtc, toDateOnly } from "@/lib/dates";
+import { workOrderAddress } from "@/lib/address";
 import { osloLocalParts } from "@/lib/business-hours";
 import { allowRequestDb } from "@/lib/rate-limit-db";
 import {
@@ -304,6 +305,10 @@ export async function getCalendarFeed(
       status: true,
       scheduledFor: true,
       scheduledTo: true,
+      address: true,
+      postalCode: true,
+      city: true,
+      updatedAt: true,
       customer: {
         select: {
           name: true,
@@ -321,6 +326,7 @@ export async function getCalendarFeed(
           endsAt: true,
           allDay: true,
           status: true,
+          updatedAt: true,
         },
       },
     },
@@ -360,12 +366,20 @@ export async function getCalendarFeed(
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}Z$/, "Z");
 
+  /** iCal-tidsstempel (UTC, uten millisekunder) fra en dato. */
+  function icsStamp(value: Date | null | undefined): string {
+    return (value ?? new Date())
+      .toISOString()
+      .replace(/[-:]/g, "")
+      .replace(/\.\d{3}Z$/, "Z");
+  }
+
   for (const workOrder of workOrders) {
-    const location = workOrder.customer
-      ? [workOrder.customer.address, workOrder.customer.postalCode, workOrder.customer.city]
-          .filter(Boolean)
-          .join(", ")
-      : "";
+    // Oppdragets egen adresse vinner over kundens, slik som i resten av appen.
+    const resolved = workOrderAddress(workOrder);
+    const location = [resolved.address, resolved.postalCode, resolved.city]
+      .filter(Boolean)
+      .join(", ");
     const activeVisits = (workOrder.visits ?? []).filter(
       (visit) =>
         visit.status !== "CANCELLED" &&
@@ -401,6 +415,7 @@ export async function getCalendarFeed(
             "BEGIN:VEVENT",
             `UID:visit-${visit.id}@fsm`,
             `DTSTAMP:${stamp}`,
+            `LAST-MODIFIED:${icsStamp(visit.updatedAt ?? workOrder.updatedAt)}`,
             `DTSTART;VALUE=DATE:${startDay.replace(/-/g, "")}`,
             `DTEND;VALUE=DATE:${endDay.replace(/-/g, "")}`,
             `SUMMARY:${icsEscape(summary)}`,
@@ -414,6 +429,7 @@ export async function getCalendarFeed(
             "BEGIN:VEVENT",
             `UID:visit-${visit.id}@fsm`,
             `DTSTAMP:${stamp}`,
+            `LAST-MODIFIED:${icsStamp(visit.updatedAt ?? workOrder.updatedAt)}`,
             `DTSTART;TZID=Europe/Oslo:${icsOsloLocal(visit.startsAt)}`,
             `DTEND;TZID=Europe/Oslo:${icsOsloLocal(visit.endsAt)}`,
             `SUMMARY:${icsEscape(summary)}`,

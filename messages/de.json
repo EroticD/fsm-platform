@@ -32,7 +32,6 @@
         "maxLength": "{field} darf nicht mehr als {max} Zeichen haben.",
         "pattern": "{field} hat das falsche Format."
       },
-
       "search": {
         "subtitles": {
           "customerNumber": "#{number}",
@@ -1212,7 +1211,9 @@
         "newTab": "öffnet in einem neuen Tab",
         "historyTitle": "Abgeschlossene Aufträge / Verlauf ({count})",
         "loadMore": "Mehr anzeigen ({count})",
-        "showingCount": "{shown} von {total} angezeigt"
+        "showingCount": "{shown} von {total} angezeigt",
+        "calendarFeedTitle": "Kalenderabonnement",
+        "calendarFeedHint": "Abonnieren Sie Ihre Aufträge in Google Calendar oder Outlook. Änderungen, Verschiebungen und Stornierungen werden automatisch übernommen. Nur Lesen."
       },
       "fieldDetail": {
         "notFoundTitle": "Der Auftrag existiert nicht",
@@ -2398,7 +2399,11 @@
         "reset": "Auf Standard zurücksetzen",
         "saved": "Die Statuseinstellungen wurden gespeichert.",
         "error": "Die Statuseinstellungen konnten nicht gespeichert werden. Prüfen Sie, ob mindestens ein offener und ein geschlossener Status aktiv ist.",
-        "categories": { "OPEN": "Offen", "PLANNED": "Geplant", "CLOSED": "Geschlossen" },
+        "categories": {
+          "OPEN": "Offen",
+          "PLANNED": "Geplant",
+          "CLOSED": "Geschlossen"
+        },
         "custom": {
           "title": "Eigene Status",
           "description": "Fügen Sie eigene Namen hinzu, z. B. «Wartet auf Teile» oder «Neuer Besuch erforderlich». Jeder eigene Status hat eine Kategorie, die das Verhalten des Arbeitsauftrags bestimmt.",

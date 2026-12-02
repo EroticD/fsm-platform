@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   addTechnician: vi.fn(),
 }));
 
+vi.mock("@/components/CalendarFeedSettings", () => ({ default: () => null }));
+vi.mock("@/server/modules", () => ({ moduleEnabled: vi.fn(async () => true) }));
 vi.mock("next/navigation", () => ({
   redirect: mocks.redirect,
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),

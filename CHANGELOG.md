@@ -5,6 +5,14 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.12 — 2026-12-02
+
+Teknikere kan abonnere på sin egen kalender fra feltappen. Feeden er les-only,
+scopet til egne tildelte oppdrag i egen avdeling, og oppdateres når oppdrag
+flyttes, endres eller kanselleres. Hver hendelse har `LAST-MODIFIED` fra
+oppdraget/visitten, og adressen følger oppdragets adresse med kundeadresse som
+fallback. Innstillingene bruker konfigurert offentlig adresse.
+
 ## 0.9.11 — 2026-12-02
 
 Middleware-omdirigeringen for kundeportalen bruker absolutt URL igjen

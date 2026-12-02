@@ -36,6 +36,8 @@ import FieldStatLink from "@/components/field/FieldStatLink";
 import FieldModeStrip from "@/components/field/FieldModeStrip";
 import TodayWarmup from "@/components/mine-oppdrag/TodayWarmup";
 import HeroStatusActions from "@/components/mine-oppdrag/HeroStatusActions";
+import CalendarFeedSettings from "@/components/CalendarFeedSettings";
+import { moduleEnabled } from "@/server/modules";
 import { isValidCoordinates } from "@/lib/maps-links";
 
 /** Feltportalen viser de nærmeste oppdragene, ikke hele historikken. */
@@ -352,6 +354,8 @@ export default async function TechnicianDashboard({
   const resolvedParams = await searchParams;
   const searchQuery = resolvedParams.q?.trim() || "";
   const accessScope = workOrderScope(user);
+  // Teknikere skal kunne abonnere på sin egen kalender (les-only).
+  const calendarFeedEnabled = await moduleEnabled("calendar");
   const canClaim = hasPermission(user, "workorders.update");
   const canUpdateStatus = hasPermission(user, "workorders.update");
   const assignedLimit = listLimit(resolvedParams.a);
@@ -1430,6 +1434,23 @@ export default async function TechnicianDashboard({
               section: "historikk",
             })}
           </PaperSheet>
+        )}
+
+        {calendarFeedEnabled && (
+          <section aria-labelledby="kalenderabonnement">
+            <h2
+              id="kalenderabonnement"
+              className="type-eyebrow px-1 text-paper/60"
+            >
+              {t("orders.fieldList.calendarFeedTitle")}
+            </h2>
+            <p className="mt-1 px-1 text-xs text-paper/60">
+              {t("orders.fieldList.calendarFeedHint")}
+            </p>
+            <div className="mt-3 field-card p-4">
+              <CalendarFeedSettings />
+            </div>
+          </section>
         )}
       </div>
     </div>

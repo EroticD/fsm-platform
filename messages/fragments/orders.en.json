@@ -425,7 +425,9 @@
       "newTab": "opens in a new tab",
       "historyTitle": "Completed work orders / History ({count})",
       "loadMore": "Show more ({count})",
-      "showingCount": "Showing {shown} of {total}"
+      "showingCount": "Showing {shown} of {total}",
+      "calendarFeedTitle": "Calendar subscription",
+      "calendarFeedHint": "Subscribe to your work orders in Google Calendar or Outlook. Edits, moves and cancellations are picked up automatically. Read-only."
     },
     "fieldDetail": {
       "notFoundTitle": "The work order does not exist",

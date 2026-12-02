@@ -32,7 +32,6 @@
         "maxLength": "Pole {field} nie może mieć więcej niż {max} znaków.",
         "pattern": "Pole {field} ma nieprawidłowy format."
       },
-
       "search": {
         "subtitles": {
           "customerNumber": "#{number}",
@@ -1212,7 +1211,9 @@
         "newTab": "otwiera się w nowej karcie",
         "historyTitle": "Zakończone zlecenia / historia ({count})",
         "loadMore": "Pokaż więcej ({count})",
-        "showingCount": "Wyświetlanie {shown} z {total}"
+        "showingCount": "Wyświetlanie {shown} z {total}",
+        "calendarFeedTitle": "Subskrypcja kalendarza",
+        "calendarFeedHint": "Subskrybuj swoje zlecenia w Kalendarzu Google lub Outlook. Zmiany, przeniesienia i anulowania są aktualizowane automatycznie. Tylko do odczytu."
       },
       "fieldDetail": {
         "notFoundTitle": "Zlecenie nie istnieje",
@@ -2398,7 +2399,11 @@
         "reset": "Przywróć domyślne",
         "saved": "Ustawienia statusów zostały zapisane.",
         "error": "Nie udało się zapisać ustawień statusów. Sprawdź, czy aktywny jest co najmniej jeden otwarty i jeden zamknięty status.",
-        "categories": { "OPEN": "Otwarty", "PLANNED": "Zaplanowany", "CLOSED": "Zamknięty" },
+        "categories": {
+          "OPEN": "Otwarty",
+          "PLANNED": "Zaplanowany",
+          "CLOSED": "Zamknięty"
+        },
         "custom": {
           "title": "Własne statusy",
           "description": "Dodaj własne nazwy, np. „Czeka na części” lub „Wymaga kolejnej wizyty”. Każdy własny status ma kategorię, która określa zachowanie zlecenia.",
