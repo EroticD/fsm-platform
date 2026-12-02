@@ -476,13 +476,19 @@ export default async function AdminWorkOrderPage({
     }
   });
 
+  // Historikken skal vise hele oppdraget, ikke bare rader skrevet direkte på
+  // WorkOrder. Montørens handlinger logges på visitten (entityType «Visit»)
+  // med workOrderId i metadata; uten dette filteret forsvant de fra
+  // oppdragssiden selv om de lå i revisjonsloggen.
   const auditLogs = await prisma.auditLog.findMany({
     where: {
-      entityType: "WorkOrder",
-      entityId: workOrderId,
+      OR: [
+        { entityType: "WorkOrder", entityId: workOrderId },
+        { metadata: { path: ["workOrderId"], equals: workOrderId } },
+      ],
     },
     orderBy: { createdAt: "desc" },
-    take: 50
+    take: 50,
   });
 
   if (!workOrder) {

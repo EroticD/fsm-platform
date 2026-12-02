@@ -1,10 +1,7 @@
 "use client";
 
-import { useContext, useRef, useState } from "react";
-// AppRouterContext gir refresh uten å gå via useRouter. Feltlistens
-// enhetstester rendrer helten statisk og mocker next/navigation uten
-// useRouter; konteksten er null der og komponenten rendres uten krasj.
-import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Icon, { type IconName } from "@/components/icons";
 import { VISIT_STATUS_TRANSITIONS, canTransitionVisit } from "@/lib/visit-status";
 import type { VisitStatus } from "@prisma/client";
@@ -179,7 +176,7 @@ export default function HeroStatusActions({
   canUpdate: boolean;
   labels: HeroStatusLabels;
 }) {
-  const router = useContext(AppRouterContext);
+  const router = useRouter();
   const [pendingStep, setPendingStep] = useState<HeroStatusStep | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Låser synkront, før React rekker å rendre «pending», så et dobbeltklikk
@@ -205,7 +202,7 @@ export default function HeroStatusActions({
           setError(labels.error);
           return;
         }
-        router?.refresh();
+        router.refresh();
       } catch {
         setError(labels.error);
       } finally {

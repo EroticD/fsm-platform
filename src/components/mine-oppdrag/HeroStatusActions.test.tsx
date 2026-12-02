@@ -6,6 +6,10 @@ vi.mock("@/app/kalender/dispatch/actions", () => ({
   updateVisitStatusAction: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+}));
+
 import HeroStatusActions, {
   HERO_STATUS_STEPS,
   HeroStatusActionsView,
