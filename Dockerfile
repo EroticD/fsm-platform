@@ -52,6 +52,7 @@ RUN --mount=type=cache,target=/root/.npm \
     mkdir -p /cli \
  && cd /cli \
  && npm init -y >/dev/null \
+ && npm pkg set overrides.effect="^3.22.6" \
  && npm install --omit=dev --no-audit --no-fund "prisma@${PRISMA_VERSION}" \
  && node node_modules/@prisma/engines/scripts/postinstall.js
 

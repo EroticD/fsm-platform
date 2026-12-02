@@ -5,6 +5,12 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.10 — 2026-12-02
+
+Prisma-CLI-steget i Dockerfile pinnet `effect` til 3.22.6 også der, så det
+ferdige imaget ikke lenger inneholder 3.20.0 (CVE-2026-121707). Byggetrinnet
+hadde egen npm-installasjon og arvet ikke overrides fra package.json.
+
 ## 0.9.9 — 2026-12-02
 
 Container-imaget fjerner npm og npx fra kjøresteget. De er byggeverktøy, brukes

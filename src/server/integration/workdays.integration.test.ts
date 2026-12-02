@@ -6,6 +6,7 @@ import {
   osloDayStart,
   parseDateOnly,
   toDateOnly,
+  todayInOslo,
 } from "@/lib/dates";
 import { toVisitCalendarEvent } from "@/lib/calendar-events";
 import { summarizeWorkOrderTime } from "@/lib/visit-time";
@@ -178,17 +179,24 @@ describeIntegration("Arbeidsdager: én økt per dag", () => {
   });
 
   it("legger til og fjerner planlagte dager når perioden endres", async () => {
+    // Faste datoer blir liggende i fortiden og gjør testen tidsavhengig:
+    // serveren nekter å fjerne en dag som allerede har vært. Legg vinduet
+    // relativt til i dag, med god margin.
+    const base = parseDateOnly(todayInOslo());
+    if (!base) throw new Error("Kunne ikke lese dagens dato");
+    const day = (offset: number) => toDateOnly(addDaysUtc(base, offset));
+
     const workOrderId = await createOrder({
-      scheduledFor: "2026-12-01",
-      scheduledTo: "2026-12-02",
+      scheduledFor: day(14),
+      scheduledTo: day(15),
     });
 
     const extended = await updateWorkOrder(office as never, workOrderId, {
       ...orderInput(
         departmentId,
         customerId,
-        "2026-12-01",
-        "2026-12-04",
+        day(14),
+        day(17),
         [techA],
       ),
       title: "Utvidet",
@@ -200,18 +208,18 @@ describeIntegration("Arbeidsdager: én økt per dag", () => {
       orderBy: { startsAt: "asc" },
     });
     expect(visits.map((visit) => dateOnlyInOslo(visit.startsAt))).toEqual([
-      "2026-12-01",
-      "2026-12-02",
-      "2026-12-03",
-      "2026-12-04",
+      day(14),
+      day(15),
+      day(16),
+      day(17),
     ]);
 
     const shrunk = await updateWorkOrder(office as never, workOrderId, {
       ...orderInput(
         departmentId,
         customerId,
-        "2026-12-02",
-        "2026-12-03",
+        day(15),
+        day(16),
         [techA],
       ),
       title: "Krympet",
@@ -223,8 +231,8 @@ describeIntegration("Arbeidsdager: én økt per dag", () => {
       orderBy: { startsAt: "asc" },
     });
     expect(visits.map((visit) => dateOnlyInOslo(visit.startsAt))).toEqual([
-      "2026-12-02",
-      "2026-12-03",
+      day(15),
+      day(16),
     ]);
   });
 

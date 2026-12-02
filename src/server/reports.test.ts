@@ -2359,7 +2359,10 @@ describe("getReportPdfForViewer", () => {
     );
 
     expect(result).toMatchObject({ ok: true });
-    expect(mocks.getOrRenderReportPdf).toHaveBeenCalledWith("wo1", undefined);
+    expect(mocks.getOrRenderReportPdf).toHaveBeenCalledWith(
+      "wo1",
+      process.env.APP_URL ?? process.env.NEXTAUTH_URL,
+    );
   });
 
   it("lar administrator hente rapport fra en annen avdeling", async () => {
@@ -2455,7 +2458,7 @@ describe("getReportPdfForViewer", () => {
     expect(result).toMatchObject({ ok: true });
     expect(mocks.getOrRenderReportPdf).toHaveBeenCalledWith(
       "wo1",
-      undefined,
+      process.env.APP_URL ?? process.env.NEXTAUTH_URL,
       "r2",
     );
   });
