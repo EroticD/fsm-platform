@@ -5,6 +5,13 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.13 — 2026-12-02
+
+Lager: lokasjonsvelgeren på varekortet bygget alternativene fra eksisterende
+beholdningsnivåer, så en vare som ikke allerede lå på en bil/lokasjon kunne
+aldri flyttes dit. Alle lokasjoner brukeren har tilgang til vises nå, med
+beholdning der det finnes.
+
 ## 0.9.12 — 2026-12-02
 
 Teknikere kan abonnere på sin egen kalender fra feltappen. Feeden er les-only,

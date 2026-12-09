@@ -6,12 +6,21 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   audit: vi.fn(async () => undefined),
   requireModule: vi.fn(async () => true),
+  findLocations: vi.fn(),
+  findItem: vi.fn(),
+  findLevels: vi.fn(),
+  findMovements: vi.fn(),
+  findReservations: vi.fn(),
   getDefaultDepartmentId: vi.fn(async () => "dep-default"),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   default: {
-    inventoryLocation: { create: mocks.createLocation },
+    inventoryLocation: { create: mocks.createLocation, findMany: mocks.findLocations },
+    inventoryItem: { findUnique: mocks.findItem },
+    stockLevel: { findMany: mocks.findLevels },
+    stockMovement: { findMany: mocks.findMovements },
+    inventoryReservation: { findMany: mocks.findReservations },
     $transaction: mocks.transaction,
   },
 }));
@@ -21,7 +30,7 @@ vi.mock("@/lib/departments", () => ({
   getDefaultDepartmentId: mocks.getDefaultDepartmentId,
 }));
 
-import { createInventoryLocation } from "./inventory";
+import { createInventoryLocation, getInventoryItem } from "./inventory";
 
 const admin: ServiceActor = {
   id: "admin-1",
@@ -53,6 +62,11 @@ const office: ServiceActor = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.findLocations.mockResolvedValue([]);
+  mocks.findItem.mockResolvedValue(null);
+  mocks.findLevels.mockResolvedValue([]);
+  mocks.findMovements.mockResolvedValue([]);
+  mocks.findReservations.mockResolvedValue([]);
   mocks.requireModule.mockResolvedValue(true);
   mocks.getDefaultDepartmentId.mockResolvedValue("dep-default");
   mocks.createLocation.mockImplementation(
@@ -131,5 +145,43 @@ describe("createInventoryLocation", () => {
     }
     expect(mocks.getDefaultDepartmentId).not.toHaveBeenCalled();
     expect(mocks.createLocation).not.toHaveBeenCalled();
+  });
+});
+
+describe("getInventoryItem", () => {
+  it("tar med lokasjoner uten beholdning, slik at en vare kan flyttes dit", async () => {
+    mocks.findItem.mockResolvedValue({
+      id: "item-1",
+      sku: "SKU-1",
+      name: "Oljefilter",
+      unit: "stk",
+      minLevel: null,
+      active: true,
+      description: null,
+    });
+    mocks.findLocations.mockResolvedValue([
+      { id: "loc-van", name: "Bil Kristoffer", type: "VAN" },
+      { id: "loc-warehouse", name: "Hovedlager", type: "WAREHOUSE" },
+    ]);
+    mocks.findLevels.mockResolvedValue([
+      {
+        locationId: "loc-warehouse",
+        quantity: 5,
+        location: { name: "Hovedlager", type: "WAREHOUSE" },
+      },
+    ]);
+
+    const result = await getInventoryItem(admin, "item-1");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("forventet ok");
+    // Alfabetisk på navn: «Bil Kristoffer» før «Hovedlager».
+    expect(result.data.locations.map((location) => location.id)).toEqual([
+      "loc-van",
+      "loc-warehouse",
+    ]);
+    expect(
+      result.data.locations.find((location) => location.id === "loc-van"),
+    ).toMatchObject({ name: "Bil Kristoffer", quantity: 0, available: 0 });
   });
 });

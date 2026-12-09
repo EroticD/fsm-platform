@@ -435,6 +435,18 @@ export type InventoryItemDetail = {
     reserved: number;
     available: number;
   }>;
+  /**
+   * Alle lokasjonene brukeren kan føre varer på, også de uten beholdning for
+   * denne artikkelen. Uten denne listen kan en vare aldri flyttes til en
+   * lokasjon som ikke allerede har et beholdningsnivå.
+   */
+  locations: Array<{
+    id: string;
+    name: string;
+    type: string;
+    quantity: number;
+    available: number;
+  }>;
   movements: Array<{
     id: string;
     type: string;
@@ -556,6 +568,22 @@ export async function getInventoryItem(
         available: roundQuantity(quantity - reserved),
       };
     }),
+    locations: scopedLocations
+      .map((location) => {
+        const level = levels.find((row) => row.locationId === location.id);
+        const quantity = level ? decimalToNumber(level.quantity) : 0;
+        const reserved = level
+          ? (reservedByLocation.get(level.locationId) ?? 0)
+          : 0;
+        return {
+          id: location.id,
+          name: location.name,
+          type: location.type,
+          quantity,
+          available: roundQuantity(quantity - reserved),
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name)),
     movements: movements.map((movement) => ({
       id: movement.id,
       type: movement.type,

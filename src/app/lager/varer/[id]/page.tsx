@@ -62,7 +62,7 @@ export default async function InventoryItemPage({
   const feil = param(resolved.feil);
   const result = await getInventoryItem(user, id);
   if (!result.ok) notFound();
-  const { item, levels, movements, reservations } = result.data;
+  const { item, levels, locations, movements, reservations } = result.data;
   const returnTo = `/lager/varer/${item.id}`;
 
   return (
@@ -160,9 +160,12 @@ export default async function InventoryItemPage({
               <Field id="adjust-location" label={t("inventory.location")} required>
                 <Select id="adjust-location" name="locationId" required>
                   <option value="">{t("inventory.chooseLocation")}</option>
-                  {levels.map((level) => (
-                    <option key={level.locationId} value={level.locationId}>
-                      {level.locationName}
+                  {locations.map((location) => (
+                    <option key={location.id} value={location.id}>
+                      {location.name}
+                      {location.quantity > 0
+                        ? ` (${formatQuantity(location.quantity)})`
+                        : ""}
                     </option>
                   ))}
                 </Select>
@@ -211,9 +214,9 @@ export default async function InventoryItemPage({
             <Field id="reserve-location" label={t("inventory.location")} required>
               <Select id="reserve-location" name="locationId" required>
                 <option value="">{t("inventory.chooseLocation")}</option>
-                {levels.map((level) => (
-                  <option key={level.locationId} value={level.locationId}>
-                    {level.locationName} ({formatQuantity(level.available)})
+                {locations.map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {location.name} ({formatQuantity(location.available)})
                   </option>
                 ))}
               </Select>
