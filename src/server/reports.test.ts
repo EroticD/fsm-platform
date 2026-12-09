@@ -58,6 +58,7 @@ vi.mock("./notifications", () => ({
 
 import {
   getReportPdfForViewer,
+  recordUnitMeterReadings,
   saveDraft,
   setReportLock,
   submitReport,
@@ -2761,5 +2762,58 @@ describe("signaturnavn", () => {
 
     expect(result.ok).toBe(true);
     expect(mocks.prisma.reportDraft.upsert).toHaveBeenCalled();
+  });
+});
+
+describe("recordUnitMeterReadings", () => {
+  const tx = () => ({ meterReading: { createMany: vi.fn(async () => ({ count: 0 })) } });
+
+  it("skriver måling per enhet for NUMBER-felt merket som måleravlesning", async () => {
+    const client = tx();
+    const written = await recordUnitMeterReadings(client as never, {
+      fieldsJson: JSON.stringify([
+        { id: "f-hours", type: "NUMBER", label: "Timeteller", required: false, meterReading: true },
+        { id: "f-text", type: "TEXT", label: "Notat", required: false },
+      ]),
+      units: [
+        { productId: "p1", answersJson: JSON.stringify({ "f-hours": "1234,5" }) },
+        { productId: "p2", answersJson: JSON.stringify({ "f-hours": 42 }) },
+      ],
+      userId: "u1",
+      note: "Service · Pumpe",
+      readAt: new Date("2026-12-02T10:00:00.000Z"),
+    });
+
+    expect(written).toBe(2);
+    expect(client.meterReading.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ productId: "p1", value: 1234.5, source: "REPORT" }),
+        expect.objectContaining({ productId: "p2", value: 42, source: "REPORT" }),
+      ],
+    });
+  });
+
+  it("gjør ingenting når ingen felt er merket, eller verdien ikke er numerisk", async () => {
+    const client = tx();
+    const none = await recordUnitMeterReadings(client as never, {
+      fieldsJson: JSON.stringify([{ id: "f1", type: "NUMBER", required: false }]),
+      units: [{ productId: "p1", answersJson: JSON.stringify({ f1: 10 }) }],
+      userId: "u1",
+      note: "x",
+      readAt: new Date(),
+    });
+    expect(none).toBe(0);
+
+    const invalid = await recordUnitMeterReadings(client as never, {
+      fieldsJson: JSON.stringify([
+        { id: "f1", type: "NUMBER", required: false, meterReading: true },
+      ]),
+      units: [{ productId: "p1", answersJson: JSON.stringify({ f1: "ikke et tall" }) }],
+      userId: "u1",
+      note: "x",
+      readAt: new Date(),
+    });
+    expect(invalid).toBe(0);
+    expect(client.meterReading.createMany).not.toHaveBeenCalled();
   });
 });

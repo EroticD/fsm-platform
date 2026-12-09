@@ -2799,7 +2799,8 @@
         "reportName": "Berichtsname",
         "reportNameHint": "Der Name, der im PDF und in den Berichtslisten angezeigt wird. Leer bedeutet, der Name der Checkliste wird verwendet.",
         "requiresUnits": "Bericht mit Geräten verknüpfen",
-        "requiresUnitsHint": "Deaktivieren, wenn der Bericht keine bestimmten Geräte betrifft. Die Prüfpunkte werden dann einmal für den gesamten Auftrag ausgefüllt."
+        "requiresUnitsHint": "Deaktivieren, wenn der Bericht keine bestimmten Geräte betrifft. Die Prüfpunkte werden dann einmal für den gesamten Auftrag ausgefüllt.",
+        "meterReading": "Antwort als Zählerstand der Geräte speichern (Stunden, Zyklen)"
       },
       "permissions": {
         "groups": {

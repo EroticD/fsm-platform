@@ -38,7 +38,11 @@
       "reset": "Reset to defaults",
       "saved": "Status settings were saved.",
       "error": "The status settings could not be saved. Check that at least one open and one closed status are active.",
-      "categories": { "OPEN": "Open", "PLANNED": "Planned", "CLOSED": "Closed" },
+      "categories": {
+        "OPEN": "Open",
+        "PLANNED": "Planned",
+        "CLOSED": "Closed"
+      },
       "custom": {
         "title": "Custom statuses",
         "description": "Add your own names such as “Waiting for parts” or “Needs another visit”. Each custom status has a category that determines how the work order behaves.",
@@ -434,7 +438,8 @@
       "reportName": "Report name",
       "reportNameHint": "The name shown in the PDF and report lists. Empty uses the checklist name.",
       "requiresUnits": "Link the report to equipment units",
-      "requiresUnitsHint": "Turn off when the report does not concern specific units. The checkpoints are then completed once for the whole work order."
+      "requiresUnitsHint": "Turn off when the report does not concern specific units. The checkpoints are then completed once for the whole work order.",
+      "meterReading": "Save the answer as a meter reading on the units (hours, cycles)"
     },
     "permissions": {
       "groups": {

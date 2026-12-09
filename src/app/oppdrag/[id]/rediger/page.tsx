@@ -41,11 +41,11 @@ export default async function EditWorkOrderPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; arsak?: string }>;
 }) {
   const resolvedParams = await params;
   const workOrderId = resolvedParams.id;
-  const { error } = await searchParams;
+  const { error, arsak } = await searchParams;
   const t = await getTranslations("common");
 
   const user = await getCurrentUser();
@@ -153,9 +153,25 @@ export default async function EditWorkOrderPage({
     "ikke-tilgang": t("orders.errors.generic"),
     ukjent: t("orders.errors.generic"),
   };
-  const errorMessage = error
-    ? withoutLeadingSymbol(errorMessages[error] ?? t("orders.errors.saveFailed"))
-    : undefined;
+  // Konflikter fra visittplanen har en egen `detail`-kode. Vis den konkrete
+  // regelen i stedet for «noe gikk galt», slik at brukeren vet hva som må
+  // endres (for eksempel en dag som allerede er logget).
+  const conflictReason =
+    arsak === "visits.errors.pastDayConflict"
+      ? t("visits.errors.pastDayConflict")
+      : arsak === "visits.errors.loggedDayConflict"
+        ? t("visits.errors.loggedDayConflict")
+        : arsak === "visits.errors.visitInProgress"
+          ? t("visits.errors.visitInProgress")
+          : undefined;
+
+  const errorMessage = conflictReason
+    ? conflictReason
+    : error
+      ? withoutLeadingSymbol(
+          errorMessages[error] ?? t("orders.errors.saveFailed"),
+        )
+      : undefined;
   const dateError =
     error === "sluttdato-for-startdato"
       ? t("orders.errors.endBeforeStart")

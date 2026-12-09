@@ -38,7 +38,11 @@
       "reset": "Nullstill til standard",
       "saved": "Statusoppsettet er lagret.",
       "error": "Statusoppsettet kunne ikke lagres. Kontroller at minst én åpen og én lukket status er aktiv.",
-      "categories": { "OPEN": "Åpen", "PLANNED": "Planlagt", "CLOSED": "Lukket" },
+      "categories": {
+        "OPEN": "Åpen",
+        "PLANNED": "Planlagt",
+        "CLOSED": "Lukket"
+      },
       "custom": {
         "title": "Egne statuser",
         "description": "Legg til egne navn som «Venter på deler» eller «Krever nytt besøk». Hver egen status har en kategori som bestemmer hvordan oppdraget oppfører seg.",
@@ -434,7 +438,8 @@
       "reportName": "Rapportnavn",
       "reportNameHint": "Navnet som vises i PDF og rapportlister. Tomt felt bruker navnet på sjekklisten.",
       "requiresUnits": "Knytt rapporten til enheter",
-      "requiresUnitsHint": "Slå av når rapporten ikke gjelder bestemte enheter. Da fylles sjekkpunktene ut én gang for hele oppdraget."
+      "requiresUnitsHint": "Slå av når rapporten ikke gjelder bestemte enheter. Da fylles sjekkpunktene ut én gang for hele oppdraget.",
+      "meterReading": "Lagre svaret som måleravlesning på enhetene (timeteller, sykluser)"
     },
     "permissions": {
       "groups": {

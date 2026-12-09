@@ -286,11 +286,9 @@ function removalConflict(
   if (!["PLANNED", "ASSIGNED", "CANCELLED"].includes(visit.status)) {
     return new DailyVisitConflictError(VISIT_ERROR_CODES.loggedDayConflict, date);
   }
-  // Bare planlagte dager fram i tid kan fjernes. En gammel plannedag uten
-  // tidsregistrering er fortsatt historikk og krever bevisst opprydding.
-  if (date < today) {
-    return new DailyVisitConflictError(VISIT_ERROR_CODES.pastDayConflict, date);
-  }
+  // Planlagte dager i fortiden kan fjernes når noen bevisst endrer perioden
+  // (typisk et forfalt oppdrag som skal flyttes). Dager med tidsregistrering,
+  // pågående eller ferdige visiter er beskyttet over.
   return null;
 }
 

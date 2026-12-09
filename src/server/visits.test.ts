@@ -859,23 +859,23 @@ describe("dagøkter", () => {
     });
   });
 
-  it("avviser fjerning av en planlagt dag i fortiden", async () => {
+  it("fjerner en planlagt dag i fortiden når perioden endres", async () => {
+    // Et forfalt oppdrag må kunne flyttes. Dager med tidsregistrering eller
+    // pågående status er fortsatt beskyttet (testene over).
     mocks.prisma.visit.findMany.mockResolvedValue([
       dayRow({ startsAt: osloDayStart("2026-09-01") }),
     ]);
 
-    await expect(
-      reconcileDailyVisits(
-        mocks.prisma as unknown as Prisma.TransactionClient,
-        {
-          workOrderId: "wo-1",
-          scheduledFor: new Date("2026-10-20T00:00:00.000Z"),
-          now: new Date("2026-10-01T12:00:00.000Z"),
-        },
-      ),
-    ).rejects.toMatchObject({
-      detail: "visits.errors.pastDayConflict",
-    });
+    const result = await reconcileDailyVisits(
+      mocks.prisma as unknown as Prisma.TransactionClient,
+      {
+        workOrderId: "wo-1",
+        scheduledFor: new Date("2026-10-20T00:00:00.000Z"),
+        now: new Date("2026-10-01T12:00:00.000Z"),
+      },
+    );
+
+    expect(result.removed).toBe(1);
   });
 });
 

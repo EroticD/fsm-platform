@@ -25,6 +25,11 @@ export interface FormField {
   options?: string[]; // For SELECT og STATUS
   /** For STATUS: valgene som krever at montøren skriver en kommentar. */
   commentOptions?: string[];
+  /**
+   * NUMBER-felt som skal skrives til enhetenes målerhistorikk når rapporten
+   * sendes inn (timeteller, sykluser, kilometer). Én måling per enhet.
+   */
+  meterReading?: boolean;
   // IFTTT (Conditional Logic)
   conditionalFieldId?: string; // Hvilket felt må trigge dette?
   conditionalValue?: string;   // Hvilken verdi må det feltet ha for at dette skal vises?
@@ -314,7 +319,23 @@ export default function TemplateBuilder({
                         {t("settings.templateBuilder.required")}
                       </label>
                     </div>
-                    
+
+                    {field.type === "NUMBER" && (
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm font-medium text-[var(--ink,#101310)] transition hover:bg-[var(--surface,#fffdf8)]">
+                        <input
+                          type="checkbox"
+                          checked={field.meterReading === true}
+                          onChange={(e) =>
+                            updateField(field.id, {
+                              meterReading: e.target.checked,
+                            })
+                          }
+                          className="h-4 w-4 cursor-pointer rounded accent-[var(--ink,#101310)]"
+                        />
+                        {t("settings.templateBuilder.meterReading")}
+                      </label>
+                    )}
+
                     <input 
                       type="text" 
                       value={field.label}

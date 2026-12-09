@@ -2799,7 +2799,8 @@
         "reportName": "Nazwa raportu",
         "reportNameHint": "Nazwa wyświetlana w pliku PDF i na listach raportów. Pusta oznacza użycie nazwy listy kontrolnej.",
         "requiresUnits": "Powiąż raport z urządzeniami",
-        "requiresUnitsHint": "Wyłącz, gdy raport nie dotyczy konkretnych urządzeń. Punkty kontrolne są wtedy wypełniane jednorazowo dla całego zlecenia."
+        "requiresUnitsHint": "Wyłącz, gdy raport nie dotyczy konkretnych urządzeń. Punkty kontrolne są wtedy wypełniane jednorazowo dla całego zlecenia.",
+        "meterReading": "Zapisz odpowiedź jako odczyt licznika urządzeń (godziny, cykle)"
       },
       "permissions": {
         "groups": {

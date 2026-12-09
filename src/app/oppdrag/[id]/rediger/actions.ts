@@ -41,8 +41,13 @@ export async function updateWorkOrder(formData: FormData) {
     if (result.error === "workorder-locked") {
       redirect(`/oppdrag/${workOrderId}?error=workorder-locked`);
     }
+    // `detail` sier hvilken regel som stoppet endringen (for eksempel en
+    // planlagt dag i fortiden). Uten den får brukeren bare «noe gikk galt».
+    const arsak = result.detail
+      ? `&arsak=${encodeURIComponent(result.detail)}`
+      : "";
     redirect(
-      `/oppdrag/${workOrderId}/rediger?error=${encodeURIComponent(result.error)}`,
+      `/oppdrag/${workOrderId}/rediger?error=${encodeURIComponent(result.error)}${arsak}`,
     );
   }
 

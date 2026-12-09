@@ -975,6 +975,78 @@ export type SubmitReportResult =
  * før en administrator har låst den opp. Skriving, sletting av kladd og
  * revisjonslogg skjer i samme transaksjon.
  */
+
+/**
+ * Rapportfelt som er merket som måleravlesning skriver en MeterReading på
+ * hver enhet i rapporten. Da havner timeteller/syklus i samme historikk som
+ * manuelle avlesninger, uten at montøren må registrere verdien to ganger.
+ * Feltet må være NUMBER; ikke-numeriske svar hoppes over.
+ */
+export async function recordUnitMeterReadings(
+  tx: Prisma.TransactionClient,
+  input: {
+    fieldsJson: string;
+    units: Array<{ productId: string | null; answersJson: string }>;
+    userId: string;
+    note: string;
+    readAt: Date;
+  },
+): Promise<number> {
+  let fields: Array<{ id?: string; type?: string; meterReading?: boolean }> = [];
+  try {
+    const parsed: unknown = JSON.parse(input.fieldsJson);
+    if (Array.isArray(parsed)) fields = parsed as typeof fields;
+  } catch {
+    return 0;
+  }
+  const meterFieldIds = new Set(
+    fields
+      .filter((field) => field.meterReading === true && field.type === "NUMBER")
+      .map((field) => field.id)
+      .filter((id): id is string => typeof id === "string"),
+  );
+  if (meterFieldIds.size === 0) return 0;
+
+  const rows: Array<{
+    productId: string;
+    value: number;
+    readAt: Date;
+    source: string;
+    userId: string;
+    note: string;
+  }> = [];
+  for (const unit of input.units) {
+    if (!unit.productId) continue;
+    let answers: Record<string, unknown> = {};
+    try {
+      const parsed: unknown = JSON.parse(unit.answersJson);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        answers = parsed as Record<string, unknown>;
+      }
+    } catch {
+      continue;
+    }
+    for (const [fieldId, raw] of Object.entries(answers)) {
+      if (!meterFieldIds.has(fieldId)) continue;
+      const value =
+        typeof raw === "number" ? raw : Number(String(raw ?? "").replace(",", "."));
+      if (!Number.isFinite(value)) continue;
+      rows.push({
+        productId: unit.productId,
+        value,
+        readAt: input.readAt,
+        source: "REPORT",
+        userId: input.userId,
+        note: input.note,
+      });
+    }
+  }
+  if (rows.length > 0) {
+    await tx.meterReading.createMany({ data: rows });
+  }
+  return rows.length;
+}
+
 export async function submitReport(
   user: Actor,
   formData: FormData,
@@ -1480,6 +1552,16 @@ export async function submitReport(
         });
         reportId = created.id;
       }
+
+      // Måleravlesninger fra rapportfelter skrives i samme transaksjon som
+      // rapporten, slik at en avvist innsending aldri etterlater målinger.
+      await recordUnitMeterReadings(tx, {
+        fieldsJson: template.fieldsJson,
+        units: unitRows,
+        userId: user.id,
+        note: `${template.title} · ${workOrder.title}`,
+        readAt: now,
+      });
 
       if (generatedReportNumber) {
         await audit(tx, {

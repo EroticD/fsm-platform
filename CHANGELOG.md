@@ -5,6 +5,16 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.14 — 2026-12-02
+
+- Forfalte oppdrag kan flyttes: planlagte dager i fortiden fjernes når perioden
+  endres, mens dager med tidsregistrering eller pågående/ferdig status fortsatt
+  er beskyttet. Redigeringssiden viser nå den konkrete årsaken når en endring
+  stoppes, i stedet for en generell feil.
+- Rapportfelt av typen tall kan merkes som «måleravlesning». Når rapporten
+  sendes inn, skrives verdien til hver enhets målerhistorikk (timeteller,
+  sykluser) med kilde REPORT, i samme transaksjon som rapporten.
+
 ## 0.9.13 — 2026-12-02
 
 Lager: lokasjonsvelgeren på varekortet bygget alternativene fra eksisterende
