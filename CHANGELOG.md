@@ -5,6 +5,13 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.15 — 2026-12-02
+
+Felt: på oppdrag som går over flere dager kan montøren velge hvilken dag
+statusknappene gjelder (`?dag=<visitt>`), også en tidligere dag, og avslutte
+den der. Valgt dag beholdes etter statusendring og «Avslutt kjøring». Dagene i
+tidslinjen er klikkbare.
+
 ## 0.9.14 — 2026-12-02
 
 - Forfalte oppdrag kan flyttes: planlagte dager i fortiden fjernes når perioden

@@ -189,7 +189,9 @@ export async function setVisitStatus(formData: FormData) {
   revalidatePath(`/mine-oppdrag/${workOrderId}`);
   revalidatePath("/mine-oppdrag");
   revalidatePath("/kart");
-  redirect(`/mine-oppdrag/${workOrderId}?visitOk=1`);
+  // Behold valgt dag, slik at en montør som avslutter gårsdagen ikke blir
+  // sendt tilbake til dagens økt.
+  redirect(`/mine-oppdrag/${workOrderId}?visitOk=1&dag=${visitId}#visitt`);
 }
 
 /**
@@ -323,5 +325,5 @@ export async function finishVisitTravelFrom(formData: FormData) {
 
   revalidatePath(`/mine-oppdrag/${workOrderId}`);
   revalidatePath("/mine-oppdrag");
-  redirect(`/mine-oppdrag/${workOrderId}?visitOk=1`);
+  redirect(`/mine-oppdrag/${workOrderId}?visitOk=1&dag=${visitId}#visitt`);
 }

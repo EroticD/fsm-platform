@@ -1339,7 +1339,8 @@
             "travelFromEndedAt": "Fahrt beendet"
           },
           "finishTravelFrom": "Fahrt beenden",
-          "pendingTravelFrom": "{count, plural, =0 {Keine} one {# Tag wartet auf „Fahrt beenden“} other {# Tage warten auf „Fahrt beenden“}}"
+          "pendingTravelFrom": "{count, plural, =0 {Keine} one {# Tag wartet auf „Fahrt beenden“} other {# Tage warten auf „Fahrt beenden“}}",
+          "selectedTitle": "Gewählter Tag"
         }
       },
       "fieldNew": {

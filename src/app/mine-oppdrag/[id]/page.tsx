@@ -385,6 +385,8 @@ export default async function TechnicianWorkOrderPage({
      */
     sent?: string;
     sentTemplate?: string;
+    /** Velger hvilken arbeidsdag statusknappene gjelder. */
+    dag?: string;
   }>;
 }) {
   const {
@@ -397,6 +399,7 @@ export default async function TechnicianWorkOrderPage({
     status: statusParam,
     sent,
     sentTemplate,
+    dag,
   } = await searchParams;
 
   const resolvedParams = await params;
@@ -617,13 +620,19 @@ export default async function TechnicianWorkOrderPage({
   const openVisits = visits.filter(
     (visit) => !isTerminalVisitStatus(visit.status),
   );
+  // En montør som har jobbet over midnatt må kunne gå tilbake til forrige dag
+  // og avslutte den. `?dag=` velger hvilken økt statusknappene gjelder.
+  const selectedVisit =
+    (dag ? visits.find((visit) => visit.id === dag) : undefined) ?? null;
   const currentVisit =
+    selectedVisit ??
     openVisits.find(
       (visit) => dateOnlyInOslo(visit.startsAt) >= todayIso,
     ) ??
     openVisits[0] ??
     visits.at(-1) ??
     null;
+  const currentVisitIsSelected = Boolean(selectedVisit);
   const currentVisitIsToday = Boolean(
     currentVisit &&
       dateOnlyInOslo(currentVisit.startsAt) === todayIso,
@@ -1138,9 +1147,11 @@ export default async function TechnicianWorkOrderPage({
             <div className="min-w-0">
               <p className="text-xs font-black uppercase tracking-[0.18em] text-paper/60">
                 {t(
-                  currentVisitIsToday
-                    ? "orders.fieldDetail.visits.todayTitle"
-                    : "orders.fieldDetail.visits.nextTitle",
+                  currentVisitIsSelected
+                    ? "orders.fieldDetail.visits.selectedTitle"
+                    : currentVisitIsToday
+                      ? "orders.fieldDetail.visits.todayTitle"
+                      : "orders.fieldDetail.visits.nextTitle",
                 )}
               </p>
               {currentVisit ? (
@@ -1335,13 +1346,23 @@ export default async function TechnicianWorkOrderPage({
                             : "border-[var(--field-line)] bg-surface/5"
                         }`}
                       >
-                        <span className="min-w-0 font-bold capitalize text-paper/90">
+                        <Link
+                          href={`/mine-oppdrag/${workOrder.id}?dag=${visit.id}#visitt`}
+                          className={`min-w-0 font-bold capitalize underline-offset-4 hover:underline ${
+                            visit.id === currentVisit.id
+                              ? "text-signal"
+                              : "text-paper/90"
+                          }`}
+                          aria-current={
+                            visit.id === currentVisit.id ? "true" : undefined
+                          }
+                        >
                           {formatDateLocalized(visit.startsAt, locale, {
                             weekday: "short",
                             day: "numeric",
                             month: "short",
                           })}
-                        </span>
+                        </Link>
                         <span className="flex items-center gap-2">
                           <span className="font-bold uppercase tracking-wide text-paper/55">
                             {t(VISIT_STATUS_LABEL_KEYS[visit.status])}

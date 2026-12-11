@@ -1339,7 +1339,8 @@
             "travelFromEndedAt": "Koniec jazdy"
           },
           "finishTravelFrom": "Zakończ jazdę",
-          "pendingTravelFrom": "{count, plural, =0 {Brak} one {# dzień czeka na „Zakończ jazdę”} few {# dni czekają na „Zakończ jazdę”} many {# dni czeka na „Zakończ jazdę”} other {# dni czeka na „Zakończ jazdę”}}"
+          "pendingTravelFrom": "{count, plural, =0 {Brak} one {# dzień czeka na „Zakończ jazdę”} few {# dni czekają na „Zakończ jazdę”} many {# dni czeka na „Zakończ jazdę”} other {# dni czeka na „Zakończ jazdę”}}",
+          "selectedTitle": "Wybrany dzień"
         }
       },
       "fieldNew": {

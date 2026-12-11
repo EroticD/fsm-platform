@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { dateOnlyInOslo, osloDayStart } from "@/lib/dates";
+import { addDaysUtc, dateOnlyInOslo, osloDayStart } from "@/lib/dates";
 
 const mocks = vi.hoisted(() => ({
   redirect: vi.fn((url: string): never => {
@@ -383,6 +383,31 @@ describe("feltdetalj – dagens arbeidsøkt", () => {
     expect(html).toContain("Ola Montør");
     expect(html).toContain('name="status" value="EN_ROUTE"');
     expect(html).toContain('aria-live="polite"');
+  });
+
+  it("kan velge en tidligere dag med ?dag= og avslutte den der", async () => {
+    const today = dateOnlyInOslo(new Date());
+    const yesterday = dateOnlyInOslo(addDaysUtc(osloDayStart(today), -1));
+    const past = makeVisit({
+      id: "visit-past",
+      startsAt: osloDayStart(yesterday),
+      status: "PLANNED",
+    });
+    const current = makeVisit({
+      id: "visit-current",
+      startsAt: osloDayStart(today),
+      status: "PLANNED",
+    });
+
+    const html = await render(
+      { visits: [past, current] },
+      { dag: "visit-past" },
+    );
+
+    expect(html).toContain("orders.fieldDetail.visits.selectedTitle");
+    // Statusknappen gjelder den valgte (tidligere) dagen.
+    expect(html).toContain('name="visitId" value="visit-past"');
+    expect(html).toContain("?dag=visit-past#visitt");
   });
 
   it("viser tomtilstand når oppdraget mangler arbeidsdager", async () => {

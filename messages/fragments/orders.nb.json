@@ -553,7 +553,8 @@
           "travelFromEndedAt": "Kjøring avsluttet"
         },
         "finishTravelFrom": "Avslutt kjøring",
-        "pendingTravelFrom": "{count, plural, =0 {Ingen} one {# dag venter på «Avslutt kjøring»} other {# dager venter på «Avslutt kjøring»}}"
+        "pendingTravelFrom": "{count, plural, =0 {Ingen} one {# dag venter på «Avslutt kjøring»} other {# dager venter på «Avslutt kjøring»}}",
+        "selectedTitle": "Valgt dag"
       }
     },
     "fieldNew": {

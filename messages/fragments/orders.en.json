@@ -553,7 +553,8 @@
           "travelFromEndedAt": "Travel finished"
         },
         "finishTravelFrom": "Finish travel",
-        "pendingTravelFrom": "{count, plural, =0 {None} one {# day is waiting for “Finish travel”} other {# days are waiting for “Finish travel”}}"
+        "pendingTravelFrom": "{count, plural, =0 {None} one {# day is waiting for “Finish travel”} other {# days are waiting for “Finish travel”}}",
+        "selectedTitle": "Selected day"
       }
     },
     "fieldNew": {
