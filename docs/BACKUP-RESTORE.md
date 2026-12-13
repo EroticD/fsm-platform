@@ -885,7 +885,7 @@ tar tzf "$UPLOADS_FILE" >/dev/null
 > `scripts/backup.sh` bruker `pg_dump` **uten** `-Fc`, altså **plain SQL**,
 > gzippet. Den **må** gjenopprettes med `psql`, ikke `pg_restore`.
 > Har dere derimot en `.dump` fra `pg_dump -Fc` (den manuelle
-> flytteprosedyren i [README.md](../README.md#flytte-database-og-data)), bruker
+> flytteprosedyren i [README.md](../README.md#moving-the-database-and-data)), bruker
 > dere `pg_restore` – og da **ikke** `psql`. `pg_restore --clean` sletter
 > objekter i måldatabasen; bruk en ny database og verifiser før cutover.
 > `psql` uten `ON_ERROR_STOP=1` fortsetter etter feil og kan etterlate en
