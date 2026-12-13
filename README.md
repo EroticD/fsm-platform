@@ -114,26 +114,26 @@ system. In daily use that shows up as a handful of recurring problems.
 
 | Dashboard | Work orders |
 | --- | --- |
-| ![Dashboard](screenshots/01-dashbord.png) | ![Work orders](screenshots/02-oppdrag.png) |
+| ![Dashboard](screenshots/en/01-dashbord.png) | ![Work orders](screenshots/en/02-oppdrag.png) |
 
 | Calendar | Customers |
 | --- | --- |
-| ![Calendar](screenshots/04-kalender.png) | ![Customers](screenshots/05-kunder.png) |
+| ![Calendar](screenshots/en/04-kalender.png) | ![Customers](screenshots/en/05-kunder.png) |
 
 | Document library | Customer portal |
 | --- | --- |
-| ![Documents](screenshots/07-dokumenter.png) | ![Customer portal](screenshots/14-kundeportal.png) |
+| ![Documents](screenshots/en/07-dokumenter.png) | ![Customer portal](screenshots/en/14-kundeportal.png) |
 
 <details>
 <summary>More screenshots (work order details, customer record, reports, settings and mobile)</summary>
 
 | | |
 | --- | --- |
-| ![Work order details](screenshots/03-oppdrag-detalj.png) | ![Customer record](screenshots/06-kunde-detalj.png) |
-| ![Document folder](screenshots/08-dokumenter-mappe.png) | ![Reports](screenshots/09-rapporter.png) |
-| ![Security](screenshots/10-innstillinger-sikkerhet.png) | ![Branding](screenshots/11-innstillinger-merkevare.png) |
-| ![Mobile dashboard](screenshots/12-mobil-dashbord.png) | ![Mobile work orders](screenshots/13-mobil-oppdrag.png) |
-| ![Customer portal mobile](screenshots/15-kundeportal-mobil.png) | |
+| ![Work order details](screenshots/en/03-oppdrag-detalj.png) | ![Customer record](screenshots/en/06-kunde-detalj.png) |
+| ![Document folder](screenshots/en/08-dokumenter-mappe.png) | ![Reports](screenshots/en/09-rapporter.png) |
+| ![Security](screenshots/en/10-innstillinger-sikkerhet.png) | ![Branding](screenshots/en/11-innstillinger-merkevare.png) |
+| ![Mobile dashboard](screenshots/en/12-mobil-dashbord.png) | ![Mobile work orders](screenshots/en/13-mobil-oppdrag.png) |
+| ![Customer portal mobile](screenshots/en/15-kundeportal-mobil.png) | |
 
 </details>
 

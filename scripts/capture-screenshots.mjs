@@ -19,10 +19,17 @@ import { chromium } from "playwright";
 const BASE_URL = (
   process.env.SCREENSHOT_BASE_URL || "http://127.0.0.1:3100"
 ).replace(/\/+$/, "");
+/** UI-språk for skjermbildene. Bruk f.eks. en-US for den engelske README-en. */
+const LOCALE = process.env.SCREENSHOT_LOCALE || "nb-NO";
+const LANGUAGE = LOCALE.split("-")[0];
+const NORWEGIAN = LANGUAGE === "nb";
+const SUBDIR = process.env.SCREENSHOT_SUBDIR || "";
+
 const SCREENSHOT_DIR = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "..",
   "screenshots",
+  SUBDIR,
 );
 
 const CREDENTIALS = {
@@ -43,7 +50,7 @@ const CREDENTIALS = {
 const DESKTOP = {
   viewport: { width: 1440, height: 900 },
   deviceScaleFactor: 1,
-  locale: "nb-NO",
+  locale: LOCALE,
   timezoneId: "Europe/Oslo",
   colorScheme: "light",
 };
@@ -53,7 +60,7 @@ const MOBILE = {
   deviceScaleFactor: 1,
   isMobile: true,
   hasTouch: true,
-  locale: "nb-NO",
+  locale: LOCALE,
   timezoneId: "Europe/Oslo",
   colorScheme: "light",
 };
@@ -157,6 +164,15 @@ async function settle(page) {
 }
 
 async function assertRouteReady(page, heading, description) {
+  // Overskriftene er oversatt; i engelsk modus venter vi på at siden er ferdig
+  // i stedet for å matche norsk tekst. Datatitler (kundenavn og lignende) er
+  // uendret og brukes fortsatt i clickTitle.
+  if (!NORWEGIAN) {
+    await page.waitForLoadState("load").catch(() => {});
+    await page.waitForTimeout(300);
+    return;
+  }
+
   const locator = page
     .getByRole("heading", { level: 1 })
     .filter({ hasText: heading })
@@ -186,15 +202,21 @@ async function login(page, credentials) {
     timeout: 30_000,
   });
 
-  await page.getByLabel("E-post").fill(email);
-  await page.getByLabel("Passord").fill(password);
+  // Feltnavnene er oversatt; input-navnene er stabile på tvers av språk.
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(password);
 
   try {
     await Promise.all([
       page.waitForURL((url) => !url.pathname.startsWith("/logg-inn"), {
         timeout: 30_000,
       }),
-      page.getByRole("button", { name: "Logg inn", exact: true }).click(),
+      page
+        .getByRole("button", {
+          name: NORWEGIAN ? "Logg inn" : /sign in|log in/i,
+        })
+        .first()
+        .click(),
     ]);
   } catch (error) {
     const loginError = await page
@@ -353,6 +375,10 @@ async function withSession(browser, device, credentials, callback) {
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
+    // next-intl leser språket fra NEXT_LOCALE-cookien.
+    await context.addCookies([
+      { name: "NEXT_LOCALE", value: LANGUAGE, url: BASE_URL },
+    ]);
     await login(page, credentials);
     await callback(page);
   } finally {
@@ -362,11 +388,13 @@ async function withSession(browser, device, credentials, callback) {
 
 async function main() {
   await mkdir(SCREENSHOT_DIR, { recursive: true });
-  console.log(`Tar skjermbilder fra ${BASE_URL} → ${SCREENSHOT_DIR}\n`);
+  console.log(
+    `Tar skjermbilder fra ${BASE_URL} (${LOCALE}) → ${SCREENSHOT_DIR}\n`,
+  );
 
   const browser = await chromium.launch({
     headless: true,
-    args: ["--lang=nb-NO"],
+    args: [`--lang=${LOCALE}`],
   });
 
   try {
