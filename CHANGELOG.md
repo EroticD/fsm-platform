@@ -5,6 +5,12 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.17 — 2026-12-16
+
+Dockerfile: base-steget har en `DEBIAN_SECURITY_REFRESH`-arg som invaliderer
+byggcachen når Debian har fått sikkerhetsfikser. Første gang henter den
+shadow-utils/login med fiks for CVE-2026-150246. Ingen funksjonelle endringer.
+
 ## 0.9.16 — 2026-12-02
 
 Live posisjon: hver posisjonsping varsler sanntidskanalen, så kontorets kart og

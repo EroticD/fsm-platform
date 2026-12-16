@@ -11,10 +11,15 @@ ARG PRISMA_VERSION=7.10.1
 # ---------------------------------------------------------------------------
 FROM node:26-bookworm-slim AS base
 ENV NEXT_TELEMETRY_DISABLED=1
+# Øk denne når nye Debian-sikkerhetsoppdateringer skal hentes: BuildKit cacher
+# apt-get-laget ellers selv om repoet har fått fikser (sett med CVE-2026-150246
+# i shadow-utils/login).
+ARG DEBIAN_SECURITY_REFRESH=2026-12-16
 # Node-imaget kan være bygget med eldre Debian-pakker enn det som ligger i
 # security-repoet. Oppgrader først, slik at f.eks. libssl3 får sikkerhetsfikser
 # før Trivy skanner det ferdige imaget.
-RUN apt-get update \
+RUN echo "debian refresh ${DEBIAN_SECURITY_REFRESH}" >/dev/null \
+ && apt-get update \
  && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends openssl ca-certificates tzdata \
  && rm -rf /var/lib/apt/lists/*
