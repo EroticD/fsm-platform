@@ -78,3 +78,4 @@ dist/
 # dato-stemplede bevispakker fra scripts/compliance/collect-evidence.mjs
 # (kan inneholde drifts- og personopplysninger; skal ikke i git)
 /compliance-evidence/
+.grill/

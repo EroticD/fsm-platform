@@ -88,13 +88,19 @@ const BOARD_SCAN_LIMIT = 24;
 // DashboardBoard og DashboardRail). Kunde og montører velges eksplisitt, slik
 // at hele `User`-raden – med passordhash, 2FA-hemmelighet, reset-token og
 // rettighetsliste – ikke havner i objektgrafen.
-const QUEUE_ORDER_SELECT = {
+export const QUEUE_ORDER_SELECT = {
   id: true,
   title: true,
   status: true,
   scheduledFor: true,
   scheduledTo: true,
-  customer: { select: { name: true } },
+  customer: {
+    select: { name: true, address: true, postalCode: true, city: true },
+  },
+  address: true,
+  postalCode: true,
+  city: true,
+  site: { select: { address: true, postalCode: true, city: true } },
   technicians: { select: { id: true, name: true } },
 } as const satisfies Prisma.WorkOrderSelect;
 

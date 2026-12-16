@@ -60,6 +60,72 @@ describe("reportRevisionFileName", () => {
   });
 });
 
+describe("renderReportPdf – arbeidsadresse", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    db.branding.findFirst.mockResolvedValue(null);
+  });
+
+  async function renderText(data: unknown): Promise<string> {
+    const buffer = await renderReportPdf(data, "https://fsm.example");
+    const parser = new PDFParse({ data: buffer });
+    try {
+      const { text } = await parser.getText();
+      return text;
+    } finally {
+      await parser.destroy();
+    }
+  }
+
+  it("viser oppdragets egen adresse foran kundens adresse", async () => {
+    const text = await renderText({
+      id: "wo-addr",
+      departmentId: "dep1",
+      customerId: "cust1",
+      title: "Serviceoppdrag",
+      status: "OPEN",
+      scheduledFor: new Date("2026-01-02T00:00:00.000Z"),
+      address: "Arbeidsvegen 9",
+      postalCode: "6002",
+      city: "Ålesund",
+      customer: {
+        name: "Kunde AS",
+        address: "Kundegata 5",
+        postalCode: "6001",
+        city: "Kundeøy",
+      },
+      reports: [],
+    });
+
+    expect(text).toContain("Arbeidsvegen 9");
+    expect(text).toContain("6002");
+    expect(text).toContain("Ålesund");
+    expect(text).not.toContain("Kundegata 5");
+    expect(text).not.toContain("Kundeøy");
+  });
+
+  it("faller tilbake til kundens adresse når oppdraget mangler egen adresse", async () => {
+    const text = await renderText({
+      id: "wo-addr-fallback",
+      departmentId: "dep1",
+      customerId: "cust1",
+      title: "Serviceoppdrag",
+      status: "OPEN",
+      customer: {
+        name: "Kunde AS",
+        address: "Kundegata 5",
+        postalCode: "6001",
+        city: "Kundeøy",
+      },
+      reports: [],
+    });
+
+    expect(text).toContain("Kundegata 5");
+    expect(text).toContain("6001");
+    expect(text).toContain("Kundeøy");
+  });
+});
+
 function countImageXObjects(buffer: Buffer): number {
   return (buffer.toString("latin1").match(/\/Subtype\s*\/Image/g) ?? []).length;
 }

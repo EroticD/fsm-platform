@@ -15,6 +15,11 @@ export type CalendarEventExtendedProps = {
   customer?: string;
   /** Oppdragsstatus. Styrer fargen og legendens telling. */
   status?: string;
+  /**
+   * Egendefinert visningsnavn for oppdragsstatusen når oppdraget har det.
+   * `status` beholder enum-verdien slik at farge, filter og telling virker.
+   */
+  statusLabel?: string;
   /** Visittens egen status (PLANNED, ON_SITE, DONE …). */
   visitStatus?: string;
   workOrderId?: string;
@@ -74,6 +79,8 @@ type WorkOrderForCalendar = {
   id: string;
   title: string;
   status: string;
+  /** Egendefinert status når oppdraget viser et eget navn. */
+  customStatus?: { label?: string | null } | null;
   scheduledFor: Date | null;
   scheduledTo: Date | null;
   customer: {
@@ -82,6 +89,14 @@ type WorkOrderForCalendar = {
     city: string | null;
   } | null;
 };
+
+/** Egendefinert statusnavn, hvis oppdraget har et ikke-tomt navn. */
+function customStatusLabel(
+  customStatus: { label?: string | null } | null | undefined,
+): string | undefined {
+  const label = customStatus?.label?.trim();
+  return label || undefined;
+}
 
 /**
  * Gjør et oppdrag om til en FullCalendar-hendelse.
@@ -110,6 +125,7 @@ export function toCalendarEvent(wo: WorkOrderForCalendar): CalendarEventData | n
   // Samme sperre som updateWorkOrderDate: fullførte og kansellerte oppdrag
   // kan ikke flyttes. FullCalendar får derfor redigering av per hendelse.
   const movable = wo.status !== "COMPLETED" && wo.status !== "CANCELLED";
+  const statusLabel = customStatusLabel(wo.customStatus);
 
   return {
     id: wo.id,
@@ -125,6 +141,7 @@ export function toCalendarEvent(wo: WorkOrderForCalendar): CalendarEventData | n
       address: formatAddress(workOrderAddress(wo)),
       title: wo.title,
       status: wo.status,
+      ...(statusLabel ? { statusLabel } : {}),
       workOrderId: wo.id,
     },
   };
@@ -149,6 +166,8 @@ type VisitForCalendar = {
     id: string;
     title: string;
     status: string;
+    /** Egendefinert status når oppdraget viser et eget navn. */
+    customStatus?: { label?: string | null } | null;
     customer: {
       name?: string | null;
       address: string | null;
@@ -244,6 +263,7 @@ export function toVisitCalendarEvent(
         technician.user.name || technician.user.email || "",
     )
     .filter((name) => name.length > 0);
+  const statusLabel = customStatusLabel(visit.workOrder.customStatus);
 
   return {
     id: visit.id,
@@ -260,6 +280,7 @@ export function toVisitCalendarEvent(
       title: visit.workOrder.title,
       customer: visit.workOrder.customer?.name ?? "",
       status: visit.workOrder.status,
+      ...(statusLabel ? { statusLabel } : {}),
       visitStatus: visit.status,
       workOrderId: visit.workOrder.id,
       technicians,

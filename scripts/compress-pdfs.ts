@@ -6,11 +6,25 @@
  *   npm run pdfs:compress -- --apply             # komprimer
  *   npm run pdfs:compress -- --apply --limit 5   # prøv på fem filer først
  *   npm run pdfs:compress -- --apply --quality screen --min-bytes 100000
+ *   npm run pdfs:compress -- --apply --concurrency 2 --report compress-report.json
  *
- * Originalen legges i `uploads/.pdf-originals/<dato>/` før den byttes ut, slik
- * at en fil kan hentes tilbake hvis komprimeringen ødela noe. Mappen kan
- * slettes når filene er kontrollert. Bare filer som faktisk blir minst 10 %
- * mindre byttes ut, og `Document.fileSize` oppdateres bare da.
+ * Tørrkjøring er standard; bare `--apply` skriver. Før en fil byttes ut, legges
+ * originalen i `uploads/.pdf-originals/<dato>/` som hardlenke (eller kopi hvis
+ * filsystemet ikke tillater hardlenker), slik at den kan hentes tilbake hvis
+ * komprimeringen ødela noe. Mappen kan slettes når filene er kontrollert.
+ *
+ * Filer under `--min-bytes` hoppes over, og filer med Ghostscript/qpdf som
+ * Produsent i PDF-metadataene regnes som allerede komprimert og hoppes raskt
+ * over. Bare filer som faktisk blir minst 10 % mindre byttes ut, og
+ * `Document.fileSize` oppdateres bare da. Før originalen erstattes kontrolleres
+ * den nye filen med `qpdf --check` og likt sideantall som originalen.
+ *
+ * `--concurrency <1-3>` begrenser hvor mange filer som behandles samtidig
+ * (standard 1). `--report <fil>` skriver en JSON-rapport fortløpende med
+ * kategoriene komprimert / allerede komprimert / under --min-bytes / under
+ * 10 % gevinst / feilet, slik at en lang kjøring på 600+ filer kan gjenopptas:
+ * kjør samme kommando igjen, så hoppes filer som allerede er ferdigbehandlet i
+ * rapporten over (samme --quality og --min-bytes).
  *
  * Rapporter genereres allerede komprimert; dette gjelder skannede dokumenter.
  * OCR-teksten ligger i `Document.pageTexts`, så søket påvirkes ikke.
@@ -18,24 +32,71 @@
 import "dotenv/config";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { compressPdfFile, hasGhostscript } from "../src/lib/pdf-compress";
+import {
+  compressPdfFile,
+  hasGhostscript,
+  isAlreadyCompressedMetadata,
+  readPdfMetadata,
+} from "../src/lib/pdf-compress";
 import type { CompressQuality } from "../src/lib/pdf-compress";
+import { parseCompressArgs } from "../src/lib/pdf-compress-cli";
 import prisma from "../src/lib/prisma";
 import { storageKind } from "../src/lib/storage/config";
 import { uploadDir } from "../src/lib/uploads";
 
-const QUALITIES: CompressQuality[] = ["ebook", "screen", "printer"];
+type ReportStatus =
+  | "compressed"
+  | "already_compressed"
+  | "too_small"
+  | "no_gain"
+  | "failed";
 
-function flagValue(name: string): string | undefined {
-  const index = process.argv.indexOf(name);
-  return index >= 0 ? process.argv[index + 1] : undefined;
-}
+type ReportEntry = {
+  filePath: string;
+  status: ReportStatus;
+  bytesBefore: number;
+  bytesAfter?: number;
+  savedBytes?: number;
+  detail?: string;
+  at: string;
+};
+
+type ReportSummary = {
+  total: number;
+  compressed: number;
+  alreadyCompressed: number;
+  tooSmall: number;
+  noGain: number;
+  failed: number;
+  savedBytes: number;
+};
+
+type StoredReport = {
+  version: 1;
+  startedAt: string;
+  updatedAt: string;
+  finishedAt?: string;
+  options: { quality: CompressQuality; minBytes: number };
+  summary: ReportSummary;
+  entries: ReportEntry[];
+};
+
+const RESUMABLE_STATUSES = new Set<ReportStatus>([
+  "compressed",
+  "already_compressed",
+  "too_small",
+  "no_gain",
+]);
 
 function formatBytes(bytes: number): string {
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
   if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} kB`;
   return `${bytes} B`;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /** Datoen karantenen legges under. Lokal tid, så den følger driftsdøgnet. */
@@ -79,28 +140,47 @@ async function quarantine(
   return target;
 }
 
-const apply = process.argv.includes("--apply");
-const minBytesRaw = flagValue("--min-bytes");
-const minBytes =
-  minBytesRaw === undefined ? 0 : Number.parseInt(minBytesRaw, 10);
-const quality = (flagValue("--quality") ?? "ebook") as CompressQuality;
-const limitRaw = flagValue("--limit");
-const limit = limitRaw === undefined ? undefined : Number.parseInt(limitRaw, 10);
+function summarize(entries: ReportEntry[]): ReportSummary {
+  const summary: ReportSummary = {
+    total: entries.length,
+    compressed: 0,
+    alreadyCompressed: 0,
+    tooSmall: 0,
+    noGain: 0,
+    failed: 0,
+    savedBytes: 0,
+  };
+  for (const entry of entries) {
+    switch (entry.status) {
+      case "compressed":
+        summary.compressed += 1;
+        summary.savedBytes += entry.savedBytes ?? 0;
+        break;
+      case "already_compressed":
+        summary.alreadyCompressed += 1;
+        break;
+      case "too_small":
+        summary.tooSmall += 1;
+        break;
+      case "no_gain":
+        summary.noGain += 1;
+        break;
+      case "failed":
+        summary.failed += 1;
+        break;
+    }
+  }
+  return summary;
+}
 
-if (!Number.isFinite(minBytes) || minBytes < 0) {
-  console.error("Ugyldig --min-bytes. Oppgi et ikke-negativt heltall.");
+const parsed = parseCompressArgs(process.argv.slice(2));
+if (!parsed.ok) {
+  console.error(parsed.error);
   process.exit(1);
 }
-if (!QUALITIES.includes(quality)) {
-  console.error(
-    `Ugyldig --quality «${quality}». Gyldige verdier: ${QUALITIES.join(", ")}.`,
-  );
-  process.exit(1);
-}
-if (limit !== undefined && (!Number.isFinite(limit) || limit <= 0)) {
-  console.error("Ugyldig --limit. Oppgi et positivt heltall.");
-  process.exit(1);
-}
+const { apply, minBytes, quality, limit, concurrency, reportPath } =
+  parsed.config;
+
 if (storageKind() === "s3") {
   console.error(
     "PDF-komprimering krever STORAGE_DRIVER=local. Ved S3 ligger innholdet i " +
@@ -112,6 +192,7 @@ if (storageKind() === "s3") {
 
 const root = uploadDir();
 const quarantineDir = path.join(root, ".pdf-originals", today());
+const reportFile = reportPath ? path.resolve(reportPath) : undefined;
 
 const documents = await prisma.document.findMany({
   where: {
@@ -176,6 +257,9 @@ if (!(await hasGhostscript())) {
 }
 
 if (!apply) {
+  if (reportFile) {
+    console.log("Merk: --report skrives bare med --apply.");
+  }
   console.log("\nStørste kandidater (tørrkjøring, ingenting er skrevet):");
   for (const target of targets.slice(0, 10)) {
     console.log(`  ${target.filePath}  ${formatBytes(target.bytes)}`);
@@ -197,30 +281,217 @@ if (!apply) {
   process.exit(0);
 }
 
-let compressed = 0;
-let skipped = 0;
-let failed = 0;
-let missing = 0;
-let savedBytes = 0;
-let index = 0;
+const entriesByPath = new Map<string, ReportEntry>();
+let reportStartedAt = new Date().toISOString();
+let reportQueue: Promise<void> = Promise.resolve();
 
-for (const target of targets) {
-  index += 1;
+async function loadExistingReport(
+  filePath: string,
+): Promise<StoredReport | null> {
+  let text: string;
+  try {
+    text = await fs.readFile(filePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+  const data = JSON.parse(text) as Partial<StoredReport>;
+  if (
+    !data ||
+    typeof data !== "object" ||
+    data.version !== 1 ||
+    !Array.isArray(data.entries) ||
+    !data.options ||
+    typeof data.options !== "object"
+  ) {
+    throw new Error("ugyldig rapportformat");
+  }
+  return data as StoredReport;
+}
+
+if (reportFile) {
+  try {
+    const existing = await loadExistingReport(reportFile);
+    if (existing) {
+      if (
+        existing.options.quality === quality &&
+        existing.options.minBytes === minBytes
+      ) {
+        for (const entry of existing.entries) {
+          if (
+            entry &&
+            typeof entry.filePath === "string" &&
+            typeof entry.status === "string"
+          ) {
+            entriesByPath.set(entry.filePath, entry);
+          }
+        }
+        if (typeof existing.startedAt === "string") {
+          reportStartedAt = existing.startedAt;
+        }
+        console.log(
+          `Gjenopptar rapporten ${reportFile}: ${entriesByPath.size} filer fra ` +
+            `tidligere kjøring.`,
+        );
+      } else {
+        console.log(
+          `Rapporten ${reportFile} har andre --quality/--min-bytes; starter ny ` +
+            `rapport.`,
+        );
+      }
+    }
+  } catch (error) {
+    console.error(
+      `Kunne ikke lese rapporten ${reportFile}: ${errorMessage(error)}. ` +
+        `Avbryter for ikke å overskrive den.`,
+    );
+    await prisma.$disconnect();
+    process.exit(1);
+  }
+}
+
+function buildReport(finished: boolean): StoredReport {
+  const entries = [...entriesByPath.values()].sort((a, b) =>
+    a.filePath.localeCompare(b.filePath),
+  );
+  const now = new Date().toISOString();
+  return {
+    version: 1,
+    startedAt: reportStartedAt,
+    updatedAt: now,
+    ...(finished ? { finishedAt: now } : {}),
+    options: { quality, minBytes },
+    summary: summarize(entries),
+    entries,
+  };
+}
+
+function enqueueReport(finished: boolean): Promise<void> {
+  const file = reportFile;
+  if (!file) return Promise.resolve();
+  const report = buildReport(finished);
+  reportQueue = reportQueue
+    .then(async () => {
+      const temp = `${file}.${process.pid}.tmp`;
+      await fs.mkdir(path.dirname(file), { recursive: true });
+      await fs.writeFile(temp, `${JSON.stringify(report, null, 2)}\n`, "utf8");
+      await fs.rename(temp, file);
+    })
+    .catch((error) => {
+      console.error(
+        `Kunne ikke skrive rapporten ${file}: ${errorMessage(error)}`,
+      );
+    });
+  return reportQueue;
+}
+
+async function recordEntry(entry: Omit<ReportEntry, "at">): Promise<void> {
+  entriesByPath.set(entry.filePath, {
+    ...entry,
+    at: new Date().toISOString(),
+  });
+  if (reportFile) await enqueueReport(false);
+}
+
+const resumableCount = targets.filter((target) => {
+  const entry = entriesByPath.get(target.filePath);
+  return entry !== undefined && RESUMABLE_STATUSES.has(entry.status);
+}).length;
+if (resumableCount > 0) {
+  console.log(
+    `Hoppet over ${resumableCount} filer som allerede er ferdigbehandlet i ` +
+      `rapporten.`,
+  );
+}
+
+async function processTarget(
+  target: (typeof targets)[number],
+  index: number,
+): Promise<void> {
   const label = `[${index}/${targets.length}] ${target.filePath}`;
+  const previous = entriesByPath.get(target.filePath);
+  if (previous && RESUMABLE_STATUSES.has(previous.status)) return;
+
+  let stat;
+  try {
+    stat = await fs.stat(target.absolute);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") {
+      console.warn(`${label}: filen mangler på disk.`);
+      await recordEntry({
+        filePath: target.filePath,
+        status: "failed",
+        bytesBefore: target.bytes,
+        detail: "missing",
+      });
+    } else {
+      console.error(
+        `${label}: kunne ikke lese filen (${errorMessage(error)}).`,
+      );
+      await recordEntry({
+        filePath: target.filePath,
+        status: "failed",
+        bytesBefore: target.bytes,
+        detail: "stat_failed",
+      });
+    }
+    return;
+  }
+  if (!stat.isFile()) {
+    console.warn(`${label}: filen mangler på disk.`);
+    await recordEntry({
+      filePath: target.filePath,
+      status: "failed",
+      bytesBefore: target.bytes,
+      detail: "missing",
+    });
+    return;
+  }
+  if (stat.size < minBytes) {
+    console.log(
+      `${label}: hopper over (${formatBytes(stat.size)} < --min-bytes ${minBytes}).`,
+    );
+    await recordEntry({
+      filePath: target.filePath,
+      status: "too_small",
+      bytesBefore: stat.size,
+    });
+    return;
+  }
+
+  const metadata = await readPdfMetadata(target.absolute);
+  if (isAlreadyCompressedMetadata(metadata)) {
+    const producer = metadata?.producer ?? metadata?.creator ?? "ukjent";
+    console.log(`${label}: allerede komprimert (${producer}).`);
+    await recordEntry({
+      filePath: target.filePath,
+      status: "already_compressed",
+      bytesBefore: stat.size,
+      bytesAfter: stat.size,
+      detail: producer,
+    });
+    return;
+  }
 
   const quarantined = await quarantine(target.absolute, quarantineDir).catch(
     (error: unknown) => {
       console.error(
-        `${label}: kunne ikke legge originalen i karantene (${
-          error instanceof Error ? error.message : String(error)
-        }), hopper over.`,
+        `${label}: kunne ikke legge originalen i karantene (${errorMessage(
+          error,
+        )}), hopper over.`,
       );
       return null;
     },
   );
   if (!quarantined) {
-    failed += 1;
-    continue;
+    await recordEntry({
+      filePath: target.filePath,
+      status: "failed",
+      bytesBefore: stat.size,
+      detail: "quarantine_failed",
+    });
+    return;
   }
 
   const result = await compressPdfFile({
@@ -235,36 +506,103 @@ for (const target of targets) {
       where: { id: { in: target.ids } },
       data: { fileSize: result.bytesAfter },
     });
-    compressed += 1;
-    savedBytes += result.bytesBefore - result.bytesAfter;
     console.log(
       `${label}: ${formatBytes(result.bytesBefore)} → ${formatBytes(
         result.bytesAfter,
       )}`,
     );
-    continue;
+    await recordEntry({
+      filePath: target.filePath,
+      status: "compressed",
+      bytesBefore: result.bytesBefore,
+      bytesAfter: result.bytesAfter,
+      savedBytes: result.bytesBefore - result.bytesAfter,
+    });
+    return;
   }
 
-  // Ingenting ble byttet: karantenekopien er en duplikat og skal bort.
+  // compressPdfFile bytter aldri filen før qpdf --check og sideantall-kontroll
+  // er OK. Når resultatet ikke ble ok, er originalen derfor urørt, og
+  // karantenelenken er bare en ekstra lenke som kan fjernes.
   await fs.rm(quarantined, { force: true }).catch(() => {});
   if (result.reason === "too_small") {
-    skipped += 1;
+    console.log(
+      `${label}: hopper over (${formatBytes(stat.size)} < --min-bytes ${minBytes}).`,
+    );
+    await recordEntry({
+      filePath: target.filePath,
+      status: "too_small",
+      bytesBefore: stat.size,
+    });
+  } else if (result.reason === "already_compressed") {
+    const producer = metadata?.producer ?? metadata?.creator ?? "ukjent";
+    console.log(`${label}: allerede komprimert (${producer}).`);
+    await recordEntry({
+      filePath: target.filePath,
+      status: "already_compressed",
+      bytesBefore: stat.size,
+      bytesAfter: stat.size,
+      detail: producer,
+    });
+  } else if (result.reason === "no_gain") {
+    console.log(`${label}: under 10 % gevinst, beholder originalen.`);
+    await recordEntry({
+      filePath: target.filePath,
+      status: "no_gain",
+      bytesBefore: stat.size,
+    });
   } else if (result.reason === "missing") {
-    missing += 1;
     console.warn(`${label}: filen mangler på disk.`);
+    await recordEntry({
+      filePath: target.filePath,
+      status: "failed",
+      bytesBefore: stat.size,
+      detail: "missing",
+    });
   } else {
-    failed += 1;
+    console.warn(`${label}: feilet (${result.reason}).`);
+    await recordEntry({
+      filePath: target.filePath,
+      status: "failed",
+      bytesBefore: stat.size,
+      detail: result.reason,
+    });
   }
 }
 
+let nextTarget = 0;
+async function worker(): Promise<void> {
+  while (nextTarget < targets.length) {
+    const index = nextTarget;
+    nextTarget += 1;
+    await processTarget(targets[index], index + 1);
+  }
+}
+
+const workerCount = Math.min(concurrency, targets.length);
+await Promise.all(Array.from({ length: workerCount }, () => worker()));
+await enqueueReport(true);
+
+const allEntries = [...entriesByPath.values()];
+const summary = summarize(allEntries);
+const missingCount = allEntries.filter(
+  (entry) => entry.detail === "missing",
+).length;
 console.log(
-  `\nKomprimert: ${compressed} filer, spart ${formatBytes(savedBytes)}.`,
+  `\nOppsummering${reportFile ? ` (rapport: ${reportFile})` : ""}:`,
 );
 console.log(
-  `Hoppet over: ${skipped} under --min-bytes, ${failed} feilet eller under ` +
-    `10 % gevinst, ${missing} mangler på disk.`,
+  `  Komprimert: ${summary.compressed} filer, spart ${formatBytes(summary.savedBytes)}`,
 );
-if (compressed > 0) {
+console.log(`  Allerede komprimert: ${summary.alreadyCompressed}`);
+console.log(`  Under --min-bytes: ${summary.tooSmall}`);
+console.log(`  Under 10 % gevinst: ${summary.noGain}`);
+console.log(
+  `  Feilet: ${summary.failed}${
+    missingCount > 0 ? ` (hvorav ${missingCount} mangler på disk)` : ""
+  }`,
+);
+if (summary.compressed > 0) {
   console.log(
     `Originalene ligger i ${quarantineDir}. Kontroller noen PDF-er i ` +
       `nettleseren, og slett deretter mappen for å frigjøre plassen.`,

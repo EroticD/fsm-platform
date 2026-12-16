@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { statusKeysByCategory } from "@/lib/work-order-status";
+import { WORK_ORDER_STATUS_LABEL_KEYS } from "@/lib/work-order-status-colors";
 import { revalidatePath } from "next/cache";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, WorkStatus } from "@prisma/client";
 import { readableTextColor } from "@/lib/colors";
 import prisma from "@/lib/prisma";
 import Link from "next/link";
@@ -34,10 +35,15 @@ import FieldLiveStatus from "@/components/field/FieldLiveStatus";
 import FieldProgressRing from "@/components/field/FieldProgressRing";
 import FieldStatLink from "@/components/field/FieldStatLink";
 import FieldModeStrip from "@/components/field/FieldModeStrip";
+import LocationPingToggle from "@/components/field/LocationPingToggle";
 import TodayWarmup from "@/components/mine-oppdrag/TodayWarmup";
 import HeroStatusActions from "@/components/mine-oppdrag/HeroStatusActions";
 import CalendarFeedSettings from "@/components/CalendarFeedSettings";
 import { moduleEnabled } from "@/server/modules";
+import {
+  loadWorkOrderStatusConfig,
+  workOrderStatusDisplayLabel,
+} from "@/server/work-order-status-settings";
 import { isValidCoordinates } from "@/lib/maps-links";
 
 /** Feltportalen viser de nærmeste oppdragene, ikke hele historikken. */
@@ -62,6 +68,9 @@ function listSelect(userId: string) {
     reference: true,
     orderNumber: true,
     status: true,
+    customStatusId: true,
+    customStatus: { select: { id: true, label: true } },
+    department: { select: { trackingEnabled: true } },
     address: true,
     postalCode: true,
     city: true,
@@ -355,7 +364,10 @@ export default async function TechnicianDashboard({
   const searchQuery = resolvedParams.q?.trim() || "";
   const accessScope = workOrderScope(user);
   // Teknikere skal kunne abonnere på sin egen kalender (les-only).
-  const calendarFeedEnabled = await moduleEnabled("calendar");
+  const [calendarFeedEnabled, statusConfig] = await Promise.all([
+    moduleEnabled("calendar"),
+    loadWorkOrderStatusConfig(),
+  ]);
   const canClaim = hasPermission(user, "workorders.update");
   const canUpdateStatus = hasPermission(user, "workorders.update");
   const assignedLimit = listLimit(resolvedParams.a);
@@ -624,6 +636,31 @@ export default async function TechnicianDashboard({
       hero.visits.at(-1) ??
       null)
     : null;
+  // Egendefinerte statuser er et visningslag over den innebygde statusen.
+  const builtinStatusLabel = (status: WorkStatus) =>
+    t(WORK_ORDER_STATUS_LABEL_KEYS[status]);
+  const displayStatusLabel = (
+    wo: Pick<ListWorkOrder, "status" | "customStatus" | "customStatusId">,
+  ) =>
+    workOrderStatusDisplayLabel(
+      wo.status,
+      wo.customStatus ??
+        statusConfig.customStatuses.find(
+          (row) => row.id === wo.customStatusId,
+        ) ??
+        null,
+      builtinStatusLabel,
+    );
+  const heroStatusLabel = hero ? displayStatusLabel(hero) : "";
+  // Automatisk posisjonsdeling starter også fra forsiden, så montøren ikke
+  // må åpne detaljsiden. Samme betingelser som der: aktiv reise/ankomst,
+  // avdelingen har sporing på, og montøren kan oppdatere oppdraget.
+  const heroTrackingActive = Boolean(
+    canUpdateStatus &&
+      hero?.department?.trackingEnabled &&
+      heroVisit &&
+      (heroVisit.status === "EN_ROUTE" || heroVisit.status === "ON_SITE"),
+  );
   const timeLabels = {
     timeNotSet: t("orders.fieldList.timeNotSet"),
     allDay: t("orders.fieldList.allDay"),
@@ -697,6 +734,7 @@ export default async function TechnicianDashboard({
       : "border-[var(--field-line)] bg-surface/5 text-paper/90 hover:border-signal/60";
     const footerClass = onPaper ? "border-line" : "border-[var(--field-line)]";
     const openClass = onPaper ? "text-success" : "text-signal";
+    const statusLabel = displayStatusLabel(wo);
     const cardTone = onPaper ? PAPER_CARD_TONES[tone] : CARD_TONES[tone];
     const focusOffset = onPaper
       ? "focus-within:ring-success"
@@ -723,7 +761,7 @@ export default async function TechnicianDashboard({
               </Link>
             </h3>
             <span className="shrink-0 self-start">
-              <StatusBadge status={wo.status} />
+              <StatusBadge status={wo.status} label={statusLabel} />
             </span>
           </div>
 
@@ -1057,6 +1095,9 @@ export default async function TechnicianDashboard({
                   {hero.title}
                 </Link>
               </h2>
+              <div className="mt-2">
+                <StatusBadge status={hero.status} label={heroStatusLabel} />
+              </div>
               <p className="mt-2 flex items-start gap-2 text-sm font-bold text-paper/90">
                 <Icon
                   name="building"
@@ -1156,6 +1197,21 @@ export default async function TechnicianDashboard({
                       error: t("orders.fieldList.heroStatus.error"),
                       current: t("orders.fieldList.heroStatus.current"),
                       locked: t("orders.fieldList.heroStatus.locked"),
+                    }}
+                  />
+                )}
+
+                {heroTrackingActive && heroVisit && (
+                  <LocationPingToggle
+                    visitId={heroVisit.id}
+                    autoStart
+                    labels={{
+                      start: t("tracking.field.start"),
+                      stop: t("tracking.field.stop"),
+                      sharing: t("tracking.field.sharing"),
+                      denied: t("tracking.field.denied"),
+                      unavailable: t("tracking.field.unavailable"),
+                      error: t("tracking.field.error"),
                     }}
                   />
                 )}
@@ -1265,7 +1321,10 @@ export default async function TechnicianDashboard({
                       )}
                     </span>
                     <span className="shrink-0">
-                      <StatusBadge status={wo.status} />
+                      <StatusBadge
+                        status={wo.status}
+                        label={displayStatusLabel(wo)}
+                      />
                     </span>
                   </Link>
                 );

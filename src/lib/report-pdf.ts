@@ -236,6 +236,7 @@ export async function loadReportPdf(
     where: { id: workOrderId, deletedAt: null },
     include: {
       customer: true,
+      site: true,
       templates: true,
       technicians: true,
       reports: {

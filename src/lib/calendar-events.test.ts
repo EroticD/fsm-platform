@@ -103,6 +103,37 @@ describe("toCalendarEvent", () => {
       }),
     ).toBeNull();
   });
+
+  it("tar med egendefinert visningsnavn som statusLabel", () => {
+    const event = toCalendarEvent({
+      id: "wo-7",
+      title: "Deler på vei",
+      status: "IN_PROGRESS",
+      customStatus: { label: "  Venter på deler  " },
+      scheduledFor: new Date("2026-10-19T00:00:00.000Z"),
+      scheduledTo: null,
+      customer,
+    });
+
+    expect(event?.extendedProps.status).toBe("IN_PROGRESS");
+    expect(event?.extendedProps.statusLabel).toBe("Venter på deler");
+    // Fargen styres fortsatt av den innebygde statusen.
+    expect(event?.color).toBe("#2563eb");
+  });
+
+  it("utelater statusLabel når oppdraget ikke har eget navn", () => {
+    const event = toCalendarEvent({
+      id: "wo-8",
+      title: "Uten eget navn",
+      status: "PLANNED",
+      customStatus: { label: "   " },
+      scheduledFor: new Date("2026-10-19T00:00:00.000Z"),
+      scheduledTo: null,
+      customer,
+    });
+
+    expect(event?.extendedProps).not.toHaveProperty("statusLabel");
+  });
 });
 
 describe("toVisitCalendarEvent", () => {
@@ -117,6 +148,25 @@ describe("toVisitCalendarEvent", () => {
       city: "Ålesund",
     },
   };
+
+  it("tar med oppdragets egendefinerte statusnavn på visitthendelsen", () => {
+    const event = toVisitCalendarEvent({
+      id: "visit-custom",
+      workOrderId: "wo-1",
+      startsAt: new Date("2026-10-19T07:00:00.000Z"),
+      endsAt: new Date("2026-10-19T09:30:00.000Z"),
+      allDay: false,
+      status: "PLANNED",
+      technicians: [],
+      workOrder: {
+        ...workOrder,
+        customStatus: { label: "Venter på deler" },
+      },
+    });
+
+    expect(event?.extendedProps.status).toBe("IN_PROGRESS");
+    expect(event?.extendedProps.statusLabel).toBe("Venter på deler");
+  });
 
   it("beholder klokkeslettet på en tidsstyrt visitt", () => {
     const event = toVisitCalendarEvent({

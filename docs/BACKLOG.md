@@ -9,11 +9,11 @@
 
 | Felt | Verdi |
 | --- | --- |
-| Dato | 2026-11-13 |
+| Dato | 2026-12-17 |
 | Kodegren | `master` og `dev` @ `v0.9.18` |
 | Versjon | 0.9.18 (`v0.9.18`) |
 | Repository | 116 Prisma-modeller, 27 enums, 91 `page.tsx`, 94 API-ruter, 22 moduler |
-| Tester | 407 testfiler (365 enhet, 42 integrasjon), 3 364 enhetstester, 14 E2E-spesifikasjoner |
+| Tester | 393 testfiler, 3 710 enhetstester, 14 E2E-spesifikasjoner |
 | P0 | Ingen åpne P0 |
 | P1 | 7 produksjons-/governanceoppgaver |
 | P2 | 18 produkt-/integrasjons-/plattformoppgaver |
@@ -97,7 +97,23 @@ bevisste produktvalg** – ikke manglende kjernefunksjonalitet.
   scopes, modulgating, paginering, felt-RBAC og OpenAPI-kontrakttest.
 - **Konfigurerbare oppdragsstatuser:** hver status kan merkes åpen, planlagt
   eller lukket, aktiveres/deaktiveres og sorteres. Nye oppdrag starter som
-  `PENDING` (åpen, venter på planlegging).
+  `PENDING` (åpen, venter på planlegging). Egendefinerte statuser vises og
+  kan velges også i feltdetaljen, oppdragslisten, heltekortet, kalenderkortene
+  og ICS-feeden (2026-12-17).
+- **OCR i produksjonsimaget (2026-12-17):** tesseract.js og tesseract.js-core er
+  eksterne i next.config.ts, worker-stien løses eksplisitt, og Dockerfile
+  kopierer pakkene inn i sluttsteget. Skannede PDF-er får tekstlag i Docker.
+- **Live posisjon fra forsiden (2026-12-17):** automatisk deling starter også
+  fra hero-kortet på `/mine-oppdrag` ved EN_ROUTE/ON_SITE og avdeling med
+  sporing, med modul-lås mot dobbel start.
+- **Arbeidsadresse i rapport-PDF og dashbord (2026-12-17):** rapportens
+  adresseblokk og dashbordets kø-, tavle- og neste-oppgave-kort bruker
+  `workOrderAddress`.
+- **PDF-komprimering og karantene (2026-12-17):** hopp over alt komprimerte
+  filer, `--concurrency`, `--report`-gjenopptak, validering med `qpdf --check`
+  og sideantall før bytte; karantenen varsles daglig til administratorer og
+  slettes etter 30 døgn (`storage.pdf_quarantine.pruned` i revisjonsloggen).
+  Beslutning: originalene slettes automatisk etter 30 døgn (eier, 2026-12-16).
 
 ---
 

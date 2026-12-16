@@ -5,6 +5,29 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+### Komplettering av påbegynt funksjonalitet
+
+- **OCR i Docker:** `tesseract.js` og `tesseract.js-core` er eksterne pakker i
+  `next.config.ts`, worker-stien løses eksplisitt (package-resolve med fallback
+  til `node_modules`), og `Dockerfile` kopierer pakkene og runtime-avhengighetene
+  inn i sluttsteget. Skannede PDF-er får tekstlag i produksjonsimaget.
+- **Egendefinerte oppdragsstatuser i felt og kalender:** feltdetaljen viser og
+  velger egendefinerte statuser gjennom samme action, revisjon og
+  tilgangskontroll som kontoret; heltekort, oppdragsliste, FullCalendar-kort
+  og ICS-feeden viser det egendefinerte navnet.
+- **Live posisjon fra hero-kortet:** automatisk posisjonsdeling starter også på
+  `/mine-oppdrag` når heltevisitten er På vei eller På stedet og avdelingen har
+  sporing på; en modul-lås hindrer at forsiden og detaljsiden starter hver sin
+  klokke.
+- **Arbeidsadresse i rapport-PDF og dashbord:** rapportens adresseblokk følger
+  `workOrderAddress` (oppdragets adresse, deretter kundested, deretter kunde);
+  dashbordets kø-, tavle- og «neste oppgave»-kort viser samme adresse.
+- **PDF-komprimering:** hopper over alt komprimerte filer via metadata,
+  `--concurrency` (1–3), `--report` med gjenopptak, og bytter først etter
+  `qpdf --check` og likt sideantall.
+- **PDF-karantene:** scheduler-jobben varsler administratorer daglig og sletter
+  originaler eldre enn 30 døgn (`npm run pdfs:quarantine` for manuell kjøring).
+
 ## 0.9.18 — 2026-12-16
 
 Avhengigheter: `semver` pinnet til 7.8.6 med override, slik at `npm audit`

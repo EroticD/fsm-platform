@@ -20,6 +20,13 @@ const PING_INTERVAL_MS = 20_000;
 const OPT_OUT_KEY = "fsm-location-sharing";
 
 /**
+ * Hvem som eier den automatiske delingen i denne nettleserkonteksten.
+ * Forsiden og detaljsiden kan begge montere komponenten med autoStart; da skal
+ * bare den første starte posisjonsklokken, ikke begge.
+ */
+let autoWatchOwner: symbol | null = null;
+
+/**
  * Eksplisitt posisjonsdeling for en montør som er EN_ROUTE.
  *
  * Komponenten køer aldri posisjoner. Hvert ping er et ferskt `fetch` med
@@ -42,6 +49,7 @@ export default function LocationPingToggle({
   const [state, setState] = useState<PingState>("idle");
   const watchRef = useRef<number | null>(null);
   const lastSentRef = useRef(0);
+  const instanceRef = useRef<symbol>(Symbol("location-ping"));
 
   const stop = useCallback(() => {
     if (watchRef.current !== null && typeof navigator !== "undefined") {
@@ -49,6 +57,7 @@ export default function LocationPingToggle({
     }
     watchRef.current = null;
     lastSentRef.current = 0;
+    if (autoWatchOwner === instanceRef.current) autoWatchOwner = null;
     setState("idle");
   }, []);
 
@@ -140,8 +149,17 @@ export default function LocationPingToggle({
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     // Utsatt til etter første render: start() setter state, og synkron
     // setState i en effect gir cascading renders (react-hooks-regelen).
-    const timer = window.setTimeout(() => start(), 0);
-    return () => window.clearTimeout(timer);
+    const owner = instanceRef.current;
+    const timer = window.setTimeout(() => {
+      // En annen montert side (f.eks. detaljsiden) kan ha startet først.
+      if (autoWatchOwner !== null && autoWatchOwner !== owner) return;
+      autoWatchOwner = owner;
+      start();
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      if (autoWatchOwner === owner) autoWatchOwner = null;
+    };
     // start er en ren funksjon av visitId; vi vil bare vurdere ved mount/endring
     // av autoStart, ikke ved hver render.
     // eslint-disable-next-line react-hooks/exhaustive-deps

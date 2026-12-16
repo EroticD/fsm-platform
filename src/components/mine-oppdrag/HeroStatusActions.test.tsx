@@ -14,6 +14,7 @@ import HeroStatusActions, {
   HERO_STATUS_STEPS,
   HeroStatusActionsView,
   heroStepState,
+  heroWorkOrderStatusLabel,
   type HeroStatusLabels,
 } from "./HeroStatusActions";
 
@@ -133,6 +134,55 @@ describe("heroStepState – tilstandsmaskinen for stegene", () => {
     expect(heroStepState("CANCELLED", "EN_ROUTE")).toBe("locked");
     expect(heroStepState("UKJENT", "EN_ROUTE")).toBe("next");
     expect(heroStepState("UKJENT", "DONE")).toBe("locked");
+  });
+});
+
+describe("HeroStatusActions – egendefinert oppdragsstatus", () => {
+  it("viser den ferdig beregnede visningsetiketten når den er gitt", () => {
+    const html = renderView({ workOrderStatusLabel: "Venter på deler" });
+
+    expect(html).toContain("data-work-order-status-label");
+    expect(html).toContain("Venter på deler");
+  });
+
+  it("faller tilbake til custom-statusens eget navn", () => {
+    const html = renderView({
+      customStatus: { label: "Klar for fakturering" },
+    });
+
+    expect(html).toContain("Klar for fakturering");
+  });
+
+  it("viser ingen egen statuslinje når oppdraget ikke har et eget navn", () => {
+    const html = renderView({ customStatus: { label: "   " } });
+
+    expect(html).not.toContain("data-work-order-status-label");
+  });
+
+  it("foretrekker den beregnede etiketten over rå custom-status", () => {
+    expect(
+      heroWorkOrderStatusLabel("Planlagt", { label: "Egendefinert" }),
+    ).toBe("Planlagt");
+    expect(heroWorkOrderStatusLabel(null, { label: " Egendefinert " })).toBe(
+      "Egendefinert",
+    );
+    expect(heroWorkOrderStatusLabel(null, null)).toBeNull();
+  });
+
+  it("sender custom-status videre fra klientkomponenten", () => {
+    expect(() =>
+      renderToStaticMarkup(
+        createElement(HeroStatusActions, {
+          workOrderId: "wo-1",
+          visitId: "visit-1",
+          status: "PLANNED",
+          canUpdate: true,
+          labels,
+          workOrderStatusLabel: "Venter på deler",
+          customStatus: { label: "Venter på deler" },
+        }),
+      ),
+    ).not.toThrow();
   });
 });
 

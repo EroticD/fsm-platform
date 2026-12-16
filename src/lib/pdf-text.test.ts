@@ -1,10 +1,15 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  buildTesseractWorkerOptions,
   extractPdfText,
   MAX_OCR_PAGES,
   OCR_DPI,
   OCR_TOTAL_TIMEOUT_MS,
   PDFTOPPM_TIMEOUT_MS,
+  resolveTesseractWorkerPath,
 } from "./pdf-text";
 
 afterEach(() => {
@@ -44,5 +49,49 @@ describe("extractPdfText – stivalidering", () => {
     );
 
     expect(result).toEqual({ text: "", pages: [] });
+  });
+});
+
+describe("tesseract.js worker-oppslag", () => {
+  it("finner worker-scriptet som en eksisterende absolutt fil", () => {
+    const workerPath = resolveTesseractWorkerPath();
+
+    expect(path.isAbsolute(workerPath)).toBe(true);
+    expect(workerPath).not.toMatch(/^\/ROOT\//);
+    expect(
+      workerPath.endsWith(
+        path.join(
+          "node_modules",
+          "tesseract.js",
+          "src",
+          "worker-script",
+          "node",
+          "index.js",
+        ),
+      ),
+    ).toBe(true);
+    expect(fs.existsSync(workerPath)).toBe(true);
+  });
+
+  it("sender workerPath eksplisitt til createWorker med TESSDATA_DIR", () => {
+    const options = buildTesseractWorkerOptions("/app/tessdata");
+
+    expect(options).toMatchObject({
+      workerPath: resolveTesseractWorkerPath(),
+      langPath: "/app/tessdata",
+      gzip: false,
+      cacheMethod: "none",
+      cachePath: os.tmpdir(),
+    });
+  });
+
+  it("beholder standard cache-oppførsel når TESSDATA_DIR ikke er satt", () => {
+    const options = buildTesseractWorkerOptions(undefined);
+
+    expect(options.workerPath).toBe(resolveTesseractWorkerPath());
+    expect(options.cachePath).toBe(os.tmpdir());
+    expect(options.langPath).toBeUndefined();
+    expect(options.gzip).toBeUndefined();
+    expect(options.cacheMethod).toBeUndefined();
   });
 });

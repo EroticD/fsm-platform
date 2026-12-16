@@ -43,6 +43,24 @@ const STEP_INDEX: Record<HeroStatusStep, number> = {
 };
 
 /**
+ * Visningsnavnet på oppdragets egen status når heltekortet viser det.
+ *
+ * `workOrderStatusLabel` er den ferdig beregnede etiketten fra
+ * `workOrderStatusDisplayLabel` (egen status eller oversatt innebygd).
+ * `customStatus` er reserveveien for kallere som bare har den egendefinerte
+ * raden. Tomme verdier gir ingen linje, slik at eksisterende kort er uendret.
+ */
+export function heroWorkOrderStatusLabel(
+  workOrderStatusLabel?: string | null,
+  customStatus?: { label?: string | null } | null,
+): string | null {
+  const computed = workOrderStatusLabel?.trim();
+  if (computed) return computed;
+  const custom = customStatus?.label?.trim();
+  return custom || null;
+}
+
+/**
  * Statusene som allerede er nådd. Speiler visittens tilstandsmaskin, men bare
  * for å vise hvilke steg som er gjort – lovligheten avgjøres av
  * `canTransitionVisit`.
@@ -89,6 +107,8 @@ export function HeroStatusActionsView({
   pendingStep,
   error,
   onSelect,
+  workOrderStatusLabel,
+  customStatus,
 }: {
   labels: HeroStatusLabels;
   status: string;
@@ -96,8 +116,17 @@ export function HeroStatusActionsView({
   pendingStep: HeroStatusStep | null;
   error: string | null;
   onSelect: (step: HeroStatusStep) => void;
+  /** Ferdig beregnet visningsnavn for oppdragets status. */
+  workOrderStatusLabel?: string | null;
+  /** Egendefinert status når oppdraget har ett eget navn. */
+  customStatus?: { label?: string | null } | null;
 }) {
   if (!canUpdate) return null;
+
+  const displayStatusLabel = heroWorkOrderStatusLabel(
+    workOrderStatusLabel,
+    customStatus,
+  );
 
   return (
     <div
@@ -106,6 +135,14 @@ export function HeroStatusActionsView({
       aria-busy={pendingStep !== null}
       className="mt-3 space-y-2"
     >
+      {displayStatusLabel && (
+        <p
+          data-work-order-status-label
+          className="text-2xs font-black uppercase tracking-[0.14em] text-paper/70"
+        >
+          {displayStatusLabel}
+        </p>
+      )}
       <div className="grid grid-cols-3 gap-2">
         {HERO_STATUS_STEPS.map((step) => {
           const state = heroStepState(status, step);
@@ -169,12 +206,16 @@ export default function HeroStatusActions({
   status,
   canUpdate,
   labels,
+  workOrderStatusLabel,
+  customStatus,
 }: {
   workOrderId: string;
   visitId: string;
   status: string;
   canUpdate: boolean;
   labels: HeroStatusLabels;
+  workOrderStatusLabel?: string | null;
+  customStatus?: { label?: string | null } | null;
 }) {
   const router = useRouter();
   const [pendingStep, setPendingStep] = useState<HeroStatusStep | null>(null);
@@ -220,6 +261,8 @@ export default function HeroStatusActions({
       pendingStep={pendingStep}
       error={error}
       onSelect={select}
+      workOrderStatusLabel={workOrderStatusLabel}
+      customStatus={customStatus}
     />
   );
 }

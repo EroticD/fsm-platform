@@ -12,6 +12,9 @@ const mocks = vi.hoisted(() => ({
   auditLogFindMany: vi.fn(async () => []),
   userFindMany: vi.fn(async () => []),
   templateFindMany: vi.fn(async () => []),
+  statusSettingFindMany: vi.fn(async (): Promise<unknown[]> => []),
+  workOrderSettingsFindUnique: vi.fn(async (): Promise<unknown> => null),
+  customStatusFindMany: vi.fn(async (): Promise<unknown[]> => []),
   /** Propene ryddekomponenten faktisk fikk, så testen ser hvilket oppdrag ryddes. */
   cleanupProps: [] as Record<string, unknown>[],
   /** Svaret på oppslaget etter det forrige oppdraget (`sent`). */
@@ -47,6 +50,9 @@ vi.mock("@/lib/prisma", () => ({
     auditLog: { findMany: mocks.auditLogFindMany },
     user: { findMany: mocks.userFindMany },
     template: { findMany: mocks.templateFindMany },
+    workOrderStatusSetting: { findMany: mocks.statusSettingFindMany },
+    workOrderSettings: { findUnique: mocks.workOrderSettingsFindUnique },
+    workOrderCustomStatus: { findMany: mocks.customStatusFindMany },
   },
 }));
 vi.mock("./actions", () => ({
@@ -59,7 +65,11 @@ vi.mock("./actions", () => ({
 }));
 vi.mock("@/components/MarkdownEditor", () => ({ default: () => null }));
 vi.mock("@/components/WorkOrderAttachments", () => ({ default: () => null }));
-vi.mock("@/components/ConfirmSubmitForm", () => ({ default: () => null }));
+vi.mock("@/components/ConfirmSubmitForm", () => ({
+  // Renderer barna så statusvelgeren og de egendefinerte valgene blir synlige
+  // i den statiske HTML-en uten å dra inn klientkomponentens dialog.
+  default: ({ children }: { children?: unknown }) => children ?? null,
+}));
 vi.mock("@/components/SubmitButton", () => ({ default: () => null }));
 vi.mock("@/components/ReportSubmissionCleanup", () => ({
   default: (props: Record<string, unknown>) => {
@@ -71,6 +81,11 @@ vi.mock("@/components/AuditLogTable", () => ({ default: () => null }));
 vi.mock("@/components/customer/CustomerToast", () => ({ default: () => null }));
 
 import TechnicianWorkOrderPage from "./page";
+import { invalidateWorkOrderStatusCache } from "@/server/work-order-status-settings";
+import {
+  DEFAULT_WORK_ORDER_STATUS_CONFIG,
+  setWorkOrderStatusConfig,
+} from "@/lib/work-order-status";
 
 const technician = {
   id: "tech-1",
@@ -147,6 +162,8 @@ function makeWorkOrder(overrides: Record<string, unknown> = {}) {
     orderNumber: "1001",
     reference: "O-261030-REF12345",
     status: "IN_PROGRESS",
+    customStatusId: null,
+    customStatus: null,
     legalHold: false,
     departmentId: "dep-1",
     department: { id: "dep-1", name: "Hovedavdeling", isActive: true },
@@ -233,6 +250,12 @@ beforeEach(() => {
   mocks.auditLogFindMany.mockResolvedValue([]);
   mocks.userFindMany.mockResolvedValue([]);
   mocks.templateFindMany.mockResolvedValue([]);
+  mocks.statusSettingFindMany.mockResolvedValue([]);
+  mocks.workOrderSettingsFindUnique.mockResolvedValue(null);
+  mocks.customStatusFindMany.mockResolvedValue([]);
+  // Statuskonfigurasjonen og egendefinerte statuser caches prosesslokalt.
+  invalidateWorkOrderStatusCache();
+  setWorkOrderStatusConfig(DEFAULT_WORK_ORDER_STATUS_CONFIG);
 });
 
 describe("feltdetalj – live opplysninger", () => {
@@ -538,6 +561,99 @@ describe("feltdetalj – dagens arbeidsøkt", () => {
     expect(errorHtml).toContain(
       "orders.fieldDetail.visits.errors.statusTransition",
     );
+  });
+});
+
+describe("feltdetalj – egendefinerte statuser", () => {
+  it("viser gjeldende visningsnavn og tar med aktive, valgbare egendefinerte statuser", async () => {
+    mocks.customStatusFindMany.mockResolvedValue([
+      {
+        id: "cs-1",
+        label: "Venter på deler",
+        category: "PLANNED",
+        sortOrder: 10,
+        isActive: true,
+      },
+      {
+        id: "cs-2",
+        label: "Klar for fakturering",
+        category: "CLOSED",
+        sortOrder: 20,
+        isActive: true,
+      },
+      {
+        id: "cs-3",
+        label: "Arkivert",
+        category: "CLOSED",
+        sortOrder: 30,
+        isActive: false,
+      },
+    ]);
+
+    const html = await render({
+      status: "IN_PROGRESS",
+      customStatusId: "cs-1",
+      customStatus: { id: "cs-1", label: "Venter på deler" },
+    });
+
+    // Heroen og den deaktiverte gjeldende-raden viser det egne navnet.
+    expect(html).toContain("Venter på deler");
+    expect(html).toContain(
+      "Venter på deler (orders.fieldDetail.currentStatus)",
+    );
+    // Egne statuser sendes som custom:<id>, og gjeldende rad er filtrert bort.
+    expect(html).toContain('value="custom:cs-2"');
+    expect(html).toContain("Klar for fakturering");
+    expect(html).not.toContain('value="custom:cs-1"');
+    expect(html).not.toContain('value="custom:cs-3"');
+    expect(html).not.toContain("Arkivert");
+    // Innebygde valg og gruppeoverskriftene er fortsatt med.
+    expect(html).toContain('value="OPEN"');
+    expect(html).toContain("settings.workOrderStatus.categories.OPEN");
+    expect(html).toContain("settings.workOrderStatus.categories.CLOSED");
+    // Den nye server-handlingen går fortsatt til updateStatus.
+    expect(html).toContain('name="status"');
+  });
+
+  it("skjuler egne statuser i kategorier som er slått av i statusoppsettet", async () => {
+    mocks.statusSettingFindMany.mockResolvedValue([
+      {
+        status: "COMPLETED",
+        category: "CLOSED",
+        sortOrder: 60,
+        isActive: false,
+      },
+    ]);
+    mocks.customStatusFindMany.mockResolvedValue([
+      {
+        id: "cs-open",
+        label: "Venter på kunde",
+        category: "PLANNED",
+        sortOrder: 10,
+        isActive: true,
+      },
+      {
+        id: "cs-closed",
+        label: "Signert og arkivert",
+        category: "CLOSED",
+        sortOrder: 20,
+        isActive: true,
+      },
+    ]);
+
+    const html = await render({ status: "IN_PROGRESS" });
+
+    expect(html).toContain('value="custom:cs-open"');
+    expect(html).toContain("Venter på kunde");
+    expect(html).not.toContain('value="custom:cs-closed"');
+    expect(html).not.toContain("Signert og arkivert");
+  });
+
+  it("viser fortsatt den oversatte innebygde statusen når oppdraget ikke har eget navn", async () => {
+    const html = await render({ status: "IN_PROGRESS", customStatus: null });
+
+    expect(html).toContain("orders.fieldDetail.statusInProgress");
+    expect(html).not.toContain("data-work-order-status-label");
   });
 });
 

@@ -2,10 +2,11 @@ import Link from "next/link";
 import Icon from "@/components/icons";
 import DraggableWorkOrder from "@/components/dnd/DraggableWorkOrder";
 import { formatDateLocalized, toDateOnly } from "@/lib/dates";
-import type {
-  BoardColumn,
-  BoardColumnKey,
-  DashboardOrder,
+import {
+  dashboardOrderAddress,
+  type BoardColumn,
+  type BoardColumnKey,
+  type DashboardOrder,
 } from "./helpers";
 import StatusPill, { statusLabel } from "./StatusPill";
 
@@ -115,6 +116,7 @@ export default function DashboardBoard({
                       .map((technician) => technician.name)
                       .filter(Boolean)
                       .join(", ");
+                    const address = dashboardOrderAddress(order);
 
                     return (
                       <DraggableWorkOrder
@@ -168,6 +170,11 @@ export default function DashboardBoard({
                             {order.customer?.name ||
                               t("dashboard.orderList.noCustomer")}
                           </p>
+                          {address ? (
+                            <p className="mt-0.5 truncate text-xs text-[var(--muted,#62685f)]">
+                              {address}
+                            </p>
+                          ) : null}
                           <div className="mt-2 flex items-center justify-between gap-2 text-xs">
                             <span
                               className={`truncate font-bold ${

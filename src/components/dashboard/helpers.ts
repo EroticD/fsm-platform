@@ -1,3 +1,5 @@
+import { formatAddress, workOrderAddress } from "@/lib/address";
+
 /**
  * Rene hjelpere for kontordashbordet. De holder sortering og tavlefordeling
  * utenfor selve siden, slik at reglene kan testes uten database eller React.
@@ -32,9 +34,26 @@ export type DashboardOrder = {
   status: string;
   scheduledFor: Date | string | null;
   scheduledTo?: Date | string | null;
-  customer?: { name?: string | null } | null;
+  /** Oppdragets egen arbeidsadresse, med kundested/kunde som fallback. */
+  address?: string | null;
+  postalCode?: string | null;
+  city?: string | null;
+  site?: { address?: string | null; postalCode?: string | null; city?: string | null } | null;
+  customer?: {
+    name?: string | null;
+    address?: string | null;
+    postalCode?: string | null;
+    city?: string | null;
+  } | null;
   technicians: Array<{ id?: string; name?: string | null }>;
 };
+
+/** Arbeidsadressen som skal vises på dashbordkortene (én linje, eller tom). */
+export function dashboardOrderAddress(
+  order?: Pick<DashboardOrder, "address" | "postalCode" | "city" | "site" | "customer"> | null,
+): string {
+  return formatAddress(workOrderAddress(order));
+}
 
 export type SortableOrder = {
   id: string;

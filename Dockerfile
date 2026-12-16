@@ -137,6 +137,20 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
+# OCR: tesseract.js er ekstern (serverExternalPackages i next.config.ts) og
+# starter worker-scriptet og WASM-kjernen via filer som ikke fanges av Next
+# sin statiske tracing. Kopier pakkene og deres runtime-avhengigheter
+# eksplisitt, ellers feiler OCR med "Cannot find module .../worker-script".
+# idb-keyval brukes bare i nettleservarianten og er utelatt; zlibjs deles av flere kodeveier.
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/tesseract.js ./node_modules/tesseract.js
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/tesseract.js-core ./node_modules/tesseract.js-core
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/bmp-js ./node_modules/bmp-js
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/is-url ./node_modules/is-url
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/regenerator-runtime ./node_modules/regenerator-runtime
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/wasm-feature-detect ./node_modules/wasm-feature-detect
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/node-fetch ./node_modules/node-fetch
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/zlibjs ./node_modules/zlibjs
+
 # Prisma-skjema, konfigurasjon, seed-skript og CLI – trengs for
 # `prisma migrate deploy` og `node scripts/seed.mjs` ved oppstart.
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma

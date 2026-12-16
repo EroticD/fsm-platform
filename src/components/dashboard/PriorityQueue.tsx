@@ -1,11 +1,12 @@
 import Link from "next/link";
 import Icon from "@/components/icons";
 import { formatDateRangeLocalized } from "@/lib/dates";
-import type {
-  DashboardOrder,
-  QueueKey,
-  QueueRow,
-  QueueSort,
+import {
+  dashboardOrderAddress,
+  type DashboardOrder,
+  type QueueKey,
+  type QueueRow,
+  type QueueSort,
 } from "./helpers";
 import StatusPill, { statusLabel } from "./StatusPill";
 
@@ -155,6 +156,7 @@ export default function PriorityQueue({
               .map((technician) => technician.name)
               .filter(Boolean)
               .join(", ");
+            const address = dashboardOrderAddress(order);
 
             return (
               <li key={order.id}>
@@ -213,6 +215,11 @@ export default function PriorityQueue({
                       <span aria-hidden> · </span>
                       {technicianNames || t("dashboard.orderList.unassigned")}
                     </p>
+                    {address ? (
+                      <p className="mt-0.5 truncate text-xs text-[var(--muted,#62685f)]">
+                        {address}
+                      </p>
+                    ) : null}
                     <div className="mt-1.5 sm:hidden">
                       <StatusPill
                         status={order.status}

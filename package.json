@@ -55,7 +55,8 @@
     "manual:all": "npm run manual:verify && npm run manual:build",
     "i18n:unused": "node scripts/i18n-unused.mjs",
     "test:coverage": "vitest run --coverage",
-    "test:lighthouse": "node scripts/lighthouse-a11y.mjs"
+    "test:lighthouse": "node scripts/lighthouse-a11y.mjs",
+    "pdfs:quarantine": "tsx scripts/prune-pdf-quarantine.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1167.0",

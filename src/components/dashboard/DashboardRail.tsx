@@ -4,7 +4,7 @@ import TechnicianDropZone from "@/components/dnd/TechnicianDropZone";
 import { formatDateRangeLocalized } from "@/lib/dates";
 import type { FieldStatusRow } from "@/lib/dashboard-field-status";
 import FieldStatusBadge from "./FieldStatusBadge";
-import type { DashboardOrder } from "./helpers";
+import { dashboardOrderAddress, type DashboardOrder } from "./helpers";
 
 export type DashboardTeamMember = {
   id: string;
@@ -157,6 +157,11 @@ export default function DashboardRail({
                   .filter(Boolean)
                   .join(", ") || t("dashboard.orderList.unassigned")}
               </p>
+              {dashboardOrderAddress(nextOrder) ? (
+                <p className="mt-0.5 truncate text-xs text-[var(--paper,#f2efe6)]/70">
+                  {dashboardOrderAddress(nextOrder)}
+                </p>
+              ) : null}
               <Link
                 href={`/oppdrag/${nextOrder.id}${canAssign ? "#tildel" : ""}`}
                 className="signal-button mt-4 w-full justify-between text-sm"

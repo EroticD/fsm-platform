@@ -1091,17 +1091,32 @@ SCIM-flaten ligger under `/api/scim/v2` og krever `Authorization: Bearer
 - **PDF-komprimering:** skannede dokumenter i dokumentbiblioteket krympes med
   `npm run pdfs:compress` (tørrkjøring: lister kandidater og anslag) og
   `npm run pdfs:compress -- --apply` (skriver). `--min-bytes` hopper over små
-  filer, `--limit N` tar de N største først, og `--quality ebook|screen|printer`
+  filer, `--limit N` tar de N største først, `--quality ebook|screen|printer`
   velger Ghostscript-forvalget – `ebook` (150 dpi) er standard og gir typisk
   30–60 % på skannede PDF-er, mens `screen` (72 dpi) gir mer og `printer`
-  (300 dpi) mindre. Bare filer som blir minst 10 % mindre byttes ut, og
-  `Document.fileSize` oppdateres bare da; en fil som feiler blir liggende
-  uendret. Rapporter er allerede komprimert ved generering, og OCR-teksten
-  ligger i `Document.pageTexts`, så fulltekstsøket påvirkes ikke. Originalen
-  legges først i `uploads/.pdf-originals/<dato>/` som hardlenke (koster ingen
-  ekstra disk), slik at en fil kan hentes tilbake. Kontroller noen PDF-er etter
-  kjøringen og slett deretter mappen. Skriptet krever `STORAGE_DRIVER=local` og
-  `ghostscript`, som er installert i imaget.
+  (300 dpi) mindre. `--concurrency N` (1–3) komprimerer flere samtidig, og
+  `--report <fil>` skriver en JSON-logg fortløpende slik at en lang kjøring kan
+  gjenopptas med samme `--quality` og `--min-bytes`; ferdigbehandlede filer
+  hoppes over og feilede prøves på nytt. Filer som alt er komprimert av
+  Ghostscript/qpdf oppdages via PDF-metadataene og hoppes raskt over. Bare
+  filer som blir minst 10 % mindre byttes ut, og en fil byttes aldri før
+  temp-filen har bestått `qpdf --check` og har samme sideantall som originalen.
+  `Document.fileSize` oppdateres bare når filen byttes; en fil som feiler blir
+  liggende uendret. Rapporter er allerede komprimert ved generering, og
+  OCR-teksten ligger i `Document.pageTexts`, så fulltekstsøket påvirkes ikke.
+  Originalen legges først i `uploads/.pdf-originals/<dato>/` som hardlenke
+  (koster ingen ekstra disk). **Karantenen har 30 døgns frist:** scheduler-jobben
+  `runPdfQuarantineJob` sender daglig ett in-app-varsel til aktive
+  administratorer så lenge det finnes filer der (én rad per bruker og dato) og
+  sletter mapper som har passert fristen, med en revisjonsrad
+  (`storage.pdf_quarantine.pruned`) per sletting. Manuell kjøring og kontroll:
+  `npm run pdfs:quarantine` (tørrkjøring) og `npm run pdfs:quarantine -- --apply`;
+  `--retention <døgn>` overstyrer fristen. Skriptet krever `STORAGE_DRIVER=local`
+  og `ghostscript`/`qpdf`/`poppler-utils`, som er installert i imaget.
+- OCR bruker `pdftoppm` og `tesseract.js` (språkdata i `TESSDATA_DIR`). Pakkene
+  `tesseract.js` og `tesseract.js-core` er eksterne i `next.config.ts` og
+  kopieres eksplisitt inn i sluttsteget i `Dockerfile`; uten det feiler OCR med
+  `Cannot find module .../worker-script` i containeren.
 - OCR-teksten lagres én gang, som `Document.pageTexts`. `contentText` holdes
   bare for eldre importer; eksport bygger den fra sidene.
 - `/uploads/...` krever innlogging og sjekker `Upload`-raden per fil. Ruten

@@ -345,11 +345,44 @@ describe("getCalendarFeed", () => {
     expect(result.feed).toContain("DTSTART;VALUE=DATE:20261019");
     expect(result.feed).toContain("DTEND;VALUE=DATE:20261021");
     expect(result.feed).toContain("LOCATION:Gate 1\\, 1234\\, Oslo");
+    expect(result.feed).toContain("Status: PLANNED");
     expect(result.feed).toContain("END:VEVENT");
     expect(mocks.prisma.user.update).toHaveBeenCalledWith({
       where: { id: "u1" },
       data: { calendarTokenLastUsedAt: expect.any(Date) },
     });
+  });
+
+  it("bruker oppdragets egendefinerte visningsnavn i statusteksten", async () => {
+    mocks.prisma.user.findUnique.mockResolvedValue({
+      ...actor,
+      role: "OFFICE",
+      roleDefinition: null,
+    });
+    mocks.prisma.workOrder.findMany.mockResolvedValue([
+      {
+        id: "wo1",
+        title: "Deler på vei",
+        description: null,
+        status: "IN_PROGRESS",
+        customStatus: { label: "Venter på deler" },
+        scheduledFor: new Date("2026-10-19T00:00:00.000Z"),
+        scheduledTo: null,
+        customer: {
+          name: "Kunde AS",
+          address: "Gate 1",
+          postalCode: "1234",
+          city: "Oslo",
+        },
+        visits: [],
+      },
+    ]);
+
+    const result = await getCalendarFeed(RAW_TOKEN);
+
+    if (!result.ok) throw new Error("forventet feed");
+    expect(result.feed).toContain("Status: Venter på deler");
+    expect(result.feed).not.toContain("Status: IN_PROGRESS");
   });
 
   it("gir én VEVENT per aktiv visitt med Oslo-tid, DST og stabil UID", async () => {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
 
 const mocks = vi.hoisted(() => ({
   redirect: vi.fn((url: string): never => {
@@ -9,10 +10,30 @@ const mocks = vi.hoisted(() => ({
   findMany: vi.fn(),
   count: vi.fn(),
   addTechnician: vi.fn(),
+  locationPingProps: [] as Record<string, unknown>[],
 }));
 
 vi.mock("@/components/CalendarFeedSettings", () => ({ default: () => null }));
 vi.mock("@/server/modules", () => ({ moduleEnabled: vi.fn(async () => true) }));
+vi.mock("@/server/work-order-status-settings", () => ({
+  loadWorkOrderStatusConfig: vi.fn(async () => ({
+    customStatuses: [],
+  })),
+  workOrderStatusDisplayLabel: (
+    status: string,
+    customStatus: { label?: string } | null | undefined,
+    translate: (status: string) => string,
+  ) => {
+    const label = customStatus?.label?.trim();
+    return label ? label : translate(status);
+  },
+}));
+vi.mock("@/components/field/LocationPingToggle", () => ({
+  default: (props: Record<string, unknown>) => {
+    mocks.locationPingProps.push(props);
+    return null;
+  },
+}));
 vi.mock("next/navigation", () => ({
   redirect: mocks.redirect,
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn() }),
@@ -44,7 +65,13 @@ vi.mock("@/server/work-orders", () => ({
   addTechnician: mocks.addTechnician,
 }));
 vi.mock("@/components/StatusBadge", () => ({
-  default: ({ status }: { status: string }) => `[status:${status}]`,
+  default: ({
+    status,
+    label,
+  }: {
+    status: string;
+    label?: ReactNode;
+  }) => `[status:${status}:${String(label ?? "")}]`,
 }));
 vi.mock("@/components/LogoutButton", () => ({ default: () => null }));
 vi.mock("@/components/SubmitButton", () => ({ default: () => null }));
@@ -83,6 +110,9 @@ function row(overrides: Record<string, unknown> = {}) {
     title: "Service på port",
     orderNumber: "1001",
     status: "PLANNED",
+    customStatusId: null,
+    customStatus: null,
+    department: { trackingEnabled: false },
     address: null,
     postalCode: null,
     city: null,
@@ -177,6 +207,7 @@ function expectNoNestedAnchors(html: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.locationPingProps.length = 0;
   mocks.getCurrentUser.mockResolvedValue(technician);
 });
 
@@ -245,7 +276,7 @@ describe("/mine-oppdrag – feltets I dag", () => {
     expect(html).toContain("orders.fieldList.draftContinue");
     expect(html).toContain("/mine-oppdrag/wo-1/skjema/tpl-1");
     expect(html).toContain('href="/mine-oppdrag/wo-1"');
-    expect(html).toContain("[status:PLANNED]");
+    expect(html).toContain("[status:PLANNED:orders.detail.statusPlanned]");
     expect(html).toContain("orders.fieldList.priorityOverdue");
   });
 
@@ -541,5 +572,115 @@ describe("/mine-oppdrag – feltets I dag", () => {
     expect(html.indexOf("Tidlig jobb")).toBeLessThan(
       html.indexOf("Sen jobb"),
     );
+  });
+
+  it("starter automatisk posisjonsdeling fra forsiden når visitten er EN_ROUTE og avdelingen har sporing", async () => {
+    queue(
+      {
+        today: [
+          row({
+            department: { trackingEnabled: true },
+            visits: [
+              {
+                id: "visit-en-route",
+                startsAt: new Date("2026-10-29T12:45:00.000Z"),
+                endsAt: new Date("2026-10-29T14:15:00.000Z"),
+                allDay: false,
+                status: "EN_ROUTE",
+              },
+            ],
+          }),
+        ],
+      },
+      { today: 1 },
+    );
+
+    await renderHtml();
+
+    expect(mocks.findMany.mock.calls[0][0].select.department).toEqual({
+      select: { trackingEnabled: true },
+    });
+    expect(mocks.locationPingProps).toHaveLength(1);
+    expect(mocks.locationPingProps[0]).toMatchObject({
+      visitId: "visit-en-route",
+      autoStart: true,
+      labels: { start: "tracking.field.start" },
+    });
+  });
+
+  it("starter ikke posisjonsdeling uten sporing eller når visitten ikke er aktiv", async () => {
+    queue(
+      {
+        today: [
+          row({
+            department: { trackingEnabled: false },
+            visits: [
+              {
+                id: "visit-en-route",
+                startsAt: new Date("2026-10-29T12:45:00.000Z"),
+                endsAt: new Date("2026-10-29T14:15:00.000Z"),
+                allDay: false,
+                status: "EN_ROUTE",
+              },
+            ],
+          }),
+        ],
+      },
+      { today: 1 },
+    );
+    await renderHtml();
+    expect(mocks.locationPingProps).toHaveLength(0);
+
+    queue(
+      {
+        today: [
+          row({
+            department: { trackingEnabled: true },
+            visits: [
+              {
+                id: "visit-planned",
+                startsAt: new Date("2026-10-29T12:45:00.000Z"),
+                endsAt: new Date("2026-10-29T14:15:00.000Z"),
+                allDay: false,
+                status: "PLANNED",
+              },
+            ],
+          }),
+        ],
+      },
+      { today: 1 },
+    );
+    await renderHtml();
+    expect(mocks.locationPingProps).toHaveLength(0);
+  });
+
+  it("viser egendefinert statusnavn i helten og listekortet", async () => {
+    queue(
+      {
+        today: [
+          row({
+            status: "PLANNED",
+            customStatusId: "cs-1",
+            customStatus: { id: "cs-1", label: "Akutt service" },
+          }),
+        ],
+        overdue: [
+          row({
+            id: "wo-2",
+            title: "Etterpå",
+            status: "IN_PROGRESS",
+            customStatusId: "cs-2",
+            customStatus: { id: "cs-2", label: "Klargjort for kunde" },
+          }),
+        ],
+      },
+      { today: 1, overdue: 1 },
+    );
+
+    const html = await renderHtml();
+
+    expect(html).toContain("[status:PLANNED:Akutt service]");
+    expect(html).toContain("[status:IN_PROGRESS:Klargjort for kunde]");
+    expect(html).not.toContain("orders.detail.statusPlanned");
   });
 });

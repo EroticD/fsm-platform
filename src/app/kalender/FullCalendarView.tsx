@@ -61,6 +61,8 @@ type EventData = {
     title?: string;
     customer?: string;
     status?: string;
+    /** Egendefinert visningsnavn når oppdraget har det. */
+    statusLabel?: string;
     visitStatus?: string;
     workOrderId?: string;
     technicians?: string[];
@@ -663,10 +665,12 @@ export default function FullCalendarView({
         const extendedProps = arg.event.extendedProps as {
           address?: string;
           status?: string;
+          statusLabel?: string;
           visitStatus?: string;
         };
         const address = extendedProps.address;
         const eventStatus = extendedProps.status;
+        const customStatusLabel = extendedProps.statusLabel;
         const visitStatus = extendedProps.visitStatus;
 
         const content = document.createElement('div');
@@ -710,9 +714,11 @@ export default function FullCalendarView({
             WORK_ORDER_STATUS_LABEL_KEYS[
               eventStatus as keyof typeof WORK_ORDER_STATUS_LABEL_KEYS
             ];
-          const workOrderText = labelKey
-            ? tRef.current(labelKey)
-            : eventStatus;
+          const workOrderText = customStatusLabel
+            ? customStatusLabel
+            : labelKey
+              ? tRef.current(labelKey)
+              : eventStatus;
 
           const visitLabelKey =
             VISIT_STATUS_LABEL_KEYS[visitStatus as VisitStatus];

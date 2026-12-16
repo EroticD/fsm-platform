@@ -133,7 +133,10 @@ export default async function CalendarViewPage({
         },
       },
       workOrder: {
-        include: { customer: true },
+        include: {
+          customer: true,
+          customStatus: { select: { label: true } },
+        },
       },
     },
     orderBy: [{ startsAt: "asc" }, { id: "asc" }],

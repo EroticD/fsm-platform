@@ -2,6 +2,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { execFile as execFileCallback } from "child_process";
+import { createRequire } from "node:module";
 import { promisify } from "util";
 import { getStorageDriver, uploadTempDir } from "@/lib/storage";
 
@@ -162,6 +163,89 @@ type OcrWorker = {
   terminate(): Promise<unknown>;
 };
 
+/** Modulspesifikasjonen til worker-scriptet inne i tesseract.js. */
+const TESSERACT_WORKER_MODULE = "tesseract.js/src/worker-script/node/index.js";
+
+/**
+ * Finner den absolutte stien til tesseract.js sitt worker-script.
+ *
+ * tesseract.js regner selv ut workerPath fra sin egen __dirname. Når Next
+ * bundler pakken, blir den stien en virtuell "/ROOT/node_modules/..."-sti som
+ * ikke finnes når serveren kjører. Vi slår derfor opp filen deterministisk:
+ * først relativt til denne servermodulen, deretter fra prosjektroten, og til
+ * slutt den faste plasseringen i node_modules. Første kandidat som faktisk
+ * finnes på disk vinner; ellers returneres fallback-stien slik at feilen fra
+ * createWorker blir tydelig.
+ */
+export function resolveTesseractWorkerPath(): string {
+  const candidates: string[] = [];
+
+  try {
+    candidates.push(createRequire(import.meta.url).resolve(TESSERACT_WORKER_MODULE));
+  } catch {
+    // import.meta.url kan mangle eller peke på en virtuell sti i bundlet kode.
+  }
+
+  try {
+    const fromCwd = createRequire(path.join(process.cwd(), "package.json"));
+    candidates.push(fromCwd.resolve(TESSERACT_WORKER_MODULE));
+  } catch {
+    // Pakken kan mangle i node_modules; fallback under håndterer det.
+  }
+
+  const fallback = path.join(
+    process.cwd(),
+    "node_modules",
+    "tesseract.js",
+    "src",
+    "worker-script",
+    "node",
+    "index.js",
+  );
+  candidates.push(fallback);
+
+  for (const candidate of candidates) {
+    if (path.isAbsolute(candidate) && fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return fallback;
+}
+
+export type OcrTesseractOptions = {
+  workerPath: string;
+  cachePath: string;
+  langPath?: string;
+  gzip?: boolean;
+  cacheMethod?: "none";
+};
+
+/**
+ * Alternativene til createWorker. workerPath settes alltid eksplisitt (se
+ * resolveTesseractWorkerPath). corePath/wasmPath er bevisst ikke satt:
+ * Node-adapteren i tesseract.js bruker dem ikke, men require-er
+ * tesseract.js-core direkte fra worker-scriptet. Den pakken må derfor ligge
+ * i node_modules i det ferdige imaget (se Dockerfile).
+ */
+export function buildTesseractWorkerOptions(
+  tessdataDir: string | undefined = process.env.TESSDATA_DIR,
+): OcrTesseractOptions {
+  const options: OcrTesseractOptions = {
+    workerPath: resolveTesseractWorkerPath(),
+    cachePath: os.tmpdir(),
+  };
+
+  // I Docker ligger språkdata ferdig i TESSDATA_DIR (uten nettverkstilgang).
+  // Uten den henter tesseract.js dem fra nett og cacher i temp-mappen.
+  if (tessdataDir) {
+    options.langPath = tessdataDir;
+    options.gzip = false;
+    options.cacheMethod = "none";
+  }
+
+  return options;
+}
+
 async function ocrPdf(fullPath: string): Promise<{ page: number; text: string }[]> {
   // mkdtemp gir en unik, privat mappe under systemets temp-område.
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "fsm-ocr-"));
@@ -198,15 +282,10 @@ async function ocrPdf(fullPath: string): Promise<{ page: number; text: string }[
 
     const { createWorker } = await import("tesseract.js");
 
-    // I Docker ligger språkdata ferdig i TESSDATA_DIR (uten nettverkstilgang).
-    // Uten den henter tesseract.js dem fra nett og cacher i temp-mappen.
-    const tessdataDir = process.env.TESSDATA_DIR;
     worker = await createWorker(
       "nor+eng",
       undefined,
-      tessdataDir
-        ? { langPath: tessdataDir, gzip: false, cachePath: os.tmpdir(), cacheMethod: "none" }
-        : { cachePath: os.tmpdir() },
+      buildTesseractWorkerOptions(),
     );
 
     const results: { page: number; text: string }[] = [];

@@ -4,6 +4,7 @@ import { notifyWarrantyExpiring } from "@/server/equipment";
 import { runContractLifecycle } from "@/server/contracts";
 import { sweepSlaClocks } from "@/server/sla";
 import { runSlaCleanupJob } from "@/server/sla-cleanup-job";
+import { runPdfQuarantineJob } from "@/server/pdf-quarantine-job";
 import { slaCleanupIntervalMs } from "@/lib/sla-cleanup-config";
 import { logger } from "@/lib/logger";
 import { moduleEnabled } from "@/server/modules";
@@ -76,6 +77,7 @@ export type SchedulerRunResult = {
   lifecycle: Awaited<ReturnType<typeof runContractLifecycle>>;
   sla: Awaited<ReturnType<typeof sweepSlaClocks>>;
   slaCleanup: Awaited<ReturnType<typeof runSlaCleanupJob>>;
+  pdfQuarantine: Awaited<ReturnType<typeof runPdfQuarantineJob>>;
   maintenance: Awaited<ReturnType<typeof generateDueMaintenanceWorkOrders>>;
   warranty: Awaited<ReturnType<typeof notifyWarrantyExpiring>>;
 };
@@ -159,6 +161,25 @@ export async function runScheduledJobs(
         error: null,
       };
 
+  // PDF-karantenen: daglig påminnelse til administratorer og sletting av
+  // originaler eldre enn fristen. Uavhengig av moduler og aldri fatal.
+  const pdfQuarantine: SchedulerRunResult["pdfQuarantine"] = await runPdfQuarantineJob({
+    now,
+  }).catch((error) => {
+    logger.error("pdf-quarantine: job failed", { error: errorText(error) });
+    return {
+      files: 0,
+      bytes: 0,
+      expiredFiles: 0,
+      expiredBytes: 0,
+      notified: 0,
+      deletedFiles: 0,
+      deletedBytes: 0,
+      nextDeletionAt: null,
+      error: errorText(error),
+    };
+  });
+
   // Garantivarsel er best effort og skal aldri stoppe de andre jobbene.
   let warranty: SchedulerRunResult["warranty"] = {
     checked: 0,
@@ -179,6 +200,7 @@ export async function runScheduledJobs(
     lifecycle,
     sla,
     slaCleanup,
+    pdfQuarantine,
     maintenance: maintenanceResult,
     warranty,
   };

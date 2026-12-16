@@ -15,6 +15,7 @@ import LocationPingToggle from "@/components/field/LocationPingToggle";
 import MarkdownEditor from "@/components/MarkdownEditor";
 import MarkdownView from "@/components/MarkdownView";
 import WorkOrderAttachments from "@/components/WorkOrderAttachments";
+import WorkOrderStatusOptions from "@/components/WorkOrderStatusOptions";
 import ConfirmSubmitForm from "@/components/ConfirmSubmitForm";
 import CustomerToast from "@/components/customer/CustomerToast";
 import ErrorBanner from "@/components/ErrorBanner";
@@ -51,6 +52,12 @@ import {
 } from "@/lib/template-categories";
 import * as workOrderService from "@/server/work-orders";
 import { moduleEnabled } from "@/server/modules";
+import {
+  loadWorkOrderStatusConfig,
+  selectableCustomStatuses,
+  statusForCustomCategory,
+  workOrderStatusDisplayLabel,
+} from "@/server/work-order-status-settings";
 import {
   addComment,
   addTechnician,
@@ -419,6 +426,7 @@ export default async function TechnicianWorkOrderPage({
         include: { contacts: true }
       },
       contact: true,
+      customStatus: true,
       templates: true,
       reports: { include: { units: { orderBy: { sortOrder: "asc" } } } },
       reportDrafts: { where: { userId: user.id } },
@@ -511,6 +519,9 @@ export default async function TechnicianWorkOrderPage({
   };
   // Kansellerte oppdrag er allerede avvist for montører lenger opp.
   const isClosed = workOrder.status === "COMPLETED";
+  // Les statusoppsettet før valgene beregnes, slik at kategorier, rekkefølge
+  // og aktivering fra innstillingene gjelder også på første forespørsel.
+  const statusConfig = await loadWorkOrderStatusConfig();
   // Alle åpne statuser kan velges fritt, i tillegg til fullført/kansellert.
   // En låst rapport påvirker ikke valgene – den låser bare rapporten.
   // PENDING er systemets startstatus og tilbys ikke som manuelt valg.
@@ -526,6 +537,23 @@ export default async function TechnicianWorkOrderPage({
     allowedStatusOptions.includes("CANCELLED");
   const statusOptions = allowedStatusOptions.filter(
     (status) => status !== "CANCELLED",
+  );
+  // Egne statuser er et visningslag over den innebygde statusen. Bare de som
+  // faktisk kan velges for dette oppdraget tas med: samme kategori som i dag
+  // (bare navnbytte) eller en kategori som er tillatt i velgeren. Ellers ville
+  // en egen status i en deaktivert kategori omgått statusoppsettet.
+  const availableCustomStatuses = selectableCustomStatuses(
+    workOrder.status,
+    isAdmin,
+    statusConfig.customStatuses,
+  ).filter((row) => {
+    const mapped = statusForCustomCategory(row.category, workOrder.status);
+    return mapped === workOrder.status || allowedStatusOptions.includes(mapped);
+  });
+  const currentStatusLabel = workOrderStatusDisplayLabel(
+    workOrder.status,
+    workOrder.customStatus,
+    (status) => statusLabels[status],
   );
   // Ett-trykks fullføring. Vises bare når statusen faktisk kan settes til
   // COMPLETED for denne brukeren – samme regelverk som select-flyten.
@@ -828,7 +856,7 @@ export default async function TechnicianWorkOrderPage({
             <div className="flex items-start justify-between gap-3">
               <span className="inline-flex items-center gap-2 rounded-full border border-signal/25 bg-field px-3 py-1 text-2xs font-black uppercase tracking-wider text-signal">
                 <span className="h-1.5 w-1.5 rounded-full bg-signal" />
-                {statusLabels[workOrder.status]}
+                {currentStatusLabel}
               </span>
               <Link href="/mine-oppdrag" className={DARK_BUTTON}>
                 {t("orders.fieldDetail.back")}
@@ -1074,13 +1102,23 @@ export default async function TechnicianWorkOrderPage({
                       className="border-2 border-[var(--field-line)] p-2.5 rounded-xl text-base sm:text-sm font-bold text-ink bg-paper outline-none focus:border-signal min-w-[180px] min-h-11"
                     >
                       <option value={workOrder.status} disabled>
-                        {statusLabels[workOrder.status]} ({t("orders.fieldDetail.currentStatus")})
+                        {currentStatusLabel} ({t("orders.fieldDetail.currentStatus")})
                       </option>
-                      {statusOptions.map((status) => (
-                        <option key={status} value={status}>
-                          {statusLabels[status]}
-                        </option>
-                      ))}
+                      <WorkOrderStatusOptions
+                        statusOptions={statusOptions}
+                        customStatuses={availableCustomStatuses}
+                        statusLabels={statusLabels}
+                        currentCustomStatusId={workOrder.customStatusId}
+                        groupLabels={{
+                          OPEN: t("settings.workOrderStatus.categories.OPEN"),
+                          PLANNED: t(
+                            "settings.workOrderStatus.categories.PLANNED",
+                          ),
+                          CLOSED: t(
+                            "settings.workOrderStatus.categories.CLOSED",
+                          ),
+                        }}
+                      />
                     </select>
                     <SubmitButton
                       disabled
@@ -1090,7 +1128,10 @@ export default async function TechnicianWorkOrderPage({
                       {t("orders.fieldDetail.update")}
                     </SubmitButton>
                     <SubmitButton
-                      disabled={statusOptions.length === 0}
+                      disabled={
+                        statusOptions.length === 0 &&
+                        availableCustomStatuses.length === 0
+                      }
                       pendingLabel={t("orders.fieldDetail.updating")}
                       className="status-submit-ready signal-button text-sm whitespace-nowrap"
                     >

@@ -17,9 +17,10 @@ vi.mock("next-intl/server", () => ({
 vi.mock("@/lib/session", () => ({ getCurrentUser: mocks.getCurrentUser }));
 vi.mock("@/lib/prisma", () => ({ default: {} }));
 
-import AdminDashboard, { buildPriorityQueue } from "./page";
+import AdminDashboard, { buildPriorityQueue, QUEUE_ORDER_SELECT } from "./page";
 import {
   buildBoardColumns,
+  dashboardOrderAddress,
   resolveDashboardView,
   resolveQueueSort,
   sortQueueRows,
@@ -234,6 +235,65 @@ describe("sortering av køen", () => {
     expect(resolveQueueSort(undefined)).toBe("dato");
     expect(resolveDashboardView("tavle")).toBe("tavle");
     expect(resolveDashboardView("ukjent")).toBe("liste");
+  });
+});
+
+describe("dashbordets arbeidsadresse", () => {
+  it("velger oppdragets egen adresse foran kundens", () => {
+    expect(
+      dashboardOrderAddress({
+        address: "Arbeidsvegen 9",
+        postalCode: "6002",
+        city: "Ålesund",
+        customer: {
+          name: "Kunde AS",
+          address: "Kundegata 5",
+          postalCode: "6001",
+          city: "Kundeøy",
+        },
+      }),
+    ).toBe("Arbeidsvegen 9, 6002 Ålesund");
+  });
+
+  it("faller tilbake til kundestedet og deretter kunden", () => {
+    expect(
+      dashboardOrderAddress({
+        site: { address: "Stedsvegen 3", postalCode: "7001", city: "Trondheim" },
+        customer: {
+          name: "Kunde AS",
+          address: "Kundegata 5",
+          postalCode: "6001",
+          city: "Kundeøy",
+        },
+      }),
+    ).toBe("Stedsvegen 3, 7001 Trondheim");
+    expect(
+      dashboardOrderAddress({
+        customer: {
+          name: "Kunde AS",
+          address: "Kundegata 5",
+          postalCode: "6001",
+          city: "Kundeøy",
+        },
+      }),
+    ).toBe("Kundegata 5, 6001 Kundeøy");
+  });
+
+  it("henter arbeidsadresse, kundested og kundeadresse i køspørringen", () => {
+    expect(QUEUE_ORDER_SELECT).toMatchObject({
+      address: true,
+      postalCode: true,
+      city: true,
+      site: { select: { address: true, postalCode: true, city: true } },
+      customer: {
+        select: {
+          name: true,
+          address: true,
+          postalCode: true,
+          city: true,
+        },
+      },
+    });
   });
 });
 

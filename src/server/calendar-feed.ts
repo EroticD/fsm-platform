@@ -303,6 +303,7 @@ export async function getCalendarFeed(
       title: true,
       description: true,
       status: true,
+      customStatus: { select: { label: true } },
       scheduledFor: true,
       scheduledTo: true,
       address: true,
@@ -377,6 +378,9 @@ export async function getCalendarFeed(
   for (const workOrder of workOrders) {
     // Oppdragets egen adresse vinner over kundens, slik som i resten av appen.
     const resolved = workOrderAddress(workOrder);
+    // Egendefinert statusnavn når oppdraget har det; ellers den innebygde
+    // enum-verdien som før (feeden har ingen request-locale).
+    const statusText = workOrder.customStatus?.label?.trim() || workOrder.status;
     const location = [resolved.address, resolved.postalCode, resolved.city]
       .filter(Boolean)
       .join(", ");
@@ -398,7 +402,7 @@ export async function getCalendarFeed(
           workOrder.customer?.name
             ? `Kunde: ${workOrder.customer.name}`
             : "",
-          `Status: ${workOrder.status}`,
+          `Status: ${statusText}`,
           activeVisits.length > 1 ? `Visitt: ${visit.sequence + 1}` : "",
         ]
           .filter(Boolean)
@@ -465,7 +469,7 @@ export async function getCalendarFeed(
         [
           workOrder.description ?? "",
           workOrder.customer?.name ? `Kunde: ${workOrder.customer.name}` : "",
-          `Status: ${workOrder.status}`,
+          `Status: ${statusText}`,
         ]
           .filter(Boolean)
           .join("\n"),

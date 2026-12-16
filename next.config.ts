@@ -39,7 +39,18 @@ const nextConfig: NextConfig = {
 
   // Prisma 7 og driver-adapteren lastes fra node_modules i standalone-bygget,
   // slik at Next ikke prøver å bundle WASM-motoren og node-postgres.
-  serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg"],
+  // tesseract.js må også være ekstern: pakken starter worker-scriptet via en
+  // sti relativ til sin egen __dirname, og i en bundlet server blir den stien
+  // en virtuell "/ROOT/node_modules/..."-sti som ikke finnes ved kjøring.
+  // tesseract.js-core ligger under tesseract.js og lastes med require fra
+  // worker-scriptet, så den holdes også utenfor bundelen.
+  serverExternalPackages: [
+    "@prisma/client",
+    "@prisma/adapter-pg",
+    "pg",
+    "tesseract.js",
+    "tesseract.js-core",
+  ],
 
   // Opplastede filer skrives og leses med en sti som først er kjent når
   // programmet kjører (se src/lib/uploads.ts). Da kan ikke Next.js avgjøre

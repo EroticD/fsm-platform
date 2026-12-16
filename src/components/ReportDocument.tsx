@@ -12,6 +12,7 @@ import {
 } from "@/lib/report-images";
 import { MarkdownPdf } from "@/lib/markdown-pdf";
 import { formatDate } from "@/lib/dates";
+import { formatAddress, workOrderAddress } from "@/lib/address";
 import { getPdfLabels } from "@/lib/pdf-labels";
 import type { HmsFormType, TemplateCategory } from "@prisma/client";
 import {
@@ -248,6 +249,9 @@ export default function ReportDocument({
   const hasUnitReports = unitBlocks.length > 0;
   const totalUnits = unitBlocks.reduce((sum, b) => sum + b.units.length, 0);
   const customer = workOrder.customer || data.customer || {};
+  // Arbeidsadressen: oppdragets egen adresse, deretter kundestedet og til
+  // slutt kundens adresse (workOrderAddress har denne fallbacken).
+  const workAddress = formatAddress(workOrderAddress(workOrder));
   // Én rapport gir et presist dokumentnavn; flere sjekklister på samme
   // oppdrag beholder den generelle tittelen.
   const documentTitle =
@@ -745,7 +749,7 @@ export default function ReportDocument({
           <View style={styles.infoBox}>
             <Text style={styles.label}>{labels.customer}</Text>
             <Text style={styles.value}>{customer.name || labels.notSpecified}</Text>
-            {customer.address && <Text style={styles.value}>{customer.address}, {customer.city}</Text>}
+            {workAddress && <Text style={styles.value}>{workAddress}</Text>}
             {customer.phone && <Text style={styles.value}>{customer.phone}</Text>}
           </View>
           <View style={styles.infoBox}>

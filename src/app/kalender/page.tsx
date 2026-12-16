@@ -28,6 +28,7 @@ import {
   WORK_ORDER_STATUS_ORDER,
   workOrderStatusColor,
 } from "@/lib/work-order-status-colors";
+import { workOrderStatusDisplayLabel } from "@/server/work-order-status-settings";
 
 const EYEBROW =
   "text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]";
@@ -180,6 +181,7 @@ export default async function CalendarPage({
       id: true,
       title: true,
       status: true,
+      customStatus: { select: { label: true } },
       scheduledFor: true,
       scheduledTo: true,
       address: true,
@@ -531,10 +533,15 @@ export default async function CalendarPage({
                       </div>
                     ) : (
                       active.map((workOrder) => {
-                        const statusLabel =
-                          WORK_ORDER_STATUS_LABEL_KEYS[
-                            workOrder.status as keyof typeof WORK_ORDER_STATUS_LABEL_KEYS
-                          ];
+                        const statusLabel = WORK_ORDER_STATUS_LABEL_KEYS[
+                          workOrder.status as keyof typeof WORK_ORDER_STATUS_LABEL_KEYS
+                        ];
+                        const displayStatusLabel = workOrderStatusDisplayLabel(
+                          workOrder.status,
+                          workOrder.customStatus,
+                          (status) =>
+                            statusLabel ? t(statusLabel) : status,
+                        );
                         const address = formatAddress(
                           workOrderAddress(workOrder),
                         );
@@ -576,7 +583,7 @@ export default async function CalendarPage({
                                     }}
                                   />
                                   {statusLabel
-                                    ? t(statusLabel)
+                                    ? displayStatusLabel
                                     : workOrder.status}
                                 </span>
                               </div>

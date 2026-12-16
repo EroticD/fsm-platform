@@ -14,6 +14,17 @@ const mocks = vi.hoisted(() => ({
     met: 0,
     notified: 0,
   })),
+  pdfQuarantine: vi.fn(async () => ({
+    files: 0,
+    bytes: 0,
+    expiredFiles: 0,
+    expiredBytes: 0,
+    notified: 0,
+    deletedFiles: 0,
+    deletedBytes: 0,
+    nextDeletionAt: null,
+    error: null,
+  })),
   slaCleanup: vi.fn(async () => ({
     enabled: true,
     skipped: "not_due" as const,
@@ -39,6 +50,9 @@ vi.mock("@/server/equipment", () => ({
 vi.mock("@/server/sla", () => ({ sweepSlaClocks: mocks.sla }));
 vi.mock("@/server/sla-cleanup-job", () => ({
   runSlaCleanupJob: mocks.slaCleanup,
+}));
+vi.mock("@/server/pdf-quarantine-job", () => ({
+  runPdfQuarantineJob: mocks.pdfQuarantine,
 }));
 vi.mock("@/lib/logger", () => ({
   logger: mocks.log,
