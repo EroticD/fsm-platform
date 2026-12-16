@@ -5,6 +5,11 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.18 — 2026-12-16
+
+Avhengigheter: `semver` pinnet til 7.8.6 med override, slik at `npm audit`
+(og CI-steget Sikkerhetsrevisjon av avhengigheter) er ren.
+
 ## 0.9.17 — 2026-12-16
 
 Dockerfile: base-steget har en `DEBIAN_SECURITY_REFRESH`-arg som invaliderer
