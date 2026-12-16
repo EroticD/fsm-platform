@@ -5,6 +5,7 @@ import { allowRequestDb } from "@/lib/rate-limit-db";
 import { JSON_BODY_LIMIT, readJsonWithLimit } from "@/lib/request-body";
 import { recordLocationPing } from "@/server/tracking";
 import { moduleApiGuard } from "@/lib/module-guards";
+import { publishRealtime } from "@/lib/realtime";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -76,6 +77,10 @@ export async function POST(request: Request) {
   });
 
   if (result.ok) {
+    // Posisjonen skal slå inn på kontorets kart og dispatch uten at noen
+    // laster siden på nytt. RealtimeRefresh abonnerer på /api/events og
+    // henter serverkomponentene på nytt når «workorders» varsles.
+    await publishRealtime("workorders");
     return json({
       ok: true,
       recordedAt: result.data.recordedAt.toISOString(),

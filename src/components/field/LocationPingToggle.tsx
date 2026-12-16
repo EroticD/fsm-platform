@@ -16,6 +16,9 @@ export type LocationPingLabels = {
 /** Minste avstand mellom to ping fra samme enhet. */
 const PING_INTERVAL_MS = 20_000;
 
+/** Nøkkel for montørens eget valg om å slå av automatisk deling på enheten. */
+const OPT_OUT_KEY = "fsm-location-sharing";
+
 /**
  * Eksplisitt posisjonsdeling for en montør som er EN_ROUTE.
  *
@@ -26,9 +29,15 @@ const PING_INTERVAL_MS = 20_000;
 export default function LocationPingToggle({
   visitId,
   labels,
+  autoStart = false,
 }: {
   visitId: string;
   labels: LocationPingLabels;
+  /**
+   * Start delingen automatisk mens visitten er på vei eller på stedet.
+   * Montøren kan når som helst stoppe den; valget huskes til neste økt.
+   */
+  autoStart?: boolean;
 }) {
   const [state, setState] = useState<PingState>("idle");
   const watchRef = useRef<number | null>(null);
@@ -43,6 +52,15 @@ export default function LocationPingToggle({
     setState("idle");
   }, []);
 
+  const stopByUser = useCallback(() => {
+    try {
+      window.localStorage.setItem(OPT_OUT_KEY, "off");
+    } catch {
+      // Uten lagring huskes valget bare i denne økta.
+    }
+    stop();
+  }, [stop]);
+
   const clearWatch = useCallback(() => {
     if (watchRef.current !== null && typeof navigator !== "undefined") {
       navigator.geolocation.clearWatch(watchRef.current);
@@ -56,6 +74,11 @@ export default function LocationPingToggle({
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setState("unavailable");
       return;
+    }
+    try {
+      window.localStorage.removeItem(OPT_OUT_KEY);
+    } catch {
+      // Ignorer utilgjengelig lagring.
     }
 
     setState("sharing");
@@ -102,6 +125,28 @@ export default function LocationPingToggle({
     );
   }
 
+  // Automatisk start mens oppdraget er aktivt. Montørens «stopp» respekteres:
+  // da står OPT_OUT_KEY som «off» og delingen starter ikke igjen av seg selv.
+  useEffect(() => {
+    if (!autoStart) return;
+    if (watchRef.current !== null) return;
+    let optedOut = false;
+    try {
+      optedOut = window.localStorage.getItem(OPT_OUT_KEY) === "off";
+    } catch {
+      optedOut = false;
+    }
+    if (optedOut) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    // Utsatt til etter første render: start() setter state, og synkron
+    // setState i en effect gir cascading renders (react-hooks-regelen).
+    const timer = window.setTimeout(() => start(), 0);
+    return () => window.clearTimeout(timer);
+    // start er en ren funksjon av visitId; vi vil bare vurdere ved mount/endring
+    // av autoStart, ikke ved hver render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, visitId]);
+
   const message =
     state === "denied"
       ? labels.denied
@@ -118,7 +163,7 @@ export default function LocationPingToggle({
       <button
         type="button"
         aria-pressed={state === "sharing"}
-        onClick={state === "sharing" ? stop : start}
+        onClick={state === "sharing" ? stopByUser : start}
         className="inline-flex min-h-11 items-center justify-center rounded-lg border border-signal/40 bg-field px-3 text-sm font-black text-signal transition hover:bg-signal/10"
       >
         {state === "sharing" ? labels.stop : labels.start}

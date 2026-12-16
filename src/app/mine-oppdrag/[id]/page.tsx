@@ -1462,10 +1462,12 @@ export default async function TechnicianWorkOrderPage({
                 )}
 
               {canUpdate &&
-                currentVisit.status === "EN_ROUTE" &&
+                (currentVisit.status === "EN_ROUTE" ||
+                  currentVisit.status === "ON_SITE") &&
                 workOrder.department.trackingEnabled && (
                   <LocationPingToggle
                     visitId={currentVisit.id}
+                    autoStart
                     labels={{
                       start: t("tracking.field.start"),
                       stop: t("tracking.field.stop"),

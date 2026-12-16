@@ -5,6 +5,13 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.16 — 2026-12-02
+
+Live posisjon: hver posisjonsping varsler sanntidskanalen, så kontorets kart og
+dispatch henter nye markører uten manuell oppdatering. Posisjonsdeling starter
+automatisk når visitten er På vei eller På stedet (montøren kan stoppe den;
+valget huskes på enheten), og fortsetter også mens montøren er På stedet.
+
 ## 0.9.15 — 2026-12-02
 
 Felt: på oppdrag som går over flere dager kan montøren velge hvilken dag
