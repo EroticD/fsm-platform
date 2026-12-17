@@ -4,6 +4,11 @@ A field-first service and maintenance system (FSM) built with Next.js, Prisma an
 PostgreSQL. It covers the whole flow from planning a work order to viewing or
 downloading the signed service report as a PDF.
 
+**Try the live demo:** <https://demo.eqal.no> — pick any of the demo accounts on
+the login page (`admin@demo.eqal.no`, `office@demo.eqal.no`,
+`tech@demo.eqal.no`, `customer@demo.eqal.no`, password `Demo1234!`). The demo
+resets to fresh English data every hour.
+
 ## Why another FSM platform?
 
 Most field service systems are sold per technician per month, run only in the
@@ -214,6 +219,8 @@ client IP checks and 502 troubleshooting:
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#proxy-og-klient-ip).
 
 ## Demo environment
+
+**Live demo:** <https://demo.eqal.no> (public demo accounts are listed on the login page).
 
 A separate public demo stack runs on `demo.eqal.no` with its own Compose
 project (`fsm-demo`), its own volumes and port `127.0.0.1:3001`, so it does not
