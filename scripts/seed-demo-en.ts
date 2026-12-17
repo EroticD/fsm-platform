@@ -518,9 +518,16 @@ async function main() {
     city: "London",
     postalCode: "EC1A 1BB",
   };
-  const existingDepartment = await prisma.department.findUnique({
-    where: { name: departmentData.name },
-  });
+  // Migrasjonene kan ha laget en standardavdeling fra før (Hovedavdeling).
+  // Gjenbruk den og gjør den engelsk, i stedet for å kollidere med unik
+  // standardavdeling/isDefault.
+  const existingDepartment =
+    (await prisma.department.findUnique({
+      where: { name: departmentData.name },
+    })) ??
+    (await prisma.department.findFirst({
+      where: { isDefault: true },
+    }));
   const department = existingDepartment
     ? await prisma.department.update({
         where: { id: existingDepartment.id },
@@ -1055,60 +1062,6 @@ async function main() {
     });
   }
 
-  const meterReadings = [
-    {
-      id: "demo-en-meter-go400-1",
-      productId: ID.products.gateOperator,
-      value: "146800.00",
-      readAt: at(-90, 10, 0),
-      source: "VISIT",
-      visitId: null,
-      note: "Annual service reading",
-    },
-    {
-      id: "demo-en-meter-go400-2",
-      productId: ID.products.gateOperator,
-      value: "148250.00",
-      readAt: at(-3, 10, 45),
-      source: "VISIT",
-      visitId: ID.visits.doorCloserService,
-      note: "Reading after door closer adjustment",
-    },
-    {
-      id: "demo-en-meter-ahu-1",
-      productId: ID.products.airHandling,
-      value: "20120.00",
-      readAt: at(-90, 11, 0),
-      source: "VISIT",
-      visitId: null,
-      note: "Quarterly service reading",
-    },
-    {
-      id: "demo-en-meter-ahu-2",
-      productId: ID.products.airHandling,
-      value: "21640.00",
-      readAt: at(-1, 9, 30),
-      source: "VISIT",
-      visitId: ID.visits.hvacQuarterly,
-      note: "Quarterly service reading",
-    },
-    {
-      id: "demo-en-meter-rs30-1",
-      productId: ID.products.rollerShutter,
-      value: "73200.00",
-      readAt: at(-9, 8, 40),
-      source: "VISIT",
-      visitId: ID.visits.shutterInspection,
-      note: "Annual inspection reading",
-    },
-  ];
-  for (const reading of meterReadings) {
-    await prisma.meterReading.upsert({
-      where: { id: reading.id },
-      update: { ...reading, userId: technician.id },
-      create: { ...reading, userId: technician.id },
-    });
-  }
 
   /* --- 6. Maler ---------------------------------------------------------- */
   const templates = [
@@ -2027,6 +1980,64 @@ async function main() {
   for (const spec of visitSpecs) {
     await upsertVisit(spec);
   }
+
+  // Måleravlesningene peker på visiter fra seksjon 10 og må derfor skrives
+  // etter dem (ellers bryter fremmednøkkelen på visitId).
+  const meterReadings = [
+    {
+      id: "demo-en-meter-go400-1",
+      productId: ID.products.gateOperator,
+      value: "146800.00",
+      readAt: at(-90, 10, 0),
+      source: "VISIT",
+      visitId: null,
+      note: "Annual service reading",
+    },
+    {
+      id: "demo-en-meter-go400-2",
+      productId: ID.products.gateOperator,
+      value: "148250.00",
+      readAt: at(-3, 10, 45),
+      source: "VISIT",
+      visitId: ID.visits.doorCloserService,
+      note: "Reading after door closer adjustment",
+    },
+    {
+      id: "demo-en-meter-ahu-1",
+      productId: ID.products.airHandling,
+      value: "20120.00",
+      readAt: at(-90, 11, 0),
+      source: "VISIT",
+      visitId: null,
+      note: "Quarterly service reading",
+    },
+    {
+      id: "demo-en-meter-ahu-2",
+      productId: ID.products.airHandling,
+      value: "21640.00",
+      readAt: at(-1, 9, 30),
+      source: "VISIT",
+      visitId: ID.visits.hvacQuarterly,
+      note: "Quarterly service reading",
+    },
+    {
+      id: "demo-en-meter-rs30-1",
+      productId: ID.products.rollerShutter,
+      value: "73200.00",
+      readAt: at(-9, 8, 40),
+      source: "VISIT",
+      visitId: ID.visits.shutterInspection,
+      note: "Annual inspection reading",
+    },
+  ];
+  for (const reading of meterReadings) {
+    await prisma.meterReading.upsert({
+      where: { id: reading.id },
+      update: { ...reading, userId: technician.id },
+      create: { ...reading, userId: technician.id },
+    });
+  }
+
 
   /* --- 11. Rapporter med enheter, bilder og signaturer ------------------- */
   const doorReportSnapshot = JSON.stringify(SERVICE_FIELDS);
@@ -3899,7 +3910,7 @@ async function main() {
         userName: log.userName,
         actorId: log.actorId ?? null,
         departmentId: log.departmentId ?? null,
-        metadata: null,
+        metadata: (log as { metadata?: unknown }).metadata ?? null,
         createdAt: log.createdAt,
       },
       prevHash,

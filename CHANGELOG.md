@@ -5,6 +5,15 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.20 — 2026-12-17
+
+Rettelser i demo-seeden og reset-oppsettet etter første kjøring mot en tom
+database: gjenbruker migreringens standardavdeling i stedet for å kollidere med
+unik `isDefault`, skriver måleravlesninger etter visittene (fremmednøkkel),
+inkluderer `metadata` i revisjonsradenes hash-kjede (verifisert med
+`npm run audit:verify`), og reset-skriptet monterer demo-opplastingsvolumet i
+seed-containeren slik at demodokumentene havner i riktig volum.
+
 ## 0.9.19 — 2026-12-17
 
 Utgivelsen samler komplettering av påbegynt funksjonalitet, RBAC-01 med

@@ -165,7 +165,7 @@ afterwards – see [Caddy](#caddy-reverse-proxy).
    APP_URL=https://fsm.example.com
 
    # Pin to a published version, not latest.
-   APP_IMAGE=ghcr.io/eroticd/fsm-platform:v0.9.19
+   APP_IMAGE=ghcr.io/eroticd/fsm-platform:v0.9.20
    POSTGRES_IMAGE=postgres:15.13
    ```
 
