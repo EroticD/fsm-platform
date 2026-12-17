@@ -17,6 +17,7 @@ import {
   biCsvFileName,
   buildBiCsv,
   normalizeBiFilters,
+  redactProfitability,
   summarizeProfitability,
   type BiFilterInput,
   type BiFilters,
@@ -27,6 +28,7 @@ import {
   type BiSummary,
 } from "@/lib/bi";
 import { moduleEnabled } from "./modules";
+import { loadFieldPolicyMatrix } from "./field-policy";
 import {
   can,
   fail,
@@ -89,6 +91,8 @@ export function internalCostRateOrePerHour(
 }
 
 function canUseBi(actor: ServiceActor): boolean {
+  // Lønnsomhet er fortsatt en kontorflate; feltpolicyen maskerer beløp hvis
+  // matrisen strammes inn for OFFICE/ADMIN.
   return actor.isActive && isOfficeActor(actor) && can(actor, "reports.view");
 }
 
@@ -99,6 +103,7 @@ export async function getProfitability(
   rawFilters: BiFilterInput = {},
 ): Promise<ServiceResult<ProfitabilityData>> {
   if (!canUseBi(actor)) return fail("forbidden");
+  const matrix = await loadFieldPolicyMatrix();
 
   const normalized = normalizeBiFilters(rawFilters);
   if (!normalized.ok) return fail("invalid");
@@ -135,15 +140,20 @@ export async function getProfitability(
   const departmentIds = departments.map((department) => department.id);
   if (departmentIds.length === 0) {
     return ok(
-      summarizeProfitability({
-        orders: [],
-        staff: [],
-        capacityPlans: [],
-        businessHours: [],
-        filters,
-        options: emptyOptions(),
-        costRateOrePerHour: internalCostRateOrePerHour(),
-      }),
+      redactProfitability(
+        actor,
+        summarizeProfitability({
+          orders: [],
+          staff: [],
+          capacityPlans: [],
+          businessHours: [],
+          filters,
+          options: emptyOptions(),
+          costRateOrePerHour: internalCostRateOrePerHour(),
+        }),
+        undefined,
+        matrix,
+      ),
     );
   }
 
@@ -423,22 +433,27 @@ export async function getProfitability(
     })),
   };
 
-  const data = summarizeProfitability({
-    orders: orderInputs,
-    staff,
-    capacityPlans: capacityPlans.map((plan) => ({
-      technicianId: plan.technicianId,
-      departmentId: plan.departmentId,
-      date: plan.date,
-      capacityMinutes: plan.capacityMinutes,
-    })),
-    businessHours,
-    filters,
-    options,
-    costRateOrePerHour: internalCostRateOrePerHour(),
-    invoices,
-    invoicingEnabled,
-  });
+  const data = redactProfitability(
+    actor,
+    summarizeProfitability({
+      orders: orderInputs,
+      staff,
+      capacityPlans: capacityPlans.map((plan) => ({
+        technicianId: plan.technicianId,
+        departmentId: plan.departmentId,
+        date: plan.date,
+        capacityMinutes: plan.capacityMinutes,
+      })),
+      businessHours,
+      filters,
+      options,
+      costRateOrePerHour: internalCostRateOrePerHour(),
+      invoices,
+      invoicingEnabled,
+    }),
+    undefined,
+    matrix,
+  );
 
   return ok(data);
 }

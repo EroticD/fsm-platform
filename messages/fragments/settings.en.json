@@ -5,6 +5,15 @@
     "subtitleReadOnly": "View reports and manage your own account.",
     "backToDashboard": "Back to Dashboard",
     "tabsHint": "Swipe sideways to see all tabs.",
+    "fieldPolicy": {
+      "save": "Save field policy",
+      "saved": "The field policy was saved.",
+      "error": "The field policy could not be saved. Only an administrator or a user with permission to manage settings can save it.",
+      "reset": "Reset to default",
+      "lockedAdmin": "The ADMIN column is locked to “Full” and cannot be changed.",
+      "lockedRole": "Customer and user roles can never be set higher than their default level.",
+      "helpText": "Choose how much each role sees in each field group. “Own” grants access to rows owned by the actor or the actor's customer. Changes apply to the whole installation and are recorded in the activity log."
+    },
     "tabs": {
       "branding": "Branding",
       "employees": "Employees & Roles",
@@ -446,7 +455,8 @@
         "workOrders": "Work orders",
         "customersEquipment": "Customers and equipment",
         "reportsDocuments": "Reports and documents",
-        "administration": "Administration"
+        "administration": "Administration",
+        "fieldLevel": "Field level"
       },
       "items": {
         "workorders_view": {
@@ -532,6 +542,22 @@
         "audit_view": {
           "label": "View activity log",
           "description": "View the system activity log."
+        },
+        "fields_customerContact": {
+          "label": "View customer contact details",
+          "description": "View customer email and phone numbers without masking."
+        },
+        "fields_billingAmounts": {
+          "label": "View invoice amounts",
+          "description": "View invoice and payment amounts without masking."
+        },
+        "fields_reportSignatures": {
+          "label": "View report signatures",
+          "description": "View report signature images without masking."
+        },
+        "fields_payrollAmounts": {
+          "label": "View payroll amounts",
+          "description": "View payroll, mileage and expense amounts without masking."
         }
       }
     },

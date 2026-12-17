@@ -3,6 +3,7 @@ import { apiError, apiJson } from "@/lib/api-response";
 import { hasPermission } from "@/lib/permissions";
 import { CUSTOMER_CONTACT_FIELDS, redactRecord } from "@/lib/field-rbac";
 import prisma from "@/lib/prisma";
+import { loadFieldPolicyMatrix } from "@/server/field-policy";
 
 export const runtime = "nodejs";
 
@@ -26,7 +27,8 @@ export async function GET(
   }
 
   const { id } = await params;
-  const customer = await prisma.customer.findFirst({
+  const [customer, matrix] = await Promise.all([
+    prisma.customer.findFirst({
     where: { id, deletedAt: null },
     select: {
       id: true,
@@ -103,7 +105,9 @@ export async function GET(
         },
       },
     },
-  });
+  }),
+    loadFieldPolicyMatrix(),
+  ]);
 
   if (!customer) {
     return apiError("not_found", 404, { messageKey: "errors.api.customers.notFound" });
@@ -119,12 +123,14 @@ export async function GET(
       phone: "phone",
     },
     customerId: customer.id,
+    matrix,
   });
   const safeContacts = customer.contacts.map((contact) =>
     redactRecord(auth.actor, contact, {
       group: "customerContact",
       fields: CUSTOMER_CONTACT_FIELDS,
       customerId: customer.id,
+      matrix,
     }),
   );
   const safePortalUsers = customer.users.map((user) =>
@@ -132,6 +138,7 @@ export async function GET(
       group: "customerContact",
       fields: CUSTOMER_CONTACT_FIELDS,
       customerId: customer.id,
+      matrix,
     }),
   );
 

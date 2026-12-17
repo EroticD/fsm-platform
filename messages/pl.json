@@ -2809,7 +2809,8 @@
           "customersEquipment": "Klienci i urządzenia",
           "reportsDocuments": "Raporty i dokumenty",
           "administration": "Administracja",
-          "contractsSla": "Umowy i SLA"
+          "contractsSla": "Umowy i SLA",
+          "fieldLevel": "Poziom pól"
         },
         "items": {
           "workorders_view": {
@@ -2907,6 +2908,22 @@
           "sla_manage": {
             "label": "Zarządzanie SLA",
             "description": "Tworzenie polityk SLA oraz utrzymywanie godzin pracy i dni wolnych."
+          },
+          "fields_customerContact": {
+            "label": "Wyświetlaj dane kontaktowe klienta",
+            "description": "Wyświetlaj adres e-mail i telefon klienta bez maskowania."
+          },
+          "fields_billingAmounts": {
+            "label": "Wyświetlaj kwoty faktur",
+            "description": "Wyświetlaj kwoty faktur i płatności bez maskowania."
+          },
+          "fields_reportSignatures": {
+            "label": "Wyświetlaj podpisy raportów",
+            "description": "Wyświetlaj obrazy podpisów w raportach bez maskowania."
+          },
+          "fields_payrollAmounts": {
+            "label": "Wyświetlaj kwoty wynagrodzeń",
+            "description": "Wyświetlaj wynagrodzenia, przebieg i wydatki bez maskowania."
           }
         }
       },

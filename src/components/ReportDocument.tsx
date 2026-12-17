@@ -173,6 +173,7 @@ export default function ReportDocument({
   pdfImages,
   missingImageCount,
   locale,
+  redactSignatures = false,
 }: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   data: any;
@@ -187,6 +188,8 @@ export default function ReportDocument({
   missingImageCount?: number;
   /** PDF-språk. Standard er norsk fordi arkiverte rapporter er norske. */
   locale?: string | null;
+  /** Feltpolicyen skjuler signaturbilder for viseren; vis en utilgjengelig-tekst. */
+  redactSignatures?: boolean;
 }) {
   const labels = getPdfLabels(locale);
   // `data` er oppdraget, med rapportene sine i `reports`.
@@ -646,7 +649,7 @@ export default function ReportDocument({
   );
 
   const signatureBox = (label: string, url?: string | null, name?: string | null) => {
-    const image = pdfImage(url ?? "");
+    const image = redactSignatures ? null : pdfImage(url ?? "");
     return (
       <View style={styles.signatureBox} wrap={false}>
         <Text style={styles.label}>{label}</Text>
@@ -655,7 +658,9 @@ export default function ReportDocument({
           // eslint-disable-next-line jsx-a11y/alt-text
           <Image src={image.src} style={styles.signatureImage} />
         ) : (
-          <Text style={styles.signatureMissing}>{labels.notSigned}</Text>
+          <Text style={styles.signatureMissing}>
+            {redactSignatures ? labels.signatureUnavailable : labels.notSigned}
+          </Text>
         )}
         <Text style={styles.signatureLine}>{name || "—"}</Text>
       </View>

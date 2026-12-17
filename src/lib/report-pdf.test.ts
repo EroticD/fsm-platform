@@ -362,4 +362,72 @@ describe("renderReportPdf – bilder og signaturer", () => {
     expect(countImageXObjects(pdf.buffer)).toBeGreaterThanOrEqual(3);
     expect(countPages(pdf.buffer)).toBeGreaterThanOrEqual(2);
   });
+
+  it("utelater signaturbilder når redactSignatures er satt", async () => {
+    const buffer = await renderReportPdf(workOrder, "https://fsm.example", {
+      redactSignatures: true,
+    });
+    const parser = new PDFParse({ data: buffer });
+    try {
+      const { text } = await parser.getText();
+      expect(text).toContain("Ikke tilgjengelig");
+      expect(text).toContain("Tekniker");
+      expect(text).toContain("Kunde");
+      expect(text).not.toContain(storedFiles.technician);
+    } finally {
+      await parser.destroy();
+    }
+    expect(countImageXObjects(buffer)).toBe(1);
+  });
+
+  it("sender redactSignatures videre gjennom loadReportPdf", async () => {
+    const pdf = await loadReportPdf("wo1", "https://fsm.example", undefined, {
+      redactSignatures: true,
+    });
+
+    expect(pdf).not.toBeNull();
+    expect(countImageXObjects(pdf!.buffer)).toBe(1);
+  });
+
+  it("maskerer signaturer i revisjons-PDF-en når redactSignatures er satt", async () => {
+    const pdf = await renderReportRevisionPdf(
+      { id: "wo1", title: "Serviceoppdrag", customer: { name: "Kunde AS" } },
+      {
+        id: "revision-1",
+        revision: 1,
+        dataJson: JSON.stringify({ status: "GODKJENT" }),
+        unitsJson: JSON.stringify([
+          {
+            id: "unit-1",
+            label: "Pumpe",
+            serialNumber: "SN-1",
+            location: "Kjeller",
+            status: "GODKJENT",
+            answersJson: JSON.stringify({
+              f1: JSON.stringify([`/uploads/${storedFiles.photo}`]),
+            }),
+            comment: null,
+            sortOrder: 0,
+          },
+        ]),
+        templateSnapshotJson: fieldsJson,
+        requiresUnits: true,
+        technicianSignatureUrl: null,
+        technicianName: "Tekniker",
+        customerSignatureUrl: null,
+        customerName: "Kunde",
+        createdAt: new Date("2026-01-02T00:00:00.000Z"),
+      },
+      { redactSignatures: true },
+    );
+
+    expect(countImageXObjects(pdf.buffer)).toBe(1);
+    const parser = new PDFParse({ data: pdf.buffer });
+    try {
+      const { text } = await parser.getText();
+      expect(text).toContain("Ikke tilgjengelig");
+    } finally {
+      await parser.destroy();
+    }
+  });
 });

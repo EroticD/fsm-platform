@@ -23,7 +23,9 @@ import {
   CUSTOMER_CONTACT_FIELDS,
   fieldAccess,
   redactRecord,
+  type FieldPolicyMatrix,
 } from "@/lib/field-rbac";
+import { loadFieldPolicyMatrix } from "./field-policy";
 import { resolvePortalAccess } from "./portal-access";
 import { quoteScopeFor } from "./quotes";
 import { assertModule } from "./modules";
@@ -142,16 +144,21 @@ function requireManage(actor: ServiceActor): ServiceFailure | null {
  * Feltnivå-RBAC for fakturabeløp. ADMIN/OFFICE og kunden selv ser alt;
  * montører og andre interne uten eksplisitt feltilgang får maskerte beløp.
  * Feltnavnene settes til null, og `redactedFields` forteller UI/API hvorfor.
+ * `matrix` er den lagrede feltpolicyen lastet én gang per lesekall.
  */
 function redactInvoiceAmounts<T extends object>(
   actor: ServiceActor,
   invoice: T,
   customerId: string | null,
+  matrix: FieldPolicyMatrix,
+  ownerId?: string | null,
 ): T {
   return redactRecord(actor, invoice, {
     group: "billingAmounts",
     fields: BILLING_AMOUNT_FIELDS,
     customerId,
+    ownerId,
+    matrix,
   }) as T;
 }
 
@@ -483,7 +490,7 @@ export async function listInvoices(
         : {},
     ],
   };
-  const [invoices, total] = await Promise.all([
+  const [invoices, total, matrix] = await Promise.all([
     prisma.invoice.findMany({
       where,
       orderBy: [{ issueDate: "desc" }, { createdAt: "desc" }],
@@ -506,10 +513,17 @@ export async function listInvoices(
       },
     }),
     prisma.invoice.count({ where }),
+    loadFieldPolicyMatrix(),
   ]);
   return ok({
     invoices: invoices.map((invoice) =>
-      redactInvoiceAmounts(actor, invoice, invoice.customer.id),
+      redactInvoiceAmounts(
+        actor,
+        invoice,
+        invoice.customer.id,
+        matrix,
+        (invoice as { createdById?: string | null }).createdById ?? null,
+      ),
     ),
     total,
   });
@@ -518,9 +532,10 @@ export async function listInvoices(
 export async function getInvoice(actor: ServiceActor, invoiceId: string) {
   const cleanId = id(invoiceId);
   if (!cleanId) return fail("not_found");
-  const invoice = await prisma.invoice.findFirst({
-    where: { id: cleanId, AND: [invoiceScopeFor(actor)] },
-    include: {
+  const [invoice, matrix] = await Promise.all([
+    prisma.invoice.findFirst({
+      where: { id: cleanId, AND: [invoiceScopeFor(actor)] },
+      include: {
       lines: { orderBy: { sortOrder: "asc" } },
       payments: { orderBy: [{ paidAt: "desc" }, { createdAt: "desc" }] },
       creditNotes: { orderBy: { issuedAt: "desc" } },
@@ -544,21 +559,31 @@ export async function getInvoice(actor: ServiceActor, invoiceId: string) {
       report: { select: { id: true, name: true, reportNumber: true } },
       quote: { select: { id: true, quoteNumber: true, title: true } },
     },
-  });
+  }),
+    loadFieldPolicyMatrix(),
+  ]);
   if (!invoice) return fail("not_found");
   const contact = invoice.contact
     ? redactRecord(actor, invoice.contact, {
         group: "customerContact",
         fields: CUSTOMER_CONTACT_FIELDS,
         customerId: invoice.customerId,
+        matrix,
       })
     : null;
   return ok({
-    ...redactInvoiceAmounts(actor, invoice, invoice.customerId),
+    ...redactInvoiceAmounts(
+      actor,
+      invoice,
+      invoice.customerId,
+      matrix,
+      invoice.createdById,
+    ),
     customer: redactRecord(actor, invoice.customer, {
       group: "customerContact",
       fields: CUSTOMER_CONTACT_FIELDS,
       customerId: invoice.customerId,
+      matrix,
     }),
     contact,
   });
@@ -1234,30 +1259,47 @@ export async function exportInvoicesCsv(
         : {},
     ],
   };
-  const invoices = await prisma.invoice.findMany({
-    where,
-    orderBy: [{ issueDate: "asc" }, { invoiceNumber: "asc" }, { id: "asc" }],
-    take: limit,
-    select: {
-      invoiceNumber: true,
-      status: true,
-      issueDate: true,
-      dueDate: true,
-      currency: true,
-      subtotal: true,
-      vatTotal: true,
-      total: true,
-      paidTotal: true,
-      creditedTotal: true,
-      outstanding: true,
-      customer: { select: { name: true, customerNumber: true, orgNumber: true } },
-      workOrder: { select: { reference: true } },
-      quote: { select: { quoteNumber: true } },
-    },
-  });
-  const billingVisible = !fieldAccess(actor, "billingAmounts").masked;
-  const amount = (value: { toFixed: (digits: number) => string }): string =>
-    billingVisible ? value.toFixed(2) : "••••";
+  const [invoices, matrix] = await Promise.all([
+    prisma.invoice.findMany({
+      where,
+      orderBy: [{ issueDate: "asc" }, { invoiceNumber: "asc" }, { id: "asc" }],
+      take: limit,
+      select: {
+        invoiceNumber: true,
+        status: true,
+        issueDate: true,
+        dueDate: true,
+        currency: true,
+        subtotal: true,
+        vatTotal: true,
+        total: true,
+        paidTotal: true,
+        creditedTotal: true,
+        outstanding: true,
+        createdById: true,
+        customer: { select: { id: true, name: true, customerNumber: true, orgNumber: true } },
+        workOrder: { select: { reference: true } },
+        quote: { select: { quoteNumber: true } },
+      },
+    }),
+    loadFieldPolicyMatrix(),
+  ]);
+  // «own» vurderes per rad: kunden som eier fakturaen og den som opprettet
+  // den er kjent fra raden, så en rolle med «own» ser egne beløp.
+  const amountsVisible = (invoice: {
+    customer: { id: string };
+    createdById: string | null;
+  }): boolean =>
+    !fieldAccess(
+      actor,
+      "billingAmounts",
+      { customerId: invoice.customer.id, ownerId: invoice.createdById },
+      matrix,
+    ).masked;
+  const amount = (
+    visible: boolean,
+    value: { toFixed: (digits: number) => string },
+  ): string => (visible ? value.toFixed(2) : "••••");
   const header = [
     "Fakturanummer",
     "Status",
@@ -1276,24 +1318,27 @@ export async function exportInvoicesCsv(
     "Oppdrag",
     "Tilbud",
   ];
-  const rows = invoices.map((invoice) => [
-    invoice.invoiceNumber ?? "",
-    invoice.status,
-    invoice.customer.customerNumber ?? "",
-    invoice.customer.name,
-    invoice.customer.orgNumber ?? "",
-    invoice.issueDate ? toDateOnly(invoice.issueDate) : "",
-    invoice.dueDate ? toDateOnly(invoice.dueDate) : "",
-    invoice.currency,
-    amount(invoice.subtotal),
-    amount(invoice.vatTotal),
-    amount(invoice.total),
-    amount(invoice.paidTotal),
-    amount(invoice.creditedTotal),
-    amount(invoice.outstanding),
-    invoice.workOrder?.reference ?? "",
-    invoice.quote?.quoteNumber ?? "",
-  ]);
+  const rows = invoices.map((invoice) => {
+    const visible = amountsVisible(invoice);
+    return [
+      invoice.invoiceNumber ?? "",
+      invoice.status,
+      invoice.customer.customerNumber ?? "",
+      invoice.customer.name,
+      invoice.customer.orgNumber ?? "",
+      invoice.issueDate ? toDateOnly(invoice.issueDate) : "",
+      invoice.dueDate ? toDateOnly(invoice.dueDate) : "",
+      invoice.currency,
+      amount(visible, invoice.subtotal),
+      amount(visible, invoice.vatTotal),
+      amount(visible, invoice.total),
+      amount(visible, invoice.paidTotal),
+      amount(visible, invoice.creditedTotal),
+      amount(visible, invoice.outstanding),
+      invoice.workOrder?.reference ?? "",
+      invoice.quote?.quoteNumber ?? "",
+    ];
+  });
   return ok({
     filename: `fakturaer-${toDateOnly(todayUtc())}.csv`,
     csv: toCsv(header, rows),
@@ -1332,7 +1377,7 @@ export async function getPortalInvoices(
     customerId: access.data.customerId,
     status: { in: ["SENT", "PARTIALLY_PAID", "PAID", "OVERDUE", "CREDITED"] },
   };
-  const [invoices, total] = await Promise.all([
+  const [invoices, total, matrix] = await Promise.all([
     prisma.invoice.findMany({
       where,
       orderBy: [{ issueDate: "desc" }, { createdAt: "desc" }],
@@ -1354,10 +1399,16 @@ export async function getPortalInvoices(
       },
     }),
     prisma.invoice.count({ where }),
+    loadFieldPolicyMatrix(),
   ]);
   return ok({
     invoices: invoices.map((invoice) => ({
-      ...redactInvoiceAmounts(actor, invoice, access.data.customerId),
+      ...redactInvoiceAmounts(
+        actor,
+        invoice,
+        access.data.customerId,
+        matrix,
+      ),
       status: invoice.status as InvoiceStatusValue,
     })),
     total,
@@ -1372,22 +1423,25 @@ export async function getPortalInvoice(actor: ServiceActor, invoiceId: string) {
   if (!access.ok) return access;
   const cleanId = id(invoiceId);
   if (!cleanId) return fail("not_found");
-  const invoice = await prisma.invoice.findFirst({
-    where: {
-      id: cleanId,
-      customerId: access.data.customerId,
-      status: { in: ["SENT", "PARTIALLY_PAID", "PAID", "OVERDUE", "CREDITED"] },
-    },
-    include: {
-      lines: { orderBy: { sortOrder: "asc" } },
-      customer: { select: { name: true, customerNumber: true, orgNumber: true, address: true, postalCode: true, city: true } },
-      contact: { select: { name: true, email: true } },
-      workOrder: { select: { reference: true, title: true } },
-    },
-  });
+  const [invoice, matrix] = await Promise.all([
+    prisma.invoice.findFirst({
+      where: {
+        id: cleanId,
+        customerId: access.data.customerId,
+        status: { in: ["SENT", "PARTIALLY_PAID", "PAID", "OVERDUE", "CREDITED"] },
+      },
+      include: {
+        lines: { orderBy: { sortOrder: "asc" } },
+        customer: { select: { name: true, customerNumber: true, orgNumber: true, address: true, postalCode: true, city: true } },
+        contact: { select: { name: true, email: true } },
+        workOrder: { select: { reference: true, title: true } },
+      },
+    }),
+    loadFieldPolicyMatrix(),
+  ]);
   if (!invoice) return fail("not_found");
   return ok(
-    redactInvoiceAmounts(actor, invoice, access.data.customerId),
+    redactInvoiceAmounts(actor, invoice, access.data.customerId, matrix),
   );
 }
 

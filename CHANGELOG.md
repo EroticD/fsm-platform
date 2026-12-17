@@ -5,6 +5,28 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+### RBAC-01: redigerbar feltmatrise og granulering
+
+- **Redigerbar matrise:** Innstillinger → Roller viser nå nedtrekksvalg per
+  gruppe og rolle. Lagring skjer via server action → `saveFieldPolicyMatrix`,
+  krever ADMIN eller `settings.manage`, normaliseres (ADMIN alltid full,
+  CUSTOMER/USER aldri over standardnivået) og auditeres med
+  `settings.fieldPolicy.updated`. Overstyringen lagres i nye
+  `FieldPolicySetting` (migrasjon) og leses med kort TTL-cache.
+- **Eksplisitte feltnøkler:** `fields.customerContact`, `fields.billingAmounts`,
+  `fields.reportSignatures` og `fields.payrollAmounts` er nå ordinære
+  rettighetsnøkler (gruppe «Feltnivå») som kan gis til en bruker eller rolle i
+  UI-en; de inngår ikke i noen rolles standard.
+- **Håndheving:** lagret matrise trås gjennom customers, invoices, søk, API v1,
+  utlegg og BI. Nye flater: rapport-PDF og revisjons-PDF/-side maskerer
+  signaturer uten å lagre maskerte varianter i delt PDF-cache; kontrakter
+  maskerer prislistebeløp uten `billingAmounts`; BI/lønnsomhet følger
+  aggregatpolicy (inntekt/kost/resultat, `••••` i CSV) og skjuler
+  per-tekniker-rader på «own»-nivå; utlegg totaler maskeres.
+- **Dokumentasjon:** `docs/RBAC.md` oppdatert til v2, inkludert eierbeslutning om
+  at `reportSignatures` forblir én gruppe (montører ser begge signaturer fordi
+  de samler dem inn på enheten).
+
 ### Komplettering av påbegynt funksjonalitet
 
 - **OCR i Docker:** `tesseract.js` og `tesseract.js-core` er eksterne pakker i

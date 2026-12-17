@@ -35,10 +35,26 @@ export const FIELD_PERMISSION_KEYS: Record<FieldGroup, string> = {
 
 export type FieldAccessLevel = "full" | "own" | "none";
 
-export const FIELD_POLICY_MATRIX: Record<
+export const FIELD_ROLES = [
+  "ADMIN",
+  "OFFICE",
+  "TECHNICIAN",
+  "CUSTOMER",
+  "USER",
+] as const;
+
+export type FieldRole = (typeof FIELD_ROLES)[number];
+
+/**
+ * Rollebasert feltpolicy. «own» betyr at raden må tilhøre aktøren
+ * (`ownerId`) eller aktørens kunde (`customerId`).
+ */
+export type FieldPolicyMatrix = Record<
   FieldGroup,
-  Record<"ADMIN" | "OFFICE" | "TECHNICIAN" | "CUSTOMER" | "USER", FieldAccessLevel>
-> = {
+  Record<FieldRole, FieldAccessLevel>
+>;
+
+export const FIELD_POLICY_MATRIX: FieldPolicyMatrix = {
   customerContact: {
     // Ikke feltmaskert: tilgangen styres av kundescopingen i spørringene.
     ADMIN: "full",
@@ -98,10 +114,11 @@ export type FieldAccess = {
 function roleLevel(
   role: string | null | undefined,
   group: FieldGroup,
+  matrix: FieldPolicyMatrix,
 ): FieldAccessLevel {
   if (!role) return "none";
-  const row = FIELD_POLICY_MATRIX[group];
-  return row[role as keyof typeof row] ?? "none";
+  const row = matrix[group];
+  return row[role as FieldRole] ?? "none";
 }
 
 /** Er nøkkelen eksplisitt tildelt brukeren (rolle eller tilpasset liste)? */
@@ -123,11 +140,18 @@ export function explicitFieldPermission(
 /**
  * Avgjør om en aktør får se hele feltgruppen, bare egne rader, eller ingenting.
  * En inaktiv konto får aldri tilgang.
+ *
+ * `matrix` er den lagrede feltpolicyen. Uten den brukes standardmatrisen, slik
+ * at eksisterende kall beholder dagens tilgang. En eksplisitt feltnøkkel gir
+ * alltid «full» for en aktiv bruker og vinner over matrisen – også når rollen
+ * står som «none». Nøkkelen kan aldri gjøre noen til ADMIN eller endre
+ * administratorens faste «full»; den utvider bare feltgruppen for én bruker.
  */
 export function fieldAccess(
   actor: FieldPolicyActor | null | undefined,
   group: FieldGroup,
   context: FieldPolicyContext = {},
+  matrix: FieldPolicyMatrix = FIELD_POLICY_MATRIX,
 ): FieldAccess {
   if (!actor?.isActive) {
     return { level: "none", masked: true, source: "denied" };
@@ -137,7 +161,7 @@ export function fieldAccess(
     return { level: "full", masked: false, source: "explicit" };
   }
 
-  const level = roleLevel(actor.role, group);
+  const level = roleLevel(actor.role, group, matrix);
   if (level === "full") {
     return { level, masked: false, source: "role" };
   }
@@ -159,8 +183,9 @@ export function canSeeField(
   actor: FieldPolicyActor | null | undefined,
   group: FieldGroup,
   context: FieldPolicyContext = {},
+  matrix: FieldPolicyMatrix = FIELD_POLICY_MATRIX,
 ): boolean {
-  return !fieldAccess(actor, group, context).masked;
+  return !fieldAccess(actor, group, context, matrix).masked;
 }
 
 /** E-post: behold første tegn og domenets TLD, masker resten. */
@@ -205,6 +230,8 @@ export type RedactOptions = FieldPolicyContext & {
   group: FieldGroup;
   /** Felt som skal maskeres dersom gruppen ikke er synlig. */
   fields: Record<string, RedactionKind>;
+  /** Valgfri lagret feltpolicy. Standard er FIELD_POLICY_MATRIX. */
+  matrix?: FieldPolicyMatrix;
 };
 
 export type Redacted<T> = T & { redactedFields?: string[] };
@@ -218,7 +245,12 @@ export function redactRecord<T extends object>(
   record: T,
   options: RedactOptions,
 ): Redacted<T> {
-  const access = fieldAccess(actor, options.group, options);
+  const access = fieldAccess(
+    actor,
+    options.group,
+    options,
+    options.matrix ?? FIELD_POLICY_MATRIX,
+  );
   if (!access.masked) return record;
 
   const result = { ...record } as Record<string, unknown>;

@@ -9,12 +9,16 @@ const mocks = vi.hoisted(() => ({
     user: { findMany: vi.fn() },
   },
   portalAccess: { resolve: vi.fn(), allows: vi.fn() },
+  loadFieldPolicyMatrix: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ default: mocks.prisma }));
 vi.mock("./portal-access", () => ({
   resolvePortalAccess: mocks.portalAccess.resolve,
   portalAccessAllows: mocks.portalAccess.allows,
+}));
+vi.mock("./field-policy", () => ({
+  loadFieldPolicyMatrix: mocks.loadFieldPolicyMatrix,
 }));
 
 import {
@@ -23,6 +27,7 @@ import {
   getWorkOrderRevisionOverview,
   listReportRevisions,
 } from "./report-revisions";
+import { DEFAULT_FIELD_POLICY_MATRIX } from "@/lib/field-policy";
 
 function actor(overrides: Partial<AccessUser> = {}): AccessUser {
   return {
@@ -114,6 +119,7 @@ beforeEach(() => {
   mocks.prisma.user.findMany.mockResolvedValue([
     { id: "u2", name: "Ola", email: "ola@example.com" },
   ]);
+  mocks.loadFieldPolicyMatrix.mockResolvedValue(DEFAULT_FIELD_POLICY_MATRIX);
   mocks.portalAccess.resolve.mockResolvedValue({
     ok: true,
     data: {
@@ -287,6 +293,48 @@ describe("getReportRevision – øyeblikksbilde", () => {
 
     expect(result).toEqual({ ok: false, error: "not_found" });
   });
+
+  it("nuller ut signatur-URL-er når feltpolicyen skjuler dem for USER", async () => {
+    mocks.prisma.report.findFirst.mockResolvedValue(reportRow());
+    mocks.prisma.reportRevision.findFirst.mockResolvedValue(revisionRow());
+
+    const result = await getReportRevision(
+      actor({
+        role: "USER",
+        roleDefinition: { permissions: ["reports.view"] } as never,
+      }),
+      "rep1",
+      "rev1",
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.technicianSignatureUrl).toBeNull();
+    expect(result.data.customerSignatureUrl).toBeNull();
+    expect(result.data.signaturesRedacted).toBe(true);
+    expect(result.data.hasTechnicianSignature).toBe(false);
+    expect(mocks.loadFieldPolicyMatrix).toHaveBeenCalledTimes(1);
+  });
+
+  it("følger avvikende matrise der OFFICE ikke ser signaturer", async () => {
+    mocks.loadFieldPolicyMatrix.mockResolvedValue({
+      ...DEFAULT_FIELD_POLICY_MATRIX,
+      reportSignatures: {
+        ...DEFAULT_FIELD_POLICY_MATRIX.reportSignatures,
+        OFFICE: "none",
+      },
+    });
+    mocks.prisma.report.findFirst.mockResolvedValue(reportRow());
+    mocks.prisma.reportRevision.findFirst.mockResolvedValue(revisionRow());
+
+    const result = await getReportRevision(actor(), "rep1", "rev1");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.technicianSignatureUrl).toBeNull();
+    expect(result.data.signaturesRedacted).toBe(true);
+    expect(mocks.loadFieldPolicyMatrix).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("getReportRevisionForPdf", () => {
@@ -341,6 +389,39 @@ describe("getReportRevisionForPdf", () => {
     const result = await getReportRevisionForPdf(customer(), "rev1");
 
     expect(result).toEqual({ ok: false, error: "forbidden" });
+  });
+
+  it("maskerer signatur-URL-er for en viewer uten reportSignatures", async () => {
+    mocks.loadFieldPolicyMatrix.mockResolvedValue({
+      ...DEFAULT_FIELD_POLICY_MATRIX,
+      reportSignatures: {
+        ...DEFAULT_FIELD_POLICY_MATRIX.reportSignatures,
+        CUSTOMER: "none",
+      },
+    });
+    mocks.prisma.reportRevision.findFirst.mockResolvedValue(revisionRow());
+    mocks.prisma.report.findFirst.mockResolvedValue(reportRow());
+
+    const result = await getReportRevisionForPdf(customer(), "rev1");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.technicianSignatureUrl).toBeNull();
+    expect(result.data.customerSignatureUrl).toBeNull();
+    expect(result.data.signaturesRedacted).toBe(true);
+    expect(mocks.loadFieldPolicyMatrix).toHaveBeenCalledTimes(1);
+  });
+
+  it("lar CUSTOMER se signaturer på egen kunde med standardmatrisen", async () => {
+    mocks.prisma.reportRevision.findFirst.mockResolvedValue(revisionRow());
+    mocks.prisma.report.findFirst.mockResolvedValue(reportRow());
+
+    const result = await getReportRevisionForPdf(customer(), "rev1");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.technicianSignatureUrl).toBe("/uploads/tekniker.png");
+    expect(result.data.signaturesRedacted).toBe(false);
   });
 });
 
@@ -398,5 +479,37 @@ describe("getWorkOrderRevisionOverview", () => {
 
     expect(result).toEqual({ ok: false, error: "forbidden" });
     expect(mocks.prisma.reportRevision.findMany).not.toHaveBeenCalled();
+  });
+
+  it("skjuler signaturflagg i oversikten for en viewer uten reportSignatures", async () => {
+    mocks.loadFieldPolicyMatrix.mockResolvedValue({
+      ...DEFAULT_FIELD_POLICY_MATRIX,
+      reportSignatures: {
+        ...DEFAULT_FIELD_POLICY_MATRIX.reportSignatures,
+        OFFICE: "none",
+      },
+    });
+    mocks.prisma.workOrder.findFirst.mockResolvedValue({
+      id: "wo1",
+      title: "Serviceoppdrag",
+      orderNumber: "ORD-42",
+      status: "COMPLETED",
+      scheduledFor: new Date("2026-01-02T00:00:00Z"),
+      customerId: "cust-1",
+      departmentId: "dep-a",
+      department: { isActive: true },
+      customer: { name: "Kunde AS", deletedAt: null },
+      reports: [{ ...reportRow(), id: "rep1" }],
+    });
+    mocks.prisma.reportRevision.findMany.mockResolvedValue([revisionRow()]);
+
+    const result = await getWorkOrderRevisionOverview(actor(), "wo1");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.reports[0].revisions[0].hasTechnicianSignature).toBe(
+      false,
+    );
+    expect(mocks.loadFieldPolicyMatrix).toHaveBeenCalledTimes(1);
   });
 });

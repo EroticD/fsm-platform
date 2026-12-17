@@ -110,7 +110,14 @@
         "billingAmounts": "Invoice and payment amounts",
         "reportSignatures": "Report signatures",
         "payrollAmounts": "Payroll and expense amounts"
-      }
+      },
+      "save": "Save matrix",
+      "saved": "The matrix was saved.",
+      "error": "Could not save the matrix.",
+      "reset": "Reset to default",
+      "lockedAdmin": "Administrators always have full access.",
+      "lockedRole": "This role cannot be raised above the default level for this group.",
+      "helpText": "Changes apply to new requests and do not alter stored PDFs or revisions. An explicit field key on a user or role grants full access to that actor."
     }
   },
   "saml": {

@@ -2,6 +2,8 @@ import prisma from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissions";
 import type { AccessUser } from "@/lib/access";
 import { canAccessReportWorkOrder } from "@/lib/report-scope";
+import { canSeeField } from "@/lib/field-rbac";
+import { loadFieldPolicyMatrix } from "./field-policy";
 import {
   parseRevisionUnits,
   type RevisionSnapshotSource,
@@ -77,6 +79,8 @@ export type ReportRevisionSnapshot = ReportRevisionSummary & {
   technicianName: string | null;
   customerSignatureUrl: string | null;
   customerName: string | null;
+  /** True når feltpolicyen skjuler signaturbildene for viseren. */
+  signaturesRedacted: boolean;
   units: RevisionUnitSnapshot[];
 };
 
@@ -237,6 +241,7 @@ function dateOrNull(value: Date | string | null | undefined): Date | null {
 function summaryOf(
   revision: RevisionRow,
   names: Map<string, string>,
+  hideSignatures = false,
 ): ReportRevisionSummary {
   const units = parseRevisionUnits(revision.unitsJson);
   return {
@@ -257,13 +262,31 @@ function summaryOf(
       revision.requiresUnits === false
         ? 0
         : units.filter((unit) => unit.status === "AVVIK").length,
-    hasTechnicianSignature: Boolean(revision.technicianSignatureUrl),
-    hasCustomerSignature: Boolean(revision.customerSignatureUrl),
+    hasTechnicianSignature: hideSignatures
+      ? false
+      : Boolean(revision.technicianSignatureUrl),
+    hasCustomerSignature: hideSignatures
+      ? false
+      : Boolean(revision.customerSignatureUrl),
     customerAcknowledgedAt: dateOrNull(revision.customerAcknowledgedAt),
     customerAcknowledgedBy: revision.customerAcknowledgedBy ?? null,
     customerAcknowledgedComment:
       revision.customerAcknowledgedComment ?? null,
   };
+}
+
+/** Feltpolicyen for signaturbilder, med kundens egne data som «own». */
+function signatureVisibility(
+  viewer: Actor,
+  matrix: Awaited<ReturnType<typeof loadFieldPolicyMatrix>>,
+  customerId: string | null,
+): boolean {
+  return canSeeField(
+    viewer,
+    "reportSignatures",
+    { customerId },
+    matrix,
+  );
 }
 
 async function loadReport(
@@ -299,6 +322,13 @@ export async function listReportRevisions(
   const access = await loadReport(viewer, reportId);
   if (!access.ok) return access;
 
+  const matrix = await loadFieldPolicyMatrix();
+  const hideSignatures = !signatureVisibility(
+    viewer,
+    matrix,
+    access.report.workOrder.customerId,
+  );
+
   const revisions = (await prisma.reportRevision.findMany({
     where: { reportId },
     orderBy: [{ revision: "desc" }, { createdAt: "desc" }],
@@ -307,7 +337,9 @@ export async function listReportRevisions(
   const names = await actorNames(revisions.map((revision) => revision.createdById));
   return {
     ok: true,
-    data: revisions.map((revision) => summaryOf(revision, names)),
+    data: revisions.map((revision) =>
+      summaryOf(revision, names, hideSignatures),
+    ),
   };
 }
 
@@ -326,19 +358,31 @@ export async function getReportRevision(
   if (!revision) return { ok: false, error: "not_found" };
 
   const names = await actorNames([revision.createdById]);
+  const matrix = await loadFieldPolicyMatrix();
+  const signaturesVisible = signatureVisibility(
+    viewer,
+    matrix,
+    access.report.workOrder.customerId,
+  );
+  const signaturesRedacted = !signaturesVisible;
   return {
     ok: true,
     data: {
-      ...summaryOf(revision, names),
+      ...summaryOf(revision, names, signaturesRedacted),
       report: reportIdentity(access.report),
       workOrder: workOrderIdentity(access.report),
       dataJson: revision.dataJson,
       comments: revision.comments ?? null,
       templateSnapshotJson: revision.templateSnapshotJson ?? null,
-      technicianSignatureUrl: revision.technicianSignatureUrl ?? null,
+      technicianSignatureUrl: signaturesRedacted
+        ? null
+        : (revision.technicianSignatureUrl ?? null),
       technicianName: revision.technicianName ?? null,
-      customerSignatureUrl: revision.customerSignatureUrl ?? null,
+      customerSignatureUrl: signaturesRedacted
+        ? null
+        : (revision.customerSignatureUrl ?? null),
       customerName: revision.customerName ?? null,
+      signaturesRedacted,
       units: parseRevisionUnits(revision.unitsJson),
     },
   };
@@ -414,19 +458,31 @@ export async function getReportRevisionForPdf(
   }
 
   const names = await actorNames([revision.createdById]);
+  const matrix = await loadFieldPolicyMatrix();
+  const signaturesVisible = signatureVisibility(
+    viewer,
+    matrix,
+    report.workOrder.customerId,
+  );
+  const signaturesRedacted = !signaturesVisible;
   return {
     ok: true,
     data: {
-      ...summaryOf(revision, names),
+      ...summaryOf(revision, names, signaturesRedacted),
       report: reportIdentity(report),
       workOrder: workOrderIdentity(report),
       dataJson: revision.dataJson,
       comments: revision.comments ?? null,
       templateSnapshotJson: revision.templateSnapshotJson ?? null,
-      technicianSignatureUrl: revision.technicianSignatureUrl ?? null,
+      technicianSignatureUrl: signaturesRedacted
+        ? null
+        : (revision.technicianSignatureUrl ?? null),
       technicianName: revision.technicianName ?? null,
-      customerSignatureUrl: revision.customerSignatureUrl ?? null,
+      customerSignatureUrl: signaturesRedacted
+        ? null
+        : (revision.customerSignatureUrl ?? null),
       customerName: revision.customerName ?? null,
+      signaturesRedacted,
       units: parseRevisionUnits(revision.unitsJson),
     },
   };
@@ -486,13 +542,19 @@ export async function getWorkOrderRevisionOverview(
   const names = await actorNames(
     revisions.map((revision) => revision.createdById),
   );
+  const matrix = await loadFieldPolicyMatrix();
+  const hideSignatures = !signatureVisibility(
+    viewer,
+    matrix,
+    workOrder.customerId,
+  );
 
   const byReport = new Map<string, ReportRevisionSummary[]>();
   for (const revision of revisions) {
     const reportId = revision.reportId;
     if (!reportId) continue;
     const list = byReport.get(reportId) ?? [];
-    list.push(summaryOf(revision, names));
+    list.push(summaryOf(revision, names, hideSignatures));
     byReport.set(reportId, list);
   }
 

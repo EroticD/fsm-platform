@@ -60,6 +60,7 @@ export async function GET(
         : null,
     },
     revision,
+    { redactSignatures: revision.signaturesRedacted === true },
   );
 
   const sanitized = await sanitizePdfActiveContent(pdf.buffer);

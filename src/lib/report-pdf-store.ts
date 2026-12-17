@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import {
   loadReportPdf,
   reportFileNameForWorkOrder,
+  type ReportPdfRenderOptions,
   type ReportPdfResult,
 } from "@/lib/report-pdf";
 import { withRenderSlot } from "@/lib/render-queue";
@@ -268,6 +269,7 @@ export async function getOrRenderReportPdf(
   workOrderId: string,
   baseUrl?: string,
   reportId?: string,
+  options?: ReportPdfRenderOptions,
 ): Promise<ReportPdfResult | null> {
   const reportsWhere = reportId
     ? { deletedAt: null, id: reportId }
@@ -286,6 +288,25 @@ export async function getOrRenderReportPdf(
 
   if (!workOrder || workOrder.reports.length === 0) return null;
 
+  const reports = workOrder.reports;
+  const latest = reports[reports.length - 1];
+  const fileName = reportFileNameForWorkOrder(
+    workOrder,
+    reports.length === 1 ? latest.name : null,
+  );
+
+  // En maskert PDF (uten signaturbilder) avhenger av aktørens feltpolicy og
+  // deles ikke av alle. Den skal derfor aldri leses fra eller skrives til
+  // rapportens felles PDF-cache: rendrer on-the-fly og returnerer uten `url`.
+  if (options?.redactSignatures === true) {
+    const pdf = await withRenderSlot(() =>
+      loadReportPdf(workOrderId, baseUrl || defaultBaseUrl(), reportId, {
+        redactSignatures: true,
+      }),
+    );
+    return pdf;
+  }
+
   const branding = await prisma.branding
     .findFirst({
       select: {
@@ -297,8 +318,6 @@ export async function getOrRenderReportPdf(
     })
     .catch(() => null);
 
-  const reports = workOrder.reports;
-  const latest = reports[reports.length - 1];
   const pdfHash = computeReportPdfHashForReports(reports, {
     workOrder: {
       title: workOrder.title,
@@ -310,10 +329,6 @@ export async function getOrRenderReportPdf(
     customer: workOrder.customer,
     branding,
   });
-  const fileName = reportFileNameForWorkOrder(
-    workOrder,
-    reports.length === 1 ? latest.name : null,
-  );
 
   // Uendret innhold og filen finnes fortsatt: bruk mellomlagringen.
   //

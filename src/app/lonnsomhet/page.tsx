@@ -44,8 +44,10 @@ function percent(value: number | null, locale: string): string {
   }).format(value)} %`;
 }
 
-function money(ore: number | null, locale: string): string {
-  if (ore === null) return "–";
+function money(ore: number | null | undefined, locale: string): string {
+  // Samme mønster som formatAmount: feltpolicyen kan fjerne beløpet, og da
+  // viser vi en maske i stedet for å falle tilbake til 0 eller krasje.
+  if (ore === null || ore === undefined) return "••••";
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "NOK",
@@ -125,7 +127,7 @@ function BreakdownTable({
     travelMinutes: number;
     totalMinutes: number;
     firstTimeFixRate: number | null;
-    estimatedRevenueOre: number;
+    estimatedRevenueOre: number | null;
     actualRevenueOre: number | null;
     utilizationPercent?: number | null;
     availableMinutes?: number;

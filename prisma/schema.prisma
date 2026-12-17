@@ -971,6 +971,19 @@ model WorkOrderSettings {
   updatedById   String?
 }
 
+/// Redigerbar feltpolicy for feltnivå-RBAC (RBAC-01).
+///
+/// Én singleton-rad med id = "default". Matrisen normaliseres av
+/// src/lib/field-policy.ts før lagring og etter lesing: ADMIN er alltid låst
+/// til «full», og CUSTOMER/USER kan ikke heves over standardtaket.
+model FieldPolicySetting {
+  id          String   @id @default("default")
+  matrix      Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
 /// Kundens bestilling fra kundeportalen. Én bestilling hører til nøyaktig ett
 /// oppdrag, og beholder ønsket tid, utstyr og kontaktperson som et snapshot.
 enum BookingRequestStatus {

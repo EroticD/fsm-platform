@@ -19,6 +19,7 @@ export type PdfLabels = {
   answerNo: string;
   answerUnanswered: string;
   notSigned: string;
+  signatureUnavailable: string;
   lineComment: string;
   noImages: string;
   customer: string;
@@ -70,6 +71,7 @@ const nb: PdfLabels = {
   answerNo: "Nei / ikke krysset ut",
   answerUnanswered: "Ikke besvart",
   notSigned: "Ikke signert",
+  signatureUnavailable: "Ikke tilgjengelig",
   lineComment: "» Kommentar",
   noImages: "Ingen bilder lagt ved",
   customer: "Kunde",
@@ -123,6 +125,7 @@ const en: PdfLabels = {
   answerNo: "No / not checked",
   answerUnanswered: "Not answered",
   notSigned: "Not signed",
+  signatureUnavailable: "Not available",
   lineComment: "» Comment",
   noImages: "No images attached",
   customer: "Customer",

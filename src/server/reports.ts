@@ -26,6 +26,8 @@ import { generateReportNumber } from "@/lib/report-number";
 import { generateWorkOrderReference } from "@/lib/work-order-reference";
 import { isTemplateFieldVisible } from "@/lib/template-visibility";
 import { logServerError } from "@/lib/log-context";
+import { canSeeField } from "@/lib/field-rbac";
+import { loadFieldPolicyMatrix } from "./field-policy";
 
 /**
  * Tjenestelaget for rapporter.
@@ -1977,18 +1979,36 @@ export async function getReportPdfForViewer(
     if (visibleReports.some((report) => !report.isLocked)) {
       return { ok: false, status: 404, message: "Fant ikke rapporten" };
     }
-  }  // Bilder ligger som /uploads/... og må gjøres absolutte for PDF-motoren.
+  }
+
+  // Bildene ligger som /uploads/... og må gjøres absolutte for PDF-motoren.
   // Bare konfigurert adresse brukes – aldri Host/X-Forwarded-Host, som en
   // klient kan sette for å styre PDF-motoren mot en annen origin.
   const baseUrl = process.env.APP_URL ?? process.env.NEXTAUTH_URL;
 
+  // Feltpolicyen avgjør om signaturbildene er synlige for denne viseren.
+  // Kunden ser egne rapporter («own»), mens for eksempel en bruker med
+  // `reportSignatures: none` får en maskert PDF rendret on-the-fly – den
+  // lagrede felles PDF-en kan ikke gjenbrukes.
+  const matrix = await loadFieldPolicyMatrix();
+  const redactSignatures = !canSeeField(
+    viewer,
+    "reportSignatures",
+    { customerId: workOrder.customerId },
+    matrix,
+  );
+
   const pdf = reportId
     ? await (
         await import("@/lib/report-pdf-store")
-      ).getOrRenderReportPdf(workOrderId, baseUrl, reportId)
+      ).getOrRenderReportPdf(workOrderId, baseUrl, reportId, {
+        redactSignatures,
+      })
     : await (
         await import("@/lib/report-pdf-store")
-      ).getOrRenderReportPdf(workOrderId, baseUrl);
+      ).getOrRenderReportPdf(workOrderId, baseUrl, undefined, {
+        redactSignatures,
+      });
   if (!pdf) {
     return { ok: false, status: 404, message: "Oppdraget har ingen rapport ennå" };
   }

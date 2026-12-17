@@ -412,4 +412,63 @@ describe("getOrRenderReportPdf", () => {
     expect(result?.url).toBeUndefined();
     expect(fs.unlink).toHaveBeenCalledTimes(1);
   });
+
+  it("bruker og lagrer aldri den felles PDF-cachen når signaturer er maskert", async () => {
+    mocked.workOrder.findFirst.mockResolvedValue(workOrderWithCache(pdfHash));
+    mockedLoadReportPdf.mockResolvedValue({
+      buffer: Buffer.from("%PDF-redacted"),
+      fileName: "kunde-servicerapport",
+    });
+
+    const result = await getOrRenderReportPdf(
+      "wo-1",
+      undefined,
+      undefined,
+      { redactSignatures: true },
+    );
+
+    expect(result?.buffer.toString()).toBe("%PDF-redacted");
+    expect(result?.url).toBeUndefined();
+    expect(mockedReadFile).not.toHaveBeenCalled();
+    expect(mockedLoadReportPdf).toHaveBeenCalledTimes(1);
+    expect(mockedLoadReportPdf.mock.calls[0][3]).toEqual({
+      redactSignatures: true,
+    });
+    expect(mockedWriteFile).not.toHaveBeenCalled();
+    expect(mocked.upload.create).not.toHaveBeenCalled();
+    expect(mocked.report.update).not.toHaveBeenCalled();
+  });
+
+  it("lar en senere synlig visning rendere og lagre full PDF etter en maskert visning", async () => {
+    mocked.workOrder.findFirst.mockResolvedValue(workOrderWithCache(null));
+    mockedLoadReportPdf
+      .mockResolvedValueOnce({
+        buffer: Buffer.from("%PDF-redacted"),
+        fileName: "kunde-servicerapport",
+      })
+      .mockResolvedValueOnce({
+        buffer: Buffer.from("%PDF-full"),
+        fileName: "kunde-servicerapport",
+      });
+
+    const masked = await getOrRenderReportPdf(
+      "wo-1",
+      undefined,
+      undefined,
+      { redactSignatures: true },
+    );
+    expect(masked?.buffer.toString()).toBe("%PDF-redacted");
+    expect(mocked.report.update).not.toHaveBeenCalled();
+
+    const full = await getOrRenderReportPdf("wo-1");
+    expect(full?.buffer.toString()).toBe("%PDF-full");
+    expect(full?.url).toMatch(/^\/uploads\/[0-9a-f-]+\.pdf$/);
+    expect(mockedLoadReportPdf).toHaveBeenCalledTimes(2);
+    expect(mocked.report.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "report-1" },
+        data: expect.objectContaining({ pdfUrl: full?.url }),
+      }),
+    );
+  });
 });

@@ -5,6 +5,7 @@ import { apiError, apiJson } from "@/lib/api-response";
 import { hasPermission } from "@/lib/permissions";
 import { CUSTOMER_CONTACT_FIELDS, redactRecord } from "@/lib/field-rbac";
 import prisma from "@/lib/prisma";
+import { loadFieldPolicyMatrix } from "@/server/field-policy";
 
 export const runtime = "nodejs";
 
@@ -45,7 +46,7 @@ export async function GET(request: Request) {
     ];
   }
 
-  const [total, customers] = await Promise.all([
+  const [total, customers, matrix] = await Promise.all([
     prisma.customer.count({ where }),
     prisma.customer.findMany({
       where,
@@ -66,6 +67,7 @@ export async function GET(request: Request) {
         },
       },
     }),
+    loadFieldPolicyMatrix(),
   ]);
 
   const safeCustomers = customers.map((customer) =>
@@ -73,6 +75,7 @@ export async function GET(request: Request) {
       group: "customerContact",
       fields: CUSTOMER_CONTACT_FIELDS,
       customerId: customer.id,
+      matrix,
     }),
   );
   return apiJson(safeCustomers, paginationMeta(total, page, limit));

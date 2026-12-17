@@ -21,6 +21,7 @@ import SearchFiltersForm from "./SearchFiltersForm";
 import SavedSearchesPanel from "./SavedSearchesPanel";
 import FilterHiddenInputs from "./FilterHiddenInputs";
 import { GROUP_ICONS, GROUP_KEYS } from "./labels";
+import { loadFieldPolicyMatrix } from "@/server/field-policy";
 import {
   bestHits,
   buildSearchHref,
@@ -142,6 +143,7 @@ export default async function SearchResultsPage({
     try {
       results = await performSearch(query, {
         user,
+        matrix: await loadFieldPolicyMatrix(),
         includeCancelled,
         page,
         pageSize: SEARCH_PAGE_SIZE,

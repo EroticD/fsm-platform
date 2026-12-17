@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { PDFParse } from "pdf-parse";
 
 const mocks = vi.hoisted(() => ({
   branding: { findFirst: vi.fn() },
@@ -85,5 +86,38 @@ describe("contract-pdf", () => {
       const buffer = await renderContractPdf(contract, locale);
       expect(buffer.subarray(0, 4).toString(), locale).toBe("%PDF");
     }
+  });
+
+  async function pdfText(data: ContractPdfData): Promise<string> {
+    const buffer = await renderContractPdf(data, "nb");
+    const parser = new PDFParse({ data: buffer });
+    try {
+      const { text } = await parser.getText();
+      return text;
+    } finally {
+      await parser.destroy();
+    }
+  }
+
+  it("skriver prislisteseksjonen når beløpene er synlige", async () => {
+    const text = await pdfText(contract);
+    expect(text).toContain("Prisliste");
+    expect(text).toContain("SVC");
+    expect(text).toContain("1 250,00");
+  });
+
+  it("utelater prislisteseksjonen når priceList er null", async () => {
+    const text = await pdfText({ ...contract, priceList: null });
+    expect(text).not.toContain("Prisliste");
+    expect(text).not.toContain("1 250,00");
+  });
+
+  it("utelater prislisteseksjonen når priceList er maskert i redactedFields", async () => {
+    const text = await pdfText({
+      ...contract,
+      redactedFields: ["priceList"],
+    });
+    expect(text).not.toContain("Prisliste");
+    expect(text).not.toContain("1 250,00");
   });
 });

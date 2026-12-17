@@ -110,7 +110,14 @@
         "billingAmounts": "Rechnungs- und Zahlungsbeträge",
         "reportSignatures": "Berichtssignaturen",
         "payrollAmounts": "Lohn- und Spesenbeträge"
-      }
+      },
+      "save": "Matrix speichern",
+      "saved": "Die Matrix wurde gespeichert.",
+      "error": "Die Matrix konnte nicht gespeichert werden.",
+      "reset": "Auf Standard zurücksetzen",
+      "lockedAdmin": "Administratoren haben immer vollen Zugriff.",
+      "lockedRole": "Diese Rolle kann nicht über das Standardniveau der Gruppe angehoben werden.",
+      "helpText": "Änderungen gelten für neue Anfragen und ändern keine gespeicherten PDFs oder Revisionen. Ein expliziter Feldschlüssel für Benutzer oder Rolle gewährt diesem Akteur vollen Zugriff."
     }
   },
   "saml": {

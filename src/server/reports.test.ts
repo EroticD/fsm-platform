@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   notifyWorkOrderEvent: vi.fn(),
   markResolved: vi.fn(async () => undefined),
   cancelClocks: vi.fn(async () => undefined),
+  loadFieldPolicyMatrix: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ default: mocks.prisma }));
@@ -55,6 +56,9 @@ vi.mock("@/lib/report-pdf-store", () => ({
 vi.mock("./notifications", () => ({
   notifyWorkOrderEvent: mocks.notifyWorkOrderEvent,
 }));
+vi.mock("./field-policy", () => ({
+  loadFieldPolicyMatrix: mocks.loadFieldPolicyMatrix,
+}));
 
 import {
   getReportPdfForViewer,
@@ -64,6 +68,7 @@ import {
   submitReport,
 } from "./reports";
 import { REPORT_STATUS_WITHOUT_UNITS } from "@/lib/report-answers";
+import { DEFAULT_FIELD_POLICY_MATRIX } from "@/lib/field-policy";
 
 const template = {
   id: "tpl1",
@@ -2168,6 +2173,10 @@ describe("reports-tjenesten", () => {
 describe("getReportPdfForViewer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.prisma.customer.findFirst.mockResolvedValue({ id: "kunde-1" });
+    mocks.prisma.contact.findFirst.mockResolvedValue({ id: "contact-1" });
+    mocks.prisma.portalDelegation.findUnique.mockResolvedValue(null);
+    mocks.loadFieldPolicyMatrix.mockResolvedValue(DEFAULT_FIELD_POLICY_MATRIX);
     mocks.getOrRenderReportPdf.mockResolvedValue({
       buffer: Buffer.from("%PDF"),
       fileName: "kunde-servicerapport",
@@ -2363,6 +2372,8 @@ describe("getReportPdfForViewer", () => {
     expect(mocks.getOrRenderReportPdf).toHaveBeenCalledWith(
       "wo1",
       process.env.APP_URL ?? process.env.NEXTAUTH_URL,
+      undefined,
+      { redactSignatures: false },
     );
   });
 
@@ -2461,6 +2472,7 @@ describe("getReportPdfForViewer", () => {
       "wo1",
       process.env.APP_URL ?? process.env.NEXTAUTH_URL,
       "r2",
+      { redactSignatures: false },
     );
   });
 
@@ -2477,6 +2489,91 @@ describe("getReportPdfForViewer", () => {
 
     expect(result).toMatchObject({ ok: false, status: 404 });
     expect(mocks.getOrRenderReportPdf).not.toHaveBeenCalled();
+  });
+
+  it("rendrer maskert PDF on-the-fly når USER mangler reportSignatures", async () => {
+    mocks.prisma.workOrder.findFirst.mockResolvedValue({
+      customerId: "kunde-1",
+      departmentId: "dep-a",
+      department: { isActive: true },
+      status: "OPEN",
+      reports: [{ id: "r1", isLocked: true }],
+    });
+
+    const result = await getReportPdfForViewer(
+      actor({
+        role: "USER",
+        roleDefinition: { permissions: ["reports.view"] },
+      }),
+      "wo1",
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(mocks.loadFieldPolicyMatrix).toHaveBeenCalledTimes(1);
+    expect(mocks.getOrRenderReportPdf).toHaveBeenCalledWith(
+      "wo1",
+      process.env.APP_URL ?? process.env.NEXTAUTH_URL,
+      undefined,
+      { redactSignatures: true },
+    );
+  });
+
+  it("følger en avvikende lagret matrise der OFFICE ikke ser signaturer", async () => {
+    mocks.loadFieldPolicyMatrix.mockResolvedValue({
+      ...DEFAULT_FIELD_POLICY_MATRIX,
+      reportSignatures: {
+        ...DEFAULT_FIELD_POLICY_MATRIX.reportSignatures,
+        OFFICE: "none",
+      },
+    });
+    mocks.prisma.workOrder.findFirst.mockResolvedValue({
+      customerId: "kunde-1",
+      departmentId: "dep-a",
+      department: { isActive: true },
+      status: "OPEN",
+      reports: [{ id: "r1", isLocked: true }],
+    });
+
+    const result = await getReportPdfForViewer(
+      actor({
+        role: "OFFICE",
+        roleDefinition: { permissions: ["reports.view"] },
+      }),
+      "wo1",
+      "r1",
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(mocks.loadFieldPolicyMatrix).toHaveBeenCalledTimes(1);
+    expect(mocks.getOrRenderReportPdf).toHaveBeenCalledWith(
+      "wo1",
+      process.env.APP_URL ?? process.env.NEXTAUTH_URL,
+      "r1",
+      { redactSignatures: true },
+    );
+  });
+
+  it("lar CUSTOMER se signaturer på egne rapporter med standardmatrisen", async () => {
+    mocks.prisma.workOrder.findFirst.mockResolvedValue({
+      customerId: "kunde-1",
+      departmentId: "dep-b",
+      status: "OPEN",
+      customer: { deletedAt: null },
+      reports: [{ id: "r1", isLocked: true }],
+    });
+
+    const result = await getReportPdfForViewer(
+      actor({ role: "CUSTOMER", customerId: "kunde-1" }),
+      "wo1",
+    );
+
+    expect(result).toMatchObject({ ok: true });
+    expect(mocks.getOrRenderReportPdf).toHaveBeenCalledWith(
+      "wo1",
+      process.env.APP_URL ?? process.env.NEXTAUTH_URL,
+      undefined,
+      { redactSignatures: false },
+    );
   });
 });
 

@@ -16,7 +16,7 @@
 | Tester | 393 testfiler, 3 710 enhetstester, 14 E2E-spesifikasjoner |
 | P0 | Ingen åpne P0 |
 | P1 | 7 produksjons-/governanceoppgaver |
-| P2 | 18 produkt-/integrasjons-/plattformoppgaver |
+| P2 | 17 produkt-/integrasjons-/plattformoppgaver |
 | P3 | 5 strategiske valg som krever eiergodkjenning |
 
 **Kort status.** Kjerne, sikkerhet, GDPR, revisjon, arbeidsdager, SMS,
@@ -32,6 +32,15 @@ bevisste produktvalg** – ikke manglende kjernefunksjonalitet.
 ## Levert (ikke dupliser)
 
 ### Kjerne, sikkerhet og data
+
+- **Feltnivå-RBAC v2 (RBAC-01, 2026-12-17):** redigerbar matrise i Innstillinger
+  (grupper × roller, ADMIN låst, CUSTOMER/USER kan ikke heves over
+  standardnivået), lagret overstyring i `FieldPolicySetting` med audit
+  `settings.fieldPolicy.updated`, fire `fields.*`-nøkler i rettighets-UI for
+  eksplisitte tildelinger, og håndheving i kunde-/faktura-API, søk (inkl.
+  kontakttreff), rapport-PDF (maskert variant lagres aldri), revisjons-PDF/-side,
+  kontrakter (prisliste), utlegg og BI/lønnsomhet med aggregatpolicy. Se
+  `docs/RBAC.md`.
 
 - **Kjerne:** kunder, kontakter, kundesteder, oppdrag, arbeidsdager/visiter,
   bemanning, kompetanse, kapasitet, dispatch, rapporter, PDF, signaturer,
@@ -152,7 +161,6 @@ for kunder med reelle krav.
 | **INV-01** · Innkjøpsdybde | Lager og varemottak finnes. Leverandørfaktura, retur/kredit, ordreutsending/EDI, serie-/lotsporbarhet og automatisk etterfylling mangler. | **Åpen** | L | Leverandørfaktura-matching, retur/kredit, ordreutsending, serie-/lotsporbarhet, automatisk reorder og samtidighetstester. |
 | **BI-01** · Rapportbygger og BI-PDF | Lønnsomhet finnes med CSV. Fri rapportbygger og PDF-eksport mangler. | **Åpen** | M | Bygger for rapportseksjoner/metrikker, lagrede definisjoner, tilgangskontroll, PDF/CSV-eksport og tester mot kildetallene. |
 | **REV-03** · Prisbok og god/bedre/best | `PriceList` brukes til avtalerater, ikke som salgbar prisbok med marginer/pakker. Ingen god/bedre/best-mal. | **Åpen** | M | Prisbok med varer/pakker, kost/margin, gjenbruk i tilbud, gode/bedre/beste-varianter og tester for tilbud-til-faktura-konsistens. |
-| **RBAC-01** · Redigerbar feltmatrise og granulering | Feltnivå-RBAC er rollebasert og skrivebeskyttet i UI. Ingen eksplisitte per-felt-tilganger, aggregert maskering eller avklart tekniker-/kundesegmentering av signaturer. | **Åpen** | M | Redigerbar adminmatrise, eksplisitte per-felt-tilganger, maskering i eksport/PDF der det kreves, policy for aggregater og tester per rolle. |
 | **FLD-02** · Automatisk lukking av siste kjøring | Siste jobb på dagen må i dag lukkes manuelt med «Avslutt kjøring». | **Åpen** | S | Policy for auto-lukking (tidspunkt/avstand) som aldri gjetter ulønnet reise; handlingen revideres og kan korrigeres; felt-UI forklarer hvorfor; tester for neste `EN_ROUTE`, siste jobb og overnatting. |
 | **OPS-07** · Masseoperasjoner | Bare dokumentopplasting har masseoperasjoner. Kunder, utstyr og oppdrag mangler masse-redigering/arkivering/tildeling. | **Åpen** | M | Massehandlinger med scope-sjekk, forhåndsvisning, resultat per rad, revisjon og rollback-/gjenopprettingssemantikk. |
 | **SSO-01** · SAML/SCIM-enterpriserester | Entra group overage via Graph, IdP-metadata redigeres bare med miljøvariabler, og SAML er testet med én selvsignert test-IdP – ikke en ekte tenant i CI. | **Åpen** | M | Overage-håndtering eller dokumentert begrensning, metadata-admin-UI, minst én ekte IdP-røyktest og migrerings-/rollback-dokumentasjon. |

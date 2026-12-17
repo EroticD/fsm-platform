@@ -43,6 +43,8 @@ import {
   type ServiceResult,
 } from "./actor";
 import { logServerError } from "@/lib/log-context";
+import { canSeeField } from "@/lib/field-rbac";
+import { loadFieldPolicyMatrix } from "./field-policy";
 
 /** Avdelingssperren for avtaler. Administrator ser alt, kunden bare sitt. */
 export function contractScopeFor(actor: ServiceActor): Prisma.ContractWhereInput {
@@ -934,6 +936,28 @@ export async function getContract(actor: ServiceActor, contractId: string) {
     },
   });
   if (!contract) return fail("not_found");
+
+  // Avtalens prislistebeløp er faktureringsdata. Feltpolicyen avgjør om
+  // aktøren ser dem; kunden ser egne beløp («own»), mens for eksempel en
+  // montør uten `billingAmounts` får prislisten fjernet og markert som
+  // maskert i stedet for å få beløpene med på kjøpet av `contracts.view`.
+  const matrix = await loadFieldPolicyMatrix();
+  const canSeeBilling = canSeeField(
+    actor,
+    "billingAmounts",
+    { customerId: contract.customerId },
+    matrix,
+  );
+  if (!canSeeBilling) {
+    return ok({
+      contract: {
+        ...contract,
+        priceList: null,
+        redactedFields: ["priceList"],
+      },
+    });
+  }
+
   return ok({ contract });
 }
 
