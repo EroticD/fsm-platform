@@ -5,7 +5,7 @@
 -- eksisterende rader eller tabeller endres.
 
 CREATE TABLE "FieldPolicySetting" (
-    "id" TEXT NOT NULL,
+    "id" TEXT NOT NULL DEFAULT 'default',
     "matrix" JSONB NOT NULL,
     "updatedById" TEXT,
     "updatedAt" TIMESTAMP(3) NOT NULL,
