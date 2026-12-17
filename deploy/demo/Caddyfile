@@ -1,0 +1,56 @@
+# Caddy for det offentlige demomiljøet på demo.eqal.no.
+#
+# Legges i Caddy sin konfigurasjonsmappe (f.eks. /etc/caddy/Caddyfile.d/demo.caddy)
+# eller inkluderes fra hoved-Caddyfile. Forutsetter at DNS A/AAAA for demo.eqal.no
+# peker på denne serveren og at port 80/443 er åpne, slik at Caddy kan hente
+# Let's Encrypt-sertifikat automatisk (standard TLS).
+#
+# Appen lytter bare på 127.0.0.1:3001 i docker-compose.demo.yml. Denne filen må
+# ikke peke på 127.0.0.1:3000 – det er produksjon.
+
+# Felles proxyoppsett, slik at de to handle-blokkene ikke kan komme i utakt.
+(fsm_demo_proxy) {
+	reverse_proxy 127.0.0.1:3001 {
+		# Overskriv alle videresendingsheadere, slik at klienten ikke kan
+		# bestemme IP eller protokoll. Appen har TRUST_PROXY=true og
+		# TRUST_PROXY_HOPS=1, så den tar den betrodde adressen herfra.
+		header_up Host {host}
+		header_up X-Forwarded-Host {host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Real-IP {remote_host}
+
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 300s
+			read_timeout 300s
+			write_timeout 300s
+		}
+	}
+}
+
+demo.eqal.no {
+	encode zstd gzip
+
+	# Kundeimport: appen godtar ZIP opp til 512 MiB og håndhever grensen selv.
+	# Samme unntak som for produksjon, se deploy/proxy/Caddyfile.
+	handle /api/innstillinger/kunder/import* {
+		request_body {
+			max_size 520MiB
+		}
+		import fsm_demo_proxy
+	}
+
+	# Alt annet: litt over appens 50 MB-grense for PDF.
+	handle {
+		request_body {
+			max_size 55MB
+		}
+		import fsm_demo_proxy
+	}
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+}

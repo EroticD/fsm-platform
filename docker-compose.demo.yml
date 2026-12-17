@@ -1,0 +1,198 @@
+# Offentlig demomiljø på demo.eqal.no.
+#
+# Egen stack med eget prosjektnavn og egne volum, slik at den aldri deler
+# containere, nettverk eller data med produksjon (`docker-compose.prod.yml`,
+# prosjekt `fsm-platform`). Brukes slik fra repo-roten:
+#
+#   docker compose -f docker-compose.demo.yml up -d
+#   sudo deploy/demo/reset-demo.sh
+#
+# Timevis nullstilling kjøres av `deploy/demo/fsm-demo-reset.timer`. Se
+# deploy/demo/README.md og docs/DEMO.md.
+#
+# Alle hemmeligheter leses fra `.env` (se deploy/demo/env.example). Appen
+# lytter bare på 127.0.0.1:3001; Caddy på verten terminerer TLS og proxier
+# demo.eqal.no til 127.0.0.1:3001. Postgres eksponeres ikke på verten.
+
+name: fsm-demo
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    # Samme pinnede minor som produksjon. Begrenset minne, siden dette er en
+    # liten testserver som også kan kjøre andre tjenester.
+    image: ${POSTGRES_IMAGE:-postgres:15.13}
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_DB: ${POSTGRES_DB:-fsm_db}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Sett POSTGRES_PASSWORD i .env}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=50
+    mem_limit: 300m
+    logging: *default-logging
+    # Bevisst ingen `ports:` – databasen skal bare nås på det interne
+    # Compose-nettverket, og skal ikke kollidere med prod sin 127.0.0.1:5432.
+    volumes:
+      - fsm_demo_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-admin} -d ${POSTGRES_DB:-fsm_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    image: ${APP_IMAGE:?Sett APP_IMAGE til en publisert versjon, f.eks. ghcr.io/eroticd/fsm-platform:<release-tag>}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # -----------------------------------------------------------------------
+      # Database – bevisst demo-unntak
+      # -----------------------------------------------------------------------
+      # Demo bruker postgres-superbrukeren (POSTGRES_USER, standard `admin`) som
+      # både runtime- og migrasjonsrolle, uten å provisjonere fsm_app/fsm_migrator.
+      # ALLOW_DB_DDL_ROLE=true gjør at /api/ready likevel blir grønn selv om
+      # runtime-rollen kan endre skjema. Dette er et BEVISST DEMO-UNNTAK, ikke en
+      # mal for produksjon: produksjon skal bruke DATABASE_RUNTIME_URL (DML) /
+      # DATABASE_MIGRATION_URL (DDL) og ikke sette ALLOW_DB_DDL_ROLE. Se
+      # «Databaseroller» i docs/OPERATIONS.md og docs/DEMO.md.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:?Sett POSTGRES_PASSWORD i .env}@postgres:5432/${POSTGRES_DB:-fsm_db}?schema=public
+      DATABASE_MIGRATION_URL: postgresql://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD:?Sett POSTGRES_PASSWORD i .env}@postgres:5432/${POSTGRES_DB:-fsm_db}?schema=public
+      ALLOW_DB_DDL_ROLE: "true"
+
+      # -----------------------------------------------------------------------
+      # Demo-oppførsel
+      # -----------------------------------------------------------------------
+      # Engelsk som standardspråk og demo-modus (demo-innlogging, ingen ekte
+      # utsending av e-post/SMS). Se docs/DEMO.md.
+      DEMO_MODE: "true"
+      DEFAULT_LOCALE: en
+      NEXTAUTH_URL: https://demo.eqal.no
+      APP_URL: https://demo.eqal.no
+      TZ: Europe/Oslo
+      AUTH_TRUST_HOST: "true"
+      # Caddy står på samme vert og overskriver X-Forwarded-* før appen.
+      TRUST_PROXY: "true"
+      TRUST_PROXY_HOPS: "1"
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Sett NEXTAUTH_SECRET i .env}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+      # -----------------------------------------------------------------------
+      # Valgfrie tjenester – alle holdes tomme/av i demo
+      # -----------------------------------------------------------------------
+      METRICS_SECRET: ""
+      STORAGE_DRIVER: local
+      S3_BUCKET: ""
+      S3_REGION: ""
+      S3_PREFIX: ""
+      S3_ENDPOINT: ""
+      S3_FORCE_PATH_STYLE: ""
+      S3_ACCESS_KEY_ID: ""
+      S3_SECRET_ACCESS_KEY: ""
+      S3_SESSION_TOKEN: ""
+      S3_SERVER_SIDE_ENCRYPTION: ""
+      S3_KMS_KEY_ID: ""
+      S3_REQUIRE_EXPLICIT_CREDENTIALS: "false"
+      UPLOAD_TEMP_DIR: ""
+      QUEUE_DRIVER: db
+      CACHE_DRIVER: ""
+      RATE_LIMIT_DRIVER: ""
+      REDIS_URL: ""
+      DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+      BACKUP_MAX_AGE_HOURS: ${BACKUP_MAX_AGE_HOURS:-26}
+
+      # Ingen e-postleverandør – appen viser delbare lenker i stedet for å sende.
+      SMTP_HOST: ""
+      SMTP_PORT: ""
+      SMTP_SECURE: ""
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      # SMS i tørrkjøring (console) og ingen leverandørnøkler. Ingenting sendes
+      # ut av prosessen; Twilio/PSWinCom/Link Mobility er helt frakoblet.
+      SMS_PROVIDER: console
+      SMS_SENDER_ID: FSM
+      SMS_WEBHOOK_SECRET: ""
+      SMS_ALLOWLIST: ""
+      SMS_WORKER: "false"
+      SMS_LINKMOBILITY_URL: ""
+      SMS_LINKMOBILITY_API_KEY: ""
+      SMS_LINKMOBILITY_SECRET: ""
+      SMS_PSWINCOM_URL: ""
+      SMS_PSWINCOM_USER: ""
+      SMS_PSWINCOM_PASSWORD: ""
+      SMS_PSWINCOM_SECRET: ""
+      SMS_TWILIO_ACCOUNT_SID: ""
+      SMS_TWILIO_AUTH_TOKEN: ""
+
+      # Ingen automatisk prod-seed; demoen seedes av deploy/demo/reset-demo.sh.
+      SEED_DATABASE: "false"
+      SEED_ADMIN_EMAIL: ""
+      SEED_ADMIN_PASSWORD: ""
+      SEED_ADMIN_NAME: ""
+      RECURRING_SCHEDULER: "true"
+      CRON_SECRET: ""
+      READY_SECRET: ""
+      # Unngå eksterne oppslag fra det offentlige demomiljøet.
+      GEOCODE_ENABLED: "false"
+      GEOCODE_USER_AGENT: ""
+      GEOCODE_TIMEOUT_MS: "2500"
+      TRACKING_AVERAGE_SPEED_KMH: "50"
+      # Ingen backup- eller migrasjonsport i demo.
+      REQUIRE_BACKUP_BEFORE_MIGRATE: "false"
+      BACKUP_CONFIRMED: "false"
+
+      # Samme heap-grense som produksjon, slik at native buffere og tmpfs får plass.
+      NODE_OPTIONS: "--max-old-space-size=384"
+    ports:
+      # Egen port på loopback – prod bruker 127.0.0.1:3000.
+      - "127.0.0.1:3001:3000"
+    volumes:
+      - fsm_demo_uploads:/app/uploads
+    # Samme herding som produksjon. Opplastingsvolumet er skrivbart, resten av
+    # filsystemet er read-only og /tmp er tmpfs.
+    read_only: true
+    tmpfs:
+      - /tmp:size=160m,mode=1777
+      - /app/.next/cache:size=96m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    mem_limit: 700m
+    mem_reservation: 256m
+    logging: *default-logging
+    # Readiness, ikke liveness – samme som produksjon. En utilgjengelig database
+    # gjør containeren «unhealthy», men restart-policyen restarter den ikke.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    stop_grace_period: 30s
+
+volumes:
+  fsm_demo_postgres_data:
+  fsm_demo_uploads:

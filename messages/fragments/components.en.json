@@ -314,6 +314,20 @@
     "date": {
       "openPicker": "Open calendar",
       "isoHint": "Date format is YYYY-MM-DD (ISO)."
+    },
+    "login": {
+      "demo": {
+        "heading": "Demo accounts",
+        "description": "This is a public demo environment. Data is reset every hour, and anyone can sign in with the accounts below.",
+        "credentialsLabel": "Email and password",
+        "useAccount": "Sign in as {name}",
+        "roles": {
+          "admin": "Administrator",
+          "office": "Office",
+          "technician": "Technician",
+          "customer": "Customer"
+        }
+      }
     }
   },
   "notFound": {

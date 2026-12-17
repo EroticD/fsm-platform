@@ -5,6 +5,25 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.19 — 2026-12-17
+
+Utgivelsen samler komplettering av påbegynt funksjonalitet, RBAC-01 med
+redigerbar feltmatrise, kontor/felt-bryter, alfabetisk innstillingsmeny og
+støtte for offentlig demomiljø (DEMO_MODE/DEFAULT_LOCALE, engelsk demo-seed,
+timevis nullstilling).
+
+### Offentlig demomiljø (demo.eqal.no)
+
+- `DEMO_MODE=true` viser et demokonto-panel på `/logg-inn` med de fire
+  offentlige kontoene og knapper som fyller inn e-post/passord uten å sende
+  skjemaet. Panelet rendres aldri uten `DEMO_MODE=true`.
+- `DEFAULT_LOCALE` styrer standardspråket når `NEXT_LOCALE` mangler (demo:
+  `en`); uten variabelen er standard fortsatt `nb`.
+- `scripts/seed-demo-en.ts` fyller en tom demodatabase med engelske data for
+  alle moduler (relativt til dagens dato) og fire demo-kontoer, med gyldig
+  hash-kjedet revisjonslogg. `docker-compose.demo.yml`, `deploy/demo/` og
+  `docs/DEMO.md` beskriver stack, Caddy og timevis nullstilling.
+
 ### Kontor/felt-bryter og alfabetisk innstillingsmeny
 
 - **Visningsmodus:** interne brukere med `workorders.view` kan bytte mellom

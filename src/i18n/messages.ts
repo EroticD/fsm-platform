@@ -7,6 +7,8 @@ import authNb from "../../messages/fragments/auth.nb.json";
 import authEn from "../../messages/fragments/auth.en.json";
 import componentsNb from "../../messages/fragments/components.nb.json";
 import componentsEn from "../../messages/fragments/components.en.json";
+import componentsPl from "../../messages/fragments/components.pl.json";
+import componentsDe from "../../messages/fragments/components.de.json";
 import ordersNb from "../../messages/fragments/orders.nb.json";
 import ordersEn from "../../messages/fragments/orders.en.json";
 import customersNb from "../../messages/fragments/customers.nb.json";
@@ -206,6 +208,7 @@ const enFragments = mergeAll([
  * oversette hver sin del uten å redigere samme JSON-fil.
  */
 const plFragments = mergeAll([
+  componentsPl,
   p4Pl,
   dispatchPl,
   bookingPl,
@@ -226,6 +229,7 @@ const plFragments = mergeAll([
   customersPl,
 ]);
 const deFragments = mergeAll([
+  componentsDe,
   p4De,
   dispatchDe,
   bookingDe,

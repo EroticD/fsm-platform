@@ -2,6 +2,10 @@
 
 > Azure-oppsett med VM, Docker Compose og PostgreSQL Flexible Server er
 > beskrevet i [`AZURE.md`](AZURE.md).
+>
+> Offentlig demomiljø på `demo.eqal.no` (egen Compose-stack, timevis reset,
+> engelske demodata og demo-unntaket `ALLOW_DB_DDL_ROLE=true`) er beskrevet i
+> [`DEMO.md`](DEMO.md) og [`deploy/demo/README.md`](../deploy/demo/README.md).
 
 ## Moduler og presets
 
