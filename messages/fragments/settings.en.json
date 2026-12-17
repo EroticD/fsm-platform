@@ -4,7 +4,6 @@
     "subtitle": "Manage the system, branding and forms.",
     "subtitleReadOnly": "View reports and manage your own account.",
     "backToDashboard": "Back to Dashboard",
-    "tabsHint": "Swipe sideways to see all tabs.",
     "fieldPolicy": {
       "save": "Save field policy",
       "saved": "The field policy was saved.",
@@ -15,6 +14,7 @@
       "helpText": "Choose how much each role sees in each field group. “Own” grants access to rows owned by the actor or the actor's customer. Changes apply to the whole installation and are recorded in the activity log."
     },
     "tabs": {
+      "selectLabel": "Choose section",
       "branding": "Branding",
       "employees": "Employees & Roles",
       "templates": "Checklists / Templates",

@@ -5,6 +5,20 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+### Kontor/felt-bryter og alfabetisk innstillingsmeny
+
+- **Visningsmodus:** interne brukere med `workorders.view` kan bytte mellom
+  Kontor (`/`, lys kontorstil, kontomeny) og Felt (`/mine-oppdrag`, mørk
+  feltstil, feltmeny) fra en to-delt bryter i hamburgermenyen. Valget lagres i
+  cookien `fsm_view_mode` (ett år), styrer tema, navigasjon og mobilbunnlinje,
+  og respekteres av `/`-redirecten (montør med «office» blir på dashbordet;
+  kontor med «field» sendes til feltflaten). Kundeportalen er alltid kontor.
+- **Innstillinger:** fane-raden er erstattet av en tilgjengelig rullegardín
+  (`<select>`) med samme valg og `?tab=`-dype lenker. Rekkefølgen er alfabetisk
+  på kanoniske nøkler og er identisk i alle språk; standardfanen når ingen er
+  valgt er første tillatte i denne rekkefølgen. Ubrukt `settings.tabsHint` er
+  fjernet.
+
 ### RBAC-01: redigerbar feltmatrise og granulering
 
 - **Redigerbar matrise:** Innstillinger → Roller viser nå nedtrekksvalg per

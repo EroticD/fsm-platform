@@ -45,6 +45,40 @@ describe("toppnavigasjon", () => {
     expect(primaryNavFor(items)[0].labelKey).toBe("today");
   });
 
+  it("gir montører i kontorvisning dashbord og kontofaner", () => {
+    const permissions = defaultPermissionsForRole("TECHNICIAN");
+    const items = navItemsFor("TECHNICIAN", permissions, undefined, "office");
+    expect(hrefs(primaryNavFor(items))).toEqual([
+      "/",
+      "/oppdrag",
+      "/kalender",
+      "/kunder",
+      "/meldinger",
+      "/rapporter",
+    ]);
+    expect(hrefs(mobileTabItemsFor("TECHNICIAN", permissions, undefined, "office"))).toEqual([
+      "/",
+      "/oppdrag",
+      "/kalender",
+    ]);
+  });
+
+  it("gir kontoret feltfaner når feltvisning er valgt", () => {
+    const items = navItemsFor("OFFICE", undefined, undefined, "field");
+    expect(hrefs(primaryNavFor(items))).toEqual([
+      "/mine-oppdrag",
+      "/oppdrag",
+      "/kalender",
+      "/kunder",
+      "/meldinger",
+    ]);
+    expect(hrefs(mobileTabItemsFor("OFFICE", undefined, undefined, "field"))).toEqual([
+      "/mine-oppdrag",
+      "/oppdrag",
+      "/varsler",
+    ]);
+  });
+
   it("samler alle gjenværende montørvalg i hamburgermenyen", () => {
     const items = navItemsFor(
       "TECHNICIAN",

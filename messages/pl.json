@@ -2365,7 +2365,6 @@
       "subtitle": "Zarządzaj systemem, brandingiem i formularzami.",
       "subtitleReadOnly": "Przeglądaj raporty i zarządzaj własnym kontem.",
       "backToDashboard": "Powrót do pulpitu",
-      "tabsHint": "Przesuń w bok, aby zobaczyć wszystkie karty.",
       "tabs": {
         "branding": "Branding",
         "employees": "Pracownicy i role",
@@ -2384,7 +2383,8 @@
         "modules": "Moduły",
         "email": "E-mail",
         "push": "Powiadomienia push",
-        "workOrderStatus": "Status zlecenia"
+        "workOrderStatus": "Status zlecenia",
+        "selectLabel": "Wybierz sekcję"
       },
       "workOrderStatus": {
         "title": "Statusy zleceń",

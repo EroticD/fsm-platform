@@ -4,7 +4,6 @@
     "subtitle": "Administrer systemet, merkevare og skjemaer.",
     "subtitleReadOnly": "Se oversikter og administrer din egen konto.",
     "backToDashboard": "Tilbake til Dashbord",
-    "tabsHint": "Sveip sidelengs for å se alle fanene.",
     "fieldPolicy": {
       "save": "Lagre feltpolicy",
       "saved": "Feltpolicyen er lagret.",
@@ -15,6 +14,7 @@
       "helpText": "Velg hvor mye hver rolle skal se av hver feltgruppe. «Egne» gir tilgang til rader aktøren eier eller kunden aktøren tilhører. Endringer gjelder hele installasjonen og logges i aktivitetsloggen."
     },
     "tabs": {
+      "selectLabel": "Velg seksjon",
       "branding": "Merkevare",
       "employees": "Ansatte & Roller",
       "templates": "Sjekklister / Maler",

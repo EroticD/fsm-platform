@@ -1,6 +1,7 @@
 import type { IconName } from "@/components/icons";
 import { defaultPermissionsForRole, type Permission } from "@/lib/permissions";
 import type { ModuleKey } from "@/lib/modules";
+import type { ViewMode } from "@/lib/view-mode";
 
 /**
  * Navigasjonen. Hvert element har en rettighet som kreves for å se det.
@@ -323,6 +324,7 @@ export function navItemsFor(
   role?: string | null,
   permissions?: readonly string[] | null,
   enabledModules?: ReadonlySet<ModuleKey> | readonly ModuleKey[],
+  viewMode?: ViewMode,
 ): NavItem[] {
   if (role === "CUSTOMER") {
     return CUSTOMER_NAV.filter((item) => moduleAllowed(item, enabledModules));
@@ -334,16 +336,19 @@ export function navItemsFor(
   // Administrator ser alt, også når rettighetslista av en eller annen grunn
   // skulle være tom.
   const all = role === "ADMIN" ? new Set(["*"]) : new Set(effective);
-  const audience: NavAudience = role === "TECHNICIAN" ? "field" : "office";
+  // Valgt visningsmodus styrer hvilken flate menyen viser. Uten eksplisitt
+  // modus beholder vi den gamle rollestandarden (montør = felt).
+  const audience: NavAudience =
+    viewMode ?? (role === "TECHNICIAN" ? "field" : "office");
   const allowed = (item: NavItem) =>
     moduleAllowed(item, enabledModules) &&
     (!item.audience || item.audience === audience) &&
     (role === "ADMIN" ? true : hasAnyPermission(all, item.requires));
   return STAFF_NAV.filter(allowed).map((item) => {
-    if (item.href === "/oppdrag/ny" && role === "TECHNICIAN") {
+    if (item.href === "/oppdrag/ny" && audience === "field") {
       return { ...item, href: "/mine-oppdrag/ny" };
     }
-    if (item.href === "/rapporter" && role === "TECHNICIAN") {
+    if (item.href === "/rapporter" && audience === "field") {
       return { ...item, section: "menu" as const };
     }
     return item;
@@ -375,12 +380,16 @@ export function mobileTabItemsFor(
   role?: string | null,
   permissions?: readonly string[] | null,
   enabledModules?: ReadonlySet<ModuleKey> | readonly ModuleKey[],
+  viewMode?: ViewMode,
 ): NavItem[] {
-  const items = navItemsFor(role, permissions, enabledModules);
-  const hrefs =
-    role === "TECHNICIAN"
-      ? ["/mine-oppdrag", "/oppdrag", "/varsler"]
-      : ["/", "/oppdrag", "/kalender"];
+  const items = navItemsFor(role, permissions, enabledModules, viewMode);
+  const field =
+    viewMode !== undefined
+      ? viewMode === "field"
+      : role === "TECHNICIAN";
+  const hrefs = field
+    ? ["/mine-oppdrag", "/oppdrag", "/varsler"]
+    : ["/", "/oppdrag", "/kalender"];
   return hrefs
     .map((href) => items.find((item) => item.href === href))
     .filter((item): item is NavItem => Boolean(item));

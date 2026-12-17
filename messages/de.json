@@ -2365,7 +2365,6 @@
       "subtitle": "System, Branding und Formulare verwalten.",
       "subtitleReadOnly": "Berichte ansehen und das eigene Konto verwalten.",
       "backToDashboard": "Zurück zum Dashboard",
-      "tabsHint": "Wischen Sie seitlich, um alle Tabs zu sehen.",
       "tabs": {
         "branding": "Branding",
         "employees": "Mitarbeiter & Rollen",
@@ -2384,7 +2383,8 @@
         "modules": "Module",
         "email": "E-Mail",
         "push": "Push-Benachrichtigungen",
-        "workOrderStatus": "Status von Arbeitsaufträgen"
+        "workOrderStatus": "Status von Arbeitsaufträgen",
+        "selectLabel": "Abschnitt wählen"
       },
       "workOrderStatus": {
         "title": "Status von Arbeitsaufträgen",

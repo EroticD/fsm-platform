@@ -1,6 +1,9 @@
 {
   "nav": {
-    "contracts": "Contracts"
+    "contracts": "Contracts",
+    "viewSwitchLabel": "View mode",
+    "viewOffice": "Office",
+    "viewField": "Field"
   },
   "customers": {
     "contracts": {

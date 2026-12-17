@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { scheduledTodayWhere } from "@/lib/work-order-date-where";
@@ -33,6 +33,12 @@ import { readModuleStates } from "@/server/modules";
 import type { ServiceActor } from "@/server/actor";
 import { isMobileUserAgent } from "@/lib/device";
 import { homePathForRole } from "@/lib/navigation";
+import {
+  parseViewMode,
+  resolveViewMode,
+  VIEW_MODE_COOKIE,
+  viewModeHomePath,
+} from "@/lib/view-mode";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardMetricCards, {
   type DashboardMetricCard,
@@ -1028,9 +1034,19 @@ export default async function AdminDashboard({
   // Montører har «I dag» som hjem på mobil og dashbordet på desktop. Kontor og
   // administrator beholder dashbordet; kundeportalbrukere er allerede sendt
   // videre over. Dette fanger også opp SSO/SAML-innlogginger som lander på /.
-  const mobile = isMobileUserAgent((await headers()).get("user-agent"));
-  const home = homePathForRole(user.role, { mobile });
-  if (home !== "/") redirect(home);
+  // Et lagret visningsvalg overstyrer rollestandarden: «office» holder alle på
+  // dashbordet, mens «field» sender interne brukere til feltflaten.
+  const rawViewMode = (await cookies()).get(VIEW_MODE_COOKIE)?.value;
+  const viewMode = resolveViewMode(user.role, rawViewMode);
+  const explicitViewMode = parseViewMode(rawViewMode);
+  if (explicitViewMode === "field" && viewMode === "field") {
+    redirect(viewModeHomePath("field"));
+  }
+  if (explicitViewMode !== "office") {
+    const mobile = isMobileUserAgent((await headers()).get("user-agent"));
+    const home = homePathForRole(user.role, { mobile });
+    if (home !== "/") redirect(home);
+  }
 
   // Dashbordet er kontorets flate. Montører er allerede sendt til «I dag»
   // over, men egendefinerte roller med oppdragstilgang kan fortsatt lande her.
