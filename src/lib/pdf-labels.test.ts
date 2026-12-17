@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PDF_LOCALE, getPdfLabels } from "./pdf-labels";
+import { DEFAULT_PDF_LOCALE, getPdfLabels, normalizePdfLocale } from "./pdf-labels";
 
 describe("getPdfLabels", () => {
   it("bruker norsk som standard", () => {
@@ -23,5 +23,15 @@ describe("getPdfLabels", () => {
     expect(labels.unitCount(2)).toBe(" – 2 enheter kontrollert");
     expect(labels.reportNumberSuffix("R-1")).toBe("  •  Rapportnr. R-1");
     expect(labels.attachmentSerial("SN-1")).toBe("  •  Serienummer: SN-1");
+  });
+});
+
+describe("normalizePdfLocale", () => {
+  it("gir en for engelsk og nb ellers", () => {
+    expect(normalizePdfLocale("en")).toBe("en");
+    expect(normalizePdfLocale("en-GB")).toBe("en");
+    expect(normalizePdfLocale("nb")).toBe("nb");
+    expect(normalizePdfLocale("pl")).toBe("nb");
+    expect(normalizePdfLocale(null)).toBe("nb");
   });
 });

@@ -5,6 +5,17 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.22 — 2026-12-17
+
+Rapport-, revisjons- og avtale-PDF-er følger nå språket i forespørselen:
+
+- Rapport-PDF og revisjons-PDF sender locale fra NEXT_LOCALE/DEFAULT_LOCALE til
+  ReportDocument, så etiketter (KUNDE/OPPDRAG/Avvik, svarlabels osv.) blir
+  engelske i det engelske demomiljøet i stedet for blandet norsk/engelsk.
+- Språket inngår i PDF-hashen, så en PDF i en annen locale ikke gjenbruker feil
+  språkversjon fra cachen.
+- Avtale-PDF (web og API v1) bruker forespørselens språk når ?locale mangler.
+
 ## 0.9.21 — 2026-12-17
 
 Rydder de siste norske strengene i det engelske demomiljøet:

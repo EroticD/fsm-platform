@@ -1894,6 +1894,7 @@ export async function getReportPdfForViewer(
   viewer: Actor,
   workOrderId: string,
   reportId?: string,
+  locale?: string | null,
 ): Promise<ReportPdfResult> {
   if (!viewer?.isActive) {
     return { ok: false, status: 403, message: "Ingen tilgang" };
@@ -2003,11 +2004,13 @@ export async function getReportPdfForViewer(
         await import("@/lib/report-pdf-store")
       ).getOrRenderReportPdf(workOrderId, baseUrl, reportId, {
         redactSignatures,
+        locale,
       })
     : await (
         await import("@/lib/report-pdf-store")
       ).getOrRenderReportPdf(workOrderId, baseUrl, undefined, {
         redactSignatures,
+        locale,
       });
   if (!pdf) {
     return { ok: false, status: 404, message: "Oppdraget har ingen rapport ennå" };

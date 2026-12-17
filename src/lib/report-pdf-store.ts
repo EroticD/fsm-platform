@@ -7,6 +7,7 @@ import {
   type ReportPdfResult,
 } from "@/lib/report-pdf";
 import { withRenderSlot } from "@/lib/render-queue";
+import { normalizePdfLocale } from "@/lib/pdf-labels";
 import {
   deleteUploadFile,
   readUploadFile,
@@ -56,6 +57,8 @@ export type ReportPdfContext = {
     primaryColor?: string | null;
     updatedAt?: Date | string | null;
   } | null;
+  /** Språket etikettene i PDF-en rendres på (nb/en). Inngår i cachenøkkelen. */
+  locale?: string | null;
 };
 
 export type ReportPdfHashInput = {
@@ -98,7 +101,8 @@ function canonicalReport(report: ReportPdfHashInput, context?: ReportPdfContext)
   return {
     // Økes når PDF-renderingen eller hash-innholdet endres, slik at gamle,
     // ufullstendige PDF-er ikke gjenbrukes fra cachen.
-    rendererVersion: 8,
+    rendererVersion: 9,
+    locale: context?.locale ?? "nb",
     id: report.id,
     updatedAt,
     comments: report.comments ?? null,
@@ -302,6 +306,7 @@ export async function getOrRenderReportPdf(
     const pdf = await withRenderSlot(() =>
       loadReportPdf(workOrderId, baseUrl || defaultBaseUrl(), reportId, {
         redactSignatures: true,
+        locale: options.locale,
       }),
     );
     return pdf;
@@ -328,6 +333,7 @@ export async function getOrRenderReportPdf(
     },
     customer: workOrder.customer,
     branding,
+    locale: normalizePdfLocale(options?.locale),
   });
 
   // Uendret innhold og filen finnes fortsatt: bruk mellomlagringen.
@@ -353,7 +359,9 @@ export async function getOrRenderReportPdf(
   }
 
   const pdf = await withRenderSlot(() =>
-    loadReportPdf(workOrderId, baseUrl || defaultBaseUrl(), reportId),
+    loadReportPdf(workOrderId, baseUrl || defaultBaseUrl(), reportId, {
+      locale: options?.locale,
+    }),
   );
   if (!pdf) return null;
 

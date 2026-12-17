@@ -97,6 +97,20 @@ describe("pdfHash", () => {
     ).not.toBe(base);
   });
 
+  it("endres med språket PDF-en rendres på", () => {
+    expect(
+      computeReportPdfHashForReports([report()], {
+        ...pdfContext(),
+        locale: "nb",
+      }),
+    ).not.toBe(
+      computeReportPdfHashForReports([report()], {
+        ...pdfContext(),
+        locale: "en",
+      }),
+    );
+  });
+
   it("endres når rapportnavn eller enhetsvalg endres", () => {
     const base = computeReportPdfHash(report());
 

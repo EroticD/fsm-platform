@@ -8,6 +8,7 @@ import {
   isEmbeddedImageUrl,
 } from "@/lib/report-images";
 import { formatDate } from "@/lib/dates";
+import { normalizePdfLocale } from "@/lib/pdf-labels";
 import { isSafeLogoUrl } from "@/lib/logo";
 import {
   BRANDING_LOGO_OWNER_TYPES,
@@ -32,6 +33,8 @@ export type ReportPdfResult = {
 export type ReportPdfRenderOptions = {
   /** Feltpolicyen skjuler signaturbilder for viseren; PDF-en må aldri lagres med denne. */
   redactSignatures?: boolean;
+  /** Språket PDF-etikettene rendres på (nb/en). Standard er norsk. */
+  locale?: string | null;
 };
 
 /**
@@ -268,6 +271,7 @@ export async function renderReportPdf(
     pdfImages,
     missingImageCount,
     redactSignatures,
+    locale: normalizePdfLocale(options?.locale),
   });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

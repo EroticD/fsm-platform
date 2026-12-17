@@ -180,3 +180,9 @@ export function getPdfLabels(locale?: string | null): PdfLabels {
 
 /** Norsk er standard for PDF-er, også når locale mangler. */
 export const DEFAULT_PDF_LOCALE = "nb";
+
+/** Normaliserer en vilkårlig locale til PDF-tabellens to språk. */
+export function normalizePdfLocale(locale?: string | null): "nb" | "en" {
+  const normalized = (locale ?? "").trim().toLowerCase();
+  return normalized.startsWith("en") ? "en" : "nb";
+}

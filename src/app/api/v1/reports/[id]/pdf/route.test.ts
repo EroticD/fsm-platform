@@ -121,6 +121,7 @@ describe("GET /api/v1/reports/[id]/pdf", () => {
       expect.objectContaining({ id: "u1" }),
       "wo1",
       "rep1",
+      "nb",
     );
   });
 

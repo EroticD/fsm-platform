@@ -4,6 +4,7 @@ import { attachmentDisposition } from "@/lib/http";
 import { getCurrentUser } from "@/lib/session";
 import { getContractPdf } from "@/server/contracts";
 import { moduleApiGuard } from "@/lib/module-guards";
+import { getRequestLocale } from "@/lib/request-locale";
 
 export const runtime = "nodejs";
 
@@ -62,7 +63,8 @@ export async function GET(
 
   const { id } = await params;
   const url = new URL(request.url);
-  const localeRaw = (url.searchParams.get("locale") ?? "nb").toLowerCase();
+  const requestedLocale = url.searchParams.get("locale");
+  const localeRaw = (requestedLocale ?? (await getRequestLocale())).toLowerCase();
   const locale = LOCALES.has(localeRaw) ? localeRaw : "nb";
   const result = await getContractPdf(user, id, locale);
   if (!result.ok) {

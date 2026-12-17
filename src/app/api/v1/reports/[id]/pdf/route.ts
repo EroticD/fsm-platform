@@ -10,6 +10,7 @@ import { hasPermission } from "@/lib/permissions";
 import prisma from "@/lib/prisma";
 import { reportWorkOrderScope } from "@/lib/report-scope";
 import { getReportPdfForViewer } from "@/server/reports";
+import { getRequestLocale } from "@/lib/request-locale";
 
 export const runtime = "nodejs";
 
@@ -92,6 +93,7 @@ export async function GET(
     auth.actor as unknown as AccessUser,
     report.workOrderId,
     report.id,
+    await getRequestLocale(),
   );
 
   if (!result.ok) {

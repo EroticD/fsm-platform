@@ -5,6 +5,7 @@ import { auditRequestContext, auditStandalone } from "@/lib/audit";
 import { attachmentDisposition } from "@/lib/http";
 import { hasPermission } from "@/lib/permissions";
 import { getContractPdf } from "@/server/contracts";
+import { getRequestLocale } from "@/lib/request-locale";
 
 export const runtime = "nodejs";
 
@@ -64,7 +65,8 @@ export async function GET(
 
   const { id } = await params;
   const url = new URL(request.url);
-  const localeRaw = (url.searchParams.get("locale") ?? "nb").toLowerCase();
+  const requestedLocale = url.searchParams.get("locale");
+  const localeRaw = (requestedLocale ?? (await getRequestLocale())).toLowerCase();
   const locale = LOCALES.has(localeRaw) ? localeRaw : "nb";
   const result = await getContractPdf(auth.actor, id, locale);
   if (!result.ok) {
