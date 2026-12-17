@@ -4238,6 +4238,14 @@
         "bookingCreated": "Klient zarezerwował nowe zlecenie: {title}",
         "rescheduleRequested": "Klient poprosił o nowy termin",
         "bookingCancelled": "Klient anulował rezerwację"
+      },
+      "export": {
+        "invoicesCsv": "Wyeksportowano {count} faktur jako CSV",
+        "portalWorkOrders": "Wyeksportowano własne zlecenia ({count} wierszy) na podstawie prawa dostępu",
+        "evidencePackage": "Wyeksportowano pakiet dowodowy dla zlecenia «{title}» ({files} plików, {missing} brakujących)",
+        "auditLogZip": "Wyeksportowano {count} wpisów dziennika audytu jako archiwum ZIP",
+        "profitabilityReport": "Wyeksportowano raport rentowności za {from}–{to}",
+        "payrollBasis": "Wyeksportowano podstawę wynagrodzeń {from}–{to}"
       }
     },
     "assets": {

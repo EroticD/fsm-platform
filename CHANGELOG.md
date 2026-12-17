@@ -5,6 +5,17 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.21 — 2026-12-17
+
+Rydder de siste norske strengene i det engelske demomiljøet:
+
+- Brødsmulestien bruker oversatte nav-nøkler også for faktura, tilbud, lager,
+  utlegg, avtaler, lønnsomhet, bookinger og meldinger (ingen rå segmentnavn).
+- Revisjonsloggen oversetter eksport-handlingene (faktura-CSV, kundeportal,
+  bevispakke, revisjonslogg-ZIP, lønnsomhet og lønnsgrunnlag) ved visning.
+- Demo-seeden oppdaterer de seks innebygde HMS-malene til engelsk tittel,
+  rapportnavn, beskrivelse og feltetiketter/valg (samme id-er og struktur).
+
 ## 0.9.20 — 2026-12-17
 
 Rettelser i demo-seeden og reset-oppsettet etter første kjøring mot en tom

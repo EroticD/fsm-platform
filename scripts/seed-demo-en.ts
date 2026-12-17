@@ -54,6 +54,7 @@ import {
   seedConfirmationOk,
   sumLineAmounts,
 } from "./lib/seed-demo-en-helpers";
+import { SEED_DEMO_EN_HMS_TEMPLATES } from "./lib/seed-demo-en-hms";
 
 function refuse(message: string): never {
   console.error(`✖ ${message}`);
@@ -1107,6 +1108,27 @@ async function main() {
       category: template.category,
       hmsType: template.hmsType,
       requiresUnits: template.requiresUnits,
+      fieldsJson: JSON.stringify(template.fields),
+    };
+    await prisma.template.upsert({
+      where: { id: template.id },
+      update: data,
+      create: { id: template.id, ...data },
+    });
+  }
+
+  // Migrasjonen `hms_seed_templates` lager seks innebygde HMS-maler med norsk
+  // innhold. Overskriv dem med engelske titler og felt, men behold samme id-er
+  // og samme feltstruktur (field-id-er, typer og rekkefølge) slik at
+  // eksisterende rapporter fortsatt finner igjen feltene sine.
+  for (const template of SEED_DEMO_EN_HMS_TEMPLATES) {
+    const data = {
+      title: template.title,
+      reportName: template.reportName,
+      description: template.description,
+      category: "HMS" as TemplateCategoryValue,
+      hmsType: template.hmsType as HmsFormTypeValue,
+      requiresUnits: false,
       fieldsJson: JSON.stringify(template.fields),
     };
     await prisma.template.upsert({
@@ -3922,7 +3944,7 @@ async function main() {
   }
 
   /* --- 23. Oppsummering og verifisering ---------------------------------- */
-  const [userCount, customerCount, productCount, workOrderCount, visitCount, reportCount, templateCount, quoteCount, invoiceCount, inventoryCount, expenseCount] =
+  const [userCount, customerCount, productCount, workOrderCount, visitCount, reportCount, templateCount, hmsTemplateCount, quoteCount, invoiceCount, inventoryCount, expenseCount] =
     await Promise.all([
       prisma.user.count({
         where: { email: { in: ["admin@demo.eqal.no", "office@demo.eqal.no", "tech@demo.eqal.no", "customer@demo.eqal.no"] } },
@@ -3935,6 +3957,11 @@ async function main() {
       prisma.visit.count({ where: { id: { in: Object.values(ID.visits) } } }),
       prisma.report.count({ where: { id: { in: Object.values(ID.reports) } } }),
       prisma.template.count({ where: { id: { in: Object.values(ID.templates) } } }),
+      prisma.template.count({
+        where: {
+          id: { in: SEED_DEMO_EN_HMS_TEMPLATES.map((template) => template.id) },
+        },
+      }),
       prisma.quote.count({ where: { id: { in: Object.values(ID.quotes) } } }),
       prisma.invoice.count({ where: { id: { in: Object.values(ID.invoices) } } }),
       prisma.inventoryItem.count({ where: { id: { in: Object.values(ID.items) } } }),
@@ -3948,7 +3975,7 @@ async function main() {
   console.log(`  Demo users: ${userCount}/4 (admin@demo.eqal.no, office@demo.eqal.no, tech@demo.eqal.no, customer@demo.eqal.no – password Demo1234!)`);
   console.log(`  Customers: ${customerCount}/4`);
   console.log(`  Equipment: ${productCount}/8`);
-  console.log(`  Templates: ${templateCount}/3`);
+  console.log(`  Templates: ${templateCount}/3 demo + ${hmsTemplateCount}/6 built-in HSE`);
   console.log(`  Work orders: ${workOrderCount}/13`);
   console.log(`  Visits: ${visitCount}/10 (including one ON_SITE and one EN_ROUTE today)`);
   console.log(`  Reports: ${reportCount}/2 with units, photos and signatures`);

@@ -1,6 +1,6 @@
 # Introduksjon og systemoversikt
 
-*Gjelder FSM-plattformen versjon 0.9.20, 13. november 2026.*
+*Gjelder FSM-plattformen versjon 0.9.21, 13. november 2026.*
 
 ## Hva FSM-plattformen er
 

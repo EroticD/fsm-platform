@@ -4238,6 +4238,14 @@
         "bookingCreated": "Kunde hat einen neuen Auftrag gebucht: {title}",
         "rescheduleRequested": "Kunde hat um einen neuen Termin gebeten",
         "bookingCancelled": "Kunde hat die Buchung storniert"
+      },
+      "export": {
+        "invoicesCsv": "{count} Rechnungen als CSV exportiert",
+        "portalWorkOrders": "Eigene Aufträge ({count} Zeilen) nach Auskunftsrecht exportiert",
+        "evidencePackage": "Beweispaket für den Auftrag «{title}» exportiert ({files} Dateien, {missing} fehlend)",
+        "auditLogZip": "{count} Audit-Logeinträge als ZIP-Archiv exportiert",
+        "profitabilityReport": "Wirtschaftlichkeitsbericht für {from}–{to} exportiert",
+        "payrollBasis": "Lohnbasis {from}–{to} exportiert"
       }
     },
     "assets": {

@@ -751,6 +751,46 @@ const rules: Rule[] = [
         count: m[2],
       }),
   },
+
+  // ------------------------------------------------------------------- eksport
+  {
+    pattern: /^Eksporterte (\d+) fakturaer som CSV$/,
+    translate: (m, t) =>
+      t("auditActions.export.invoicesCsv", { count: Number(m[1]) }),
+  },
+  {
+    pattern: /^Eksporterte egne oppdrag \((\d+) rader\) etter innsynsrett$/,
+    translate: (m, t) =>
+      t("auditActions.export.portalWorkOrders", { count: Number(m[1]) }),
+  },
+  {
+    pattern:
+      /^Eksporterte bevispakke for oppdraget «(.*)» \((\d+) filer, (\d+) manglende\)$/,
+    translate: (m, t) =>
+      t("auditActions.export.evidencePackage", {
+        title: m[1],
+        files: Number(m[2]),
+        missing: Number(m[3]),
+      }),
+  },
+  {
+    pattern: /^Eksporterte (\d+) revisjonslogger som ZIP-arkiv$/,
+    translate: (m, t) =>
+      t("auditActions.export.auditLogZip", { count: Number(m[1]) }),
+  },
+  {
+    pattern: /^Eksporterte lønnsomhetsrapport for ([^–]+)–([^–]+)$/,
+    translate: (m, t) =>
+      t("auditActions.export.profitabilityReport", {
+        from: m[1],
+        to: m[2],
+      }),
+  },
+  {
+    pattern: /^Eksporterte lønnsgrunnlag ([^–]+)–([^–]+)$/,
+    translate: (m, t) =>
+      t("auditActions.export.payrollBasis", { from: m[1], to: m[2] }),
+  },
 ];
 
 /**

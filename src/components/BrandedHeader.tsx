@@ -39,7 +39,12 @@ import {
 
 const MENU_ID = "app-navigation";
 
-const BREADCRUMB_LABELS: Record<string, string> = {
+/**
+ * Toppnivå-segmenter i URL-ene og hvilken `nav.*`-nøkkel de vises med i
+ * brødsmulestien. Eksportert slik at en enhetstest kan låse at nye ruter med
+ * navigasjonsnøkkel også får oversatt brødsmulesti.
+ */
+export const BREADCRUMB_LABELS: Record<string, string> = {
   "mine-oppdrag": "nav.myWorkOrders",
   oppdrag: "nav.workOrders",
   kalender: "nav.calendar",
@@ -57,6 +62,14 @@ const BREADCRUMB_LABELS: Record<string, string> = {
   skann: "nav.scan",
   sikkerhet: "nav.security",
   brukere: "nav.users",
+  faktura: "nav.invoices",
+  tilbud: "nav.quotes",
+  lager: "nav.inventory",
+  utlegg: "nav.expenses",
+  avtaler: "nav.contracts",
+  lonnsomhet: "nav.profitability",
+  bookinger: "nav.bookings",
+  meldinger: "nav.sms",
 };
 
 export default function BrandedHeader({

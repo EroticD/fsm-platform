@@ -1101,6 +1101,14 @@
       "bookingCreated": "Customer booked a new work order: {title}",
       "rescheduleRequested": "Customer requested a new time",
       "bookingCancelled": "Customer cancelled the booking"
+    },
+    "export": {
+      "invoicesCsv": "Exported {count} invoices as CSV",
+      "portalWorkOrders": "Exported own work orders ({count} rows) under the right of access",
+      "evidencePackage": "Exported evidence package for the work order «{title}» ({files} files, {missing} missing)",
+      "auditLogZip": "Exported {count} audit log entries as a ZIP archive",
+      "profitabilityReport": "Exported profitability report for {from}–{to}",
+      "payrollBasis": "Exported payroll basis {from}–{to}"
     }
   }
 }
