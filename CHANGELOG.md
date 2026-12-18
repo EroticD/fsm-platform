@@ -5,6 +5,54 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.23 — 2026-12-18
+
+### P2 Produkt og plattform (2026-12-18)
+
+- **FLD-02:** auto-lukking av siste kjøring per avdeling. `AutoCloseMode` er
+  `OFF`, `FIXED_TIME` (standard, klokkeslett Europe/Oslo) eller
+  `AFTER_LAST_VISIT` (N minutter etter siste fullførte besøk). Policyen lukker
+  bare når alle dagens besøk er fullført og avbryter ved senere/aktive visiter
+  eller overnatting; aldri gjetting av ulønnet reise. Idempotent schedulerjobb,
+  revisjon `workorder.auto_closed`, avdelingsinnstillinger og feltforklaring.
+- **BI-01:** rapportbygger med valgbare seksjoner/metrikker
+  (omsetning, kostnader, margin, timer, oppdrag, fakturaer, utlegg), filtre,
+  lagrede `ReportDefinition`-definisjoner, `allowedRoles`, PDF/CSV-eksport med
+  felt-RBAC-maskering (`••••`) og revisjon av kjøringer/eksport.
+- **REV-03:** prisbok med gode/bedre/best-tiers, kostpris/margin og
+  publisering; gjenbruk av prisbok (eller valgt tier) i tilbud via
+  `applyPriceBookToQuote` uten å duplisere MVA-/linjelogikk. Margin- og
+  kosttall følger `billingAmounts`-maskeringen.
+- **INV-01:** leverandørfakturaer med serverberegnede summer, treveismatching
+  mot mottatt mengde/pris og duplikatsperre; returer/kreditt med lagerbevegelse
+  ved SENT og sikker reversering; ordreutsending i JSON/CSV/EDI med
+  `PurchaseOrderDispatch`; serie-/lotsporbarhet på mottak, forbruk og retur;
+  automatisk etterfylling med `ReorderRule`, radlås, cooldown og idempotente
+  innkjøpsutkast. Nye sider under `/lager/innkjop/*` og API.
+- **PLAT-11:** vedlikeholdsmodus fra admin-innstilling (`MaintenanceModeSetting`)
+  med `MAINTENANCE_MODE` som nødoverstyring. Vanlige sider/API-er svarer 503
+  med `Retry-After`; `/api/health`, `/api/ready`, `/api/metrics` er unntatt.
+  `uptimeSeconds` er fjernet fra offentlig `/api/health`.
+- **XFER-01:** strømmende ZIP-skriving og verifisering (EOCD, sentralkatalog,
+  CRC32/SHA-256) uten hele arkivet i minnet; DB-kø med atomisk lease
+  (`FOR UPDATE SKIP LOCKED`), fornying, stale-requeue og dead-letter; egen
+  worker-prosess `npm run transfer:worker`; kryptert eksport (`.fsmenc`,
+  AES-256-GCM/scrypt) med nøkkelnedlasting i adminflyten og revisjon.
+- **OPS-07:** masseoperasjoner for kunder, utstyr og oppdrag (arkiver,
+  gjenopprett, tildel ansvarlig/tekniker, legg til/fjern tag, status/prioritet)
+  med forhåndsvisning, resultat per rad, scope-/tilgangskontroll og
+  hash-kjedet revisjon; delvis suksess og idempotens.
+- **PLAT-10:** digest-pinnede base images (node, Debian, Postgres, Redis,
+  Caddy, MinIO) og Prisma CLI-integrity; SBOM + provenance i image-bygget;
+  SHA-pinnede CodeQL/secret-scanning/dependency-review/Trivy i CI;
+  `scripts/verify-supply-chain.mjs` og `docs/SUPPLY-CHAIN.md`.
+- **PLAT-12:** performance-budsjett for klientbundler og skjermbildemanifest
+  med dimensjoner/SHA-256, verifisert i CI; `docs/PERFORMANCE-BUDGET.md`.
+- **QUOTA-01:** alle opplastingsveier bruker atomisk reservasjon/kvittér
+  (`/api/upload`, kladdesignaturer, rapport-PDF-cache og kundeoverføring);
+  bruker- og kundekvoter er additive, samtidighetstestet og
+  `checkUploadQuota` er fjernet.
+
 ## 0.9.22 — 2026-12-17
 
 Rapport-, revisjons- og avtale-PDF-er følger nå språket i forespørselen:

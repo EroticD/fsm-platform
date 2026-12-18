@@ -68,6 +68,8 @@ export async function createInventoryItemAction(formData: FormData) {
     unit: formData.get("unit"),
     minLevel: formData.get("minLevel"),
     description: formData.get("description"),
+    serialTracking: formData.get("serialTracking") ?? "false",
+    lotTracking: formData.get("lotTracking") ?? "false",
   });
   if (!result.ok) {
     redirect(backWith(formData, "feil", detailsCode(result) || result.reason, "/lager"));
@@ -90,6 +92,8 @@ export async function updateInventoryItemAction(formData: FormData) {
     minLevel: formData.get("minLevel"),
     description: formData.get("description"),
     active: formData.get("active") === null ? "false" : "true",
+    serialTracking: formData.get("serialTracking") === null ? "false" : "true",
+    lotTracking: formData.get("lotTracking") === null ? "false" : "true",
   });
   if (!result.ok) {
     redirect(
@@ -167,6 +171,9 @@ export async function adjustStockAction(formData: FormData) {
     reason: formData.get("reason"),
     workOrderId: formData.get("workOrderId"),
     visitId: formData.get("visitId"),
+    serialNumbers: formData.get("serialNumbers"),
+    lotNumbers: formData.get("lotNumbers"),
+    expiryDate: formData.get("expiryDate"),
   });
   if (!result.ok) {
     redirect(
@@ -257,7 +264,10 @@ export async function consumeReservationAction(formData: FormData) {
 
   const id = String(formData.get("reservationId") ?? "");
   const workOrderId = String(formData.get("workOrderId") ?? "");
-  const result = await consumeReservation(actor, id);
+  const result = await consumeReservation(actor, id, {
+    serialNumbers: formData.get("serialNumbers"),
+    lotNumbers: formData.get("lotNumbers"),
+  });
   if (!result.ok) {
     redirect(
       backWith(

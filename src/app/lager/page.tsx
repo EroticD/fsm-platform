@@ -264,6 +264,14 @@ export default async function InventoryPage({
               >
                 <Input id="inventory-description" name="description" />
               </Field>
+              <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+                <input type="checkbox" name="serialTracking" value="true" className="h-5 w-5 rounded border-line" />
+                {t("purchasing.tracking.serialTracking")}
+              </label>
+              <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+                <input type="checkbox" name="lotTracking" value="true" className="h-5 w-5 rounded border-line" />
+                {t("purchasing.tracking.lotTracking")}
+              </label>
               <button
                 className={`${buttonClassName({ variant: "primary" })} sm:col-span-2`}
                 type="submit"

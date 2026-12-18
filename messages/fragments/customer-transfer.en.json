@@ -28,6 +28,11 @@
         "checksum": "SHA-256",
         "expires": "Available until {date}",
         "download": "Download ZIP",
+        "downloadEncrypted": "Download encrypted package (.fsmenc)",
+        "downloadKey": "Download key file",
+        "encryptedNote": "The export is encrypted with the server export key. Keep the key file separate from the package.",
+        "encrypt": "Encrypt the export (AES-256-GCM)",
+        "encryptHelp": "The package is stored as an encrypted .fsmenc file using the passphrase from server configuration. You can download the key file with the package; it is never stored in the database or logs.",
         "reused": "Reused the recent export with the same customers and options."
       },
       "import": {
@@ -163,13 +168,18 @@
       "rateLimitedRetry": "Too many export attempts. Try again in {minutes} minutes.",
       "exportInProgress": "The export is still running. Try again shortly.",
       "moduleDisabled": "The package contains data from a disabled module. Enable the module or create a new export.",
-      "importInProgress": "An import of the same package is already in progress."
+      "importInProgress": "An import of the same package is already in progress.",
+      "encryptionKeyMissing": "Encrypted export was requested, but the server is missing the export key (CUSTOMER_TRANSFER_EXPORT_PASSPHRASE).",
+      "verificationFailed": "Package verification failed. The file may be corrupted or modified.",
+      "workerAttemptsExhausted": "The job was interrupted repeatedly and stopped after the maximum number of attempts. Start a new job or contact operations.",
+      "workerLeaseLost": "Another worker took over the job. This process did not write the result."
     }
   },
   "auditActions": {
     "customerTransfer": {
       "exported": "Exported customer package {checksum}",
       "downloaded": "Downloaded customer package {checksum}",
+      "keyDownloaded": "Downloaded export key for customer package {checksum}",
       "imported": "Imported customer package {checksum} ({count} customers)"
     }
   }

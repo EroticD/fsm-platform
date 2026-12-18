@@ -27,6 +27,13 @@ import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import Icon from "@/components/icons";
 import CustomerToast from "@/components/customer/CustomerToast";
+import BulkOperationsPanel from "@/components/bulk/BulkOperationsPanel";
+import {
+  BulkRowCheckbox,
+  BulkSelectAll,
+  BulkSelectionProvider,
+} from "@/components/bulk/BulkSelection";
+import type { BulkAction } from "@/lib/bulk-operations";
 import { equipmentFeedbackKey } from "@/lib/equipment-feedback";
 
 const STATUS_OPTIONS = ["ACTIVE", "OUT_OF_SERVICE", "RETIRED"] as const;
@@ -94,6 +101,10 @@ export default async function EquipmentPage({
   const user = await getCurrentUser();
   if (!user) redirect("/api/auth/signin");
   if (!hasPermission(user, "equipment.view")) redirect("/");
+
+  const bulkActions: BulkAction[] = hasPermission(user, "equipment.manage")
+    ? ["archive", "restore", "status", "priority"]
+    : [];
 
   const resolved = await searchParams;
   const query = param(resolved.q).trim().slice(0, 120);
@@ -304,26 +315,48 @@ export default async function EquipmentPage({
           <TreeBranch nodes={tree} />
         </Card>
       ) : (
-        <section className="space-y-2" aria-live="polite">
-          {(listData?.items ?? []).map((item) => (
+        <BulkSelectionProvider entity="equipment" actions={bulkActions}>
+          <BulkOperationsPanel />
+          <section className="space-y-2" aria-live="polite">
+            {bulkActions.length > 0 && (listData?.items.length ?? 0) > 0 && (
+              <div className="flex items-center gap-2">
+                <BulkSelectAll
+                  showLabel
+                  items={(listData?.items ?? []).map((item) => ({
+                    id: item.id,
+                    label: item.model,
+                  }))}
+                />
+              </div>
+            )}
+            {(listData?.items ?? []).map((item) => (
             <Card key={item.id} as="article" className="min-w-0 p-4 sm:p-5">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <Link
-                    href={`/enheter/${item.id}`}
-                    className="text-base font-black text-ink underline decoration-signal decoration-2 underline-offset-4"
-                  >
-                    {item.model}
-                  </Link>
-                  <p className="mt-0.5 text-xs text-muted">
-                    {item.serialNumber
-                      ? t("assets.detail.serial") + `: ${item.serialNumber}`
-                      : t("assets.detail.noSerial")}
-                    {" · "}
-                    {item.customer.name}
-                    {item.location ? ` · ${item.location}` : ""}
-                    {item.site ? ` · ${item.site.name}` : ""}
-                  </p>
+                <div className="flex min-w-0 items-start gap-2">
+                  {bulkActions.length > 0 && (
+                    <BulkRowCheckbox
+                      id={item.id}
+                      label={item.model}
+                      className="mt-1"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <Link
+                      href={`/enheter/${item.id}`}
+                      className="text-base font-black text-ink underline decoration-signal decoration-2 underline-offset-4"
+                    >
+                      {item.model}
+                    </Link>
+                    <p className="mt-0.5 text-xs text-muted">
+                      {item.serialNumber
+                        ? t("assets.detail.serial") + `: ${item.serialNumber}`
+                        : t("assets.detail.noSerial")}
+                      {" · "}
+                      {item.customer.name}
+                      {item.location ? ` · ${item.location}` : ""}
+                      {item.site ? ` · ${item.site.name}` : ""}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="rounded-full border border-line bg-paper px-2 py-1 font-bold">
@@ -379,7 +412,8 @@ export default async function EquipmentPage({
               total,
             })}
           />
-        </section>
+          </section>
+        </BulkSelectionProvider>
       )}
     </PageShell>
   );

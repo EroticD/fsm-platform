@@ -191,6 +191,15 @@ export default async function InventoryItemPage({
               <Field id="adjust-reason" label={t("inventory.adjust.reason")}>
                 <Input id="adjust-reason" name="reason" />
               </Field>
+              <Field id="adjust-serials" label={t("purchasing.tracking.serialNumber")}>
+                <Input id="adjust-serials" name="serialNumbers" placeholder={t("purchasing.tracking.serialPlaceholder")} />
+              </Field>
+              <Field id="adjust-lots" label={t("purchasing.tracking.lotNumber")}>
+                <Input id="adjust-lots" name="lotNumbers" placeholder={t("purchasing.tracking.lotPlaceholder")} />
+              </Field>
+              <Field id="adjust-expiry" label={t("purchasing.tracking.expiry")}>
+                <Input id="adjust-expiry" name="expiryDate" type="date" />
+              </Field>
               <button
                 className={buttonClassName({ variant: "primary" })}
                 type="submit"
@@ -305,10 +314,22 @@ export default async function InventoryItemPage({
                               {t("inventory.reservations.release")}
                             </button>
                           </form>
-                          <form action={consumeReservationAction}>
+                          <form action={consumeReservationAction} className="flex flex-wrap items-end gap-2">
                             <input type="hidden" name="returnTo" value={returnTo} />
                             <input type="hidden" name="reservationId" value={reservation.id} />
                             <input type="hidden" name="workOrderId" value={reservation.workOrderId ?? ""} />
+                            <Input
+                              name="serialNumbers"
+                              placeholder={t("purchasing.tracking.serialPlaceholder")}
+                              aria-label={t("purchasing.tracking.serialPlaceholder")}
+                              className="w-auto min-w-36"
+                            />
+                            <Input
+                              name="lotNumbers"
+                              placeholder={t("purchasing.tracking.lotPlaceholder")}
+                              aria-label={t("purchasing.tracking.lotPlaceholder")}
+                              className="w-auto min-w-32"
+                            />
                             <button
                               className={buttonClassName({ variant: "primary", size: "sm" })}
                               type="submit"
@@ -413,6 +434,26 @@ export default async function InventoryItemPage({
                 className="h-5 w-5 rounded border-line"
               />
               {t("inventory.item.active")}
+            </label>
+            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+              <input
+                type="checkbox"
+                name="serialTracking"
+                value="true"
+                defaultChecked={item.serialTracking}
+                className="h-5 w-5 rounded border-line"
+              />
+              {t("purchasing.tracking.serialTracking")}
+            </label>
+            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+              <input
+                type="checkbox"
+                name="lotTracking"
+                value="true"
+                defaultChecked={item.lotTracking}
+                className="h-5 w-5 rounded border-line"
+              />
+              {t("purchasing.tracking.lotTracking")}
             </label>
             <button
               className={`${buttonClassName({ variant: "primary" })} sm:col-span-2`}

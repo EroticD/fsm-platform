@@ -1,0 +1,112 @@
+{
+  "priceBook": {
+    "tiers": {
+      "GOOD": "Dobry",
+      "BETTER": "Lepszy",
+      "BEST": "Najlepszy"
+    },
+    "list": {
+      "title": "Cenniki",
+      "subtitle": "Cenniki z wariantami dobry, lepszy i najlepszy, kosztem własnym i marżą. Użyj cennika przy tworzeniu oferty.",
+      "backToQuotes": "Powrót do ofert",
+      "deleted": "Cennik został usunięty.",
+      "emptyTitle": "Brak cenników",
+      "emptyDescription": "Utwórz cennik i dodaj pozycje dla wariantów dobry, lepszy i najlepszy.",
+      "name": "Nazwa",
+      "currency": "Waluta",
+      "status": "Status",
+      "validity": "Ważność",
+      "items": "Pozycje",
+      "open": "Otwórz",
+      "active": "Aktywny",
+      "inactive": "Nieaktywny",
+      "itemsCount": "{count, plural, one {# pozycja} few {# pozycje} many {# pozycji} other {# pozycji}}",
+      "createTitle": "Nowy cennik",
+      "createSubmit": "Utwórz cennik",
+      "validityRange": "Od {from} do {to}",
+      "validityFrom": "Od {from}",
+      "validityUntil": "Do {to}",
+      "alwaysValid": "Zawsze ważny"
+    },
+    "form": {
+      "details": "Szczegóły cennika",
+      "name": "Nazwa",
+      "description": "Opis",
+      "currency": "Waluta",
+      "status": "Status",
+      "activeOption": "Aktywny",
+      "inactiveOption": "Nieaktywny",
+      "validFrom": "Ważny od",
+      "validTo": "Ważny do",
+      "saving": "Zapisywanie …",
+      "cancel": "Anuluj",
+      "save": "Zapisz zmiany"
+    },
+    "detail": {
+      "back": "Powrót do cenników",
+      "publish": "Opublikuj",
+      "unpublish": "Cofnij publikację",
+      "delete": "Usuń cennik",
+      "deleteConfirm": "Czy usunąć cennik „{name}” wraz ze wszystkimi pozycjami?",
+      "deleteSubmit": "Usuń cennik",
+      "saved": "Zmiany zostały zapisane.",
+      "validity": "Ważność",
+      "updated": "Zaktualizowano",
+      "edit": "Edytuj cennik",
+      "maskedHint": "Koszt własny i marża są zamaskowane dla Twojej roli.",
+      "tierItems": "{included} z {total} pozycji uwzględnionych",
+      "totalSales": "Suma sprzedaży",
+      "totalCost": "Suma kosztów",
+      "totalMargin": "Marża",
+      "marginPercent": "Marża %",
+      "emptyTier": "Brak pozycji w tym poziomie.",
+      "excludedBadge": "Nieuwzględnione",
+      "quantity": "Ilość",
+      "salesPrice": "Cena sprzedaży",
+      "costPrice": "Koszt własny",
+      "margin": "Marża",
+      "editItem": "Edytuj pozycję",
+      "updateItemSubmit": "Zapisz pozycję",
+      "removeItemConfirm": "Czy usunąć pozycję „{label}”?",
+      "removeItem": "Usuń pozycję",
+      "addItem": "Dodaj pozycję",
+      "addItemSubmit": "Dodaj pozycję",
+      "noItems": "Cennik nie ma jeszcze żadnych pozycji.",
+      "itemLabel": "Etykieta",
+      "itemDescription": "Opis",
+      "tier": "Poziom",
+      "unit": "Jednostka",
+      "inventoryItem": "Pozycja magazynowa",
+      "noInventoryItem": "Brak pozycji magazynowej",
+      "sortOrder": "Kolejność",
+      "included": "Uwzględnione w poziomie"
+    },
+    "quote": {
+      "link": "Cennik",
+      "applied": "Cennik został dodany do oferty.",
+      "title": "Dodaj z cennika",
+      "hint": "Wybierz cennik i poziom do dodania. Istniejące pozycje zostaną zachowane, a VAT przeliczony.",
+      "priceBook": "Cennik",
+      "tier": "Poziom",
+      "wholeBook": "Cały cennik",
+      "applying": "Dodawanie …",
+      "apply": "Dodaj"
+    },
+    "errors": {
+      "forbidden": "Nie masz dostępu do zmiany cenników.",
+      "invalid": "Pola są nieprawidłowe. Sprawdź liczby, walutę i daty ważności.",
+      "not_found": "Nie znaleziono cennika.",
+      "conflict": "Nie można teraz wprowadzić tej zmiany.",
+      "generic": "Nie udało się wykonać akcji.",
+      "pricebook": {
+        "inactive": "Cennik nie jest aktywny.",
+        "expired": "Cennik jest poza okresem ważności.",
+        "empty": "Cennik nie ma uwzględnionych pozycji dla wybranego poziomu.",
+        "currency": "Waluta cennika nie jest zgodna z walutą oferty."
+      }
+    }
+  },
+  "nav": {
+    "priceBook": "Cennik"
+  }
+}

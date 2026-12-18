@@ -19,6 +19,12 @@ import {
 import { getDefaultDepartmentId } from "@/lib/departments";
 import { requireModule } from "@/server/modules";
 import {
+  markSerialsOutbound,
+  prepareMovementTracking,
+  registerSerialsOnReceipt,
+  type TrackingInput,
+} from "@/server/inventory-tracking";
+import {
   canTakeFromStock,
   decimalToNumber,
   isLowStock,
@@ -426,6 +432,8 @@ export type InventoryItemDetail = {
     minLevel: number;
     active: boolean;
     description: string | null;
+    serialTracking: boolean;
+    lotTracking: boolean;
   };
   levels: Array<{
     locationId: string;
@@ -488,6 +496,8 @@ export async function getInventoryItem(
       minLevel: true,
       active: true,
       description: true,
+      serialTracking: true,
+      lotTracking: true,
     },
   });
   if (!item) return fail("not_found");
@@ -847,6 +857,8 @@ export async function createInventoryItem(
     unit?: unknown;
     minLevel?: unknown;
     description?: unknown;
+    serialTracking?: unknown;
+    lotTracking?: unknown;
   },
 ): Promise<ServiceResult<{ id: string }>> {
   if (!(await requireModule("inventory"))) return fail("not_found");
@@ -870,6 +882,11 @@ export async function createInventoryItem(
           minLevel: roundQuantity(minLevel),
           description:
             cleanText(input.description, { maxLength: LIMITS.text }) || null,
+          serialTracking:
+            input.serialTracking === true ||
+            String(input.serialTracking) === "true",
+          lotTracking:
+            input.lotTracking === true || String(input.lotTracking) === "true",
         },
         select: { id: true, sku: true, name: true },
       });
@@ -914,6 +931,8 @@ export async function updateInventoryItem(
     minLevel?: unknown;
     description?: unknown;
     active?: unknown;
+    serialTracking?: unknown;
+    lotTracking?: unknown;
   },
 ): Promise<ServiceResult<{ id: string }>> {
   if (!(await requireModule("inventory"))) return fail("not_found");
@@ -946,6 +965,12 @@ export async function updateInventoryItem(
   if (input.active !== undefined) {
     data.active = String(input.active) !== "false";
   }
+  if (input.serialTracking !== undefined) {
+    data.serialTracking = String(input.serialTracking) === "true";
+  }
+  if (input.lotTracking !== undefined) {
+    data.lotTracking = String(input.lotTracking) === "true";
+  }
 
   try {
     return await prisma.$transaction(async (tx) => {
@@ -959,6 +984,8 @@ export async function updateInventoryItem(
           minLevel: true,
           description: true,
           active: true,
+          serialTracking: true,
+          lotTracking: true,
         },
       });
       if (!existing) return fail("not_found");
@@ -1008,6 +1035,9 @@ export type AdjustStockInput = {
   reason?: unknown;
   workOrderId?: unknown;
   visitId?: unknown;
+  serialNumbers?: unknown;
+  lotNumbers?: unknown;
+  expiryDate?: unknown;
 };
 
 /**
@@ -1043,12 +1073,31 @@ export async function adjustStock(
     if (!location) return fail("not_found");
     const item = await tx.inventoryItem.findUnique({
       where: { id: itemId },
-      select: { id: true, sku: true, name: true, active: true },
+      select: {
+        id: true,
+        sku: true,
+        name: true,
+        active: true,
+        serialTracking: true,
+        lotTracking: true,
+      },
     });
     if (!item) return fail("not_found");
     if (!item.active && type !== "ADJUST") {
       return fail("invalid", { code: INVENTORY_ERROR_CODES.invalidItem });
     }
+
+    const prepared = prepareMovementTracking({
+      item,
+      quantity: Math.abs(quantity),
+      tracking: {
+        serialNumbers: input.serialNumbers,
+        lotNumbers: input.lotNumbers,
+        expiryDate: input.expiryDate,
+      },
+      requireTracking: type !== "ADJUST",
+    });
+    if (!prepared.ok) return prepared;
 
     const current = await lockStockLevel(tx, itemId, locationId);
     const next = nextStockQuantity(current, type, quantity);
@@ -1071,6 +1120,9 @@ export async function adjustStock(
         type,
         quantity: type === "ADJUST" ? next - current : Math.abs(quantity),
         reason,
+        serialNumbers: prepared.data.serialNumbers,
+        lotNumbers: prepared.data.lotNumbers,
+        expiryDate: prepared.data.expiryDate,
         workOrderId: hasValue(input.workOrderId)
           ? cleanId(input.workOrderId)
           : null,
@@ -1078,6 +1130,26 @@ export async function adjustStock(
         userId: actor.id,
       },
     });
+    if (type === "IN" && item.serialTracking) {
+      const registered = await registerSerialsOnReceipt(tx, {
+        itemId,
+        locationId,
+        item,
+        quantity: Math.abs(quantity),
+        tracking: prepared.data,
+      });
+      if (!registered.ok) return registered;
+    }
+    if (type === "OUT" && item.serialTracking) {
+      const marked = await markSerialsOutbound(tx, {
+        itemId,
+        locationId,
+        item,
+        serialNumbers: prepared.data.serialNumbers,
+        status: "SCRAPPED",
+      });
+      if (!marked.ok) return marked;
+    }
     await audit(tx, {
       entityType: "InventoryItem",
       entityId: itemId,
@@ -1300,6 +1372,7 @@ async function consumeReservationTx(
   tx: Prisma.TransactionClient,
   actor: ServiceActor,
   reservationId: string,
+  tracking: TrackingInput = {},
 ): Promise<ServiceResult<{ id: string; quantity: number }>> {
   const reservation = await tx.inventoryReservation.findFirst({
     where: { id: reservationId, location: locationScope(actor) },
@@ -1311,7 +1384,14 @@ async function consumeReservationTx(
       status: true,
       workOrderId: true,
       visitId: true,
-      item: { select: { sku: true, name: true } },
+      item: {
+        select: {
+          sku: true,
+          name: true,
+          serialTracking: true,
+          lotTracking: true,
+        },
+      },
       location: { select: { departmentId: true } },
     },
   });
@@ -1326,6 +1406,12 @@ async function consumeReservationTx(
     reservation.locationId,
   );
   const quantity = decimalToNumber(reservation.quantity);
+  const prepared = prepareMovementTracking({
+    item: reservation.item,
+    quantity,
+    tracking,
+  });
+  if (!prepared.ok) return prepared;
   if (!canTakeFromStock(current, quantity)) {
     return fail("conflict", {
       code: INVENTORY_ERROR_CODES.negativeStock,
@@ -1353,12 +1439,26 @@ async function consumeReservationTx(
       locationId: reservation.locationId,
       type: "CONSUME",
       quantity,
+      serialNumbers: prepared.data.serialNumbers,
+      lotNumbers: prepared.data.lotNumbers,
+      expiryDate: prepared.data.expiryDate,
       workOrderId: reservation.workOrderId,
       visitId: reservation.visitId,
       userId: actor.id,
       reservationId: reservation.id,
     },
   });
+  if (reservation.item.serialTracking) {
+    const marked = await markSerialsOutbound(tx, {
+      itemId: reservation.itemId,
+      locationId: reservation.locationId,
+      item: reservation.item,
+      serialNumbers: prepared.data.serialNumbers,
+      status: "CONSUMED",
+      workOrderId: reservation.workOrderId,
+    });
+    if (!marked.ok) return marked;
+  }
   await audit(tx, {
     entityType: "InventoryReservation",
     entityId: reservation.id,
@@ -1374,12 +1474,13 @@ async function consumeReservationTx(
 export async function consumeReservation(
   actor: ServiceActor,
   reservationId: string,
+  tracking: TrackingInput = {},
 ): Promise<ServiceResult<{ id: string; quantity: number }>> {
   if (!(await requireModule("inventory"))) return fail("not_found");
   const denied = requireStockWork(actor);
   if (denied) return denied;
   return prisma.$transaction((tx) =>
-    consumeReservationTx(tx, actor, cleanId(reservationId)),
+    consumeReservationTx(tx, actor, cleanId(reservationId), tracking),
   );
 }
 

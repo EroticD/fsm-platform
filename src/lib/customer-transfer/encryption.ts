@@ -2,10 +2,16 @@
 import {
   createCipheriv,
   createDecipheriv,
+  createHash,
   randomBytes,
   scryptSync,
   timingSafeEqual,
 } from "node:crypto";
+import { createReadStream, createWriteStream } from "node:fs";
+import fs from "node:fs/promises";
+import type { Readable, Writable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { Transform } from "node:stream";
 
 /**
  * Valgfritt kryptert omslag rundt en kundepakke.
@@ -35,6 +41,23 @@ export const ENCRYPTION_MAGIC = Buffer.from(
 export const ENCRYPTION_VERSION = 1;
 export const MIN_PASSPHRASE_LENGTH = 12;
 export const MAX_PASSPHRASE_LENGTH = 1024;
+export const EXPORT_PASSPHRASE_ENV = "CUSTOMER_TRANSFER_EXPORT_PASSPHRASE";
+
+/**
+ * Leser eksportnøkkelen fra serverkonfigurasjonen. Nøkkelen logges aldri og
+ * lagres aldri i jobb-JSON eller database. Returnerer null når den mangler
+ * eller er for kort, slik at workeren kan feile med en stabil kode.
+ */
+export function exportEncryptionPassphrase(): string | null {
+  const value = process.env[EXPORT_PASSPHRASE_ENV]?.trim();
+  if (!value || value.length < MIN_PASSPHRASE_LENGTH) return null;
+  if (value.length > MAX_PASSPHRASE_LENGTH) return null;
+  return value;
+}
+
+export function hasExportEncryptionKey(): boolean {
+  return exportEncryptionPassphrase() !== null;
+}
 
 const TAG_BYTES = 16;
 const KEY_BYTES = 32;
@@ -111,15 +134,8 @@ function deriveKey(passphrase: string, salt: Buffer, params: {
   });
 }
 
-export function encryptPackageBuffer(
-  packageBuffer: Buffer,
-  passphrase: string,
-): Buffer {
+function createEnvelopeHeader(passphrase: string) {
   const secret = assertPassphrase(passphrase);
-  if (!Buffer.isBuffer(packageBuffer) || packageBuffer.length === 0) {
-    throw new TransferCryptoError("encrypted_package_invalid");
-  }
-
   const salt = randomBytes(SALT_BYTES);
   const iv = randomBytes(IV_BYTES);
   const key = deriveKey(secret, salt, SCRYPT);
@@ -136,25 +152,106 @@ export function encryptPackageBuffer(
     cipher: { name: "aes-256-gcm", iv: iv.toString("base64") },
   };
   const headerBytes = Buffer.from(JSON.stringify(header), "utf8");
-  const length = Buffer.allocUnsafe(HEADER_LENGTH_BYTES);
-  length.writeUInt32LE(headerBytes.length, 0);
-
+  const lengthBytes = Buffer.allocUnsafe(HEADER_LENGTH_BYTES);
+  lengthBytes.writeUInt32LE(headerBytes.length, 0);
+  const prefix = Buffer.concat([ENCRYPTION_MAGIC, lengthBytes, headerBytes]);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   // AAD binder headeren (KDF-parametre, salt, IV) til ciphertexten.
-  cipher.setAAD(Buffer.concat([ENCRYPTION_MAGIC, length, headerBytes]));
+  cipher.setAAD(prefix);
+  return { headerBytes, lengthBytes, prefix, key, iv, cipher };
+}
+
+export function encryptPackageBuffer(
+  packageBuffer: Buffer,
+  passphrase: string,
+): Buffer {
+  const secret = assertPassphrase(passphrase);
+  if (!Buffer.isBuffer(packageBuffer) || packageBuffer.length === 0) {
+    throw new TransferCryptoError("encrypted_package_invalid");
+  }
+  const { prefix, cipher } = createEnvelopeHeader(secret);
   const encrypted = Buffer.concat([
     cipher.update(packageBuffer),
     cipher.final(),
   ]);
   const tag = cipher.getAuthTag();
+  return Buffer.concat([prefix, encrypted, tag]);
+}
 
-  return Buffer.concat([
-    ENCRYPTION_MAGIC,
-    length,
-    headerBytes,
-    encrypted,
-    tag,
-  ]);
+export type EncryptedStreamResult = {
+  /** SHA-256 av hele konvolutten (header + ciphertext + tag). */
+  checksum: string;
+  /** Størrelse på hele konvolutten i byte. */
+  size: number;
+};
+
+/**
+ * Krypterer en strøm til en `.fsmenc`-konvolutt uten å holde hele pakken i
+ * minnet. Formatet er identisk med `encryptPackageBuffer`.
+ */
+export async function encryptPackageStream(
+  source: Readable,
+  destination: Writable,
+  passphrase: string,
+): Promise<EncryptedStreamResult> {
+  const secret = assertPassphrase(passphrase);
+  const { prefix, cipher } = createEnvelopeHeader(secret);
+  const hash = createHash("sha256");
+  let size = 0;
+  const write = async (chunk: Buffer): Promise<void> => {
+    hash.update(chunk);
+    size += chunk.length;
+    if (!destination.write(chunk)) {
+      await new Promise<void>((resolve, reject) => {
+        destination.once("drain", resolve);
+        destination.once("error", reject);
+      });
+    }
+  };
+
+  await write(prefix);
+
+  const meter = new Transform({
+    transform(chunk: Buffer, _encoding, callback) {
+      hash.update(chunk);
+      size += chunk.length;
+      callback(null, chunk);
+    },
+  });
+
+  try {
+    await pipeline(source, cipher, meter, destination, { end: false });
+  } catch (error) {
+    destination.destroy();
+    throw error;
+  }
+  const tag = cipher.getAuthTag();
+  await write(tag);
+  destination.end();
+  if (!destination.writableFinished) {
+    await new Promise<void>((resolve, reject) => {
+      destination.once("finish", resolve);
+      destination.once("error", reject);
+    });
+  }
+  return { checksum: hash.digest("hex"), size };
+}
+
+/** Krypterer en lokal fil strømmende til en ny `.fsmenc`-fil. */
+export async function encryptFileStream(
+  sourcePath: string,
+  destinationPath: string,
+  passphrase: string,
+): Promise<EncryptedStreamResult> {
+  const source = createReadStream(sourcePath);
+  const destination = createWriteStream(destinationPath, { mode: 0o600 });
+  try {
+    return await encryptPackageStream(source, destination, passphrase);
+  } catch (error) {
+    destination.destroy();
+    await fs.rm(destinationPath, { force: true }).catch(() => undefined);
+    throw error;
+  }
 }
 
 function parseHeader(buffer: Buffer): {

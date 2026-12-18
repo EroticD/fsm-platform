@@ -28,6 +28,7 @@ import WorkOrderStatusSettingsTab from "@/components/settings/WorkOrderStatusSet
 import DispatchSettingsTab from "@/components/settings/DispatchSettingsTab";
 import WorkforceSettingsTab from "@/components/settings/WorkforceSettingsTab";
 import ModulesTab from "@/components/settings/ModulesTab";
+import MaintenanceTab from "@/components/settings/MaintenanceTab";
 import EquipmentCategoriesTab from "@/components/settings/EquipmentCategoriesTab";
 import PageHeader from "@/components/PageHeader";
 import Icon from "@/components/icons";
@@ -36,6 +37,7 @@ import { chooseSettingsTab } from "@/lib/settings-tabs";
 import { getMapSettingsView } from "@/server/map-settings";
 import { getEmailSettingsView } from "@/server/email-outbox";
 import { getWorkOrderStatusSettings } from "@/server/work-order-status-settings";
+import { getMaintenanceModeView } from "@/server/maintenance-mode";
 import { isSmtpConfigured } from "@/lib/email";
 import { samlConfigErrors, samlProviderConfigs } from "@/lib/saml";
 import { getCurrentUser } from "@/lib/session";
@@ -265,7 +267,8 @@ export default async function SettingsPage({
     canUseSettings &&
     currentTab !== "utstyr" &&
     currentTab !== "kompetanse" &&
-    currentTab !== "sikkerhet"
+    currentTab !== "sikkerhet" &&
+    currentTab !== "vedlikehold"
       ? await getSettingsOverview(user)
       : null;
   if (overview && !overview.ok) redirect("/");
@@ -361,6 +364,10 @@ export default async function SettingsPage({
 
   const moduleRows =
     currentTab === "moduler" && canModules ? await listModuleAdminView() : null;
+  const maintenanceView =
+    currentTab === "vedlikehold" && isAdmin
+      ? await getMaintenanceModeView(user)
+      : null;
   const moduleLabels = moduleRows
     ? Object.fromEntries(
         moduleRows.map((module) => [
@@ -771,6 +778,12 @@ export default async function SettingsPage({
             error={resolvedParams.error}
             ok={resolvedParams.ok === "saved"}
             canManage={isAdmin}
+          />
+        )}
+
+        {currentTab === "vedlikehold" && isAdmin && (
+          <MaintenanceTab
+            initialView={maintenanceView?.ok ? maintenanceView.data : null}
           />
         )}
 

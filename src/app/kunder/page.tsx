@@ -40,6 +40,13 @@ import Icon from "@/components/icons";
 import Pagination, { paginationLabels } from "@/components/Pagination";
 import SavedViews, { ListSearchShortcuts } from "@/components/SavedViews";
 import SubmitButton from "@/components/SubmitButton";
+import BulkOperationsPanel from "@/components/bulk/BulkOperationsPanel";
+import {
+  BulkRowCheckbox,
+  BulkSelectAll,
+  BulkSelectionProvider,
+} from "@/components/bulk/BulkSelection";
+import type { BulkAction } from "@/lib/bulk-operations";
 
 const PAGE_SIZE = DEFAULT_PAGE_SIZE;
 
@@ -112,6 +119,22 @@ export default async function KunderPage({
   const search = q?.trim() || "";
   const requestedPage = parsePage(side);
   const showDeleted = slettet === "1" && user.role === "ADMIN";
+  const bulkActions: BulkAction[] = showDeleted
+    ? user.role === "ADMIN"
+      ? ["restore"]
+      : []
+    : [
+        ...(user.role === "ADMIN" ? (["archive"] as BulkAction[]) : []),
+        ...(office ? (["assign"] as BulkAction[]) : []),
+      ];
+  const bulkStaff = bulkActions.includes("assign")
+    ? await prisma.user.findMany({
+        where: { isActive: true, role: { not: "CUSTOMER" } },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+        take: 200,
+      })
+    : [];
   const deletedFilter = showDeleted ? { not: null } : null;
 
   const sortKey: SortKey = isSortKey(rawSort) ? rawSort : "name";
@@ -539,6 +562,12 @@ export default async function KunderPage({
 
       {/* Desktop: tett tabell på papirflate. Hele raden er klikkbar via en
           dekkende lenke; handlingene løftes over lenken. */}
+      <BulkSelectionProvider
+        entity="customer"
+        actions={bulkActions}
+        assignees={bulkStaff}
+      >
+      <BulkOperationsPanel />
       <Card as="section" className="hidden overflow-hidden md:block">
           <div
             className="overflow-x-auto"
@@ -550,6 +579,16 @@ export default async function KunderPage({
               <caption className="sr-only">{t("customers.list.title")}</caption>
               <thead>
                 <tr>
+                  {bulkActions.length > 0 && (
+                    <th scope="col" className="w-10 px-3 py-2">
+                      <BulkSelectAll
+                        items={customers.map((customer) => ({
+                          id: customer.id,
+                          label: customer.name,
+                        }))}
+                      />
+                    </th>
+                  )}
                   {(
                     [
                       { key: "name", label: t("customers.list.companyName") },
@@ -597,7 +636,10 @@ export default async function KunderPage({
               <tbody>
                 {customers.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-4">
+                    <td
+                      colSpan={bulkActions.length > 0 ? 8 : 7}
+                      className="p-4"
+                    >
                       <EmptyState
                         variant="plain"
                         icon={<Icon name="building" className="h-8 w-8" />}
@@ -633,6 +675,14 @@ export default async function KunderPage({
 
                     return (
                       <tr key={customer.id} className="group relative transition">
+                        {bulkActions.length > 0 && (
+                          <td className="relative z-10 w-10 px-3 py-2 align-top">
+                            <BulkRowCheckbox
+                              id={customer.id}
+                              label={customer.name}
+                            />
+                          </td>
+                        )}
                         <td className="max-w-[22rem] px-3 py-2 align-top">
                           {/*
                            * Raden har ett tabbstopp: tittellenken under. Den
@@ -853,7 +903,15 @@ export default async function KunderPage({
                 className="space-y-3 p-3"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 items-start gap-2">
+                    {bulkActions.length > 0 && (
+                      <BulkRowCheckbox
+                        id={customer.id}
+                        label={customer.name}
+                        className="mt-1"
+                      />
+                    )}
+                    <div className="min-w-0">
                     <Link
                       href={`/kunder/${customer.id}`}
                       prefetch={false}
@@ -873,6 +931,7 @@ export default async function KunderPage({
                           />
                         </p>
                       )}
+                    </div>
                   </div>
                   <span
                     className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${
@@ -1024,6 +1083,7 @@ export default async function KunderPage({
           })
         )}
       </div>
+      </BulkSelectionProvider>
 
       {totalPages > 1 && (
         <div className={`pt-1 ${LEGACY_SURFACE}`}>

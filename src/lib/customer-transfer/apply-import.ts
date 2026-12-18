@@ -8,6 +8,10 @@ import { pagesFromJson } from "@/lib/document-text";
 import { writeFinalFilesLedger } from "./reconcile";
 import { isValidExternalQrValue, normalizeExternalQrValue } from "@/lib/equipment-qr";
 import { generateWorkOrderReference } from "@/lib/work-order-reference";
+import {
+  commitUploadQuota,
+  reserveUploadQuota,
+} from "@/lib/upload-quota";
 import { toAuditActor, type ServiceActor } from "@/server/actor";
 import {
   TRANSFER_ERROR,
@@ -30,6 +34,50 @@ import type {
 } from "./types";
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/**
+ * Opplastingsrader fra kundeimporten skal gå gjennom samme atomiske
+ * kvotereservasjon som vanlige opplastinger. Den ytre importtransaksjonen
+ * sendes inn, slik at låsen og reservasjonen deles med resten av importen.
+ */
+async function createUploadWithQuota(
+  tx: Tx,
+  data: {
+    storedName: string;
+    size: number;
+    uploadedById: string | null;
+    customerId: string | null;
+    [key: string]: unknown;
+  },
+): Promise<string | null> {
+  const reservation = await reserveUploadQuota({
+    userId: data.uploadedById,
+    customerId: data.customerId,
+    size: data.size,
+    tx,
+  });
+  if (!reservation.allowed) {
+    throw new Error("upload_quota_exceeded");
+  }
+  const committed = await commitUploadQuota({
+    reservationId: reservation.reservationId,
+    size: data.size,
+    upload: data as any,
+    tx,
+  });
+  if (!committed.ok) {
+    throw new Error(
+      committed.reason === "quota"
+        ? "upload_quota_exceeded"
+        : "upload_reservation_missing",
+    );
+  }
+  const created = await tx.upload.findUnique({
+    where: { storedName: data.storedName },
+    select: { id: true },
+  });
+  return created?.id ?? null;
+}
 
 function dateOrNull(value: unknown): Date | null {
   if (typeof value !== "string" || !value) return null;
@@ -904,19 +952,17 @@ async function importReports(ctx: ApplyContext) {
     });
     const pdf = allocateFile(ctx, report.pdfFile);
     if (pdf) {
-      await tx.upload.create({
-        data: {
-          storedName: pdf.storedName,
-          originalName: "rapport.pdf",
-          mimeType: "application/pdf",
-          size: pdf.data.length,
-          ownerType: "WORK_ORDER",
-          ownerId: workOrderId,
-          departmentId: order?.departmentId ?? null,
-          customerId: order?.customerId ?? null,
-          uploadedById: ctx.actor.id,
-          contentHash: crypto.createHash("sha256").update(pdf.data).digest("hex"),
-        } as any,
+      await createUploadWithQuota(tx, {
+        storedName: pdf.storedName,
+        originalName: "rapport.pdf",
+        mimeType: "application/pdf",
+        size: pdf.data.length,
+        ownerType: "WORK_ORDER",
+        ownerId: workOrderId,
+        departmentId: order?.departmentId ?? null,
+        customerId: order?.customerId ?? null,
+        uploadedById: ctx.actor.id,
+        contentHash: crypto.createHash("sha256").update(pdf.data).digest("hex"),
       });
     }
     const technicianSignature = allocateFile(ctx, report.technicianSignatureFile);
@@ -1088,18 +1134,16 @@ async function importDocuments(ctx: ApplyContext) {
     });
     ctx.targets.set(entityKey("Document", String(document.id)), created.id);
     if (file) {
-      await tx.upload.create({
-        data: {
-          storedName: file.storedName,
-          originalName: String(document.fileName),
-          mimeType: file.mimeType,
-          size: file.data.length,
-          ownerType: "DOCUMENT",
-          ownerId: created.id,
-          customerId,
-          uploadedById: ctx.actor.id,
-          contentHash: crypto.createHash("sha256").update(file.data).digest("hex"),
-        } as any,
+      await createUploadWithQuota(tx, {
+        storedName: file.storedName,
+        originalName: String(document.fileName),
+        mimeType: file.mimeType,
+        size: file.data.length,
+        ownerType: "DOCUMENT",
+        ownerId: created.id,
+        customerId,
+        uploadedById: ctx.actor.id,
+        contentHash: crypto.createHash("sha256").update(file.data).digest("hex"),
       });
     }
     if (customerId) ctx.affectedCustomers.push(customerId);
@@ -1112,17 +1156,16 @@ async function importDocuments(ctx: ApplyContext) {
     if (!documentId) continue;
     const file = allocateFile(ctx, version.packagePath);
     if (file) {
-      await tx.upload.create({
-        data: {
-          storedName: file.storedName,
-          originalName: String(version.fileName),
-          mimeType: file.mimeType,
-          size: file.data.length,
-          ownerType: "DOCUMENT",
-          ownerId: documentId,
-          uploadedById: ctx.actor.id,
-          contentHash: crypto.createHash("sha256").update(file.data).digest("hex"),
-        } as any,
+      await createUploadWithQuota(tx, {
+        storedName: file.storedName,
+        originalName: String(version.fileName),
+        mimeType: file.mimeType,
+        size: file.data.length,
+        ownerType: "DOCUMENT",
+        ownerId: documentId,
+        customerId: null,
+        uploadedById: ctx.actor.id,
+        contentHash: crypto.createHash("sha256").update(file.data).digest("hex"),
       });
     }
     await tx.documentVersion.create({
@@ -1194,22 +1237,21 @@ async function importUploads(ctx: ApplyContext) {
                 ? targetFor(ctx, "Document", upload.ownerId)
                 : undefined;
     if (!ownerId) continue;
-    const created = await tx.upload.create({
-      data: {
-        storedName: file.storedName,
-        originalName: String(upload.originalName),
-        mimeType: file.mimeType,
-        size: file.data.length,
-        ownerType,
-        ownerId,
-        departmentId: targetFor(ctx, "Department", upload.departmentId) ?? null,
-        customerId: targetFor(ctx, "Customer", upload.customerId) ?? null,
-        uploadedById: ctx.actor.id,
-        contentHash: crypto.createHash("sha256").update(file.data).digest("hex"),
-      } as any,
-      select: { id: true },
+    const createdId = await createUploadWithQuota(tx, {
+      storedName: file.storedName,
+      originalName: String(upload.originalName),
+      mimeType: file.mimeType,
+      size: file.data.length,
+      ownerType,
+      ownerId,
+      departmentId: targetFor(ctx, "Department", upload.departmentId) ?? null,
+      customerId: targetFor(ctx, "Customer", upload.customerId) ?? null,
+      uploadedById: ctx.actor.id,
+      contentHash: crypto.createHash("sha256").update(file.data).digest("hex"),
     });
-    ctx.targets.set(entityKey("Upload", String(upload.id)), created.id);
+    if (createdId) {
+      ctx.targets.set(entityKey("Upload", String(upload.id)), createdId);
+    }
   }
 }
 
@@ -1266,6 +1308,8 @@ export async function applyImport(input: {
   options: ImportOptions;
   /** Hvilke jobbstatusser som er lov å anvende fra. */
   expectedStatuses?: readonly string[];
+  /** XFER-01: workeren må fortsatt eie lease-låsen når transaksjonen låses. */
+  expectedLeaseOwner?: string;
 }): Promise<{
   ok: true;
   targets: Map<string, string>;
@@ -1299,12 +1343,18 @@ export async function applyImport(input: {
         ctx.tx = tx;
         // Serialiser samtidige bekreftelser på samme jobb. Den andre venter på
         // radlåsen og ser deretter at status ikke lenger er DRY_RUN.
-        const locked = await tx.$queryRaw<Array<{ status: string }>>`
-          SELECT "status" FROM "CustomerTransferJob" WHERE "id" = ${input.jobId} FOR UPDATE
+        const locked = await tx.$queryRaw<Array<{ status: string; leaseOwner: string | null }>>`
+          SELECT "status", "leaseOwner" FROM "CustomerTransferJob" WHERE "id" = ${input.jobId} FOR UPDATE
         `;
         const allowed = input.expectedStatuses ?? ["DRY_RUN"];
         if (!locked[0] || !allowed.includes(locked[0].status)) {
           throw new Error("transfer_already_completed");
+        }
+        if (
+          input.expectedLeaseOwner !== undefined &&
+          locked[0].leaseOwner !== input.expectedLeaseOwner
+        ) {
+          throw new Error("transfer_lease_lost");
         }
         const lockKey = `customer-transfer:${input.read.checksum}`;
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
@@ -1357,6 +1407,9 @@ export async function applyImport(input: {
             progressTotal: analysis.entities.length,
             completedAt: new Date(),
             expiresAt,
+            leaseOwner: null,
+            leaseExpiresAt: null,
+            lastError: null,
             resultJson: {
               checksum: input.read.checksum.slice(0, 16),
               schemaVersion: input.read.manifest.schemaVersion,

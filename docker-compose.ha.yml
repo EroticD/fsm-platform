@@ -76,7 +76,9 @@ x-app-env: &app-env
 
 services:
   postgres:
-    image: ${POSTGRES_IMAGE:-postgres:15.13}
+    # Alle standardimager er pinnet med digest; oppdatering skjer bevisst
+    # etter docs/SUPPLY-CHAIN.md (docker buildx imagetools inspect <image>).
+    image: ${POSTGRES_IMAGE:-postgres:15.13@sha256:15d29ec7af31e0f60c2394ed5e3b4d45b6b8d78ffc6faf994e9796c1415b8785}
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-admin}
@@ -124,7 +126,7 @@ services:
   # Named volumes opprettes som root. Postgres kjører som uid 999 og må eie
   # WAL-arkivet for at archive_command skal lykkes.
   wal-archive-init:
-    image: ${POSTGRES_IMAGE:-postgres:15.13}
+    image: ${POSTGRES_IMAGE:-postgres:15.13@sha256:15d29ec7af31e0f60c2394ed5e3b4d45b6b8d78ffc6faf994e9796c1415b8785}
     user: root
     volumes:
       - fsm_wal_archive:/wal
@@ -132,7 +134,7 @@ services:
     restart: "no"
 
   redis:
-    image: ${REDIS_IMAGE:-redis:7.4-alpine}
+    image: ${REDIS_IMAGE:-redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe}
     restart: always
     command:
       - redis-server
@@ -197,7 +199,7 @@ services:
     logging: *default-logging
 
   caddy:
-    image: ${CADDY_IMAGE:-caddy:2.10-alpine}
+    image: ${CADDY_IMAGE:-caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d}
     restart: unless-stopped
     depends_on:
       app:
@@ -218,7 +220,7 @@ services:
   #   docker compose -f docker-compose.ha.yml --profile backup \
   #     run --rm postgres-basebackup
   base-backup-init:
-    image: ${POSTGRES_IMAGE:-postgres:15.13}
+    image: ${POSTGRES_IMAGE:-postgres:15.13@sha256:15d29ec7af31e0f60c2394ed5e3b4d45b6b8d78ffc6faf994e9796c1415b8785}
     profiles: ["backup"]
     user: root
     volumes:
@@ -227,7 +229,7 @@ services:
     restart: "no"
 
   postgres-basebackup:
-    image: ${POSTGRES_IMAGE:-postgres:15.13}
+    image: ${POSTGRES_IMAGE:-postgres:15.13@sha256:15d29ec7af31e0f60c2394ed5e3b4d45b6b8d78ffc6faf994e9796c1415b8785}
     profiles: ["backup"]
     user: "999:999"
     depends_on:
@@ -255,7 +257,7 @@ services:
   # Valgfri lokal S3-kompatibel lagring for test av HA-profilen. I produksjon
   # brukes ekstern S3/MinIO, og denne tjenesten kjøres ikke.
   minio:
-    image: ${MINIO_IMAGE:-minio/minio:RELEASE.2025-04-22T22-12-26Z}
+    image: ${MINIO_IMAGE:-minio/minio:RELEASE.2025-04-22T22-12-26Z@sha256:3f97c5651cb6662b880c787a232b6b34fec8d8922e08d6617b25d241a21164bb}
     profiles: ["minio"]
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]

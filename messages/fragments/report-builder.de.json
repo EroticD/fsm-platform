@@ -1,0 +1,137 @@
+{
+  "reportBuilder": {
+    "meta": {
+      "title": "Berichtsgenerator"
+    },
+    "title": "Berichtsgenerator",
+    "subtitle": "Erstellen Sie eigene Berichte aus auswählbaren Abschnitten, speichern Sie Definitionen und exportieren Sie als CSV oder PDF.",
+    "open": "Berichtsgenerator",
+    "backToProfitability": "Zurück zur Rentabilität",
+    "errors": {
+      "invalid": "Die Einstellungen sind ungültig. Prüfen Sie Zeitraum, Abschnitte und Namen.",
+      "forbidden": "Sie haben keinen Zugriff auf diesen Bericht.",
+      "notFound": "Die Berichtsdefinition wurde nicht gefunden.",
+      "conflict": "Sie haben bereits einen Bericht mit diesem Namen.",
+      "tooLarge": "Der Datensatz ist zu groß. Wählen Sie einen kürzeren Zeitraum oder einen engeren Filter.",
+      "generic": "Etwas ist schiefgelaufen. Versuchen Sie es erneut."
+    },
+    "builder": {
+      "title": "Bericht erstellen",
+      "sectionsLegend": "Abschnitte",
+      "sectionsHint": "Wählen Sie die Abschnitte, die der Bericht enthalten soll.",
+      "filtersLegend": "Filter",
+      "preview": "Vorschau aktualisieren",
+      "previewing": "Aktualisierung …",
+      "name": "Berichtsname",
+      "description": "Beschreibung",
+      "descriptionPlaceholder": "Kurze Beschreibung des Berichts (optional)",
+      "allowedRolesLegend": "Zulässige Rollen",
+      "allowedRolesHint": "Eine leere Auswahl bedeutet, dass alle mit Zugriff auf die Rentabilität den Bericht ausführen können. Wenn Sie Rollen auswählen, können nur diese die geteilte Definition ausführen.",
+      "save": "Bericht speichern",
+      "saving": "Speichern …",
+      "update": "Bericht aktualisieren",
+      "new": "Neuer Bericht",
+      "cancelEdit": "Bearbeitung abbrechen",
+      "saved": "Der Bericht wurde gespeichert.",
+      "deleted": "Der Bericht wurde gelöscht.",
+      "exportCsv": "CSV exportieren",
+      "exportPdf": "PDF exportieren"
+    },
+    "filters": {
+      "from": "Von",
+      "to": "Bis",
+      "department": "Abteilung",
+      "customer": "Kunde",
+      "technician": "Techniker",
+      "allDepartments": "Alle Abteilungen",
+      "allCustomers": "Alle Kunden",
+      "allTechnicians": "Alle Techniker"
+    },
+    "sections": {
+      "title": "Abschnitte",
+      "revenue": "Umsatz",
+      "costs": "Kosten",
+      "margin": "Marge",
+      "hours": "Stunden",
+      "orders": "Arbeitsaufträge",
+      "invoices": "Rechnungen",
+      "expenses": "Auslagen"
+    },
+    "metrics": {
+      "revenue": {
+        "estimated": "Geschätzter Umsatz",
+        "actual": "Tatsächlicher Umsatz",
+        "actualAvailable": "Tatsächlicher Umsatz verfügbar"
+      },
+      "costs": {
+        "estimated": "Geschätzte Kosten"
+      },
+      "margin": {
+        "estimated": "Geschätzte Marge"
+      },
+      "hours": {
+        "work": "Arbeitsstunden",
+        "travel": "Fahrtstunden",
+        "total": "Stunden gesamt",
+        "available": "Verfügbare Stunden",
+        "utilization": "Auslastung"
+      },
+      "orders": {
+        "total": "Arbeitsaufträge gesamt",
+        "completed": "Abgeschlossene Arbeitsaufträge",
+        "cancelled": "Stornierte Arbeitsaufträge",
+        "open": "Offene Arbeitsaufträge",
+        "completionRate": "Abschlussquote",
+        "firstTimeFixRate": "Lösung bei erstem Einsatz",
+        "deviations": "Abweichungen in Berichten"
+      },
+      "invoices": {
+        "available": "Rechnungen verfügbar",
+        "count": "Anzahl Rechnungen",
+        "orders": "Fakturierte Arbeitsaufträge"
+      },
+      "expenses": {
+        "available": "Auslagen verfügbar",
+        "count": "Anzahl Auslagen",
+        "amount": "Auslagenbetrag",
+        "vat": "MwSt. auf Auslagen"
+      }
+    },
+    "flags": {
+      "yes": "ja",
+      "no": "nein",
+      "masked": "••••",
+      "empty": "–"
+    },
+    "unitsShort": {
+      "hour": "Std.",
+      "percent": "%"
+    },
+    "preview": {
+      "title": "Vorschau",
+      "metric": "Kennzahl",
+      "value": "Wert",
+      "noName": "Ohne Namen",
+      "maskedNote": "Maskierte Felder werden als •••• angezeigt, weil die Feldrichtlinie Beträge für Ihre Rolle ausblendet.",
+      "empty": "Keine Abschnitte ausgewählt.",
+      "emptySection": "Keine Kennzahlen in diesem Abschnitt."
+    },
+    "saved": {
+      "title": "Gespeicherte Berichte",
+      "description": "Gespeicherte Definitionen, die Sie besitzen oder ausführen dürfen.",
+      "empty": "Noch keine gespeicherten Berichte.",
+      "load": "Laden",
+      "delete": "Löschen",
+      "deleting": "Löschen …",
+      "exportCsv": "CSV",
+      "exportPdf": "PDF",
+      "roles": "Rollen: {roles}",
+      "allRoles": "Alle mit Zugriff",
+      "updated": "Aktualisiert {date}",
+      "ownedByOther": "Von einem anderen Benutzer geteilt"
+    }
+  },
+  "nav": {
+    "reportBuilder": "Berichtsgenerator"
+  }
+}

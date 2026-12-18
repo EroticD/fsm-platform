@@ -36,6 +36,7 @@ export type ExportRequestInput = {
   includeLegalHold?: boolean;
   includeAudit?: boolean;
   includeSignatures?: boolean;
+  encrypt?: boolean;
 };
 
 /** Kanonisk bestilling: sorterte, unike kunde-id-er og normaliserte valg. */
@@ -47,6 +48,8 @@ export function normaliseExportOptions(input: ExportRequestInput): ExportOptions
     includeLegalHold: input.includeLegalHold ?? false,
     includeAudit: input.includeAudit ?? true,
     includeSignatures: input.includeSignatures ?? false,
+    // Utelates når den er av, slik at eldre kall og lagrede valg er uendret.
+    ...(input.encrypt ? { encrypt: true } : {}),
   };
 }
 
@@ -59,7 +62,7 @@ export function exportRequestFingerprint(options: ExportOptions): string {
   const canonical = JSON.stringify({
     // Versjon 2 tar med modulsnapshotet, slik at en eksport laget før en modul
     // ble slått av ikke gjenbrukes etterpå.
-    version: 2,
+    version: 3,
     customerIds: [...options.customerIds].sort(),
     modules: [...(options.modules ?? [])].sort(),
     includeFiles: options.includeFiles,
@@ -67,6 +70,7 @@ export function exportRequestFingerprint(options: ExportOptions): string {
     includeLegalHold: options.includeLegalHold,
     includeAudit: options.includeAudit,
     includeSignatures: options.includeSignatures,
+    encrypt: Boolean(options.encrypt),
   });
   return createHash("sha256").update(canonical).digest("hex");
 }

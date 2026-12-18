@@ -41,7 +41,10 @@ export type TransferFileEntry = {
     sourceEntityId: string;
     originalName?: string;
   }>;
-  data: Buffer;
+  /** Innebygd innhold (små data-URL-er). Ellers brukes `storageKey`. */
+  data?: Buffer;
+  /** Nøkkel i lagringslaget; leses strømmende inn i ZIP-en. */
+  storageKey?: string;
 };
 
 export type ExportOptions = {
@@ -51,6 +54,8 @@ export type ExportOptions = {
   includeLegalHold: boolean;
   includeAudit: boolean;
   includeSignatures: boolean;
+  /** Lag en kryptert `.fsmenc`-konvolutt med nøkkelen fra serverkonfig. */
+  encrypt?: boolean;
   /**
    * Modulene som var på da eksporten ble bestilt. Utelatt betyr «alle» og
    * brukes av eldre tester/kall. Serveren setter alltid denne.

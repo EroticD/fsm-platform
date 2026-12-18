@@ -1,0 +1,137 @@
+{
+  "reportBuilder": {
+    "meta": {
+      "title": "Report builder"
+    },
+    "title": "Report builder",
+    "subtitle": "Build your own reports from selectable sections, save definitions and export to CSV or PDF.",
+    "open": "Report builder",
+    "backToProfitability": "Back to profitability",
+    "errors": {
+      "invalid": "The settings are invalid. Check the period, sections and name.",
+      "forbidden": "You do not have access to this report.",
+      "notFound": "The report definition was not found.",
+      "conflict": "You already have a report with that name.",
+      "tooLarge": "The data set is too large. Choose a shorter period or a narrower filter.",
+      "generic": "Something went wrong. Try again."
+    },
+    "builder": {
+      "title": "Build report",
+      "sectionsLegend": "Sections",
+      "sectionsHint": "Choose which sections the report should contain.",
+      "filtersLegend": "Filters",
+      "preview": "Update preview",
+      "previewing": "Updating …",
+      "name": "Report name",
+      "description": "Description",
+      "descriptionPlaceholder": "Short description of the report (optional)",
+      "allowedRolesLegend": "Allowed roles",
+      "allowedRolesHint": "An empty selection means everyone with access to profitability can run the report. If you pick roles, only they can run the shared definition.",
+      "save": "Save report",
+      "saving": "Saving …",
+      "update": "Update report",
+      "new": "New report",
+      "cancelEdit": "Cancel editing",
+      "saved": "The report was saved.",
+      "deleted": "The report was deleted.",
+      "exportCsv": "Export CSV",
+      "exportPdf": "Export PDF"
+    },
+    "filters": {
+      "from": "From",
+      "to": "To",
+      "department": "Department",
+      "customer": "Customer",
+      "technician": "Technician",
+      "allDepartments": "All departments",
+      "allCustomers": "All customers",
+      "allTechnicians": "All technicians"
+    },
+    "sections": {
+      "title": "Sections",
+      "revenue": "Revenue",
+      "costs": "Costs",
+      "margin": "Margin",
+      "hours": "Hours",
+      "orders": "Work orders",
+      "invoices": "Invoices",
+      "expenses": "Expenses"
+    },
+    "metrics": {
+      "revenue": {
+        "estimated": "Estimated revenue",
+        "actual": "Actual revenue",
+        "actualAvailable": "Actual revenue available"
+      },
+      "costs": {
+        "estimated": "Estimated cost"
+      },
+      "margin": {
+        "estimated": "Estimated margin"
+      },
+      "hours": {
+        "work": "Work hours",
+        "travel": "Travel hours",
+        "total": "Total hours",
+        "available": "Available hours",
+        "utilization": "Utilisation"
+      },
+      "orders": {
+        "total": "Work orders total",
+        "completed": "Completed work orders",
+        "cancelled": "Cancelled work orders",
+        "open": "Open work orders",
+        "completionRate": "Completion rate",
+        "firstTimeFixRate": "First-time fix",
+        "deviations": "Report deviations"
+      },
+      "invoices": {
+        "available": "Invoices available",
+        "count": "Invoice count",
+        "orders": "Invoiced work orders"
+      },
+      "expenses": {
+        "available": "Expenses available",
+        "count": "Expense count",
+        "amount": "Expense amount",
+        "vat": "Expense VAT"
+      }
+    },
+    "flags": {
+      "yes": "yes",
+      "no": "no",
+      "masked": "••••",
+      "empty": "–"
+    },
+    "unitsShort": {
+      "hour": "h",
+      "percent": "%"
+    },
+    "preview": {
+      "title": "Preview",
+      "metric": "Metric",
+      "value": "Value",
+      "noName": "Untitled",
+      "maskedNote": "Masked fields are shown as •••• because the field policy hides amounts for your role.",
+      "empty": "No sections selected.",
+      "emptySection": "No metrics in this section."
+    },
+    "saved": {
+      "title": "Saved reports",
+      "description": "Saved definitions you own or have access to run.",
+      "empty": "No saved reports yet.",
+      "load": "Load",
+      "delete": "Delete",
+      "deleting": "Deleting …",
+      "exportCsv": "CSV",
+      "exportPdf": "PDF",
+      "roles": "Roles: {roles}",
+      "allRoles": "Everyone with access",
+      "updated": "Updated {date}",
+      "ownedByOther": "Shared by another user"
+    }
+  },
+  "nav": {
+    "reportBuilder": "Report builder"
+  }
+}

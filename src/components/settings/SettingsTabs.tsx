@@ -61,6 +61,7 @@ const TAB_META: Record<SettingsTabKey, SettingsTabMeta> = {
     labelKey: "settings.tabs.customerTransfer",
   },
   moduler: { icon: "grid", labelKey: "settings.tabs.modules" },
+  vedlikehold: { icon: "settings", labelKey: "maintenance.settings.tab" },
 };
 
 export const SETTINGS_TAB_SELECT_ID = "settings-tab-select";

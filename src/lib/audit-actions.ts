@@ -791,6 +791,426 @@ const rules: Rule[] = [
     translate: (m, t) =>
       t("auditActions.export.payrollBasis", { from: m[1], to: m[2] }),
   },
+
+  // -------------------------------------------------------------- masseoperasjoner
+  {
+    pattern: /^Masseoperasjon: arkiverte kunden «(.*)»$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.customerArchived", { name: m[1] }),
+  },
+  {
+    pattern: /^Masseoperasjon: gjenopprettet kunden «(.*)»$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.customerRestored", { name: m[1] }),
+  },
+  {
+    pattern:
+      /^Masseoperasjon: tildelte (.+) som ansvarlig for kunden «(.*)»$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.customerAssigned", {
+        technician: m[1],
+        name: m[2],
+      }),
+  },
+  {
+    pattern: /^Masseoperasjon: arkiverte utstyret «(.*)»$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.equipmentArchived", { name: m[1] }),
+  },
+  {
+    pattern: /^Masseoperasjon: gjenopprettet utstyret «(.*)»$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.equipmentRestored", { name: m[1] }),
+  },
+  {
+    pattern:
+      /^Masseoperasjon: endret status på utstyret «(.*)» til (ACTIVE|OUT_OF_SERVICE|RETIRED)$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.equipmentStatusChanged", {
+        name: m[1],
+        status: t(`assets.status.${m[2]}`),
+      }),
+  },
+  {
+    pattern:
+      /^Masseoperasjon: endret prioritet på utstyret «(.*)» til ([123])$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.equipmentPriorityChanged", {
+        name: m[1],
+        priority: t(`assets.criticality.${m[2]}`),
+      }),
+  },
+  {
+    pattern: /^Masseoperasjon: arkiverte oppdraget «(.*)»$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.workOrderArchived", { title: m[1] }),
+  },
+  {
+    pattern: /^Masseoperasjon: gjenopprettet oppdraget «(.*)»$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.workOrderRestored", { title: m[1] }),
+  },
+  {
+    pattern:
+      /^Masseoperasjon: tildelte (.+) som montør på oppdraget «(.*)»$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.workOrderAssigned", {
+        technician: m[1],
+        title: m[2],
+      }),
+  },
+  {
+    pattern: /^Masseoperasjon: la til tags på oppdraget «(.*)»: (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.workOrderTagsAdded", { title: m[1], tags: m[2] }),
+  },
+  {
+    pattern: /^Masseoperasjon: fjernet tags fra oppdraget «(.*)»: (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.bulk.workOrderTagsRemoved", {
+        title: m[1],
+        tags: m[2],
+      }),
+  },
+  {
+    pattern:
+      /^Masseoperasjon: endret status på oppdraget «(.*)» til (OPEN|PENDING|PLANNED|WAITING|IN_PROGRESS|COMPLETED|CANCELLED)$/,
+    translate: (m, t) => {
+      const statusKeys: Record<string, string> = {
+        OPEN: "orders.detail.statusOpen",
+        PENDING: "orders.detail.statusPending",
+        PLANNED: "orders.detail.statusPlanned",
+        WAITING: "orders.detail.statusWaiting",
+        IN_PROGRESS: "orders.detail.statusInProgress",
+        COMPLETED: "orders.detail.statusCompleted",
+        CANCELLED: "orders.detail.statusCancelled",
+      };
+      return t("auditActions.bulk.workOrderStatusChanged", {
+        title: m[1],
+        status: t(statusKeys[m[2]] ?? m[2]),
+      });
+    },
+  },
+  {
+    pattern:
+      /^Masseoperasjon avvist for (kunde|utstyr|oppdrag) «(.*)»: (.+)$/,
+    translate: (m, t) => {
+      const entityKeys: Record<string, string> = {
+        kunde: "auditActions.bulk.entities.customer",
+        utstyr: "auditActions.bulk.entities.equipment",
+        oppdrag: "auditActions.bulk.entities.workOrder",
+      };
+      const reasonKeys: Record<string, string> = {
+        not_found: "auditActions.bulk.reasons.not_found",
+        forbidden: "auditActions.bulk.reasons.forbidden",
+        legal_hold: "auditActions.bulk.reasons.legal_hold",
+        locked: "auditActions.bulk.reasons.locked",
+        not_archived: "auditActions.bulk.reasons.not_archived",
+        invalid_technician: "auditActions.bulk.reasons.invalid_technician",
+        unknown_tag: "auditActions.bulk.reasons.unknown_tag",
+        conflict: "auditActions.bulk.reasons.conflict",
+        unsupported: "auditActions.bulk.reasons.unsupported",
+        error: "auditActions.bulk.reasons.error",
+      };
+      const reasonKey = reasonKeys[m[3]];
+      return t("auditActions.bulk.denied", {
+        entity: t(entityKeys[m[1]] ?? m[1]),
+        label: m[2],
+        reason: reasonKey ? t(reasonKey) : m[3],
+      });
+    },
+  },
+
+  // ------------------------------------------------------------ automatisk lukking (FLD-02)
+  {
+    pattern: /^Auto-lukket oppdrag: (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.workOrder.autoClosed", { title: m[1] }),
+  },
+
+  // ------------------------------------------------------------- rapportbygger (BI-01)
+  {
+    pattern: /^Opprettet rapportdefinisjon «(.*)»$/,
+    translate: (m, t) =>
+      t("auditActions.reportDefinition.created", { name: m[1] }),
+  },
+  {
+    pattern: /^Oppdaterte rapportdefinisjon «(.*)»$/,
+    translate: (m, t) =>
+      t("auditActions.reportDefinition.updated", { name: m[1] }),
+  },
+  {
+    pattern: /^Slettet rapportdefinisjon «(.*)»$/,
+    translate: (m, t) =>
+      t("auditActions.reportDefinition.deleted", { name: m[1] }),
+  },
+  {
+    pattern:
+      /^Eksporterte rapport «(.*)» som (CSV|PDF) for ([^–]+)–([^–]+)$/,
+    translate: (m, t) =>
+      t("auditActions.reportDefinition.exported", {
+        name:
+          m[1] === "Uten navn"
+            ? t("auditActions.reportDefinition.untitled")
+            : m[1],
+        format: m[2],
+        from: m[3],
+        to: m[4],
+      }),
+  },
+
+  // ---------------------------------------------------------------- prisbøker (REV-03)
+  {
+    pattern: /^Opprettet prisbok: (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.priceBook.created", { name: m[1] }),
+  },
+  {
+    pattern: /^Oppdaterte prisbok: (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.priceBook.updated", { name: m[1] }),
+  },
+  {
+    pattern: /^Publiserte prisbok: (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.priceBook.published", { name: m[1] }),
+  },
+  {
+    pattern: /^Avpubliserte prisbok: (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.priceBook.unpublished", { name: m[1] }),
+  },
+  {
+    pattern: /^Slettet prisbok: (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.priceBook.deleted", { name: m[1] }),
+  },
+  {
+    pattern:
+      /^La til prisboklinje (.*) \((GOOD|BETTER|BEST)\) i (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.priceBook.itemAdded", {
+        label: m[1],
+        tier: m[2],
+        book: m[3],
+      }),
+  },
+  {
+    pattern:
+      /^Oppdaterte prisboklinje (.*) \((GOOD|BETTER|BEST)\) i (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.priceBook.itemUpdated", {
+        label: m[1],
+        tier: m[2],
+        book: m[3],
+      }),
+  },
+  {
+    pattern:
+      /^Fjernet prisboklinje (.*) \((GOOD|BETTER|BEST)\) fra (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.priceBook.itemRemoved", {
+        label: m[1],
+        tier: m[2],
+        book: m[3],
+      }),
+  },
+  {
+    pattern:
+      /^La til prisbok (.*) \((GOOD|BETTER|BEST)\) i tilbudet (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.priceBook.appliedWithTier", {
+        book: m[1],
+        tier: m[2],
+        quote: m[3],
+      }),
+  },
+  {
+    pattern: /^La til prisbok (.*) i tilbudet (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.priceBook.appliedWithoutTier", {
+        book: m[1],
+        quote: m[2],
+      }),
+  },
+
+  // ---------------------------------------------------------------- innkjøp (INV-01)
+  {
+    pattern: /^Opprettet leverandørfaktura (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.invoiceCreated", { number: m[1] }),
+  },
+  {
+    pattern: /^Endret leverandørfaktura (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.invoiceUpdated", { number: m[1] }),
+  },
+  {
+    pattern:
+      /^Matchet leverandørfaktura (.+): (OPEN|MATCHED|DISPUTED)$/,
+    translate: (m, t) => {
+      const statusKeys: Record<string, string> = {
+        OPEN: "auditActions.purchasing.invoiceStatuses.open",
+        MATCHED: "auditActions.purchasing.invoiceStatuses.matched",
+        DISPUTED: "auditActions.purchasing.invoiceStatuses.disputed",
+      };
+      return t("auditActions.purchasing.invoiceMatched", {
+        number: m[1],
+        status: t(statusKeys[m[2]] ?? m[2]),
+      });
+    },
+  },
+  {
+    pattern:
+      /^Endret status på leverandørfaktura (.+) til (OPEN|MATCHED|APPROVED|PAID|DISPUTED|CREDITED)$/,
+    translate: (m, t) => {
+      const statusKeys: Record<string, string> = {
+        OPEN: "auditActions.purchasing.invoiceStatuses.open",
+        MATCHED: "auditActions.purchasing.invoiceStatuses.matched",
+        APPROVED: "auditActions.purchasing.invoiceStatuses.approved",
+        PAID: "auditActions.purchasing.invoiceStatuses.paid",
+        DISPUTED: "auditActions.purchasing.invoiceStatuses.disputed",
+        CREDITED: "auditActions.purchasing.invoiceStatuses.credited",
+      };
+      return t("auditActions.purchasing.invoiceStatusChanged", {
+        number: m[1],
+        status: t(statusKeys[m[2]] ?? m[2]),
+      });
+    },
+  },
+  {
+    pattern: /^Krediterte leverandørfaktura (.+) via retur (.+)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.invoiceCredited", {
+        number: m[1],
+        returnNumber: m[2],
+      }),
+  },
+  {
+    pattern: /^Opprettet retur (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.returnCreated", { number: m[1] }),
+  },
+  {
+    pattern: /^Sendte retur (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.returnSent", { number: m[1] }),
+  },
+  {
+    pattern: /^Kansellerte retur (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.returnCancelled", { number: m[1] }),
+  },
+  {
+    pattern: /^Krediterte retur (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.returnCredited", { number: m[1] }),
+  },
+  {
+    pattern:
+      /^Sendte innkjøpsordre (.+) via (EMAIL|EDI|CSV|MANUAL)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.orderDispatched", {
+        number: m[1],
+        method: m[2],
+      }),
+  },
+  {
+    pattern:
+      /^Lastet ned utsending for (.+) \((json|csv|edi)\)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.orderDispatchDownloaded", {
+        number: m[1],
+        format: m[2],
+      }),
+  },
+  {
+    pattern: /^Opprettet etterfyllingsregel for (\S+) (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.reorderRuleCreated", {
+        sku: m[1],
+        name: m[2],
+      }),
+  },
+  {
+    pattern: /^Endret etterfyllingsregel for (\S+) (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.reorderRuleUpdated", {
+        sku: m[1],
+        name: m[2],
+      }),
+  },
+  {
+    pattern: /^Slettet etterfyllingsregel for (\S+) (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.reorderRuleDeleted", {
+        sku: m[1],
+        name: m[2],
+      }),
+  },
+  {
+    pattern: /^Etterfylling opprettet innkjøpsordre (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.reorderOrderCreated", {
+        number: m[1],
+      }),
+  },
+  {
+    pattern: /^Utløste etterfylling for (\S+) (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.purchasing.reorderTriggered", {
+        sku: m[1],
+        name: m[2],
+      }),
+  },
+
+  // -------------------------------------------------------------- vedlikehold (PLAT-11)
+  {
+    pattern: /^Slått på vedlikeholdsmodus$/,
+    translate: (_m, t) => t("auditActions.maintenance.enabled"),
+  },
+  {
+    pattern: /^Slått av vedlikeholdsmodus$/,
+    translate: (_m, t) => t("auditActions.maintenance.disabled"),
+  },
+
+  // ----------------------------------------------------------- kundeoverføring (XFER-01)
+  {
+    pattern: /^Startet kundeeksport for (\d+) kunder$/,
+    translate: (m, t) =>
+      t("auditActions.customerTransfer.exportStarted", {
+        count: Number(m[1]),
+      }),
+  },
+  {
+    pattern: /^Bygde kundeeksport for (\d+) kunder$/,
+    translate: (m, t) =>
+      t("auditActions.customerTransfer.exportBuilt", {
+        count: Number(m[1]),
+      }),
+  },
+  {
+    pattern: /^Kundeeksport feilet$/,
+    translate: (_m, t) =>
+      t("auditActions.customerTransfer.exportFailed"),
+  },
+  {
+    pattern: /^Lastet ned eksportnøkkel: (.*)$/,
+    translate: (m, t) =>
+      t("auditActions.customerTransfer.exportKeyDownloaded", {
+        checksum: m[1],
+      }),
+  },
+  {
+    pattern: /^Kunne ikke dekryptere importpakke$/,
+    translate: (_m, t) =>
+      t("auditActions.customerTransfer.importDecryptFailed"),
+  },
+  {
+    pattern: /^Dekrypterte importpakke$/,
+    translate: (_m, t) =>
+      t("auditActions.customerTransfer.importDecrypted"),
+  },
 ];
 
 /**

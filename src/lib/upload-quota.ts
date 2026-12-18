@@ -32,14 +32,13 @@ export function customerQuotaBytes(): number {
   return quotaFromEnv("UPLOAD_QUOTA_CUSTOMER_MB", DEFAULT_CUSTOMER_QUOTA_BYTES);
 }
 
-export type UploadQuotaResult =
-  | { allowed: true }
-  | {
-      allowed: false;
-      scope: "user" | "customer";
-      usedBytes: number;
-      limitBytes: number;
-    };
+/**
+ * Systemopplastinger (for eksempel mellomlagrede rapport-PDF-er) har ingen
+ * bruker. Reservasjonsraden har ikke-nullbar `userId` i skjemaet, så vi bruker
+ * en reservert verdi og slår av brukerkvoten for slike rader. Kundekvoten
+ * gjelder fortsatt.
+ */
+export const SYSTEM_QUOTA_USER_ID = "__system__";
 
 export type UploadQuotaReservationResult =
   | {
@@ -68,7 +67,7 @@ export type UploadQuotaCommitResult =
   | { ok: false; reason: "missing" };
 
 type QuotaSubject = {
-  userId: string;
+  userId: string | null;
   customerId: string | null;
 };
 
@@ -86,7 +85,8 @@ async function lockQuotaSubjects(
   tx: Prisma.TransactionClient,
   subject: QuotaSubject,
 ) {
-  const keys = [`user:${subject.userId}`];
+  const keys: string[] = [];
+  if (subject.userId) keys.push(`user:${subject.userId}`);
   if (subject.customerId) keys.push(`customer:${subject.customerId}`);
   keys.sort();
   for (const key of keys) {
@@ -123,34 +123,28 @@ function normaliseSize(size: number): number {
   return Number.isFinite(size) ? Math.max(0, Math.floor(size)) : 0;
 }
 
-/**
- * Reserverer plass for én opplasting før filen flyttes til endelig mappe.
- *
- * Brukerkvoten er rullerende 24 timer; kunderkvoten er samlet lagringsbruk.
- * Både ferdige `Upload`-rader og andre aktive reservasjoner telles. Låsen gjør
- * kontroll og innsetting atomisk, slik at samtidige opplastinger ikke kan
- * passere grensen sammen. Reservasjonen må alltid avsluttes med
- * `commitUploadQuota` eller `releaseUploadQuota`; utløpte rader ignoreres og
- * ryddes av cronjobben.
- */
-export async function reserveUploadQuota(input: {
-  userId: string;
+type ReserveQuotaInput = {
+  /** `null` for systemopplastinger som ikke skal belaste en brukers kvote. */
+  userId: string | null;
   customerId: string | null;
   size: number;
-  now?: Date;
-}): Promise<UploadQuotaReservationResult> {
-  const now = input.now ?? new Date();
+};
+
+async function reserveUploadQuotaInTx(
+  tx: Prisma.TransactionClient,
+  input: ReserveQuotaInput & { now: Date; size: number },
+): Promise<UploadQuotaReservationResult> {
+  const { now, size } = input;
   const since = new Date(now.getTime() - DAY_MS);
-  const size = normaliseSize(input.size);
   const userLimit = userQuotaBytes();
   const customerLimit = customerQuotaBytes();
 
-  return prisma.$transaction(async (tx) => {
-    await lockQuotaSubjects(tx, {
-      userId: input.userId,
-      customerId: input.customerId,
-    });
+  await lockQuotaSubjects(tx, {
+    userId: input.userId,
+    customerId: input.customerId,
+  });
 
+  if (input.userId) {
     const userTotal =
       (await sumUploads(tx, {
         uploadedById: input.userId,
@@ -159,51 +153,181 @@ export async function reserveUploadQuota(input: {
       (await sumActiveReservations(tx, { userId: input.userId }, now));
     if (userTotal + size > userLimit) {
       return {
-        allowed: false as const,
-        scope: "user" as const,
+        allowed: false,
+        scope: "user",
         usedBytes: userTotal,
         limitBytes: userLimit,
       };
     }
+  }
 
-    if (input.customerId) {
-      const customerTotal =
-        (await sumUploads(tx, { customerId: input.customerId })) +
-        (await sumActiveReservations(
-          tx,
-          { customerId: input.customerId },
-          now,
-        ));
-      if (customerTotal + size > customerLimit) {
-        return {
-          allowed: false as const,
-          scope: "customer" as const,
-          usedBytes: customerTotal,
-          limitBytes: customerLimit,
-        };
-      }
+  if (input.customerId) {
+    const customerTotal =
+      (await sumUploads(tx, { customerId: input.customerId })) +
+      (await sumActiveReservations(
+        tx,
+        { customerId: input.customerId },
+        now,
+      ));
+    if (customerTotal + size > customerLimit) {
+      return {
+        allowed: false,
+        scope: "customer",
+        usedBytes: customerTotal,
+        limitBytes: customerLimit,
+      };
     }
+  }
 
-    const expiresAt = new Date(
-      now.getTime() + UPLOAD_QUOTA_RESERVATION_TTL_MS,
-    );
-    const reservation = await tx.uploadQuotaReservation.create({
-      data: {
-        userId: input.userId,
-        customerId: input.customerId,
-        size,
-        expiresAt,
-      },
-      select: { id: true },
-    });
-
-    return {
-      allowed: true as const,
-      reservationId: reservation.id,
-      reservedBytes: size,
+  const expiresAt = new Date(now.getTime() + UPLOAD_QUOTA_RESERVATION_TTL_MS);
+  const reservation = await tx.uploadQuotaReservation.create({
+    data: {
+      // Skjemaet krever userId; sentinelverdien gjør at commit vet at
+      // brukerkvoten skal hoppes over for systemopplastinger.
+      userId: input.userId ?? SYSTEM_QUOTA_USER_ID,
+      customerId: input.customerId,
+      size,
       expiresAt,
-    };
+    },
+    select: { id: true },
   });
+
+  return {
+    allowed: true,
+    reservationId: reservation.id,
+    reservedBytes: size,
+    expiresAt,
+  };
+}
+
+/**
+ * Reserverer plass for én opplasting før filen flyttes til endelig mappe.
+ *
+ * Brukerkvoten er rullerende 24 timer; kundekvoten er samlet lagringsbruk.
+ * Begge gjelder samtidig (additivt): en opplasting må ha plass i både
+ * brukerens og kundens kvote. Både ferdige `Upload`-rader og andre aktive
+ * reservasjoner telles. Låsen gjør kontroll og innsetting atomisk, slik at
+ * samtidige opplastinger ikke kan passere grensen sammen. Reservasjonen må
+ * alltid avsluttes med `commitUploadQuota` eller `releaseUploadQuota`; utløpte
+ * rader ignoreres og ryddes av cronjobben.
+ *
+ * `tx` brukes av kallsteder som allerede står i en transaksjon (for eksempel
+ * kundeimport). Da deles låsen og reservasjonen med den ytre transaksjonen.
+ */
+export async function reserveUploadQuota(input: {
+  userId: string | null;
+  customerId: string | null;
+  size: number;
+  now?: Date;
+  tx?: Prisma.TransactionClient;
+}): Promise<UploadQuotaReservationResult> {
+  const params = {
+    userId: input.userId,
+    customerId: input.customerId,
+    size: normaliseSize(input.size),
+    now: input.now ?? new Date(),
+  };
+  if (input.tx) return reserveUploadQuotaInTx(input.tx, params);
+  return prisma.$transaction((tx) => reserveUploadQuotaInTx(tx, params));
+}
+
+type CommitQuotaInput = {
+  reservationId: string;
+  size: number;
+  upload: Omit<Prisma.UploadUncheckedCreateInput, "size">;
+};
+
+async function commitUploadQuotaInTx(
+  tx: Prisma.TransactionClient,
+  input: CommitQuotaInput & { now: Date; size: number },
+): Promise<UploadQuotaCommitResult> {
+  const { now, size } = input;
+  const since = new Date(now.getTime() - DAY_MS);
+
+  const reservation = await tx.uploadQuotaReservation.findUnique({
+    where: { id: input.reservationId },
+    select: {
+      id: true,
+      userId: true,
+      customerId: true,
+      size: true,
+      expiresAt: true,
+    },
+  });
+  if (!reservation || reservation.expiresAt.getTime() <= now.getTime()) {
+    return { ok: false, reason: "missing" };
+  }
+
+  // Sentinelraden fra en systemopplasting skal bare belaste kundekvoten.
+  const quotaUserId =
+    reservation.userId === SYSTEM_QUOTA_USER_ID ? null : reservation.userId;
+
+  await lockQuotaSubjects(tx, {
+    userId: quotaUserId,
+    customerId: reservation.customerId,
+  });
+
+  if (quotaUserId) {
+    const userLimit = userQuotaBytes();
+    const userTotal =
+      (await sumUploads(tx, {
+        uploadedById: quotaUserId,
+        createdAt: { gte: since },
+      })) +
+      (await sumActiveReservations(
+        tx,
+        { userId: reservation.userId, id: { not: reservation.id } },
+        now,
+      ));
+    if (userTotal + size > userLimit) {
+      await tx.uploadQuotaReservation.delete({
+        where: { id: reservation.id },
+      });
+      return {
+        ok: false,
+        reason: "quota",
+        scope: "user",
+        usedBytes: userTotal,
+        limitBytes: userLimit,
+      };
+    }
+  }
+
+  if (reservation.customerId) {
+    const customerLimit = customerQuotaBytes();
+    const customerTotal =
+      (await sumUploads(tx, { customerId: reservation.customerId })) +
+      (await sumActiveReservations(
+        tx,
+        {
+          customerId: reservation.customerId,
+          id: { not: reservation.id },
+        },
+        now,
+      ));
+    if (customerTotal + size > customerLimit) {
+      await tx.uploadQuotaReservation.delete({
+        where: { id: reservation.id },
+      });
+      return {
+        ok: false,
+        reason: "quota",
+        scope: "customer",
+        usedBytes: customerTotal,
+        limitBytes: customerLimit,
+      };
+    }
+  }
+
+  await tx.upload.create({
+    data: { ...input.upload, size },
+    select: { id: true },
+  });
+  await tx.uploadQuotaReservation.delete({
+    where: { id: reservation.id },
+  });
+
+  return { ok: true };
 }
 
 /**
@@ -219,91 +343,16 @@ export async function commitUploadQuota(input: {
   size: number;
   upload: Omit<Prisma.UploadUncheckedCreateInput, "size">;
   now?: Date;
+  tx?: Prisma.TransactionClient;
 }): Promise<UploadQuotaCommitResult> {
-  const now = input.now ?? new Date();
-  const since = new Date(now.getTime() - DAY_MS);
-  const size = normaliseSize(input.size);
-
-  return prisma.$transaction(async (tx) => {
-    const reservation = await tx.uploadQuotaReservation.findUnique({
-      where: { id: input.reservationId },
-      select: {
-        id: true,
-        userId: true,
-        customerId: true,
-        size: true,
-        expiresAt: true,
-      },
-    });
-    if (!reservation || reservation.expiresAt.getTime() <= now.getTime()) {
-      return { ok: false as const, reason: "missing" as const };
-    }
-
-    await lockQuotaSubjects(tx, {
-      userId: reservation.userId,
-      customerId: reservation.customerId,
-    });
-
-    const userLimit = userQuotaBytes();
-    const userTotal =
-      (await sumUploads(tx, {
-        uploadedById: reservation.userId,
-        createdAt: { gte: since },
-      })) +
-      (await sumActiveReservations(
-        tx,
-        { userId: reservation.userId, id: { not: reservation.id } },
-        now,
-      ));
-    if (userTotal + size > userLimit) {
-      await tx.uploadQuotaReservation.delete({
-        where: { id: reservation.id },
-      });
-      return {
-        ok: false as const,
-        reason: "quota" as const,
-        scope: "user" as const,
-        usedBytes: userTotal,
-        limitBytes: userLimit,
-      };
-    }
-
-    if (reservation.customerId) {
-      const customerLimit = customerQuotaBytes();
-      const customerTotal =
-        (await sumUploads(tx, { customerId: reservation.customerId })) +
-        (await sumActiveReservations(
-          tx,
-          {
-            customerId: reservation.customerId,
-            id: { not: reservation.id },
-          },
-          now,
-        ));
-      if (customerTotal + size > customerLimit) {
-        await tx.uploadQuotaReservation.delete({
-          where: { id: reservation.id },
-        });
-        return {
-          ok: false as const,
-          reason: "quota" as const,
-          scope: "customer" as const,
-          usedBytes: customerTotal,
-          limitBytes: customerLimit,
-        };
-      }
-    }
-
-    await tx.upload.create({
-      data: { ...input.upload, size },
-      select: { id: true },
-    });
-    await tx.uploadQuotaReservation.delete({
-      where: { id: reservation.id },
-    });
-
-    return { ok: true as const };
-  });
+  const params = {
+    reservationId: input.reservationId,
+    upload: input.upload,
+    size: normaliseSize(input.size),
+    now: input.now ?? new Date(),
+  };
+  if (input.tx) return commitUploadQuotaInTx(input.tx, params);
+  return prisma.$transaction((tx) => commitUploadQuotaInTx(tx, params));
 }
 
 /** Frigjør en reservasjon uten å skrive noe. Idempotent. */
@@ -321,58 +370,4 @@ export async function releaseExpiredUploadQuotaReservations(
     where: { expiresAt: { lte: now } },
   });
   return deleted.count;
-}
-
-/**
- * Kontrollerer kvotene uten å reservere plass.
- *
- * Beholdes for diagnose og tester. Opplastingsruten bruker
- * `reserveUploadQuota`, fordi en ren lesning ikke er atomisk under samtidige
- * opplastinger.
- */
-export async function checkUploadQuota(input: {
-  userId: string;
-  customerId: string | null;
-  size: number;
-  now?: Date;
-}): Promise<UploadQuotaResult> {
-  const now = input.now ?? new Date();
-  const since = new Date(now.getTime() - DAY_MS);
-  const size = normaliseSize(input.size);
-
-  const userLimit = userQuotaBytes();
-  const userTotal =
-    (await sumUploads(prisma, {
-      uploadedById: input.userId,
-      createdAt: { gte: since },
-    })) + (await sumActiveReservations(prisma, { userId: input.userId }, now));
-  if (userTotal + size > userLimit) {
-    return {
-      allowed: false,
-      scope: "user",
-      usedBytes: userTotal,
-      limitBytes: userLimit,
-    };
-  }
-
-  if (input.customerId) {
-    const customerLimit = customerQuotaBytes();
-    const customerTotal =
-      (await sumUploads(prisma, { customerId: input.customerId })) +
-      (await sumActiveReservations(
-        prisma,
-        { customerId: input.customerId },
-        now,
-      ));
-    if (customerTotal + size > customerLimit) {
-      return {
-        allowed: false,
-        scope: "customer",
-        usedBytes: customerTotal,
-        limitBytes: customerLimit,
-      };
-    }
-  }
-
-  return { allowed: true };
 }

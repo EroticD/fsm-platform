@@ -1,0 +1,123 @@
+{
+  "bulk": {
+    "title": "Massenoperationen",
+    "selected": "{count, plural, one {# Zeile ausgewählt} other {# Zeilen ausgewählt}}",
+    "selectAll": "Alle auswählen",
+    "clearSelection": "Auswahl aufheben",
+    "selectRow": "{label} auswählen",
+    "action": "Aktion",
+    "chooseAction": "Aktion wählen …",
+    "value": "Wert",
+    "chooseAssignee": "Verantwortliche Person wählen …",
+    "chooseTechnician": "Techniker wählen …",
+    "chooseStatus": "Status wählen …",
+    "choosePriority": "Priorität wählen …",
+    "tags": "Tags",
+    "chooseTags": "Tags zum Hinzufügen oder Entfernen wählen.",
+    "preview": "Vorschau",
+    "previewTitle": "Vorschau",
+    "previewSummary": "{affected} betroffen, {unchanged} unverändert, {rejected} abgelehnt",
+    "execute": "Ausführen",
+    "confirmTitle": "Massenoperation bestätigen",
+    "confirmDescription": "{count, plural, one {# Zeile wird geändert. Fortfahren?} other {# Zeilen werden geändert. Fortfahren?}}",
+    "confirmExecute": "Aktion ausführen",
+    "cancel": "Abbrechen",
+    "busy": "Verarbeitung …",
+    "resultTitle": "Ergebnis",
+    "resultSummary": "{ok} abgeschlossen, {unchanged} unverändert, {rejected} abgelehnt",
+    "dismiss": "Schließen",
+    "nothingAffected": "Keine Zeilen sind von dieser Aktion betroffen.",
+    "noSelection": "Mindestens eine Zeile auswählen.",
+    "noValue": "Wert für die Aktion wählen.",
+    "noTags": "Mindestens einen Tag auswählen.",
+    "noAction": "Aktion wählen.",
+    "rowHeader": "Zeile",
+    "outcomeHeader": "Ergebnis",
+    "reasonHeader": "Grund",
+    "outcomes": {
+      "ok": "Wird geändert",
+      "unchanged": "Unverändert",
+      "rejected": "Abgelehnt"
+    },
+    "resultOutcomes": {
+      "ok": "Abgeschlossen",
+      "unchanged": "Unverändert",
+      "rejected": "Abgelehnt"
+    },
+    "actions": {
+      "archive": "Archivieren",
+      "restore": "Wiederherstellen",
+      "assign": "Verantwortliche Person zuweisen",
+      "addTags": "Tag hinzufügen",
+      "removeTags": "Tag entfernen",
+      "status": "Status ändern",
+      "priority": "Priorität ändern"
+    },
+    "entities": {
+      "customer": "Kunde",
+      "equipment": "Gerät",
+      "workOrder": "Arbeitsauftrag"
+    },
+    "reasons": {
+      "not_found": "Die Zeile existiert nicht oder wurde gelöscht.",
+      "forbidden": "Kein Zugriff auf diese Zeile.",
+      "legal_hold": "Eine Aufbewahrungssperre verhindert die Änderung.",
+      "locked": "Die Zeile ist in einem abgeschlossenen Status gesperrt.",
+      "not_archived": "Die Zeile ist nicht archiviert.",
+      "invalid_technician": "Der Techniker ist für diese Zeile nicht gültig.",
+      "unknown_tag": "Der Tag existiert nicht.",
+      "conflict": "Die Zeile wurde gleichzeitig geändert. Erneut versuchen.",
+      "unsupported": "Die Aktion wird für diese Zeile nicht unterstützt.",
+      "error": "Bei dieser Zeile ist ein Fehler aufgetreten."
+    },
+    "errors": {
+      "forbidden": "Kein Zugriff auf diese Massenoperation.",
+      "generic": "Etwas ist schiefgelaufen. Erneut versuchen.",
+      "invalidRequest": "Ungültige Auswahl von Zeilen oder Aktion.",
+      "unsupportedAction": "Die Aktion wird für diesen Typ nicht unterstützt.",
+      "tooManyRows": "Höchstens {max} Zeilen auswählen.",
+      "missingValue": "Wert für die Aktion wählen.",
+      "invalidStatus": "Ungültiger Status.",
+      "invalidPriority": "Ungültige Priorität.",
+      "missingTags": "Mindestens einen Tag auswählen.",
+      "tooManyTags": "Höchstens {max} Tags auswählen.",
+      "invalidTechnician": "Der gewählte Techniker ist nicht aktiv oder kann nicht zugewiesen werden.",
+      "unknownTag": "Ein oder mehrere Tags existieren nicht."
+    }
+  },
+  "auditActions": {
+    "bulk": {
+      "customerArchived": "Massenoperation: Kunde «{name}» archiviert",
+      "customerRestored": "Massenoperation: Kunde «{name}» wiederhergestellt",
+      "customerAssigned": "Massenoperation: {technician} als verantwortlich für Kunde «{name}» zugewiesen",
+      "equipmentArchived": "Massenoperation: Gerät «{name}» archiviert",
+      "equipmentRestored": "Massenoperation: Gerät «{name}» wiederhergestellt",
+      "equipmentStatusChanged": "Massenoperation: Status von Gerät «{name}» auf {status} geändert",
+      "equipmentPriorityChanged": "Massenoperation: Priorität von Gerät «{name}» auf {priority} geändert",
+      "workOrderArchived": "Massenoperation: Arbeitsauftrag «{title}» archiviert",
+      "workOrderRestored": "Massenoperation: Arbeitsauftrag «{title}» wiederhergestellt",
+      "workOrderAssigned": "Massenoperation: {technician} als Techniker für Arbeitsauftrag «{title}» zugewiesen",
+      "workOrderTagsAdded": "Massenoperation: Tags zu Arbeitsauftrag «{title}» hinzugefügt: {tags}",
+      "workOrderTagsRemoved": "Massenoperation: Tags von Arbeitsauftrag «{title}» entfernt: {tags}",
+      "workOrderStatusChanged": "Massenoperation: Status von Arbeitsauftrag «{title}» auf {status} geändert",
+      "denied": "Massenoperation abgelehnt für {entity} «{label}»: {reason}",
+      "entities": {
+        "customer": "Kunde",
+        "equipment": "Gerät",
+        "workOrder": "Arbeitsauftrag"
+      },
+      "reasons": {
+        "not_found": "Zeile nicht gefunden",
+        "forbidden": "kein Zugriff",
+        "legal_hold": "Aufbewahrungssperre",
+        "locked": "gesperrt",
+        "not_archived": "nicht archiviert",
+        "invalid_technician": "ungültiger Techniker",
+        "unknown_tag": "unbekannter Tag",
+        "conflict": "gleichzeitige Änderung",
+        "unsupported": "nicht unterstützt",
+        "error": "technischer Fehler"
+      }
+    }
+  }
+}

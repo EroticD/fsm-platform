@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { audit } from "@/lib/audit";
 import { APP_VERSION } from "@/lib/app-version";
 import { createZip, sha256Hex, type ZipEntryInput } from "@/lib/zip";
+import { getStorageDriver } from "@/lib/storage";
 import {
   DATA_FILES,
   README_TEXT,
@@ -25,6 +26,12 @@ import {
   signatureFileCount,
   transferSigningConfig,
 } from "./signature";
+import {
+  verifyZipFile,
+  writeZipFile,
+  type StreamingZipEntry,
+  type StreamingZipEntryResult,
+} from "./zip-stream";
 import type {
   AuditSnapshotRow,
   ExportOptions,
@@ -41,6 +48,18 @@ export type BuiltPackage = {
   counts: Record<string, number>;
   warnings: TransferIssue[];
   customerIds: string[];
+};
+
+export type BuiltPackageFile = {
+  /** Lokal staging-fil med ZIP-arkivet. Kalleren eier og sletter den. */
+  filePath: string;
+  checksum: string;
+  size: number;
+  manifest: TransferManifest;
+  counts: Record<string, number>;
+  warnings: TransferIssue[];
+  customerIds: string[];
+  entries: StreamingZipEntryResult[];
 };
 
 export function instanceId(): string {
@@ -138,16 +157,56 @@ function referenceRows(dataset: TransferDataset, key: string) {
   return (dataset as unknown as Record<string, unknown[]>)[key] ?? [];
 }
 
+/** Strømmer en fil fra lagringslaget og kontrollerer størrelse/SHA-256. */
+async function* streamStoredFile(
+  file: TransferFileEntry,
+): AsyncGenerator<Buffer, void, unknown> {
+  if (!file.storageKey) {
+    throw new Error("Mangler lagringsnøkkel for fil");
+  }
+  const storage = getStorageDriver();
+  const webStream = await storage.stream(file.storageKey);
+  const reader = webStream.getReader();
+  const hash = createHash("sha256");
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      const chunk = Buffer.from(value);
+      size += chunk.length;
+      if (size > file.size) {
+        throw new Error("Filen endret seg under eksporten");
+      }
+      hash.update(chunk);
+      yield chunk;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (size !== file.size || hash.digest("hex") !== file.sha256) {
+    throw new Error("Filen endret seg under eksporten");
+  }
+}
+
+type PreparedPackage = {
+  entries: StreamingZipEntry[];
+  manifest: TransferManifest;
+  manifestJson: Buffer;
+  counts: Record<string, number>;
+  warnings: TransferIssue[];
+  customerIds: string[];
+};
+
 /**
- * Bygger hele ZIP-en deterministisk. `exportedAt` settes av jobben, slik at
- * testen kan sammenligne to eksporter av uendrede data ved å se bort fra
- * tidsstempler.
+ * Forbereder alle oppføringer og manifestet. Selve ZIP-byggingen skjer i
+ * `buildCustomerPackage` (buffer) eller `buildCustomerPackageToFile` (strøm).
  */
-export async function buildCustomerPackage(
-  actor: ServiceActor,
+async function prepareCustomerPackage(
   options: ExportOptions,
-  exportedAt: Date = new Date(),
-): Promise<BuiltPackage> {
+  exportedAt: Date,
+): Promise<PreparedPackage> {
   const collected = await collectExportDataset(options);
   const dataset = collected.dataset;
 
@@ -155,7 +214,7 @@ export async function buildCustomerPackage(
     dataset.auditSnapshot = await collectAuditSnapshot(dataset);
   }
 
-  const entries: ZipEntryInput[] = [];
+  const entries: StreamingZipEntry[] = [];
   const checksums: Record<string, string> = {};
   let dataBytes = 0;
 
@@ -191,6 +250,7 @@ export async function buildCustomerPackage(
       includeLegalHold: options.includeLegalHold,
       includeAudit: options.includeAudit,
       includeSignatures: options.includeSignatures,
+      encrypt: Boolean(options.encrypt),
     },
   });
   const sourceInfoPath = "provenance/source-info.json";
@@ -222,9 +282,19 @@ export async function buildCustomerPackage(
 
   let fileBytes = 0;
   for (const file of collected.files) {
-    fileBytes += file.data.length;
+    fileBytes += file.size;
     checksums[file.path] = file.sha256;
-    entries.push({ path: file.path, data: file.data, modifiedAt: exportedAt });
+    if (file.data) {
+      entries.push({ path: file.path, data: file.data, modifiedAt: exportedAt });
+    } else if (file.storageKey) {
+      entries.push({
+        path: file.path,
+        modifiedAt: exportedAt,
+        source: streamStoredFile(file),
+      });
+    } else {
+      throw new Error("Eksportfil mangler innhold");
+    }
   }
 
   const counts = countsFor(dataset, collected.files.length);
@@ -297,9 +367,24 @@ export async function buildCustomerPackage(
     });
   }
 
-  const buffer = createZip(entries);
-  const checksum = sha256Hex(buffer);
+  return {
+    entries,
+    manifest,
+    manifestJson,
+    counts,
+    warnings: collected.warnings,
+    customerIds: collected.customerIds,
+  };
+}
 
+async function recordExportAudit(
+  actor: ServiceActor,
+  checksum: string,
+  manifest: TransferManifest,
+  counts: Record<string, number>,
+  warnings: number,
+  customerCount: number,
+): Promise<void> {
   // Selve eksporten logges i en egen transaksjon etter at pakken er bygget.
   // Metadata inneholder bare id-er, antall, sjekksum og schema – ingen navn,
   // filnavn eller innhold.
@@ -314,21 +399,106 @@ export async function buildCustomerPackage(
         checksumPrefix: checksum.slice(0, 16),
         schemaVersion: TRANSFER_SCHEMA_VERSION,
         sourceInstanceId: instanceId(),
-        customerCount: collected.customerIds.length,
+        customerCount,
         counts,
         manifestChecksum: manifestChecksum(manifest),
-        warnings: collected.warnings.length,
+        warnings,
       },
     });
   });
+}
 
+/**
+ * Bygger hele ZIP-en deterministisk i minnet. Beholdt for tester og små
+ * kall; workeren bruker `buildCustomerPackageToFile` som strømmer til disk.
+ * `exportedAt` settes av jobben, slik at testen kan sammenligne to eksporter
+ * av uendrede data ved å se bort fra tidsstempler.
+ */
+export async function buildCustomerPackage(
+  actor: ServiceActor,
+  options: ExportOptions,
+  exportedAt: Date = new Date(),
+): Promise<BuiltPackage> {
+  const prepared = await prepareCustomerPackage(options, exportedAt);
+  const entries: ZipEntryInput[] = [];
+  for (const entry of prepared.entries) {
+    if (entry.data !== undefined) {
+      entries.push({
+        path: entry.path,
+        data: Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data),
+        modifiedAt: entry.modifiedAt,
+      });
+    } else if (entry.source) {
+      const chunks: Buffer[] = [];
+      for await (const chunk of entry.source) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+      entries.push({
+        path: entry.path,
+        data: Buffer.concat(chunks),
+        modifiedAt: entry.modifiedAt,
+      });
+    } else {
+      throw new Error("Eksportfil mangler innhold");
+    }
+  }
+  const buffer = createZip(entries);
+  const checksum = sha256Hex(buffer);
+  await recordExportAudit(
+    actor,
+    checksum,
+    prepared.manifest,
+    prepared.counts,
+    prepared.warnings.length,
+    prepared.customerIds.length,
+  );
   return {
     buffer,
     checksum,
-    manifest,
-    counts,
-    warnings: collected.warnings,
-    customerIds: collected.customerIds,
+    manifest: prepared.manifest,
+    counts: prepared.counts,
+    warnings: prepared.warnings,
+    customerIds: prepared.customerIds,
+  };
+}
+
+/**
+ * Strømmer ZIP-en til `destinationPath`, beregner SHA-256 mens den skrives og
+ * verifiserer sentralkatalog, lokal headere og data descriptors før den
+ * returneres. Ingen del av arkivet holdes i minnet utover chunk-buffere.
+ */
+export async function buildCustomerPackageToFile(
+  actor: ServiceActor,
+  options: ExportOptions,
+  exportedAt: Date,
+  destinationPath: string,
+): Promise<BuiltPackageFile> {
+  const prepared = await prepareCustomerPackage(options, exportedAt);
+  const written = await writeZipFile(destinationPath, prepared.entries);
+  // Verifiser strukturen før jobben kan bli READY. Dette leser bare tail,
+  // sentralkatalog og lokale headere, ikke hele arkivet.
+  await verifyZipFile(destinationPath, {
+    checksum: written.checksum,
+    size: written.size,
+    entries: written.entries,
+  });
+  await recordExportAudit(
+    actor,
+    written.checksum,
+    prepared.manifest,
+    prepared.counts,
+    prepared.warnings.length,
+    prepared.customerIds.length,
+  );
+  return {
+    filePath: destinationPath,
+    checksum: written.checksum,
+    size: written.size,
+    manifest: prepared.manifest,
+    counts: prepared.counts,
+    warnings: prepared.warnings,
+    customerIds: prepared.customerIds,
+    entries: written.entries,
   };
 }
 

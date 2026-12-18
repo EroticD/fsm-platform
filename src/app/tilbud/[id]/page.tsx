@@ -18,6 +18,13 @@ import { formatDateLocalized } from "@/lib/dates";
 import { formatAmount } from "@/lib/billing";
 import { getQuote } from "@/server/quotes";
 import {
+  canUsePriceBooksInQuotes,
+  listPriceBooks,
+} from "@/server/price-books";
+import { priceBookErrorKey } from "@/app/prisbok/feedback";
+import { PRICE_BOOK_TIERS } from "@/lib/schemas/price-book";
+import {
+  applyPriceBookAction,
   cloneQuoteAction,
   convertQuoteAction,
   createQuoteVersionAction,
@@ -30,7 +37,7 @@ export default async function QuoteDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; token?: string; sent?: string }>;
+  searchParams: Promise<{ error?: string; token?: string; sent?: string; pricebook?: string }>;
 }) {
   await requireModulePage("quotes");
   const user = await getCurrentUser();
@@ -44,6 +51,17 @@ export default async function QuoteDetailPage({
   const locale = await getLocale();
   const canManage = hasPermission(user, "customers.manage");
   const canConvert = canManage && hasPermission(user, "workorders.create");
+  const canUsePriceBooks = canUsePriceBooksInQuotes(user);
+  const priceBookOptions =
+    canManage && canUsePriceBooks && quote.status === "DRAFT"
+      ? await listPriceBooks(user, { activeOnly: true })
+      : null;
+  const selectablePriceBooks =
+    priceBookOptions && priceBookOptions.ok
+      ? priceBookOptions.data.priceBooks.filter(
+          (book) => book.isCurrent && book.itemCount > 0,
+        )
+      : [];
   const errorKeys = new Set([
     "forbidden",
     "invalid",
@@ -58,8 +76,13 @@ export default async function QuoteDetailPage({
     "token.expired",
     "token.used",
   ]);
-  const errorMessage = queryParams.error
-    ? t(`quotes.errors.${errorKeys.has(queryParams.error) ? queryParams.error : "generic"}`)
+  const errorCode = queryParams.error;
+  const errorMessage = errorCode
+    ? t(
+        errorCode.startsWith("pricebook.")
+          ? (priceBookErrorKey(errorCode) ?? "priceBook.errors.generic")
+          : `quotes.errors.${errorKeys.has(errorCode) ? errorCode : "generic"}`,
+      )
     : null;
   const token = queryParams.token;
   const approvalPath = token ? `/tilbud/godkjenn/${encodeURIComponent(token)}` : null;
@@ -81,6 +104,15 @@ export default async function QuoteDetailPage({
         icon={<Icon name="file" className="h-5 w-5" />}
         actions={
           <>
+            {canUsePriceBooks ? (
+              <Link
+                href="/prisbok"
+                className={buttonClassName({ variant: "secondary" })}
+              >
+                <Icon name="list" className="h-4 w-4" />
+                {t("priceBook.quote.link")}
+              </Link>
+            ) : null}
             <Link
               href={`/tilbud/${quote.id}/skriv`}
               className={buttonClassName({ variant: "secondary" })}
@@ -100,6 +132,11 @@ export default async function QuoteDetailPage({
       />
 
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
+      {queryParams.pricebook ? (
+        <p className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3 text-sm font-bold">
+          {t("priceBook.quote.applied")}
+        </p>
+      ) : null}
       {queryParams.sent && approvalPath ? (
         <section className={`${brandInset} border-[var(--ink,#101310)] p-4`}>
           <h2 className="text-sm font-black">{t("quotes.detail.linkTitle")}</h2>
@@ -302,6 +339,64 @@ export default async function QuoteDetailPage({
               </SubmitButton>
             </form>
           </div>
+          {quote.status === "DRAFT" &&
+          canUsePriceBooks &&
+          selectablePriceBooks.length > 0 ? (
+            <div className="mt-4 border-t border-[var(--line,#dedcd1)] pt-3">
+              <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+                {t("priceBook.quote.title")}
+              </h3>
+              <p className="mt-1 text-xs leading-5 text-[var(--muted,#62685f)]">
+                {t("priceBook.quote.hint")}
+              </p>
+              <form
+                action={applyPriceBookAction}
+                className="mt-2 flex flex-wrap items-end gap-2"
+              >
+                <input type="hidden" name="id" value={quote.id} />
+                <label className="min-w-48 flex-1">
+                  <span className="mb-1 block text-xs font-bold">
+                    {t("priceBook.quote.priceBook")}
+                  </span>
+                  <select
+                    name="priceBookId"
+                    required
+                    className="min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
+                  >
+                    {selectablePriceBooks.map((book) => (
+                      <option key={book.id} value={book.id}>
+                        {book.name} ({book.currency})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span className="mb-1 block text-xs font-bold">
+                    {t("priceBook.quote.tier")}
+                  </span>
+                  <select
+                    name="tier"
+                    defaultValue=""
+                    className="min-h-11 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
+                  >
+                    <option value="">{t("priceBook.quote.wholeBook")}</option>
+                    {PRICE_BOOK_TIERS.map((tier) => (
+                      <option key={tier} value={tier}>
+                        {t(`priceBook.tiers.${tier}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <SubmitButton
+                  className={buttonClassName({ variant: "primary" })}
+                  pendingLabel={t("priceBook.quote.applying")}
+                >
+                  <Icon name="plus" className="h-4 w-4" />
+                  {t("priceBook.quote.apply")}
+                </SubmitButton>
+              </form>
+            </div>
+          ) : null}
         </Card>
       ) : null}
 

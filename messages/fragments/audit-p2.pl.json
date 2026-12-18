@@ -1,0 +1,64 @@
+{
+  "auditActions": {
+    "workOrder": {
+      "autoClosed": "Automatycznie zamknięto zlecenie: {title}"
+    },
+    "reportDefinition": {
+      "created": "Utworzono definicję raportu «{name}»",
+      "updated": "Zaktualizowano definicję raportu «{name}»",
+      "deleted": "Usunięto definicję raportu «{name}»",
+      "exported": "Wyeksportowano raport «{name}» jako {format} za okres {from}–{to}",
+      "untitled": "Bez nazwy"
+    },
+    "priceBook": {
+      "created": "Utworzono cennik: {name}",
+      "updated": "Zaktualizowano cennik: {name}",
+      "published": "Opublikowano cennik: {name}",
+      "unpublished": "Wycofano cennik z publikacji: {name}",
+      "deleted": "Usunięto cennik: {name}",
+      "itemAdded": "Dodano pozycję cennika {label} ({tier}) do {book}",
+      "itemUpdated": "Zaktualizowano pozycję cennika {label} ({tier}) w {book}",
+      "itemRemoved": "Usunięto pozycję cennika {label} ({tier}) z {book}",
+      "appliedWithTier": "Dodano cennik {book} ({tier}) do oferty {quote}",
+      "appliedWithoutTier": "Dodano cennik {book} do oferty {quote}"
+    },
+    "purchasing": {
+      "invoiceCreated": "Utworzono fakturę dostawcy {number}",
+      "invoiceUpdated": "Zaktualizowano fakturę dostawcy {number}",
+      "invoiceMatched": "Dopasowano fakturę dostawcy {number}: {status}",
+      "invoiceStatusChanged": "Zmieniono status faktury dostawcy {number} na {status}",
+      "invoiceCredited": "Uznano fakturę dostawcy {number} przez zwrot {returnNumber}",
+      "returnCreated": "Utworzono zwrot {number}",
+      "returnSent": "Wysłano zwrot {number}",
+      "returnCancelled": "Anulowano zwrot {number}",
+      "returnCredited": "Uznano zwrot {number}",
+      "orderDispatched": "Wysłano zamówienie zakupowe {number} przez {method}",
+      "orderDispatchDownloaded": "Pobrano wysyłkę dla {number} ({format})",
+      "reorderRuleCreated": "Utworzono regułę uzupełnienia dla {sku} {name}",
+      "reorderRuleUpdated": "Zmieniono regułę uzupełnienia dla {sku} {name}",
+      "reorderRuleDeleted": "Usunięto regułę uzupełnienia dla {sku} {name}",
+      "reorderOrderCreated": "Uzupełnienie utworzyło zamówienie zakupowe {number}",
+      "reorderTriggered": "Uruchomiono uzupełnienie dla {sku} {name}",
+      "invoiceStatuses": {
+        "open": "Otwarta",
+        "matched": "Dopasowana",
+        "approved": "Zatwierdzona",
+        "paid": "Opłacona",
+        "disputed": "Zakwestionowana",
+        "credited": "Uznana"
+      }
+    },
+    "maintenance": {
+      "enabled": "Włączono tryb konserwacji",
+      "disabled": "Wyłączono tryb konserwacji"
+    },
+    "customerTransfer": {
+      "exportStarted": "Rozpoczęto eksport klientów ({count})",
+      "exportBuilt": "Zbudowano eksport klientów ({count})",
+      "exportFailed": "Eksport klientów nie powiódł się",
+      "exportKeyDownloaded": "Pobrano klucz eksportu: {checksum}",
+      "importDecryptFailed": "Nie udało się odszyfrować pakietu importu",
+      "importDecrypted": "Odszyfrowano pakiet importu"
+    }
+  }
+}

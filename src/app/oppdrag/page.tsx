@@ -19,6 +19,13 @@ import SubmitButton from "@/components/SubmitButton";
 import Pagination, { paginationLabels } from "@/components/Pagination";
 import SavedViews, { ListSearchShortcuts } from "@/components/SavedViews";
 import Icon, { type IconName } from "@/components/icons";
+import BulkOperationsPanel from "@/components/bulk/BulkOperationsPanel";
+import {
+  BulkRowCheckbox,
+  BulkSelectAll,
+  BulkSelectionProvider,
+} from "@/components/bulk/BulkSelection";
+import type { BulkAction } from "@/lib/bulk-operations";
 import OrderViewTabs from "./ViewTabs";
 import { quickAssignTechnician } from "./assign-actions";
 import { formatAddress, workOrderAddress } from "@/lib/address";
@@ -262,6 +269,17 @@ export default async function WorkOrdersPage({
   const office = user.role === "ADMIN" || user.role === "OFFICE";
   const canCreate = hasPermission(user, "workorders.create");
   const canAssign = hasPermission(user, "workorders.assign");
+  const canEdit = hasPermission(user, "workorders.edit");
+  const canDelete = hasPermission(user, "workorders.delete");
+  const canUpdate = hasPermission(user, "workorders.update");
+  // Gjenoppretting av arkiverte oppdrag ligger på /oppdrag/slettede; den
+  // aktive listen tilbyr arkivering og de andre operasjonene.
+  const bulkActions: BulkAction[] = [
+    ...(canDelete ? (["archive"] as BulkAction[]) : []),
+    ...(canAssign ? (["assign"] as BulkAction[]) : []),
+    ...(canEdit ? (["addTags", "removeTags"] as BulkAction[]) : []),
+    ...(canUpdate ? (["status"] as BulkAction[]) : []),
+  ];
 
   const params = await searchParams;
   const { vis, q, side, tag, sort: rawSort, error, ok } = params;
@@ -358,6 +376,14 @@ export default async function WorkOrdersPage({
   const staff = canAssign
     ? await prisma.user.findMany({
         where: staffScope(user),
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+        take: 200,
+      })
+    : [];
+
+  const allTags = canEdit
+    ? await prisma.tag.findMany({
         select: { id: true, name: true },
         orderBy: { name: "asc" },
         take: 200,
@@ -594,6 +620,13 @@ export default async function WorkOrdersPage({
       </Card>
 
       {/* LISTE */}
+      <BulkSelectionProvider
+        entity="workOrder"
+        actions={bulkActions}
+        assignees={staff}
+        tags={allTags}
+      >
+      <BulkOperationsPanel />
       {orders.length === 0 ? (
         <Card className="p-6">
           <EmptyState
@@ -633,6 +666,16 @@ export default async function WorkOrdersPage({
               <table className="office-table">
                 <thead>
                   <tr>
+                    {bulkActions.length > 0 && (
+                      <th scope="col" className="w-10 px-3 py-2">
+                        <BulkSelectAll
+                          items={orders.map((wo) => ({
+                            id: wo.id,
+                            label: wo.title,
+                          }))}
+                        />
+                      </th>
+                    )}
                     {[
                       t("orders.list.table.date"),
                       t("orders.list.table.order"),
@@ -662,6 +705,11 @@ export default async function WorkOrdersPage({
                       !closedStatuses().includes(wo.status);
                     return (
                       <tr key={wo.id} className="relative transition">
+                        {bulkActions.length > 0 && (
+                          <td className="relative z-10 w-10 px-3 py-2 align-top">
+                            <BulkRowCheckbox id={wo.id} label={wo.title} />
+                          </td>
+                        )}
                         <td className="whitespace-nowrap px-3 py-2 align-top">
                           {/*
                            * Dekkende radlenke: hele raden er klikkbar til
@@ -841,11 +889,22 @@ export default async function WorkOrdersPage({
                   scheduledEnd < dates.startOfToday &&
                   !closedStatuses().includes(wo.status);
                 return (
-                  <div key={wo.id}>
+                  <div
+                    key={wo.id}
+                    className="flex items-start gap-2 px-3 py-2.5"
+                  >
+                    {bulkActions.length > 0 && (
+                      <BulkRowCheckbox
+                        id={wo.id}
+                        label={wo.title}
+                        className="mt-1"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
                     <Link
                       href={`/oppdrag/${wo.id}`}
                       prefetch={false}
-                      className="block px-3 py-2.5 transition hover:bg-[var(--paper,#f2efe6)]/60"
+                      className="block transition hover:bg-[var(--paper,#f2efe6)]/60"
                     >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -916,7 +975,7 @@ export default async function WorkOrdersPage({
                       {canAssign && wo.technicians.length === 0 && (
                         <form
                           action={quickAssignTechnician}
-                          className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5"
+                          className="flex flex-wrap items-center gap-1.5 pt-2"
                         >
                           <input type="hidden" name="workOrderId" value={wo.id} />
                           <input type="hidden" name="returnTo" value={listReturnTo} />
@@ -948,12 +1007,14 @@ export default async function WorkOrdersPage({
                         </form>
                       )}
                     </div>
+                  </div>
                   );
                 })}
               </div>
           </Card>
         </>
       )}
+      </BulkSelectionProvider>
 
       {/* SIDEBLADDRING */}
       <Pagination

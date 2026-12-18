@@ -31,17 +31,17 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 import {
-  checkUploadQuota,
   commitUploadQuota,
   customerQuotaBytes,
   releaseExpiredUploadQuotaReservations,
   releaseUploadQuota,
   reserveUploadQuota,
+  SYSTEM_QUOTA_USER_ID,
   userQuotaBytes,
 } from "./upload-quota";
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   mocks.uploadAggregate.mockResolvedValue({ _sum: { size: 0 } });
   mocks.reservationAggregate.mockResolvedValue({ _sum: { size: 0 } });
   mocks.reservationCreate.mockResolvedValue({ id: "reservation-1" });
@@ -82,41 +82,39 @@ describe("kvotekonfigurasjon", () => {
   });
 });
 
-describe("checkUploadQuota", () => {
+describe("reserveUploadQuota", () => {
   it("tillater en vanlig opplasting på noen megabyte med standardkvotene", async () => {
     await expect(
-      checkUploadQuota({
+      reserveUploadQuota({
         userId: "u1",
         customerId: "c1",
         size: 5 * 1024 * 1024,
       }),
-    ).resolves.toEqual({ allowed: true });
+    ).resolves.toMatchObject({ allowed: true });
   });
 
-  it("tillater opplasting innenfor begge kvotene", async () => {
-    await expect(
-      checkUploadQuota({ userId: "u1", customerId: "c1", size: 1024 }),
-    ).resolves.toEqual({ allowed: true });
-    expect(mocks.uploadAggregate).toHaveBeenCalledTimes(2);
-  });
-
-  it("avviser når brukerens 24-timerskvote overskrides", async () => {
+  it("legger sammen Upload-rader og aktive reservasjoner for brukerkvoten", async () => {
     process.env.UPLOAD_QUOTA_USER_MB = "1";
-    mocks.uploadAggregate.mockResolvedValueOnce({
-      _sum: { size: userQuotaBytes() },
-    });
+    mocks.uploadAggregate
+      .mockResolvedValueOnce({ _sum: { size: 600 * 1024 } })
+      .mockResolvedValueOnce({ _sum: { size: 0 } });
+    mocks.reservationAggregate
+      .mockResolvedValueOnce({ _sum: { size: 400 * 1024 } })
+      .mockResolvedValueOnce({ _sum: { size: 0 } });
 
-    const result = await checkUploadQuota({
+    const result = await reserveUploadQuota({
       userId: "u1",
-      customerId: null,
-      size: 1,
+      customerId: "c1",
+      size: 300 * 1024,
     });
 
     expect(result).toMatchObject({
       allowed: false,
       scope: "user",
+      usedBytes: 600 * 1024 + 400 * 1024,
       limitBytes: userQuotaBytes(),
     });
+    expect(mocks.reservationCreate).not.toHaveBeenCalled();
   });
 
   it("avviser når kundens samlede kvote overskrides", async () => {
@@ -125,7 +123,7 @@ describe("checkUploadQuota", () => {
       .mockResolvedValueOnce({ _sum: { size: 0 } })
       .mockResolvedValueOnce({ _sum: { size: customerQuotaBytes() } });
 
-    const result = await checkUploadQuota({
+    const result = await reserveUploadQuota({
       userId: "u1",
       customerId: "c1",
       size: 1,
@@ -137,9 +135,70 @@ describe("checkUploadQuota", () => {
       limitBytes: customerQuotaBytes(),
     });
   });
-});
 
-describe("reserveUploadQuota", () => {
+  it("systemopplasting uten bruker belaster bare kundekvoten", async () => {
+    process.env.UPLOAD_QUOTA_CUSTOMER_MB = "1";
+    mocks.uploadAggregate.mockResolvedValueOnce({
+      _sum: { size: customerQuotaBytes() },
+    });
+
+    const result = await reserveUploadQuota({
+      userId: null,
+      customerId: "c1",
+      size: 1,
+    });
+
+    expect(result).toMatchObject({
+      allowed: false,
+      scope: "customer",
+      limitBytes: customerQuotaBytes(),
+    });
+    // Bare kundelåsen tas, og brukerkvoten leses ikke.
+    expect(mocks.queryRaw).toHaveBeenCalledTimes(1);
+    expect(mocks.uploadAggregate).toHaveBeenCalledTimes(1);
+  });
+
+  it("lagrer en sentinel-bruker for systemopplastinger", async () => {
+    await reserveUploadQuota({
+      userId: null,
+      customerId: "c1",
+      size: 1024,
+    });
+
+    expect(mocks.reservationCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ userId: SYSTEM_QUOTA_USER_ID }),
+      }),
+    );
+  });
+
+  it("bruker den ytre transaksjonen når tx er oppgitt", async () => {
+    const tx = {
+      upload: {
+        aggregate: mocks.uploadAggregate,
+        create: mocks.uploadCreate,
+      },
+      uploadQuotaReservation: {
+        aggregate: mocks.reservationAggregate,
+        create: mocks.reservationCreate,
+        delete: mocks.reservationDelete,
+        deleteMany: mocks.reservationDeleteMany,
+        findUnique: mocks.reservationFindUnique,
+      },
+      $queryRaw: mocks.queryRaw,
+    };
+
+    const result = await reserveUploadQuota({
+      userId: "u1",
+      customerId: null,
+      size: 1024,
+      tx: tx as never,
+    });
+
+    expect(result).toMatchObject({ allowed: true });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("oppretter en reservasjon når begge kvotene har plass", async () => {
     const result = await reserveUploadQuota({
       userId: "u1",
@@ -250,6 +309,29 @@ describe("commitUploadQuota", () => {
     expect(mocks.reservationDelete).toHaveBeenCalledWith({
       where: { id: "reservation-1" },
     });
+  });
+
+  it("hopper over brukerkvoten for systemreservasjoner", async () => {
+    process.env.UPLOAD_QUOTA_USER_MB = "1";
+    mocks.reservationFindUnique.mockResolvedValue(
+      reservation({ userId: SYSTEM_QUOTA_USER_ID, customerId: null }),
+    );
+
+    const result = await commitUploadQuota({
+      reservationId: "reservation-1",
+      size: 1024,
+      upload: {
+        storedName: "rapport.pdf",
+        originalName: "rapport.pdf",
+        mimeType: "application/pdf",
+        ownerType: "WORK_ORDER",
+        uploadedById: null,
+      },
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(mocks.uploadAggregate).not.toHaveBeenCalled();
+    expect(mocks.uploadCreate).toHaveBeenCalledTimes(1);
   });
 
   it("avviser når faktisk størrelse overskrider kvoten og frigjør reservasjonen", async () => {

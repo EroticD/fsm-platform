@@ -1,0 +1,123 @@
+{
+  "bulk": {
+    "title": "Operacje zbiorcze",
+    "selected": "{count, plural, one {Wybrano # wiersz} other {Wybrano # wierszy}}",
+    "selectAll": "Zaznacz wszystko",
+    "clearSelection": "Wyczyść zaznaczenie",
+    "selectRow": "Zaznacz {label}",
+    "action": "Akcja",
+    "chooseAction": "Wybierz akcję …",
+    "value": "Wartość",
+    "chooseAssignee": "Wybierz osobę odpowiedzialną …",
+    "chooseTechnician": "Wybierz technika …",
+    "chooseStatus": "Wybierz status …",
+    "choosePriority": "Wybierz priorytet …",
+    "tags": "Tagi",
+    "chooseTags": "Wybierz tagi do dodania lub usunięcia.",
+    "preview": "Podgląd",
+    "previewTitle": "Podgląd",
+    "previewSummary": "{affected} objętych, {unchanged} bez zmian, {rejected} odrzuconych",
+    "execute": "Wykonaj",
+    "confirmTitle": "Potwierdź operację zbiorczą",
+    "confirmDescription": "{count, plural, one {# wiersz zostanie zmieniony. Kontynuować?} other {# wierszy zostanie zmienionych. Kontynuować?}}",
+    "confirmExecute": "Wykonaj akcję",
+    "cancel": "Anuluj",
+    "busy": "Przetwarzanie …",
+    "resultTitle": "Wynik",
+    "resultSummary": "{ok} zakończonych, {unchanged} bez zmian, {rejected} odrzuconych",
+    "dismiss": "Zamknij",
+    "nothingAffected": "Ta akcja nie dotyczy żadnych wierszy.",
+    "noSelection": "Zaznacz co najmniej jeden wiersz.",
+    "noValue": "Wybierz wartość dla akcji.",
+    "noTags": "Wybierz co najmniej jeden tag.",
+    "noAction": "Wybierz akcję.",
+    "rowHeader": "Wiersz",
+    "outcomeHeader": "Wynik",
+    "reasonHeader": "Powód",
+    "outcomes": {
+      "ok": "Zostanie zmienione",
+      "unchanged": "Bez zmian",
+      "rejected": "Odrzucone"
+    },
+    "resultOutcomes": {
+      "ok": "Zakończone",
+      "unchanged": "Bez zmian",
+      "rejected": "Odrzucone"
+    },
+    "actions": {
+      "archive": "Archiwizuj",
+      "restore": "Przywróć",
+      "assign": "Przypisz odpowiedzialnego",
+      "addTags": "Dodaj tag",
+      "removeTags": "Usuń tag",
+      "status": "Zmień status",
+      "priority": "Zmień priorytet"
+    },
+    "entities": {
+      "customer": "Klient",
+      "equipment": "Sprzęt",
+      "workOrder": "Zlecenie"
+    },
+    "reasons": {
+      "not_found": "Wiersz nie istnieje lub został usunięty.",
+      "forbidden": "Brak dostępu do tego wiersza.",
+      "legal_hold": "Zabezpieczenie prawne blokuje zmianę.",
+      "locked": "Wiersz jest zablokowany w stanie zamkniętym.",
+      "not_archived": "Wiersz nie jest zarchiwizowany.",
+      "invalid_technician": "Technik nie jest prawidłowy dla tego wiersza.",
+      "unknown_tag": "Tag nie istnieje.",
+      "conflict": "Wiersz został zmieniony w tym samym czasie. Spróbuj ponownie.",
+      "unsupported": "Akcja nie jest obsługiwana dla tego wiersza.",
+      "error": "Coś poszło nie tak dla tego wiersza."
+    },
+    "errors": {
+      "forbidden": "Brak dostępu do tej operacji zbiorczej.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie.",
+      "invalidRequest": "Nieprawidłowy wybór wierszy lub akcji.",
+      "unsupportedAction": "Akcja nie jest obsługiwana dla tego typu.",
+      "tooManyRows": "Zaznacz maksymalnie {max} wierszy.",
+      "missingValue": "Wybierz wartość dla akcji.",
+      "invalidStatus": "Nieprawidłowy status.",
+      "invalidPriority": "Nieprawidłowy priorytet.",
+      "missingTags": "Wybierz co najmniej jeden tag.",
+      "tooManyTags": "Zaznacz maksymalnie {max} tagów.",
+      "invalidTechnician": "Wybrany technik nie jest aktywny lub nie może zostać przypisany.",
+      "unknownTag": "Jeden lub więcej tagów nie istnieje."
+    }
+  },
+  "auditActions": {
+    "bulk": {
+      "customerArchived": "Operacja zbiorcza: zarchiwizowano klienta «{name}»",
+      "customerRestored": "Operacja zbiorcza: przywrócono klienta «{name}»",
+      "customerAssigned": "Operacja zbiorcza: przypisano {technician} jako odpowiedzialnego za klienta «{name}»",
+      "equipmentArchived": "Operacja zbiorcza: zarchiwizowano sprzęt «{name}»",
+      "equipmentRestored": "Operacja zbiorcza: przywrócono sprzęt «{name}»",
+      "equipmentStatusChanged": "Operacja zbiorcza: zmieniono status sprzętu «{name}» na {status}",
+      "equipmentPriorityChanged": "Operacja zbiorcza: zmieniono priorytet sprzętu «{name}» na {priority}",
+      "workOrderArchived": "Operacja zbiorcza: zarchiwizowano zlecenie «{title}»",
+      "workOrderRestored": "Operacja zbiorcza: przywrócono zlecenie «{title}»",
+      "workOrderAssigned": "Operacja zbiorcza: przypisano {technician} jako technika do zlecenia «{title}»",
+      "workOrderTagsAdded": "Operacja zbiorcza: dodano tagi do zlecenia «{title}»: {tags}",
+      "workOrderTagsRemoved": "Operacja zbiorcza: usunięto tagi ze zlecenia «{title}»: {tags}",
+      "workOrderStatusChanged": "Operacja zbiorcza: zmieniono status zlecenia «{title}» na {status}",
+      "denied": "Operacja zbiorcza odrzucona dla {entity} «{label}»: {reason}",
+      "entities": {
+        "customer": "klient",
+        "equipment": "sprzęt",
+        "workOrder": "zlecenie"
+      },
+      "reasons": {
+        "not_found": "nie znaleziono wiersza",
+        "forbidden": "brak dostępu",
+        "legal_hold": "zabezpieczenie prawne",
+        "locked": "zablokowane",
+        "not_archived": "nie zarchiwizowane",
+        "invalid_technician": "nieprawidłowy technik",
+        "unknown_tag": "nieznany tag",
+        "conflict": "równoczesna zmiana",
+        "unsupported": "nieobsługiwane",
+        "error": "błąd techniczny"
+      }
+    }
+  }
+}

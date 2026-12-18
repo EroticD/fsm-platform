@@ -1,0 +1,137 @@
+{
+  "reportBuilder": {
+    "meta": {
+      "title": "Rapportbygger"
+    },
+    "title": "Rapportbygger",
+    "subtitle": "Bygg egne rapporter fra valgbare seksjoner, lagre definisjoner og eksporter til CSV eller PDF.",
+    "open": "Rapportbygger",
+    "backToProfitability": "Til lønnsomhet",
+    "errors": {
+      "invalid": "Innstillingene er ugyldige. Kontroller perioden, seksjonene og navnet.",
+      "forbidden": "Du har ikke tilgang til denne rapporten.",
+      "notFound": "Fant ikke rapportdefinisjonen.",
+      "conflict": "Du har allerede en rapport med dette navnet.",
+      "tooLarge": "Datasettet er for stort. Velg en kortere periode eller et smalere filter.",
+      "generic": "Noe gikk galt. Prøv igjen."
+    },
+    "builder": {
+      "title": "Bygg rapport",
+      "sectionsLegend": "Seksjoner",
+      "sectionsHint": "Velg hvilke seksjoner rapporten skal inneholde.",
+      "filtersLegend": "Filtere",
+      "preview": "Oppdater forhåndsvisning",
+      "previewing": "Oppdaterer …",
+      "name": "Rapportnavn",
+      "description": "Beskrivelse",
+      "descriptionPlaceholder": "Kort beskrivelse av rapporten (valgfritt)",
+      "allowedRolesLegend": "Tillatte roller",
+      "allowedRolesHint": "Tomt utvalg betyr at alle med tilgang til lønnsomhet kan kjøre rapporten. Velger du roller, kan bare de kjøre den delte definisjonen.",
+      "save": "Lagre rapport",
+      "saving": "Lagrer …",
+      "update": "Oppdater rapport",
+      "new": "Ny rapport",
+      "cancelEdit": "Avbryt redigering",
+      "saved": "Rapporten er lagret.",
+      "deleted": "Rapporten er slettet.",
+      "exportCsv": "Eksporter CSV",
+      "exportPdf": "Eksporter PDF"
+    },
+    "filters": {
+      "from": "Fra",
+      "to": "Til",
+      "department": "Avdeling",
+      "customer": "Kunde",
+      "technician": "Montør",
+      "allDepartments": "Alle avdelinger",
+      "allCustomers": "Alle kunder",
+      "allTechnicians": "Alle montører"
+    },
+    "sections": {
+      "title": "Seksjoner",
+      "revenue": "Omsetning",
+      "costs": "Kostnader",
+      "margin": "Margin",
+      "hours": "Timer",
+      "orders": "Oppdrag",
+      "invoices": "Fakturaer",
+      "expenses": "Utlegg"
+    },
+    "metrics": {
+      "revenue": {
+        "estimated": "Estimert omsetning",
+        "actual": "Faktisk omsetning",
+        "actualAvailable": "Faktisk omsetning tilgjengelig"
+      },
+      "costs": {
+        "estimated": "Estimert kostnad"
+      },
+      "margin": {
+        "estimated": "Estimert margin"
+      },
+      "hours": {
+        "work": "Arbeidstimer",
+        "travel": "Reisetimer",
+        "total": "Totaltimer",
+        "available": "Tilgjengelighetstimer",
+        "utilization": "Utnyttelse"
+      },
+      "orders": {
+        "total": "Oppdrag totalt",
+        "completed": "Fullførte oppdrag",
+        "cancelled": "Kansellerte oppdrag",
+        "open": "Åpne oppdrag",
+        "completionRate": "Fullføringsgrad",
+        "firstTimeFixRate": "First-time-fix",
+        "deviations": "Avvik i rapporter"
+      },
+      "invoices": {
+        "available": "Fakturaer tilgjengelig",
+        "count": "Antall fakturaer",
+        "orders": "Fakturerte oppdrag"
+      },
+      "expenses": {
+        "available": "Utlegg tilgjengelig",
+        "count": "Antall utlegg",
+        "amount": "Utleggsbeløp",
+        "vat": "MVA på utlegg"
+      }
+    },
+    "flags": {
+      "yes": "ja",
+      "no": "nei",
+      "masked": "••••",
+      "empty": "–"
+    },
+    "unitsShort": {
+      "hour": "t",
+      "percent": "%"
+    },
+    "preview": {
+      "title": "Forhåndsvisning",
+      "metric": "Metrikk",
+      "value": "Verdi",
+      "noName": "Uten navn",
+      "maskedNote": "Maskerte felt vises som •••• fordi feltpolicyen skjuler beløp for rollen din.",
+      "empty": "Ingen seksjoner valgt.",
+      "emptySection": "Ingen metrikker i denne seksjonen."
+    },
+    "saved": {
+      "title": "Lagrede rapporter",
+      "description": "Lagrede definisjoner du eier eller har tilgang til å kjøre.",
+      "empty": "Ingen lagrede rapporter ennå.",
+      "load": "Last inn",
+      "delete": "Slett",
+      "deleting": "Sletter …",
+      "exportCsv": "CSV",
+      "exportPdf": "PDF",
+      "roles": "Roller: {roles}",
+      "allRoles": "Alle med tilgang",
+      "updated": "Oppdatert {date}",
+      "ownedByOther": "Delt av en annen bruker"
+    }
+  },
+  "nav": {
+    "reportBuilder": "Rapportbygger"
+  }
+}

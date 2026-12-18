@@ -1,0 +1,123 @@
+{
+  "bulk": {
+    "title": "Bulk operations",
+    "selected": "{count, plural, one {# row selected} other {# rows selected}}",
+    "selectAll": "Select all",
+    "clearSelection": "Clear selection",
+    "selectRow": "Select {label}",
+    "action": "Action",
+    "chooseAction": "Choose action …",
+    "value": "Value",
+    "chooseAssignee": "Choose responsible …",
+    "chooseTechnician": "Choose technician …",
+    "chooseStatus": "Choose status …",
+    "choosePriority": "Choose priority …",
+    "tags": "Tags",
+    "chooseTags": "Choose tags to add or remove.",
+    "preview": "Preview",
+    "previewTitle": "Preview",
+    "previewSummary": "{affected} affected, {unchanged} unchanged, {rejected} rejected",
+    "execute": "Execute",
+    "confirmTitle": "Confirm bulk operation",
+    "confirmDescription": "{count, plural, one {# row will be affected. Continue?} other {# rows will be affected. Continue?}}",
+    "confirmExecute": "Execute the action",
+    "cancel": "Cancel",
+    "busy": "Processing …",
+    "resultTitle": "Result",
+    "resultSummary": "{ok} completed, {unchanged} unchanged, {rejected} rejected",
+    "dismiss": "Close",
+    "nothingAffected": "No rows are affected by this action.",
+    "noSelection": "Select at least one row.",
+    "noValue": "Choose a value for the action.",
+    "noTags": "Select at least one tag.",
+    "noAction": "Choose an action.",
+    "rowHeader": "Row",
+    "outcomeHeader": "Result",
+    "reasonHeader": "Reason",
+    "outcomes": {
+      "ok": "Will change",
+      "unchanged": "Unchanged",
+      "rejected": "Rejected"
+    },
+    "resultOutcomes": {
+      "ok": "Completed",
+      "unchanged": "Unchanged",
+      "rejected": "Rejected"
+    },
+    "actions": {
+      "archive": "Archive",
+      "restore": "Restore",
+      "assign": "Assign responsible",
+      "addTags": "Add tag",
+      "removeTags": "Remove tag",
+      "status": "Change status",
+      "priority": "Change priority"
+    },
+    "entities": {
+      "customer": "Customer",
+      "equipment": "Equipment",
+      "workOrder": "Work order"
+    },
+    "reasons": {
+      "not_found": "The row does not exist or has been deleted.",
+      "forbidden": "You do not have access to this row.",
+      "legal_hold": "A legal hold prevents the change.",
+      "locked": "The row is locked in a closed state.",
+      "not_archived": "The row is not archived.",
+      "invalid_technician": "The technician is not valid for this row.",
+      "unknown_tag": "The tag does not exist.",
+      "conflict": "The row was changed at the same time. Try again.",
+      "unsupported": "The action is not supported for this row.",
+      "error": "Something went wrong for this row."
+    },
+    "errors": {
+      "forbidden": "You do not have access to this bulk operation.",
+      "generic": "Something went wrong. Try again.",
+      "invalidRequest": "Invalid selection of rows or action.",
+      "unsupportedAction": "The action is not supported for this entity.",
+      "tooManyRows": "Select at most {max} rows.",
+      "missingValue": "Choose a value for the action.",
+      "invalidStatus": "Invalid status.",
+      "invalidPriority": "Invalid priority.",
+      "missingTags": "Select at least one tag.",
+      "tooManyTags": "Select at most {max} tags.",
+      "invalidTechnician": "The selected technician is not active or cannot be assigned.",
+      "unknownTag": "One or more tags do not exist."
+    }
+  },
+  "auditActions": {
+    "bulk": {
+      "customerArchived": "Bulk operation: archived customer «{name}»",
+      "customerRestored": "Bulk operation: restored customer «{name}»",
+      "customerAssigned": "Bulk operation: assigned {technician} as responsible for customer «{name}»",
+      "equipmentArchived": "Bulk operation: archived equipment «{name}»",
+      "equipmentRestored": "Bulk operation: restored equipment «{name}»",
+      "equipmentStatusChanged": "Bulk operation: changed status of equipment «{name}» to {status}",
+      "equipmentPriorityChanged": "Bulk operation: changed priority of equipment «{name}» to {priority}",
+      "workOrderArchived": "Bulk operation: archived work order «{title}»",
+      "workOrderRestored": "Bulk operation: restored work order «{title}»",
+      "workOrderAssigned": "Bulk operation: assigned {technician} as technician on work order «{title}»",
+      "workOrderTagsAdded": "Bulk operation: added tags to work order «{title}»: {tags}",
+      "workOrderTagsRemoved": "Bulk operation: removed tags from work order «{title}»: {tags}",
+      "workOrderStatusChanged": "Bulk operation: changed status of work order «{title}» to {status}",
+      "denied": "Bulk operation denied for {entity} «{label}»: {reason}",
+      "entities": {
+        "customer": "customer",
+        "equipment": "equipment",
+        "workOrder": "work order"
+      },
+      "reasons": {
+        "not_found": "row not found",
+        "forbidden": "no access",
+        "legal_hold": "legal hold",
+        "locked": "locked",
+        "not_archived": "not archived",
+        "invalid_technician": "invalid technician",
+        "unknown_tag": "unknown tag",
+        "conflict": "concurrent change",
+        "unsupported": "not supported",
+        "error": "technical error"
+      }
+    }
+  }
+}

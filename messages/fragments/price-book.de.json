@@ -1,0 +1,112 @@
+{
+  "priceBook": {
+    "tiers": {
+      "GOOD": "Gut",
+      "BETTER": "Besser",
+      "BEST": "Am besten"
+    },
+    "list": {
+      "title": "Preislisten",
+      "subtitle": "Preislisten mit den Stufen Gut, Besser und Am besten, Selbstkosten und Marge. Verwenden Sie eine Preisliste, wenn Sie ein Angebot erstellen.",
+      "backToQuotes": "Zurück zu den Angeboten",
+      "deleted": "Die Preisliste wurde gelöscht.",
+      "emptyTitle": "Noch keine Preislisten",
+      "emptyDescription": "Erstellen Sie eine Preisliste und fügen Sie Positionen für Gut, Besser und Am besten hinzu.",
+      "name": "Name",
+      "currency": "Währung",
+      "status": "Status",
+      "validity": "Gültigkeit",
+      "items": "Positionen",
+      "open": "Öffnen",
+      "active": "Aktiv",
+      "inactive": "Inaktiv",
+      "itemsCount": "{count, plural, one {# Position} other {# Positionen}}",
+      "createTitle": "Neue Preisliste",
+      "createSubmit": "Preisliste erstellen",
+      "validityRange": "Von {from} bis {to}",
+      "validityFrom": "Ab {from}",
+      "validityUntil": "Bis {to}",
+      "alwaysValid": "Immer gültig"
+    },
+    "form": {
+      "details": "Details der Preisliste",
+      "name": "Name",
+      "description": "Beschreibung",
+      "currency": "Währung",
+      "status": "Status",
+      "activeOption": "Aktiv",
+      "inactiveOption": "Inaktiv",
+      "validFrom": "Gültig ab",
+      "validTo": "Gültig bis",
+      "saving": "Speichern …",
+      "cancel": "Abbrechen",
+      "save": "Änderungen speichern"
+    },
+    "detail": {
+      "back": "Zurück zu den Preislisten",
+      "publish": "Veröffentlichen",
+      "unpublish": "Veröffentlichung zurückziehen",
+      "delete": "Preisliste löschen",
+      "deleteConfirm": "Preisliste „{name}“ mit allen Positionen löschen?",
+      "deleteSubmit": "Preisliste löschen",
+      "saved": "Änderungen gespeichert.",
+      "validity": "Gültigkeit",
+      "updated": "Aktualisiert",
+      "edit": "Preisliste bearbeiten",
+      "maskedHint": "Selbstkosten und Marge sind für Ihre Rolle maskiert.",
+      "tierItems": "{included} von {total} Positionen enthalten",
+      "totalSales": "Umsatz gesamt",
+      "totalCost": "Kosten gesamt",
+      "totalMargin": "Marge",
+      "marginPercent": "Marge %",
+      "emptyTier": "Keine Positionen in dieser Stufe.",
+      "excludedBadge": "Nicht enthalten",
+      "quantity": "Menge",
+      "salesPrice": "Verkaufspreis",
+      "costPrice": "Selbstkosten",
+      "margin": "Marge",
+      "editItem": "Position bearbeiten",
+      "updateItemSubmit": "Position speichern",
+      "removeItemConfirm": "Position „{label}“ entfernen?",
+      "removeItem": "Position entfernen",
+      "addItem": "Position hinzufügen",
+      "addItemSubmit": "Position hinzufügen",
+      "noItems": "Diese Preisliste hat noch keine Positionen.",
+      "itemLabel": "Bezeichnung",
+      "itemDescription": "Beschreibung",
+      "tier": "Stufe",
+      "unit": "Einheit",
+      "inventoryItem": "Lagerartikel",
+      "noInventoryItem": "Kein Lagerartikel",
+      "sortOrder": "Sortierung",
+      "included": "In der Stufe enthalten"
+    },
+    "quote": {
+      "link": "Preisliste",
+      "applied": "Die Preisliste wurde dem Angebot hinzugefügt.",
+      "title": "Aus Preisliste hinzufügen",
+      "hint": "Wählen Sie eine Preisliste und die Stufe, die hinzugefügt werden soll. Bestehende Positionen bleiben erhalten und die MwSt. wird neu berechnet.",
+      "priceBook": "Preisliste",
+      "tier": "Stufe",
+      "wholeBook": "Gesamte Preisliste",
+      "applying": "Hinzufügen …",
+      "apply": "Hinzufügen"
+    },
+    "errors": {
+      "forbidden": "Sie haben keinen Zugriff zum Ändern von Preislisten.",
+      "invalid": "Die Felder sind ungültig. Prüfen Sie Zahlen, Währung und Gültigkeitsdaten.",
+      "not_found": "Die Preisliste wurde nicht gefunden.",
+      "conflict": "Die Änderung kann gerade nicht vorgenommen werden.",
+      "generic": "Die Aktion konnte nicht abgeschlossen werden.",
+      "pricebook": {
+        "inactive": "Die Preisliste ist nicht aktiv.",
+        "expired": "Die Preisliste liegt außerhalb ihres Gültigkeitszeitraums.",
+        "empty": "Die Preisliste enthält keine Positionen für die gewählte Stufe.",
+        "currency": "Die Währung der Preisliste stimmt nicht mit der Währung des Angebots überein."
+      }
+    }
+  },
+  "nav": {
+    "priceBook": "Preisbuch"
+  }
+}

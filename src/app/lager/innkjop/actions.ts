@@ -224,12 +224,24 @@ export async function receivePurchaseOrderAction(formData: FormData) {
   if (!actor) redirect("/api/auth/signin");
 
   const orderId = String(formData.get("purchaseOrderId") ?? "");
-  const receipts: Array<{ lineId: string; quantity: FormDataEntryValue }> = [];
+  const receipts: Array<{
+    lineId: string;
+    quantity: FormDataEntryValue;
+    serialNumbers?: FormDataEntryValue;
+    lotNumbers?: FormDataEntryValue;
+    expiryDate?: FormDataEntryValue;
+  }> = [];
   for (const [key, value] of formData.entries()) {
     if (!key.startsWith("quantity:")) continue;
     const lineId = key.slice("quantity:".length);
     if (!lineId) continue;
-    receipts.push({ lineId, quantity: value });
+    receipts.push({
+      lineId,
+      quantity: value,
+      serialNumbers: formData.get(`serialNumbers:${lineId}`) ?? undefined,
+      lotNumbers: formData.get(`lotNumbers:${lineId}`) ?? undefined,
+      expiryDate: formData.get(`expiryDate:${lineId}`) ?? undefined,
+    });
   }
 
   const result = await receivePurchaseOrder(actor, orderId, receipts);

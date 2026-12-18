@@ -23,7 +23,8 @@ export type SettingsTabKey =
   | "sso"
   | "sikkerhet"
   | "kundeoverforing"
-  | "moduler";
+  | "moduler"
+  | "vedlikehold";
 
 export type SettingsTabPermissions = {
   canBranding: boolean;
@@ -74,6 +75,7 @@ export const SETTINGS_TAB_ORDER: readonly SettingsTabKey[] = [
   "statistikk",
   "tags",
   "utstyr",
+  "vedlikehold",
 ];
 
 /**
@@ -162,6 +164,7 @@ export function isSettingsTabAllowed(
     case "kundeoverforing":
       return permissions.canCustomerTransfer;
     case "moduler":
+    case "vedlikehold":
       return permissions.isAdmin;
   }
 }

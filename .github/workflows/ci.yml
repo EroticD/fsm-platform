@@ -88,6 +88,9 @@ jobs:
       - name: Test test-mapping
         run: npm run test:mapping
 
+      - name: Test performance-budsjett og skjermbildemanifest
+        run: node --test scripts/tests/test-performance-budget.test.mjs scripts/tests/test-screenshot-manifest.test.mjs
+
       - name: Test med dekningskrav (full på master/tag)
         if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         run: npm run test:coverage
@@ -115,6 +118,9 @@ jobs:
 
       - name: Bygg produksjonsbundle
         run: npm run build
+
+      - name: Sjekk performance-budsjett
+        run: node scripts/verify-performance-budget.mjs
 
       - name: E2E mot produksjonsserver
         # Produksjonsserveren er stabil under E2E; `next dev` rekompilerer midt
@@ -227,6 +233,23 @@ jobs:
           LIGHTHOUSE_AUTH_EMAIL: admin@example.test
           LIGHTHOUSE_AUTH_PASSWORD: "AdminTest123!"
           LIGHTHOUSE_A11Y_THRESHOLD: "0.95"
+
+  screenshots:
+    name: Skjermbildemanifest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+
+      - name: Verifiser skjermbildemanifest
+        # Statisk sjekk av dimensjoner, sha256 og dekning – ingen nettleser
+        # eller npm-installasjon. Skriptet bruker bare Node-standardbiblioteket.
+        run: node scripts/verify-screenshot-manifest.mjs
 
   docker:
     name: Docker-bygg
