@@ -35,7 +35,7 @@ export async function GET(
 
   return new NextResponse(new Uint8Array(result.data.buffer), {
     headers: {
-      "Content-Type": "application/zip",
+      "Content-Type": result.data.contentType,
       "Content-Disposition": `attachment; filename="${result.data.fileName}"`,
       "Content-Length": String(result.data.buffer.length),
       "Cache-Control": "private, no-store",
@@ -43,6 +43,7 @@ export async function GET(
       "X-Content-Type-Options": "nosniff",
       "Content-Security-Policy": "default-src 'none'",
       "X-Package-Sha256": result.data.checksum,
+      "X-Package-Encrypted": result.data.encrypted ? "true" : "false",
     },
   });
 }

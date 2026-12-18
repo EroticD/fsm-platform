@@ -1,0 +1,29 @@
+[Unit]
+Description=FSM-plattform: egen kundeoverførings-worker (DB-kø med lease)
+Documentation=file:/opt/fsm-platform/docs/OPERATIONS.md
+Wants=network-online.target
+After=network-online.target postgresql.service
+OnFailure=fsm-alert@%n.service
+
+[Service]
+Type=simple
+# Dedikert driftsbruker med lesetilgang til repo og env-fil (chmod 600).
+User=fsmtransfer
+Group=fsmtransfer
+WorkingDirectory=/opt/fsm-platform
+EnvironmentFile=/etc/fsm/fsm-transfer-worker.env
+# Node 24+/tsx kjøres fra repoets node_modules. Workeren må ha tilgang til
+# DATABASE_URL, lagringslaget (UPLOAD_DIR eller S3) og eventuelt
+# CUSTOMER_TRANSFER_EXPORT_PASSPHRASE.
+ExecStart=/usr/bin/env npx --no-install tsx scripts/customer-transfer-worker.ts
+Restart=always
+RestartSec=5
+# SIGTERM setter AbortController og lar pågående jobb fullføre før exit.
+KillSignal=SIGTERM
+TimeoutStopSec=120
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+[Install]
+WantedBy=multi-user.target

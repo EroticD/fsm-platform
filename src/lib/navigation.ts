@@ -158,6 +158,22 @@ export const STAFF_NAV: NavItem[] = [
     module: "bi",
   },
   {
+    href: "/prisbok",
+    labelKey: "priceBook",
+    icon: "file",
+    requires: "workorders.create",
+    section: "menu",
+    module: "quotes",
+  },
+  {
+    href: "/rapportbygger",
+    labelKey: "reportBuilder",
+    icon: "chart",
+    requires: "reports.view",
+    section: "menu",
+    module: "bi",
+  },
+  {
     href: "/enheter",
     labelKey: "units",
     icon: "wrench",

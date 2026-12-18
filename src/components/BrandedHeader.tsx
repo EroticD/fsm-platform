@@ -68,6 +68,8 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
   utlegg: "nav.expenses",
   avtaler: "nav.contracts",
   lonnsomhet: "nav.profitability",
+  prisbok: "nav.priceBook",
+  rapportbygger: "nav.reportBuilder",
   bookinger: "nav.bookings",
   meldinger: "nav.sms",
 };

@@ -24,9 +24,9 @@ x-logging: &default-logging
 
 services:
   postgres:
-    # Samme pinnede minor som produksjon. Begrenset minne, siden dette er en
+    # Samme pinnede minor og digest som produksjon. Se docs/SUPPLY-CHAIN.md. Begrenset minne, siden dette er en
     # liten testserver som også kan kjøre andre tjenester.
-    image: ${POSTGRES_IMAGE:-postgres:15.13}
+    image: ${POSTGRES_IMAGE:-postgres:15.13@sha256:15d29ec7af31e0f60c2394ed5e3b4d45b6b8d78ffc6faf994e9796c1415b8785}
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-admin}

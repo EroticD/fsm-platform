@@ -276,8 +276,8 @@ export const MODULES: readonly ModuleDefinition[] = [
     status: "active",
     nav: ["quotes"],
     settingsTabs: [],
-    routes: ["/tilbud"],
-    apiPrefixes: ["/api/tilbud", "/api/v1/quotes"],
+    routes: ["/tilbud", "/prisbok"],
+    apiPrefixes: ["/api/tilbud", "/api/v1/quotes", "/api/prisbok"],
     workers: [],
   }),
   definition("invoicing", {
@@ -297,7 +297,7 @@ export const MODULES: readonly ModuleDefinition[] = [
     nav: ["inventory"],
     settingsTabs: [],
     routes: ["/lager"],
-    apiPrefixes: ["/api/v1/inventory"],
+    apiPrefixes: ["/api/v1/inventory", "/api/lager"],
     workers: [],
   }),
   definition("fieldExpenses", {
@@ -316,8 +316,8 @@ export const MODULES: readonly ModuleDefinition[] = [
     status: "active",
     nav: ["profitability"],
     settingsTabs: [],
-    routes: ["/lonnsomhet"],
-    apiPrefixes: ["/api/lonnsomhet"],
+    routes: ["/lonnsomhet", "/rapportbygger"],
+    apiPrefixes: ["/api/lonnsomhet", "/api/rapportbygger"],
     workers: [],
   }),
 ];

@@ -32,6 +32,15 @@ const mocks = vi.hoisted(() => ({
     result: null,
     error: null,
   })),
+  autoClose: vi.fn(async () => ({
+    checked: 0,
+    closed: 0,
+    skipped: 0,
+    failed: 0,
+    workOrderIds: [],
+    departments: [],
+    error: null,
+  })),
 }));
 
 vi.mock("@/server/modules", () => ({ moduleEnabled: mocks.moduleEnabled }));
@@ -53,6 +62,9 @@ vi.mock("@/server/sla-cleanup-job", () => ({
 }));
 vi.mock("@/server/pdf-quarantine-job", () => ({
   runPdfQuarantineJob: mocks.pdfQuarantine,
+}));
+vi.mock("@/server/work-order-auto-close-job", () => ({
+  runWorkOrderAutoCloseJob: mocks.autoClose,
 }));
 vi.mock("@/lib/logger", () => ({
   logger: mocks.log,
@@ -97,6 +109,15 @@ beforeEach(() => {
     result: null,
     error: null,
   });
+  mocks.autoClose.mockResolvedValue({
+    checked: 0,
+    closed: 0,
+    skipped: 0,
+    failed: 0,
+    workOrderIds: [],
+    departments: [],
+    error: null,
+  });
 });
 
 describe("planlagte jobber og moduler", () => {
@@ -109,6 +130,11 @@ describe("planlagte jobber og moduler", () => {
     expect(mocks.warranty).not.toHaveBeenCalled();
     expect(mocks.sla).not.toHaveBeenCalled();
     expect(mocks.slaCleanup).not.toHaveBeenCalled();
+    // Auto-lukking er kjernedrift og kjører også når tilleggsmodulene er av.
+    expect(mocks.autoClose).toHaveBeenCalledTimes(1);
+    expect(mocks.autoClose).toHaveBeenCalledWith({
+      now: new Date("2026-01-01T00:00:00Z"),
+    });
     expect(result.sla).toEqual({
       checked: 0,
       atRisk: 0,
@@ -132,6 +158,29 @@ describe("planlagte jobber og moduler", () => {
     expect(mocks.warranty).toHaveBeenCalledTimes(1);
     expect(mocks.sla).toHaveBeenCalledTimes(1);
     expect(mocks.slaCleanup).toHaveBeenCalledTimes(1);
+    expect(mocks.autoClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("kaller auto-lukking med samme tidspunkt og isolerer feil", async () => {
+    mocks.moduleEnabled.mockResolvedValue(true);
+    const now = new Date("2026-11-07T12:00:00.000Z");
+
+    const result = await runScheduledJobs(now);
+
+    expect(mocks.autoClose).toHaveBeenCalledWith({ now });
+    expect(result.autoClose).toMatchObject({
+      closed: 0,
+      failed: 0,
+      error: null,
+    });
+
+    mocks.autoClose.mockRejectedValueOnce(new Error("auto-close feilet"));
+    const failed = await runScheduledJobs(now);
+    expect(failed.autoClose.error).toBe("auto-close feilet");
+    expect(mocks.log.error).toHaveBeenCalledWith(
+      "work-order auto-close: job failed",
+      { error: "auto-close feilet" },
+    );
   });
 
   it("kaller den automatiske SLA-oppryddingen med samme tidspunkt når avtaler er på", async () => {

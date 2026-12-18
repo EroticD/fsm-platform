@@ -1,7 +1,7 @@
 {
   "name": "fsm-platform",
   "type": "module",
-  "version": "0.9.22",
+  "version": "0.9.23",
   "private": true,
   "license": "BUSL-1.1",
   "engines": {
@@ -44,6 +44,7 @@
     "transfer:encrypt": "tsx scripts/transfer-encrypt.ts",
     "transfer:decrypt": "tsx scripts/transfer-decrypt.ts",
     "transfer:reconcile": "tsx scripts/reconcile-transfers.ts",
+    "transfer:worker": "tsx scripts/customer-transfer-worker.ts",
     "storage:migrate": "tsx scripts/migrate-uploads-to-s3.ts",
     "uploads:dedupe": "tsx scripts/dedupe-uploads.ts",
     "pdfs:compress": "tsx scripts/compress-pdfs.ts",

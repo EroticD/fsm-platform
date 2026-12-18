@@ -1,6 +1,13 @@
 import { getTranslations } from "next-intl/server";
+import type { AutoCloseMode } from "@prisma/client";
 import Icon from "@/components/icons";
 import { controlClassName } from "@/components/ui/controlStyles";
+import {
+  AUTO_CLOSE_MODES,
+  DEFAULT_AUTO_CLOSE_DELAY_MINUTES,
+  DEFAULT_AUTO_CLOSE_TIME,
+  MAX_AUTO_CLOSE_DELAY_MINUTES,
+} from "@/lib/work-order-auto-close";
 import {
   createDepartment,
   setDefaultDepartment,
@@ -20,9 +27,18 @@ type DepartmentRow = {
   isActive: boolean;
   isDefault: boolean;
   trackingEnabled: boolean;
+  autoCloseMode: AutoCloseMode;
+  autoCloseTime: string;
+  autoCloseDelayMinutes: number;
   users: number;
   workOrders: number;
   contracts: number;
+};
+
+const AUTO_CLOSE_MODE_LABEL_KEYS: Record<AutoCloseMode, string> = {
+  OFF: "autoClose.modes.off",
+  FIXED_TIME: "autoClose.modes.fixedTime",
+  AFTER_LAST_VISIT: "autoClose.modes.afterLastVisit",
 };
 
 const FIELD = controlClassName("min-h-11 text-sm font-medium");
@@ -98,6 +114,69 @@ export default async function DepartmentsAdmin({ departments }: { departments: D
             <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 text-xs text-[var(--muted,#62685f)]">
               {t("settings.departments.info")}
             </div>
+            <fieldset className="space-y-3 rounded-xl border border-[var(--line,#dedcd1)] bg-surface p-3">
+              <legend className="px-1 text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                {t("autoClose.settings.title")}
+              </legend>
+              <p className="text-xs text-[var(--muted,#62685f)]">
+                {t("autoClose.settings.hint")}
+              </p>
+              <div>
+                <label htmlFor="new-department-auto-close-mode" className={LABEL}>
+                  {t("autoClose.settings.mode")}
+                </label>
+                <select
+                  id="new-department-auto-close-mode"
+                  name="autoCloseMode"
+                  defaultValue="FIXED_TIME"
+                  className={FIELD}
+                >
+                  {AUTO_CLOSE_MODES.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {t(AUTO_CLOSE_MODE_LABEL_KEYS[mode])}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="new-department-auto-close-time" className={LABEL}>
+                    {t("autoClose.settings.time")}
+                  </label>
+                  <input
+                    id="new-department-auto-close-time"
+                    type="time"
+                    name="autoCloseTime"
+                    defaultValue={DEFAULT_AUTO_CLOSE_TIME}
+                    pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+                    required
+                    className={FIELD}
+                  />
+                  <p className="mt-1 text-2xs text-[var(--muted,#62685f)]">
+                    {t("autoClose.settings.timeHint")}
+                  </p>
+                </div>
+                <div>
+                  <label htmlFor="new-department-auto-close-delay" className={LABEL}>
+                    {t("autoClose.settings.delayMinutes")}
+                  </label>
+                  <input
+                    id="new-department-auto-close-delay"
+                    type="number"
+                    name="autoCloseDelayMinutes"
+                    defaultValue={DEFAULT_AUTO_CLOSE_DELAY_MINUTES}
+                    min={0}
+                    max={MAX_AUTO_CLOSE_DELAY_MINUTES}
+                    step={1}
+                    required
+                    className={FIELD}
+                  />
+                  <p className="mt-1 text-2xs text-[var(--muted,#62685f)]">
+                    {t("autoClose.settings.delayHint")}
+                  </p>
+                </div>
+              </div>
+            </fieldset>
             <label className="flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border border-[var(--line,#dedcd1)] bg-surface px-3 py-2 text-sm font-medium text-[var(--ink,#101310)]">
               <input
                 type="checkbox"
@@ -256,6 +335,72 @@ export default async function DepartmentsAdmin({ departments }: { departments: D
                   <label htmlFor={`department-${department.id}-city`} className={LABEL}>{t("settings.departments.city")}</label>
                   <input id={`department-${department.id}-city`} type="text" name="city" defaultValue={department.city ?? ""} className={FIELD} />
                 </div>
+                <fieldset className="space-y-3 rounded-xl border border-[var(--line,#dedcd1)] bg-surface p-3 md:col-span-2">
+                  <legend className="px-1 text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                    {t("autoClose.settings.title")}
+                  </legend>
+                  <p className="text-xs text-[var(--muted,#62685f)]">
+                    {t("autoClose.settings.hint")}
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                    <div>
+                      <label htmlFor={`department-${department.id}-auto-close-mode`} className={LABEL}>
+                        {t("autoClose.settings.mode")}
+                      </label>
+                      <select
+                        id={`department-${department.id}-auto-close-mode`}
+                        name="autoCloseMode"
+                        defaultValue={department.autoCloseMode ?? "FIXED_TIME"}
+                        className={FIELD}
+                      >
+                        {AUTO_CLOSE_MODES.map((mode) => (
+                          <option key={mode} value={mode}>
+                            {t(AUTO_CLOSE_MODE_LABEL_KEYS[mode])}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor={`department-${department.id}-auto-close-time`} className={LABEL}>
+                        {t("autoClose.settings.time")}
+                      </label>
+                      <input
+                        id={`department-${department.id}-auto-close-time`}
+                        type="time"
+                        name="autoCloseTime"
+                        defaultValue={department.autoCloseTime ?? DEFAULT_AUTO_CLOSE_TIME}
+                        pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+                        required
+                        className={FIELD}
+                      />
+                      <p className="mt-1 text-2xs text-[var(--muted,#62685f)]">
+                        {t("autoClose.settings.timeHint")}
+                      </p>
+                    </div>
+                    <div>
+                      <label htmlFor={`department-${department.id}-auto-close-delay`} className={LABEL}>
+                        {t("autoClose.settings.delayMinutes")}
+                      </label>
+                      <input
+                        id={`department-${department.id}-auto-close-delay`}
+                        type="number"
+                        name="autoCloseDelayMinutes"
+                        defaultValue={
+                          department.autoCloseDelayMinutes ??
+                          DEFAULT_AUTO_CLOSE_DELAY_MINUTES
+                        }
+                        min={0}
+                        max={MAX_AUTO_CLOSE_DELAY_MINUTES}
+                        step={1}
+                        required
+                        className={FIELD}
+                      />
+                      <p className="mt-1 text-2xs text-[var(--muted,#62685f)]">
+                        {t("autoClose.settings.delayHint")}
+                      </p>
+                    </div>
+                  </div>
+                </fieldset>
                 <div className="md:col-span-2">
                   <label className="flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border border-[var(--line,#dedcd1)] bg-surface px-3 py-2 text-sm font-medium text-[var(--ink,#101310)]">
                     <input

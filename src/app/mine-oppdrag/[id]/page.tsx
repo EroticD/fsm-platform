@@ -68,6 +68,10 @@ import {
 } from "./actions";
 import VisitStatusButton from "./visit-status-button";
 import { workOrderAddress } from "@/lib/address";
+import {
+  departmentAutoClosePolicy,
+  fieldAutoCloseHint,
+} from "@/lib/work-order-auto-close";
 
 /** Field Pulse-flater. Samme verdier som app-skallet, skrevet direkte. */
 const FIELD_APP = "field-app";
@@ -706,6 +710,28 @@ export default async function TechnicianWorkOrderPage({
   const pendingTravelFrom = visits.filter(
     (visit) => visit.status === "DONE" && !visit.travelFromEndedAt,
   );
+  const autoCloseHint =
+    pendingTravelFrom.length > 0
+      ? fieldAutoCloseHint({
+          policy: departmentAutoClosePolicy(workOrder.department),
+          now,
+          workOrder: {
+            id: workOrder.id,
+            title: workOrder.title,
+            status: workOrder.status,
+            visits: visits.map((visit) => ({
+              id: visit.id,
+              status: visit.status,
+              startsAt: visit.startsAt,
+              doneAt: visit.doneAt,
+              travelFromEndedAt: visit.travelFromEndedAt,
+              technicianIds: visit.technicians.map(
+                (technician) => technician.userId,
+              ),
+            })),
+          },
+        })
+      : null;
   const visitErrorKey = visitError
     ? (VISIT_ERROR_KEYS[visitError] ?? VISIT_ERROR_KEYS.generic)
     : "";
@@ -1501,6 +1527,26 @@ export default async function TechnicianWorkOrderPage({
                     })}
                   </p>
                 )}
+
+              {autoCloseHint && (
+                <p className="text-xs font-medium text-paper/60">
+                  {autoCloseHint.code === "scheduled-fixed"
+                    ? t("autoClose.field.scheduledFixed", {
+                        time: autoCloseHint.time,
+                      })
+                    : autoCloseHint.code === "scheduled-delay"
+                      ? t("autoClose.field.scheduledDelay", {
+                          minutes: autoCloseHint.delayMinutes,
+                        })
+                      : autoCloseHint.code === "off"
+                        ? t("autoClose.field.off")
+                        : autoCloseHint.code === "active-visit"
+                          ? t("autoClose.field.activeVisit")
+                          : autoCloseHint.code === "open-visits"
+                            ? t("autoClose.field.openVisits")
+                            : t("autoClose.field.manual")}
+                </p>
+              )}
 
               {canUpdate &&
                 (currentVisit.status === "EN_ROUTE" ||

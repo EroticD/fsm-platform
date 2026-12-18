@@ -1,0 +1,2461 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-18T21:23:47.103Z",
+  "generator": "scripts/verify-screenshot-manifest.mjs --update",
+  "counts": {
+    "images": 244,
+    "totalBytes": 32421953,
+    "locales": {
+      "nb-NO": 229,
+      "en-US": 15
+    },
+    "roles": {
+      "admin": 198,
+      "technician": 14,
+      "customer": 22,
+      "public": 10
+    }
+  },
+  "images": [
+    {
+      "file": "screenshots/01-dashbord.png",
+      "width": 1440,
+      "height": 1889,
+      "bytes": 283226,
+      "sha256": "63bef7a5bdb0d8d3949b70c013286ca67bf6f1ba07bcfa18bfebf0a721cdca79",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/02-oppdrag.png",
+      "width": 1440,
+      "height": 904,
+      "bytes": 188346,
+      "sha256": "02eb11c623eed15cf64e70a5315cc6e43e034eb56f83924fc8d398fdd8a22e9b",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/03-oppdrag-detalj.png",
+      "width": 1440,
+      "height": 2513,
+      "bytes": 282477,
+      "sha256": "441e9c6743a4f1543a7ee06bb8a12e05eafd4553218497b977705287c04fc050",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/04-kalender.png",
+      "width": 1440,
+      "height": 1751,
+      "bytes": 154803,
+      "sha256": "e057f7a781e484f42b400e7b83048553636118f6071b4b919ea8976b38dffde3",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/05-kunder.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 106165,
+      "sha256": "35e682bdac89c79f20345ac816b50fc7f9d4fdd45fff4e935679712f560c2783",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/06-kunde-detalj.png",
+      "width": 1440,
+      "height": 1225,
+      "bytes": 177137,
+      "sha256": "fcac8967c99e09525537cd9d62a2c407ef837122a64847a3aef114c721172cf4",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/07-dokumenter.png",
+      "width": 1440,
+      "height": 1189,
+      "bytes": 162186,
+      "sha256": "f1738fbb51ecfdf66284b558f6d9bb2ff2ac121bfc99a8a11af40414a6969f1e",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/08-dokumenter-mappe.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 94728,
+      "sha256": "360f5afd8d31672351025c882550005d996a92048b244ac97f553424b672af14",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/09-rapporter.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 104236,
+      "sha256": "dc52bf1c8d294c890aa4965c705a0b97ac4b048942a6c41db3eb10aef6b35e96",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/10-innstillinger-sikkerhet.png",
+      "width": 1440,
+      "height": 993,
+      "bytes": 95490,
+      "sha256": "ed8c7d4c79b032b58aadd9207faf4bb7ce493197d7c9f6e95c493181ba6445fc",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/11-innstillinger-merkevare.png",
+      "width": 1440,
+      "height": 1157,
+      "bytes": 122680,
+      "sha256": "8385d87a03ec3b17fd8426f068e04761bfa182185014bec29166d8eedc313129",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/12-mobil-dashbord.png",
+      "width": 390,
+      "height": 3777,
+      "bytes": 263228,
+      "sha256": "878afb81a0d235e7bfed7d443139e4acf99e5f9bb94216a29e9cb22d325c1601",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/13-mobil-oppdrag.png",
+      "width": 390,
+      "height": 3946,
+      "bytes": 229620,
+      "sha256": "2632ae47899e1bacca9f7b3d6490ce216b56eb1456c955f82d765a6f4e985bf3",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/14-kundeportal.png",
+      "width": 1440,
+      "height": 3287,
+      "bytes": 333957,
+      "sha256": "a4f36ac6c31e75752280ccbfa02456a1c293e038554af2d9c4e7efc5d6e6e62e",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/15-kundeportal-mobil.png",
+      "width": 390,
+      "height": 4798,
+      "bytes": 302580,
+      "sha256": "ff3247eb1e851face2e986ef3c9325cdb6cbc18031c48d2c0cfc498d18b22d73",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/dashboard-live-desktop.png",
+      "width": 1440,
+      "height": 2171,
+      "bytes": 540703,
+      "sha256": "dfee7148ae51d23c582b702316d70aca735adc6f99acc28c80d69c2b1530c37a",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/dashboard-live-mobile.png",
+      "width": 390,
+      "height": 3921,
+      "bytes": 378461,
+      "sha256": "ba015d6a92c9eab831d2b23c738c137f59b9ab36c20b28d83d032bff8886ae24",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/en/01-dashbord.png",
+      "width": 1440,
+      "height": 1828,
+      "bytes": 248564,
+      "sha256": "134f6d6d00e673e0b257f29f8a6aa94dbc1521536bc84b2c8a4b653bddf62df7",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/02-oppdrag.png",
+      "width": 1440,
+      "height": 1040,
+      "bytes": 169040,
+      "sha256": "1b242c005707d9a83c384d8ea2294f9fb3fc9c191c8bd4331538e4be1f573341",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/03-oppdrag-detalj.png",
+      "width": 1440,
+      "height": 2437,
+      "bytes": 235455,
+      "sha256": "df22f67d4983fa4de5f096e74b352835b70050544cd4ba00821d30ee6b42fd6f",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/04-kalender.png",
+      "width": 1440,
+      "height": 1711,
+      "bytes": 101811,
+      "sha256": "1cbb970ba563155a3ac0893ad6e18ab262661119db464e30a021a889ed59e752",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/05-kunder.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 97912,
+      "sha256": "4e49d9d884341b9f605ac983d583be815e72d59ea656a475c6294671f44b9de6",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/06-kunde-detalj.png",
+      "width": 1440,
+      "height": 1241,
+      "bytes": 154805,
+      "sha256": "2a26df35e9933b433788418cac30497bc4833553e8cfa1756f3ceada969e896b",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/07-dokumenter.png",
+      "width": 1440,
+      "height": 1189,
+      "bytes": 137667,
+      "sha256": "db8e8daa6be33b01abb50aa19fce29a978f29ec36ccc858c892a1fc31e55daeb",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/08-dokumenter-mappe.png",
+      "width": 1440,
+      "height": 900,
+      "bytes": 83663,
+      "sha256": "879b1e347ad5721f9e77758349d66b505b69ba45919735a6771099607ccc1669",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/09-rapporter.png",
+      "width": 1440,
+      "height": 939,
+      "bytes": 77917,
+      "sha256": "5a74069641779e0d3e07dd91a021a0582582dd6da9c2bfb17f7ae9c1c4f7ffaa",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/10-innstillinger-sikkerhet.png",
+      "width": 1440,
+      "height": 993,
+      "bytes": 78414,
+      "sha256": "aca914e1e3c9d2ec14cc413f0dd5140f73655f719529335e7751ae4030ec7a36",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/11-innstillinger-merkevare.png",
+      "width": 1440,
+      "height": 1157,
+      "bytes": 99338,
+      "sha256": "20a1ab2b59e45ace67e03c065157a8b869f9c81cfbfc88e3400ea935b962561d",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/12-mobil-dashbord.png",
+      "width": 390,
+      "height": 3809,
+      "bytes": 237767,
+      "sha256": "4889c33b69d8881b69a9a998b23216c5a8e099b0cd60a5028eec0b92dc20dd30",
+      "locale": "en-US",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/en/13-mobil-oppdrag.png",
+      "width": 390,
+      "height": 4062,
+      "bytes": 208330,
+      "sha256": "9e45e91211896f9e4150126c10b4e3c79d411c80900595a712544dd135f91947",
+      "locale": "en-US",
+      "role": "technician",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/en/14-kundeportal.png",
+      "width": 1440,
+      "height": 3171,
+      "bytes": 259361,
+      "sha256": "2ea62b118f5b233044f0c066897933c9ba07b9f93da73e423a394300111186fc",
+      "locale": "en-US",
+      "role": "customer",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/en/15-kundeportal-mobil.png",
+      "width": 390,
+      "height": 4666,
+      "bytes": 234839,
+      "sha256": "bd7f94583070003b99a91cb8300e70dc2841a0dba9b5f6ae69530a63935d69a2",
+      "locale": "en-US",
+      "role": "customer",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/manual/api-oversikt.jpg",
+      "width": 2136,
+      "height": 2086,
+      "bytes": 227083,
+      "sha256": "c4422e5d2ee8a5609a4f6735e2e79d205a760054242f7301fd88269b60612d08",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/faktura-betaling.jpg",
+      "width": 1496,
+      "height": 278,
+      "bytes": 19126,
+      "sha256": "55a3f6f514116511728a2ebd02bcbc06d231a537573060aeb3b325dde43caa1d",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/innstillinger-email.jpg",
+      "width": 2136,
+      "height": 1964,
+      "bytes": 222071,
+      "sha256": "dbde55fcb43498c4857ebd1f3b3c6a20aaf1eacb0422da45445faffa86244ddc",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/innstillinger-feltpolicy.jpg",
+      "width": 2136,
+      "height": 872,
+      "bytes": 140186,
+      "sha256": "636a595b1470ea04d7a7b6aeb6d1fc6cc194d5e35500410f9818d0e18a5cba29",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/innstillinger-push.jpg",
+      "width": 2136,
+      "height": 1492,
+      "bytes": 128888,
+      "sha256": "00878d24099825b82f236b456a40606f697d6f066492c64dc59cc8e741818997",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/innstillinger-saml.jpg",
+      "width": 2136,
+      "height": 494,
+      "bytes": 74157,
+      "sha256": "b5f7f7d5c6d89ea0526e0a6d0bbfd59f18ce22b992614d4e80ca62f1aaf53664",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/lager-innkjop.jpg",
+      "width": 2840,
+      "height": 630,
+      "bytes": 64615,
+      "sha256": "0a7a84c314b67a780a52ab4f72de04fcc62924db50fa526858a2dafbbef7bcf9",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/lonnsomhet-kpi.jpg",
+      "width": 2840,
+      "height": 568,
+      "bytes": 104775,
+      "sha256": "87757490f9721207573bf41d528a157631f8d1d69a57415911b5defd48c548cd",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/oppdrag-rekkefolge.jpg",
+      "width": 1828,
+      "height": 332,
+      "bytes": 41747,
+      "sha256": "734abca2daef923ea1f1fc972fc1d24b749b19047f6c37218c80fced7a75ddc6",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/regnskap-innstillinger.jpg",
+      "width": 1432,
+      "height": 764,
+      "bytes": 67199,
+      "sha256": "59844e802aaf0507e7b8f19dde51a8c83166568c9cbb3dac61e5aedcfd4fb69d",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/rute-manuell-rekkefolge.jpg",
+      "width": 2564,
+      "height": 478,
+      "bytes": 62105,
+      "sha256": "1ced5f35c5dd0a1b473ba03cd7d0c9b550eebe1d65f418ed57eb7020fad06459",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/rute-overtid.jpg",
+      "width": 1316,
+      "height": 152,
+      "bytes": 20147,
+      "sha256": "520381b7937bdbe15ec427154ba094590d815f8e6c1b873e6a2f485d73c4a21d",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/tilbud-liste.jpg",
+      "width": 2840,
+      "height": 312,
+      "bytes": 38352,
+      "sha256": "3d95e0cbb3f3935a3704b2d17b8cdcb22d5b9e2b48ff60267bac07c8e9c197f6",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/manual/utlegg-godkjenning.jpg",
+      "width": 2840,
+      "height": 984,
+      "bytes": 121044,
+      "sha256": "51fe00e60c384376befefeb4db5b1b9de4a51f45e984df00346f6c1b2a8dc540",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/404-finnes-ikke.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 54265,
+      "sha256": "135733e0d1932b0f5cfe1d54b07707c4363ff5133788ae3ba6abb084e1a8344e",
+      "locale": "nb-NO",
+      "role": "public",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/aktiver-konto.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 48656,
+      "sha256": "2664feb8a4e46c575a22a0d765dbfce2e016aa3c24d9e8167a68679dffab4447",
+      "locale": "nb-NO",
+      "role": "public",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/avtaler.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 78934,
+      "sha256": "f6ff949b09f9c133be8013cba2358ebdead6bc14ae3c9dc94370cef95bd078e7",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/bookinger.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 73662,
+      "sha256": "89dcb360ccd7129ffa7073c20972a62dfed659362d3121a2e29767b532ec7e7b",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/brukere.jpg",
+      "width": 1440,
+      "height": 993,
+      "bytes": 103963,
+      "sha256": "c3c506b180b908a297b422cf125426a53cc4f48832e7531d4cac19e510c071ff",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/dashbord-tavle.jpg",
+      "width": 1440,
+      "height": 1889,
+      "bytes": 250732,
+      "sha256": "83fd06f390b8a0babf625419867af4b57b1c572d4b94b7123e027e658cd06aa0",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/dashbord.jpg",
+      "width": 1440,
+      "height": 1889,
+      "bytes": 248122,
+      "sha256": "3186906db473e0df99ec620f7765a47ebb4d6dcaf3c5fcf600a2632ca65be0d6",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/dokumenter-dokument.jpg",
+      "width": 1440,
+      "height": 1390,
+      "bytes": 175062,
+      "sha256": "06dc933f2e1655a2e0739355ae7ec0d0e5090f7e8ee57bfa5933422135414d93",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/dokumenter-mappe.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 100017,
+      "sha256": "6c29f2b862917f4237cc25649f91233c211cfbfda1ce85dce2a1a43e521a9e90",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/dokumenter.jpg",
+      "width": 1440,
+      "height": 1189,
+      "bytes": 152463,
+      "sha256": "c1129bda87b6fb0e94d8698ff100a998b41fa983b05ce852b5d01a73930b8b08",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/enhet-detalj.jpg",
+      "width": 1440,
+      "height": 3408,
+      "bytes": 296795,
+      "sha256": "2ff4807cc167499ce9ceb2cdcf31c00bb319b587b081659d294d584f5f4cdd71",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/enhet-etikett.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 77331,
+      "sha256": "9789ddd9c3e8dd477db7fa4ada25238d44f45626d8c01c9f7e148c48b167a87d",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/enhet-flytt.jpg",
+      "width": 1440,
+      "height": 1254,
+      "bytes": 132401,
+      "sha256": "5614932c3d337902816e1804d84b95036b9d91f98bd191c304947de8368efec6",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/enheter-ny.jpg",
+      "width": 1440,
+      "height": 956,
+      "bytes": 88523,
+      "sha256": "aa2224b503645c8592bf3d88d67220606bc491c5c5907233ff78e72e2c7d2d17",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/enheter.jpg",
+      "width": 1440,
+      "height": 917,
+      "bytes": 110896,
+      "sha256": "407b24107bad6cccd490a2bcb0f80bab8aba7d1acf7f0b435804a1028a67ff92",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/faktura-innstillinger.jpg",
+      "width": 1440,
+      "height": 1049,
+      "bytes": 109698,
+      "sha256": "73435d15ba7f1d460bab4af9dd0422adbe98c28852fd3bc95e126b810c840395",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/faktura-ny.jpg",
+      "width": 1440,
+      "height": 1204,
+      "bytes": 108983,
+      "sha256": "2eacac658f001fd63590d12f4c7c086847a4f9db5920bf9b85613a9cf1d8335f",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/faktura.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 85286,
+      "sha256": "77fb199f24bddf87f01faa3930c84f78ab82f9eb8dcd3872d2f66c2510e45f1f",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/glemt-passord.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 51084,
+      "sha256": "5415bfdb104a79fd09ca18857e3c2f673f386e0027da416d5407b3eb2d1a6cd7",
+      "locale": "nb-NO",
+      "role": "public",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/hms.jpg",
+      "width": 1440,
+      "height": 3042,
+      "bytes": 284749,
+      "sha256": "746b8afe11e3a5e95bbec465a0e490b1c7d33bad138333608325971809f66700",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-ansatte.jpg",
+      "width": 1440,
+      "height": 993,
+      "bytes": 103963,
+      "sha256": "c3c506b180b908a297b422cf125426a53cc4f48832e7531d4cac19e510c071ff",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-api.jpg",
+      "width": 1440,
+      "height": 1491,
+      "bytes": 150091,
+      "sha256": "f799235c2cf03a11d61365cdb89ca910f52156fce3bc5eed4ed23b4021950cce",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-auditlog.jpg",
+      "width": 1440,
+      "height": 3291,
+      "bytes": 374998,
+      "sha256": "107f2cb36a17a9f4eec8478bfbb3cc29da9fb14a7849261529110e08351f7479",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-avdelinger.jpg",
+      "width": 1440,
+      "height": 1351,
+      "bytes": 121116,
+      "sha256": "78210be9db1cab6942149083a0afa1e5ff7f2a4d1f4ddef1124823576ce46723",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-bevis.jpg",
+      "width": 1440,
+      "height": 993,
+      "bytes": 101462,
+      "sha256": "9cdab7c4ad71c9715daa87197c7fff7b77835291aed81c2cb7f8e0d4237560e5",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-branding.jpg",
+      "width": 1440,
+      "height": 1157,
+      "bytes": 105339,
+      "sha256": "89d6dae9adf8778b655945c07dc7c782fab0564cf9b6e0addac296a3a0f0a865",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-dispatch.jpg",
+      "width": 1440,
+      "height": 993,
+      "bytes": 85763,
+      "sha256": "f7788a76e6850dc632ac2d0ee41f1d4f77f81945e7f698ee75495ef9386853d2",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-email.jpg",
+      "width": 1440,
+      "height": 1430,
+      "bytes": 148642,
+      "sha256": "b66ffbc85a437e0b4c19e5d07d6c433f326dbc479a02fa51070f74698bbd5238",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-kart.jpg",
+      "width": 1440,
+      "height": 1143,
+      "bytes": 105921,
+      "sha256": "6e952b35711302a434ad30102716f69b945f952b361b3ee62f77c7f644ca694f",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-kundeoverforing.jpg",
+      "width": 1440,
+      "height": 1826,
+      "bytes": 186673,
+      "sha256": "fefa3aca5ebc5d6a6b94ca6929b9f89f27dc676ae920a90a16e328050c02b03a",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-maler.jpg",
+      "width": 1440,
+      "height": 2074,
+      "bytes": 243693,
+      "sha256": "41681d7ac96a8533737dbd18a0537283437b9bc55846d30be4750fb5b5d9dda9",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-moduler.jpg",
+      "width": 1440,
+      "height": 2930,
+      "bytes": 303593,
+      "sha256": "76285d9b13f494e9cc9dbd05a7866f75670841b3cf15993af4a8a5dfc39f03f1",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-push.jpg",
+      "width": 1440,
+      "height": 1194,
+      "bytes": 106380,
+      "sha256": "28ae9f66deb8c53518121d005599e2c61c6199663d667b88a896310e8b102135",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-roller.jpg",
+      "width": 1440,
+      "height": 1390,
+      "bytes": 151734,
+      "sha256": "43a032f1a1f3a7165306e44fc9e136a5ffaf02e69be39619a8e0671b202e9605",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-sikkerhet.jpg",
+      "width": 1440,
+      "height": 993,
+      "bytes": 82873,
+      "sha256": "27cc63e3ce84438f8aad17158f1520a45ea5dd2604d3cdd886ca26e8d3c90e76",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-sla.jpg",
+      "width": 1440,
+      "height": 2158,
+      "bytes": 178705,
+      "sha256": "f250cc89d601e86ea27543a62fff3afcade28ff8a6482313f2401f4d9ab499d9",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-sms.jpg",
+      "width": 1440,
+      "height": 8720,
+      "bytes": 668406,
+      "sha256": "af1e5eb840db712fb01679c48ac5bd44fbacbc00bdf931290690fa845edfd91f",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-sso.jpg",
+      "width": 1440,
+      "height": 1494,
+      "bytes": 158340,
+      "sha256": "7cec9fa60f50334728ce1935589c3a11c491ba0c3aefa25c964563fc55f16da4",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-statistikk.jpg",
+      "width": 1440,
+      "height": 1777,
+      "bytes": 136520,
+      "sha256": "c54d8e436b4377192c542eb9c3750dc6ea6fe7de6d0688231a3f07136f275ea9",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/innstillinger-tags.jpg",
+      "width": 1440,
+      "height": 1252,
+      "bytes": 115034,
+      "sha256": "9ac66c204720b61b0f1037068a3b233b8583cc65b331cd5478fe276da4af4ac2",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kalender-2uker.jpg",
+      "width": 1440,
+      "height": 1330,
+      "bytes": 144568,
+      "sha256": "8c943fce08e6d7bcc9f54e443bb2227bc2a9f59bb167aab0e6487a20872986aa",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kalender-dag.jpg",
+      "width": 1440,
+      "height": 1199,
+      "bytes": 130140,
+      "sha256": "2b1e6a863154b5e53350aa301bba017b162e84a496a65fe39bd87575d0ae6883",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kalender-dispatch.jpg",
+      "width": 1440,
+      "height": 3921,
+      "bytes": 413839,
+      "sha256": "e139d73acce79b252905f1688f1709fa0e32bc03e1b2d41d9912821d879a9741",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kalender-kapasitet.jpg",
+      "width": 1440,
+      "height": 1341,
+      "bytes": 167795,
+      "sha256": "ae18f9c010c607076304dd7d74da62f0fe6cf6de1e2d64e0ff0e71f281c1271b",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kalender-maned.jpg",
+      "width": 1440,
+      "height": 1751,
+      "bytes": 165819,
+      "sha256": "d2a1b9b63ea8629b0f952e7bb1c669287062761d7da51d5bfaf7a3cb211b2e6b",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kalender-rute.jpg",
+      "width": 1440,
+      "height": 1604,
+      "bytes": 323792,
+      "sha256": "3dfc8c1a8b07975a3cac52831d59f1477263578c33f051c2835e46259f08cd3c",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kalender-timeuke.jpg",
+      "width": 1440,
+      "height": 1199,
+      "bytes": 143916,
+      "sha256": "c8cea123c8b43a4330de22b209f3d6c2064ffa8b03a3e96d30f082494e6783f2",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kalender-uke.jpg",
+      "width": 1440,
+      "height": 1344,
+      "bytes": 134513,
+      "sha256": "26a12c6735443d87c0df2a3d95117791544be9483402548a9693f7686e9ffa34",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kalender.jpg",
+      "width": 1440,
+      "height": 1601,
+      "bytes": 167813,
+      "sha256": "f95b83ab9d0c1b6930bc77c26500f5c65a509bdd93d5f340ad112bef6075dc2b",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kart.jpg",
+      "width": 1440,
+      "height": 2160,
+      "bytes": 296623,
+      "sha256": "2e9f674d953d0469db60eca7aa1d8614017e190bc3955df90c3653427408e3df",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kunde-avtaler.jpg",
+      "width": 1440,
+      "height": 2381,
+      "bytes": 255073,
+      "sha256": "1556429286bd12728b76147a088c8c62753d90e8e7bbaf867c8ff73580083a66",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kunde-mer.jpg",
+      "width": 1440,
+      "height": 3243,
+      "bytes": 325176,
+      "sha256": "1c551132c98ce085529d6798a5787ea39da392511466c51e5e3e010ef926c3e1",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kunde-oppdrag.jpg",
+      "width": 1440,
+      "height": 1156,
+      "bytes": 141804,
+      "sha256": "3e4adba5bf10d48cba25c6bdcdb122c8d4713937ce7d4142852ff8479d9bd611",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kunde-oversikt.jpg",
+      "width": 1440,
+      "height": 1225,
+      "bytes": 157277,
+      "sha256": "0e9d27c1a918dedeb5c78d9af72d32f748b4b25b839cf6a07b7f3e7f6030f904",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kunde-rapporter.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 94057,
+      "sha256": "383397d3384d57a4f61f4e4136a410e1caedf73c4994963b4fac30bb46990555",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kunde-rediger.jpg",
+      "width": 1440,
+      "height": 1358,
+      "bytes": 136962,
+      "sha256": "5765374ba107c9e219d6da3b1d16a0ed6c666c329ec43193bff7d6b91802a7f3",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kunde-utstyr.jpg",
+      "width": 1440,
+      "height": 1020,
+      "bytes": 123033,
+      "sha256": "872301c8124ae15f26cb0a06ddd6a25ff5f32b979aca76c314eff8a82d88131b",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kundeomtaler.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 70762,
+      "sha256": "a36cd956301d3f8cee9a5f4dfde611d2d064bb386d03ecedc783b9d2b90ec132",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kundeportal-avtaler.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 73545,
+      "sha256": "a17b8622da4d9fdbd22054c5d2245dd056f17bfa736fa3343fd4de8cf12816d1",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kundeportal-besok.jpg",
+      "width": 1440,
+      "height": 1050,
+      "bytes": 101898,
+      "sha256": "03b43048d0c335e321306f47102561953d887532f04f0948517945e6aa93eb67",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kundeportal-bestillinger.jpg",
+      "width": 1440,
+      "height": 2354,
+      "bytes": 212500,
+      "sha256": "a58c2a4747c3e778bee2e9151030175d87ec58f5f3f1d651b700a3790115fc00",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kundeportal-dokumenter.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 73566,
+      "sha256": "2290bccae5f81d75c65e26db47746897990d1b0f7f03ca77ef4bc02c242476d9",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kundeportal-kontakt.jpg",
+      "width": 1440,
+      "height": 918,
+      "bytes": 84951,
+      "sha256": "efbf2bf83f8fedd07afbf82f8ade5f2671d82959225294659e396aea6f3c3e4d",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kundeportal-meldinger.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 75823,
+      "sha256": "ee16f01f68435ab7c9d72914be66d5110004d97a1038113fba84c64b0ed92663",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kundeportal-rapporter.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 80149,
+      "sha256": "728062a4f1d5f4ebbf31a392fe70f5ae08abbf5e2f34bd6eb92ac56522cb672f",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kundeportal-utstyr.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 77936,
+      "sha256": "00486cd8c3bf851bd31fcaabd9f4c504f847c31acb6c42adf4d63f566656bcf6",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kundeportal.jpg",
+      "width": 1440,
+      "height": 3287,
+      "bytes": 329762,
+      "sha256": "52a3ac876c7b69b572510194b07aa5327d3534becbb803ac5ac732c07d95ae24",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/kunder.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 104152,
+      "sha256": "5c1e1c5dcf327a0eaadeb94aa96364afd1a507f0fdfbef5b89f6b2addd412289",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/lager-innkjop-leverandorer.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 86295,
+      "sha256": "c4f2911a529e55c956a70b077651539a96fb0f6f27b3eda25f496e4d802a409a",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/lager-innkjop.jpg",
+      "width": 1440,
+      "height": 1017,
+      "bytes": 97957,
+      "sha256": "4eb19bfe30b97952b7acd7c4163dffdc67509e0a2622adcd51d3b517cec63280",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/lager.jpg",
+      "width": 1440,
+      "height": 1058,
+      "bytes": 105374,
+      "sha256": "a2a4a848bffc8812bcc973c8e27b841c3fc29c893987e3c0c08c96acfcdeb568",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/logg-inn.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 47706,
+      "sha256": "299755b9caeb41dbf00684ebb40e74300dc760e1b95c57aa912050c865b4603d",
+      "locale": "nb-NO",
+      "role": "public",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/lonnsomhet.jpg",
+      "width": 1440,
+      "height": 1765,
+      "bytes": 256699,
+      "sha256": "98c9c57a02bcb279326b41231ee16881ed21e997bb36055dc290fb717eb6e553",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/mal-rediger.jpg",
+      "width": 1440,
+      "height": 1933,
+      "bytes": 149908,
+      "sha256": "acb4cf5f7a394f447059b44e8f12727f18e370cab4874f6da5fb02bc7d07f634",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/meldinger.jpg",
+      "width": 1440,
+      "height": 993,
+      "bytes": 77336,
+      "sha256": "4f7e5d3769a315fffc0841421533ef71e7d5ac58e0466b3f9d768a7422a9122d",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/mine-oppdrag-detalj.jpg",
+      "width": 1440,
+      "height": 3321,
+      "bytes": 217566,
+      "sha256": "0e781b1be4d9ce88e0d1e2831f53af513daab3c1399968f9ee0c8aa7b27f50b6",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/mine-oppdrag-kunder.jpg",
+      "width": 1440,
+      "height": 1036,
+      "bytes": 83763,
+      "sha256": "74bf86778e0465f19fa87f1a935c05849720fc5531e931ab14a733b71e016523",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/mine-oppdrag-ny.jpg",
+      "width": 1440,
+      "height": 1710,
+      "bytes": 108199,
+      "sha256": "9404ed6ccd9b469b7d2f4e642bc88b6dc2d8c4f00491c585212fa70e4f98e5b1",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/mine-oppdrag-skjema.jpg",
+      "width": 1440,
+      "height": 2926,
+      "bytes": 236282,
+      "sha256": "152572cd96b0b81a56ae70012fd22f8cd751d41ee9eb59011fcd2bb7e752c820",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/mine-oppdrag.jpg",
+      "width": 1440,
+      "height": 3170,
+      "bytes": 238311,
+      "sha256": "6cf8c7722e819f4a5aff7030f1da78c4b7793118bc2c3106890f86e1d8c45344",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/oppdrag-detalj.jpg",
+      "width": 1440,
+      "height": 2513,
+      "bytes": 283877,
+      "sha256": "fa91174364a671c5e251e054c158305477bc4623a4bbd3fcffaace06b49795b4",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/oppdrag-ny.jpg",
+      "width": 1440,
+      "height": 2661,
+      "bytes": 260344,
+      "sha256": "f87db37992eb74d04ac58f4101c7388ad4c2f383366af9ee35ebb6de76f4ee75",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/oppdrag-rediger.jpg",
+      "width": 1440,
+      "height": 2612,
+      "bytes": 244810,
+      "sha256": "443e13c47a626066d0b1b555a69096e3233068bd99e9a92f8ae6d5a44b7961fc",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/oppdrag-slettede.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 80911,
+      "sha256": "2e2a16ce166658d87e1fe0492a4a035b36e5bb195d4f8477e0e26a03b4f6d513",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/oppdrag.jpg",
+      "width": 1440,
+      "height": 904,
+      "bytes": 153912,
+      "sha256": "2b2ccbf7a97f113734e8d216d95319f9e3dfc4b316611c7711d0276c61568e8e",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/rapport-revisjoner.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 68102,
+      "sha256": "e57b66496b9885ea2208a7bfff878d0dcf73dbd453e771a41320a681d23782fa",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/rapport-visning.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 98998,
+      "sha256": "0c3856e2a569d3859b31098d64961a1104ecfbcd4214c4e6d21ffa2f8c0faaa4",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/rapporter.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 104592,
+      "sha256": "984221e2017efd618892ad096fc6f4a896a051fc9611690ec3e39220cbc6a5d6",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/skann.jpg",
+      "width": 1440,
+      "height": 1036,
+      "bytes": 41746,
+      "sha256": "15698064eddd7330db389002e9ce3c956a83e0c0e4e6dd9e70ffdd4be53a52e6",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/sok-analyse.jpg",
+      "width": 1440,
+      "height": 993,
+      "bytes": 71537,
+      "sha256": "a132f9165e14819831f5798d63a57e91b27dd53c04a8238125eb7ebd904b2c16",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/sok-service.jpg",
+      "width": 1440,
+      "height": 2021,
+      "bytes": 226940,
+      "sha256": "f811e7a199bdbc6ffa81f45a901e5184f9c03740df239b480783505aeaeb6373",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/sok.jpg",
+      "width": 1440,
+      "height": 1748,
+      "bytes": 105083,
+      "sha256": "f92a7ecf4e205c40e264b1b95cbb53d34618b45785e601673a7ca69903d61801",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/tilbakestill-passord.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 49900,
+      "sha256": "d5091ad28170d9e6ee959a1aaf05cf9866c88a43eba92ad85dcb1cd2d6b3e7b8",
+      "locale": "nb-NO",
+      "role": "public",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/tilbud-ny.jpg",
+      "width": 1440,
+      "height": 1280,
+      "bytes": 108910,
+      "sha256": "71299e7197a01b280be02296e7c3b5ebf6ef6341490fd410f54fa5f965493995",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/tilbud.jpg",
+      "width": 1440,
+      "height": 900,
+      "bytes": 78137,
+      "sha256": "5d0e3b123febc077eee3d0c11ff6874b0ee4f446cfd66e50341f5865a1117ffe",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/utlegg-kontor.jpg",
+      "width": 1440,
+      "height": 1103,
+      "bytes": 133557,
+      "sha256": "8b18b4e9ba1e60d1fe7ba1d59ef8263a25035d0436dceafe956f74fb92f6a46c",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/utlegg.jpg",
+      "width": 1440,
+      "height": 1195,
+      "bytes": 111862,
+      "sha256": "72721617aa72e8464aaf99b30c71b36a1c61259a5bd4f12b6198e00e6bae81b8",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/varsler-innstillinger.jpg",
+      "width": 1440,
+      "height": 1307,
+      "bytes": 110910,
+      "sha256": "7b3e2ffe71f8759ae0f116cae3104cefdd28227d53a3bf14376ed652ac97cbf2",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/desktop/varsler.jpg",
+      "width": 1440,
+      "height": 993,
+      "bytes": 83412,
+      "sha256": "fff81b9168c9833e960dd44f427563369c515a99b99481210322d1a5585d145b",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "desktop"
+    },
+    {
+      "file": "screenshots/pages/mobile/404-finnes-ikke.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 23958,
+      "sha256": "3d379d1de948bfefa0102b5becd248e43bb8e8c0d57ef80d674d4157de655a1e",
+      "locale": "nb-NO",
+      "role": "public",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/aktiver-konto.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 23186,
+      "sha256": "79402cdbb40b2a52d4fa09fcc0fc7c2355e174e382ec12ab9a8b2ad0a8042d5f",
+      "locale": "nb-NO",
+      "role": "public",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/avtaler.jpg",
+      "width": 390,
+      "height": 882,
+      "bytes": 39673,
+      "sha256": "5c521f2f869ca6457a635e11adb117f97abf6cbedafcd70becb59abca3a69e56",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/bookinger.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 37822,
+      "sha256": "08f59fb9a5f2febccb8c2f59a196ba942552f55b7e5eac9dd72481919f3a8bb1",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/brukere.jpg",
+      "width": 390,
+      "height": 1121,
+      "bytes": 57145,
+      "sha256": "60abdbfaeeae91ef0877ea2ff20ebdc2a81a28bd5081e2d568f4b2a950ef396c",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/dashbord-tavle.jpg",
+      "width": 390,
+      "height": 3617,
+      "bytes": 181681,
+      "sha256": "3e83e4e7e7fc6e3776120af02132e973a3ccaac750a9262efba0a85195be4333",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/dashbord.jpg",
+      "width": 390,
+      "height": 3777,
+      "bytes": 196248,
+      "sha256": "f69bf57793db7860b9a33f0e7395f5a71e8137b7891025a274448f60b1687646",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/dokumenter-dokument.jpg",
+      "width": 390,
+      "height": 2215,
+      "bytes": 116015,
+      "sha256": "c25ac948532039574585f7ac3380b6b9c943084af46f9cf3fa1588c303bc0daa",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/dokumenter-mappe.jpg",
+      "width": 390,
+      "height": 1090,
+      "bytes": 51354,
+      "sha256": "ef2df549fc08a712f82cdf3ceec72225125b28ae6003b76017596c9d95ac4f5b",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/dokumenter.jpg",
+      "width": 390,
+      "height": 1934,
+      "bytes": 99393,
+      "sha256": "33dda804a6e7986d9720be500258b69c389b5f5ed6625d6cd510ce0d2b788cb1",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/enhet-detalj.jpg",
+      "width": 390,
+      "height": 4375,
+      "bytes": 203858,
+      "sha256": "66bcb93e67547f17446290492d89fd0ed9cf2afbccc5a057d8f498af2ca04384",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/enhet-etikett.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 42426,
+      "sha256": "d86999d1e813a952fe4688c78ab61266cdd7b88672789fe5a9c37414d76ed0ae",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/enhet-flytt.jpg",
+      "width": 390,
+      "height": 1541,
+      "bytes": 85422,
+      "sha256": "d720d61a22a99f155d044f2acb8763098de55cd19776c5f5edf32b4373e3792f",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/enheter-ny.jpg",
+      "width": 390,
+      "height": 1539,
+      "bytes": 57854,
+      "sha256": "2d0df8b22305e66aafe7708f33f799c6d7d2d55b5e5be9cccb99f8de32553e17",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/enheter.jpg",
+      "width": 390,
+      "height": 1582,
+      "bytes": 83011,
+      "sha256": "8247a8c55148f643e55df102b489c270962968635fb014bd363f953caa499346",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/faktura-innstillinger.jpg",
+      "width": 390,
+      "height": 1662,
+      "bytes": 73915,
+      "sha256": "79fba7d1cfa92e5d2feef80d4ab951e734b9f41e629d8272fbede38171cc131c",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/faktura-ny.jpg",
+      "width": 390,
+      "height": 1994,
+      "bytes": 74906,
+      "sha256": "b0818bbb6b3d23a7a24a4853d06cb966e45ddafbf8ec0ba4f72141dd8a205bf0",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/faktura.jpg",
+      "width": 390,
+      "height": 986,
+      "bytes": 46221,
+      "sha256": "bc7aed886b4e6497a6bde9ec4757d75b249af3d4ea4861c2f864af5f3e4e15e3",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/glemt-passord.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 25994,
+      "sha256": "91b741004eedbee535af247a1adaa062484e0dd6cf5d9b1c4dab482b10dac994",
+      "locale": "nb-NO",
+      "role": "public",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/hms.jpg",
+      "width": 390,
+      "height": 4307,
+      "bytes": 231049,
+      "sha256": "520b77f7ceb8e1542d37037600cf12c41a9de403a2b60281e7df9291b5b63dce",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-ansatte.jpg",
+      "width": 390,
+      "height": 1121,
+      "bytes": 57145,
+      "sha256": "60abdbfaeeae91ef0877ea2ff20ebdc2a81a28bd5081e2d568f4b2a950ef396c",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-api.jpg",
+      "width": 390,
+      "height": 2476,
+      "bytes": 113029,
+      "sha256": "56f15c3c7be5ca7e289cb758bfcf7740bf1c4b3bd48d3f424ec9d9f2c2c459f6",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-auditlog.jpg",
+      "width": 390,
+      "height": 6654,
+      "bytes": 308040,
+      "sha256": "5e2ce517332ab45ad929b4b79c0eda69ad6e9f89b4340ecff9fe5cfb7c548e8d",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-avdelinger.jpg",
+      "width": 390,
+      "height": 1861,
+      "bytes": 84301,
+      "sha256": "58778e6469f6567715362e0458dfbc97775b9a8dce9d8ed712f83d20bf515c8a",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-bevis.jpg",
+      "width": 390,
+      "height": 1114,
+      "bytes": 58637,
+      "sha256": "bf56c54ea683a1fb18ab937d0dc3f17f6a788ba743e6aea5bff542a3ffd7b879",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-branding.jpg",
+      "width": 390,
+      "height": 1284,
+      "bytes": 63951,
+      "sha256": "f4a6c7f9c9a536d9249cb20eb07d775e9fdfafde271a9de62b4645acab2f8f56",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-dispatch.jpg",
+      "width": 390,
+      "height": 1102,
+      "bytes": 44391,
+      "sha256": "c6ac6abe247570e28d367e065b76f5492346ce553d9b2927a5365c25c740e483",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-email.jpg",
+      "width": 390,
+      "height": 2025,
+      "bytes": 102882,
+      "sha256": "ad87ef6dc54cd013800affc06dab0560bcb2c4ee4c91155c918732ec7bdd88db",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-kart.jpg",
+      "width": 390,
+      "height": 1450,
+      "bytes": 65816,
+      "sha256": "f5b6face77c6ba866aada9385a8696f10f600f5274cbb87dec0f0c4c226b8621",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-kundeoverforing.jpg",
+      "width": 390,
+      "height": 2313,
+      "bytes": 129742,
+      "sha256": "1c47a087f6181d2c89f52558c4dce548b527077ef15143a8bdbd708e53cf5dc1",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-maler.jpg",
+      "width": 390,
+      "height": 3471,
+      "bytes": 189193,
+      "sha256": "eef1d3b6ac53e57c4066f35d8212bf843afee675d6bc142fc8de4a4141769e19",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-moduler.jpg",
+      "width": 390,
+      "height": 4849,
+      "bytes": 227163,
+      "sha256": "546dac9613d36705a21197279ff5d5654a54c71ffca82210bec22fd3c0c5cd18",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-push.jpg",
+      "width": 390,
+      "height": 1579,
+      "bytes": 66539,
+      "sha256": "dcedd0ee29265ad59ea94b0393586954f4638a396f58d07905c14346764fbf33",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-roller.jpg",
+      "width": 390,
+      "height": 1723,
+      "bytes": 95939,
+      "sha256": "2545a3730cc8160edd0088759e03380a8dd59f118fa00440cd169ade77d061d5",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-sikkerhet.jpg",
+      "width": 390,
+      "height": 1102,
+      "bytes": 43345,
+      "sha256": "4ef148de8030d0c9d05a930b3ff27ec0090d5b723a391ba741453c4f17cf5274",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-sla.jpg",
+      "width": 390,
+      "height": 3937,
+      "bytes": 138344,
+      "sha256": "8308b99bae873fda09c11c94b8506e824eacd433fe7e5e4a68180d08a789f38e",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-sms.jpg",
+      "width": 390,
+      "height": 10260,
+      "bytes": 519904,
+      "sha256": "cdad40e1ac095cbc7a583b42f5563c3076d73988c961890d713dc906b6899d1b",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-sso.jpg",
+      "width": 390,
+      "height": 1901,
+      "bytes": 112974,
+      "sha256": "c908bd7fa4957aad68d68073cdd53bb9fb416847f812882fe4eaa67b109502f0",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-statistikk.jpg",
+      "width": 390,
+      "height": 2158,
+      "bytes": 78069,
+      "sha256": "2280d98cbe49f9e2396af50413e5e406e6e73720095314c7bedfbe2814485105",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/innstillinger-tags.jpg",
+      "width": 390,
+      "height": 1527,
+      "bytes": 67046,
+      "sha256": "b3dfac61a879753487ee7f7b2c10f0d2103505f518d023e522581c56869e9d2a",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kalender-2uker.jpg",
+      "width": 390,
+      "height": 1736,
+      "bytes": 80533,
+      "sha256": "1d564c18fd1eae67915238bb0b76fd1f626a9bd0b225e1ead59742f0db254afa",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kalender-dag.jpg",
+      "width": 390,
+      "height": 1728,
+      "bytes": 80908,
+      "sha256": "af6e0c60c2555cc37b3f9ddedeccee9437fa57a4a46e13c4af33935e2b1a4812",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kalender-dispatch.jpg",
+      "width": 390,
+      "height": 5124,
+      "bytes": 163592,
+      "sha256": "5356da6b1e7dcef116b0832dd6a79f0113ac555b4a89ea857128eb1a57504f67",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kalender-kapasitet.jpg",
+      "width": 390,
+      "height": 1976,
+      "bytes": 97287,
+      "sha256": "69a8c5baa6aeddf05a0b3dba036d13e84657bfd73546e5083b2f67373b27e63e",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kalender-maned.jpg",
+      "width": 390,
+      "height": 1855,
+      "bytes": 86060,
+      "sha256": "4979348e9f6ef2569b1dca24971c91589c9ee99f9c35d6a74b72b461b88d7e9f",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kalender-rute.jpg",
+      "width": 390,
+      "height": 2385,
+      "bytes": 134465,
+      "sha256": "fd7d38108ea4971e59331aaf840e6a946495075caae0a1f1043310e9d8461b62",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kalender-timeuke.jpg",
+      "width": 390,
+      "height": 1728,
+      "bytes": 82315,
+      "sha256": "f520ce4fe78676751bd1bdc65a13a896ce9455aa88ce490cb8cba7758f16e5ee",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kalender-uke.jpg",
+      "width": 390,
+      "height": 1696,
+      "bytes": 75372,
+      "sha256": "38c15c2b129cea616b21ff5341cb4d2cf94407ba1edd55c48c9778a6db83e695",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kalender.jpg",
+      "width": 390,
+      "height": 2382,
+      "bytes": 122972,
+      "sha256": "979f03644de6d9bee9c77af7e0d2a71f47657218fcc45beeb389c9c64e22838d",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kart.jpg",
+      "width": 390,
+      "height": 2935,
+      "bytes": 159231,
+      "sha256": "4492a5c01ededca17020269a107c2280c0115f8f6ecf8f5d0fa5a57fed8d7671",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kunde-avtaler.jpg",
+      "width": 390,
+      "height": 4180,
+      "bytes": 190650,
+      "sha256": "a0ea2f9d062d716a279a77ea1d220c03487d57e10df24805de80511ae6582414",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kunde-mer.jpg",
+      "width": 390,
+      "height": 4376,
+      "bytes": 211474,
+      "sha256": "49f69f3c9958560082a3579735e752bc456e8d9eb1a34a17e334e3a11cdcf356",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kunde-oppdrag.jpg",
+      "width": 390,
+      "height": 1637,
+      "bytes": 95048,
+      "sha256": "3abfe95f3dce9d0cf9a7a1126345c03a74b9121ce8bf402c368232722e52ce0c",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kunde-oversikt.jpg",
+      "width": 390,
+      "height": 2294,
+      "bytes": 115812,
+      "sha256": "0295d71e06b25f2fb8f588ef8e4a7cb8a68390a3404af026d13e3bd343fc0dbb",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kunde-rapporter.jpg",
+      "width": 390,
+      "height": 1045,
+      "bytes": 54734,
+      "sha256": "279b55d27f7430f140bc4f473f58a7131deeb7f453acecbd4b9de15e1f516fe6",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kunde-rediger.jpg",
+      "width": 390,
+      "height": 2177,
+      "bytes": 99063,
+      "sha256": "1206dd82bfc3322642bbf82ca55a78b2e7def1ed9b6fd82cca78ed73e66886e4",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kunde-utstyr.jpg",
+      "width": 390,
+      "height": 1551,
+      "bytes": 83095,
+      "sha256": "42b16ef3b3ecac8e7d3dd90b0d053791abf0f70a6629b89cf09eb9c5618aff64",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kundeomtaler.jpg",
+      "width": 390,
+      "height": 958,
+      "bytes": 34956,
+      "sha256": "a7f63c61d1fca4038f2d4e25f8dfa3cd454f9fc715f2ffde1af30709501220dc",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kundeportal-avtaler.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 43819,
+      "sha256": "ae18b77209f6206a09717b301ffb7170cbe631817a833bec21e4776b13e79007",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kundeportal-besok.jpg",
+      "width": 390,
+      "height": 1264,
+      "bytes": 68847,
+      "sha256": "0a87b51f6f48f0807a53e75c2cdf1ea778e7d19f47d8f18c87622b709c03e599",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kundeportal-bestillinger.jpg",
+      "width": 390,
+      "height": 3171,
+      "bytes": 139803,
+      "sha256": "e916034304ff7f672ce8ac0323c7b9ef8fdfca67a54a8a8af7256577f14f07ca",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kundeportal-dokumenter.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 41016,
+      "sha256": "6b254b9e878ba00f969ad254cde7eb300ad7cc3e3164e05cab2eb18d608c6219",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kundeportal-kontakt.jpg",
+      "width": 390,
+      "height": 1208,
+      "bytes": 59111,
+      "sha256": "d29419547994dd7b704f657375a51a173454f65e76e5cbfbae3c18eb67eca44b",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kundeportal-meldinger.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 43498,
+      "sha256": "6a86283e2c112c7d5b558f89e688da5e06c9a3f5dbf8da36e9f8b832d71ab99b",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kundeportal-rapporter.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 46661,
+      "sha256": "baf23513e5e811d2908bf02ec9111fe5e600fabc84ecf594579acdffdbe180e0",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kundeportal-utstyr.jpg",
+      "width": 390,
+      "height": 930,
+      "bytes": 48415,
+      "sha256": "8631953da72e400d6f3d75c639174d59ea81bd4d1e78bafc982835b19c96737a",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kundeportal.jpg",
+      "width": 390,
+      "height": 4798,
+      "bytes": 241254,
+      "sha256": "9895d088486c0a1f27fb707040fd5280477ef973a1d841eda14e80fc2d95ba60",
+      "locale": "nb-NO",
+      "role": "customer",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/kunder.jpg",
+      "width": 390,
+      "height": 1494,
+      "bytes": 80418,
+      "sha256": "932cfdf8870fa64077cf090ae98ec383f9cbea344530b260a2dc335b22eb5e65",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/lager-innkjop-leverandorer.jpg",
+      "width": 390,
+      "height": 1152,
+      "bytes": 49534,
+      "sha256": "82188112c253becc3e8a71080a803db49283b1959dd11d0ae7b56b71d3359c56",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/lager-innkjop.jpg",
+      "width": 390,
+      "height": 1357,
+      "bytes": 62918,
+      "sha256": "7c0301d9c9def9081a7ed2c3fbf4329bf00424e3342879dd39cb3386375fa9a6",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/lager.jpg",
+      "width": 390,
+      "height": 1959,
+      "bytes": 73542,
+      "sha256": "01658ce497f040728647a804ec31c66739b8e7344511b33623db9f6d05b2e675",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/logg-inn.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 22314,
+      "sha256": "a1c09d99034b16ca73c0e52b7de57d5ec008e88c24280e787c2ff8200575241e",
+      "locale": "nb-NO",
+      "role": "public",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/lonnsomhet.jpg",
+      "width": 390,
+      "height": 3563,
+      "bytes": 180294,
+      "sha256": "92566ed94e8131365dc3be2de58867d29bff829f349e804c5ff43fc5249ab6b5",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/mal-rediger.jpg",
+      "width": 390,
+      "height": 2553,
+      "bytes": 113852,
+      "sha256": "adcd5d5d76b85a9d7f5da65f1eec471d56af53350209a65a507613a67f3a85a0",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/meldinger.jpg",
+      "width": 390,
+      "height": 1102,
+      "bytes": 39296,
+      "sha256": "3bc7e03ab50a1fd53f3bdbd8d83f3bb889f80f307d39835d6e5be035c048d686",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/mine-oppdrag-detalj.jpg",
+      "width": 390,
+      "height": 3946,
+      "bytes": 167192,
+      "sha256": "a1b074eb5a69993e97ad30539524a5b5bb80ef327e1b991c765fc10947c3ba36",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/mine-oppdrag-kunder.jpg",
+      "width": 390,
+      "height": 1640,
+      "bytes": 69273,
+      "sha256": "60345ebf31af13e2c4a4762220635ec8f287e67cb0ae13c527044b025a6d0bdb",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/mine-oppdrag-ny.jpg",
+      "width": 390,
+      "height": 2128,
+      "bytes": 86604,
+      "sha256": "1f963a95d3ca83d4f26857a99926abea7c5043d4536db86b6932c907072db750",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/mine-oppdrag-skjema.jpg",
+      "width": 390,
+      "height": 4617,
+      "bytes": 209629,
+      "sha256": "812b12c056f52b10b2fd04bd5146f35bc9a5ceab0140aebc0ba8d4e5d4dff9f9",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/mine-oppdrag.jpg",
+      "width": 390,
+      "height": 3727,
+      "bytes": 186385,
+      "sha256": "cdf9ae682479f5fdea35aae21b110712af287a8ef33d88ce8b36ea3b45653dd8",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/oppdrag-detalj.jpg",
+      "width": 390,
+      "height": 4167,
+      "bytes": 200013,
+      "sha256": "71053e9981c6b270e35174eff490e6e3641d0c00f17388c14b0fafeb93e1d9a1",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/oppdrag-ny.jpg",
+      "width": 390,
+      "height": 3292,
+      "bytes": 166232,
+      "sha256": "bf6298f710e084fa091f7fcfee90683ea6879de25ac20557886e5cbd430fd55f",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/oppdrag-rediger.jpg",
+      "width": 390,
+      "height": 3235,
+      "bytes": 161080,
+      "sha256": "088724ec45ce382daf2b447daa210f6bee12c4de137d745280955aec6d7454cb",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/oppdrag-slettede.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 40862,
+      "sha256": "226281fa04080f52968b9b7a2bc78dad99587581f7e07d6a1786091c9896ee06",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/oppdrag.jpg",
+      "width": 390,
+      "height": 1596,
+      "bytes": 93504,
+      "sha256": "28519aba40a972f975829492a8c9f253cf74aaf6c1aa47025b880d05561a6110",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/rapport-revisjoner.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 30204,
+      "sha256": "09d5630a55c9c81be5adc1af1ade24f3c8d6ef2052ce0ac620c8a4b396854014",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/rapport-visning.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 43186,
+      "sha256": "6151e54e2e52de489ddf60dea5e250ebd1e8fdc79d01bbaa767a09b800f50e18",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/rapporter.jpg",
+      "width": 390,
+      "height": 1418,
+      "bytes": 67055,
+      "sha256": "547250461a95f2455a144ab276b6af9d311fcc66fae45c71c9f1cab738538615",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/skann.jpg",
+      "width": 390,
+      "height": 1106,
+      "bytes": 28915,
+      "sha256": "1ef3322643f6b45bc2c0bbbc0d20ffcc77f8f2fbcfebd9a6f5d4e179b50d6272",
+      "locale": "nb-NO",
+      "role": "technician",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/sok-analyse.jpg",
+      "width": 390,
+      "height": 1102,
+      "bytes": 48523,
+      "sha256": "c261cfafe22e15222d88e9109da3249628b341d01d04d3232dcca86bdc922de0",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/sok-service.jpg",
+      "width": 390,
+      "height": 2788,
+      "bytes": 151506,
+      "sha256": "e0669487e2fbabaa9c8471595f097338207855b481cd448e28156862c04783c4",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/sok.jpg",
+      "width": 390,
+      "height": 1102,
+      "bytes": 38341,
+      "sha256": "35168afe9e6a69c852c92fad4d58644ad26b6c07c7305a89a61a4d5c40dcea66",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/tilbakestill-passord.jpg",
+      "width": 390,
+      "height": 844,
+      "bytes": 23415,
+      "sha256": "281fa24d9f1345a22fb3fdfa913b78fb0c1bdeeba1bd0050568d3b8ad30d70a1",
+      "locale": "nb-NO",
+      "role": "public",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/tilbud-ny.jpg",
+      "width": 390,
+      "height": 2020,
+      "bytes": 70869,
+      "sha256": "e8b537aceffa81e09dde435feaa5c51196947da9b21f5a9449068ddea552470a",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/tilbud.jpg",
+      "width": 390,
+      "height": 870,
+      "bytes": 38605,
+      "sha256": "8f03b4ffedeba828149ed22ff6af300327728f1238e0367edea18c7e0a33351d",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/utlegg-kontor.jpg",
+      "width": 390,
+      "height": 2006,
+      "bytes": 96971,
+      "sha256": "9417d349b6d2c21e434ea132238703f81e65b01bc62b7553f47f9d7bbcf6a9c7",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/utlegg.jpg",
+      "width": 390,
+      "height": 2218,
+      "bytes": 81641,
+      "sha256": "0cef5a9a657f6d43bfb6aa36c0ae855a6bfe8bdb21983b4714d0d56698a08586",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/varsler-innstillinger.jpg",
+      "width": 390,
+      "height": 1612,
+      "bytes": 67884,
+      "sha256": "b8cc8cf15302fde98e90d9c2917fbf7ecb1b5492b4d1f075a93eaa41b540482c",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    },
+    {
+      "file": "screenshots/pages/mobile/varsler.jpg",
+      "width": 390,
+      "height": 1102,
+      "bytes": 46875,
+      "sha256": "25b9ad4528d0f7250a63f6e54d50c229ed9a11424d416bfa1d8dcf995b4f4509",
+      "locale": "nb-NO",
+      "role": "admin",
+      "viewport": "mobile"
+    }
+  ]
+}

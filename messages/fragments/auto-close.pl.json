@@ -1,0 +1,26 @@
+{
+  "autoClose": {
+    "settings": {
+      "title": "Automatyczne zamykanie ostatniego przejazdu",
+      "hint": "Wybierz, jak ostatni przejazd ma być zamykany automatycznie. Zamknięcie kończy jazdę powrotną w momencie zakończenia wizyty, bez szacowania czasu dojazdu. Zlecenie z otwartymi lub aktywnymi wizytami nigdy nie jest zamykane automatycznie.",
+      "mode": "Polityka",
+      "time": "Godzina (HH:mm)",
+      "timeHint": "Europe/Oslo. Używane, gdy polityka to stała godzina.",
+      "delayMinutes": "Opóźnienie (minuty)",
+      "delayHint": "Minuty po ostatniej zakończonej wizycie, gdy polityka to po ostatniej wizycie."
+    },
+    "modes": {
+      "off": "Wył.",
+      "fixedTime": "Stała godzina",
+      "afterLastVisit": "Po ostatniej zakończonej wizycie"
+    },
+    "field": {
+      "off": "Automatyczne zamykanie jest wyłączone dla tego działu. Naciśnij „Zakończ przejazd”, gdy przejazd się skończy.",
+      "scheduledFixed": "Ostatni przejazd zostanie zamknięty automatycznie o {time}, gdy wszystkie dzisiejsze wizyty zostaną zakończone.",
+      "scheduledDelay": "Ostatni przejazd zostanie zamknięty automatycznie {minutes} minut po ostatniej zakończonej wizycie.",
+      "openVisits": "Ostatni przejazd nie zostanie zamknięty automatycznie, dopóki wszystkie wizyty nie zostaną zakończone.",
+      "activeVisit": "Ostatni przejazd nie zostanie zamknięty automatycznie, dopóki wizyta jest w drodze lub na miejscu.",
+      "manual": "Ostatni przejazd trzeba zakończyć ręcznie."
+    }
+  }
+}

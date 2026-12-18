@@ -17,7 +17,10 @@ x-logging: &default-logging
 
 services:
   postgres:
-    image: postgres:15
+    # Standardimaget er pinnet med digest. Oppdater med
+    #   docker buildx imagetools inspect postgres:15.13
+    # og bytt digest-en bevisst; se docs/SUPPLY-CHAIN.md.
+    image: ${POSTGRES_IMAGE:-postgres:15.13@sha256:15d29ec7af31e0f60c2394ed5e3b4d45b6b8d78ffc6faf994e9796c1415b8785}
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-admin}

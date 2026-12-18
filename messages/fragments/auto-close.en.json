@@ -1,0 +1,26 @@
+{
+  "autoClose": {
+    "settings": {
+      "title": "Automatic closing of the last trip",
+      "hint": "Choose how the last trip is closed automatically. Closing ends the return travel at the time the visit was completed, without guessing travel time. A work order with open or active visits is never closed automatically.",
+      "mode": "Policy",
+      "time": "Time (HH:mm)",
+      "timeHint": "Europe/Oslo. Used when the policy is a fixed time.",
+      "delayMinutes": "Delay (minutes)",
+      "delayHint": "Minutes after the last completed visit when the policy is after last visit."
+    },
+    "modes": {
+      "off": "Off",
+      "fixedTime": "Fixed time",
+      "afterLastVisit": "After last completed visit"
+    },
+    "field": {
+      "off": "Automatic closing is turned off for this department. Press “Finish trip” when the trip is done.",
+      "scheduledFixed": "The last trip is closed automatically at {time} when all of today's visits are completed.",
+      "scheduledDelay": "The last trip is closed automatically {minutes} minutes after the last completed visit.",
+      "openVisits": "The last trip is not closed automatically until all visits are completed.",
+      "activeVisit": "The last trip is not closed automatically while a visit is en route or on site.",
+      "manual": "The last trip must be finished manually."
+    }
+  }
+}

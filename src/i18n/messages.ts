@@ -105,6 +105,34 @@ import biNb from "../../messages/fragments/bi.nb.json";
 import biEn from "../../messages/fragments/bi.en.json";
 import biPl from "../../messages/fragments/bi.pl.json";
 import biDe from "../../messages/fragments/bi.de.json";
+import bulkNb from "../../messages/fragments/bulk.nb.json";
+import bulkEn from "../../messages/fragments/bulk.en.json";
+import bulkPl from "../../messages/fragments/bulk.pl.json";
+import bulkDe from "../../messages/fragments/bulk.de.json";
+import autoCloseNb from "../../messages/fragments/auto-close.nb.json";
+import autoCloseEn from "../../messages/fragments/auto-close.en.json";
+import autoClosePl from "../../messages/fragments/auto-close.pl.json";
+import autoCloseDe from "../../messages/fragments/auto-close.de.json";
+import reportBuilderNb from "../../messages/fragments/report-builder.nb.json";
+import reportBuilderEn from "../../messages/fragments/report-builder.en.json";
+import reportBuilderPl from "../../messages/fragments/report-builder.pl.json";
+import reportBuilderDe from "../../messages/fragments/report-builder.de.json";
+import priceBookNb from "../../messages/fragments/price-book.nb.json";
+import priceBookEn from "../../messages/fragments/price-book.en.json";
+import priceBookPl from "../../messages/fragments/price-book.pl.json";
+import priceBookDe from "../../messages/fragments/price-book.de.json";
+import purchasingNb from "../../messages/fragments/purchasing.nb.json";
+import purchasingEn from "../../messages/fragments/purchasing.en.json";
+import purchasingPl from "../../messages/fragments/purchasing.pl.json";
+import purchasingDe from "../../messages/fragments/purchasing.de.json";
+import maintenanceNb from "../../messages/fragments/maintenance.nb.json";
+import maintenanceEn from "../../messages/fragments/maintenance.en.json";
+import maintenancePl from "../../messages/fragments/maintenance.pl.json";
+import maintenanceDe from "../../messages/fragments/maintenance.de.json";
+import auditP2Nb from "../../messages/fragments/audit-p2.nb.json";
+import auditP2En from "../../messages/fragments/audit-p2.en.json";
+import auditP2Pl from "../../messages/fragments/audit-p2.pl.json";
+import auditP2De from "../../messages/fragments/audit-p2.de.json";
 
 type Messages = Record<string, unknown>;
 
@@ -165,6 +193,13 @@ const nbFragments = mergeAll([
   inventoryNb,
   fieldExpensesNb,
   biNb,
+  bulkNb,
+  autoCloseNb,
+  reportBuilderNb,
+  priceBookNb,
+  purchasingNb,
+  maintenanceNb,
+  auditP2Nb,
 ]);
 
 const enFragments = mergeAll([
@@ -200,6 +235,13 @@ const enFragments = mergeAll([
   inventoryEn,
   fieldExpensesEn,
   biEn,
+  bulkEn,
+  autoCloseEn,
+  reportBuilderEn,
+  priceBookEn,
+  purchasingEn,
+  maintenanceEn,
+  auditP2En,
 ]);
 
 /**
@@ -227,6 +269,13 @@ const plFragments = mergeAll([
   fieldExpensesPl,
   biPl,
   customersPl,
+  bulkPl,
+  autoClosePl,
+  reportBuilderPl,
+  priceBookPl,
+  purchasingPl,
+  maintenancePl,
+  auditP2Pl,
 ]);
 const deFragments = mergeAll([
   componentsDe,
@@ -248,6 +297,13 @@ const deFragments = mergeAll([
   fieldExpensesDe,
   biDe,
   customersDe,
+  bulkDe,
+  autoCloseDe,
+  reportBuilderDe,
+  priceBookDe,
+  purchasingDe,
+  maintenanceDe,
+  auditP2De,
 ]);
 
 export const messages = {

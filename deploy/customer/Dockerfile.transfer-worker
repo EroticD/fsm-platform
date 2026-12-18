@@ -1,0 +1,32 @@
+# Eksempel på egen worker-container for kundeoverføring (XFER-01).
+#
+# App-imaget (Dockerfile) er et Next.js standalone-image uten tsx, og kan
+# derfor ikke kjøre TypeScript-workeren direkte. Denne Dockerfilen bygger et
+# lite worker-image med repoet og utvikleravhengighetene (tsx) som workeren
+# trenger. Bygg med samme versjon som app-imaget:
+#
+#   docker build -f deploy/customer/Dockerfile.transfer-worker -t fsm-transfer-worker:<tag> .
+#
+# Workeren må ha samme DATABASE_URL og samme lagringslag (volum eller S3) som
+# appen, ellers ser den ikke staging-filene. Den kan skaleres til én eller
+# flere replikaer; lease-låsen i databasen serialiserer jobbene.
+FROM node:26-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927abd829007d4e5b668ad207e
+ENV NEXT_TELEMETRY_DISABLED=1 NODE_ENV=production TZ=Europe/Oslo
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl ca-certificates tzdata \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package.json package-lock.json prisma.config.mjs ./
+COPY prisma ./prisma
+RUN npm ci
+COPY tsconfig.json ./
+COPY src ./src
+COPY scripts ./scripts
+# Samme UID/GID som app-imaget (nextjs 1001) slik at upload-volumet med
+# 0600-filer fra appen kan leses og staging skrives av workeren.
+RUN groupadd --system --gid 1001 nodejs \
+ && useradd --system --uid 1001 --gid nodejs nextjs \
+ && mkdir -p /app/uploads \
+ && chown -R nextjs:nodejs /app
+USER nextjs
+CMD ["node", "./node_modules/tsx/dist/cli.mjs", "scripts/customer-transfer-worker.ts"]

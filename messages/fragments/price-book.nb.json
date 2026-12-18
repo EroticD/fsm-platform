@@ -1,0 +1,112 @@
+{
+  "priceBook": {
+    "tiers": {
+      "GOOD": "God",
+      "BETTER": "Bedre",
+      "BEST": "Best"
+    },
+    "list": {
+      "title": "Prisbok",
+      "subtitle": "Prisbøker med gode, bedre og best-varianter, kostpris og margin. Bruk en prisbok når du fyller et tilbud.",
+      "backToQuotes": "Tilbake til tilbud",
+      "deleted": "Prisboken er slettet.",
+      "emptyTitle": "Ingen prisbøker ennå",
+      "emptyDescription": "Opprett en prisbok og legg inn linjer for god, bedre og best.",
+      "name": "Navn",
+      "currency": "Valuta",
+      "status": "Status",
+      "validity": "Gyldighet",
+      "items": "Linjer",
+      "open": "Åpne",
+      "active": "Aktiv",
+      "inactive": "Inaktiv",
+      "itemsCount": "{count} linjer",
+      "createTitle": "Ny prisbok",
+      "createSubmit": "Opprett prisbok",
+      "validityRange": "Fra {from} til {to}",
+      "validityFrom": "Fra {from}",
+      "validityUntil": "Til {to}",
+      "alwaysValid": "Alltid gyldig"
+    },
+    "form": {
+      "details": "Prisbokdetaljer",
+      "name": "Navn",
+      "description": "Beskrivelse",
+      "currency": "Valuta",
+      "status": "Status",
+      "activeOption": "Aktiv",
+      "inactiveOption": "Inaktiv",
+      "validFrom": "Gyldig fra",
+      "validTo": "Gyldig til",
+      "saving": "Lagrer …",
+      "cancel": "Avbryt",
+      "save": "Lagre endringer"
+    },
+    "detail": {
+      "back": "Tilbake til prisbøker",
+      "publish": "Publiser",
+      "unpublish": "Avpubliser",
+      "delete": "Slett prisbok",
+      "deleteConfirm": "Vil du slette prisboken «{name}» med alle linjer?",
+      "deleteSubmit": "Slett prisbok",
+      "saved": "Endringene er lagret.",
+      "validity": "Gyldighet",
+      "updated": "Oppdatert",
+      "edit": "Rediger prisbok",
+      "maskedHint": "Kostpris og margin er maskert for din rolle.",
+      "tierItems": "{included} av {total} linjer inkludert",
+      "totalSales": "Salgssum",
+      "totalCost": "Kostsum",
+      "totalMargin": "Margin",
+      "marginPercent": "Margin %",
+      "emptyTier": "Ingen linjer i dette nivået.",
+      "excludedBadge": "Ikke inkludert",
+      "quantity": "Antall",
+      "salesPrice": "Salgspris",
+      "costPrice": "Kostpris",
+      "margin": "Margin",
+      "editItem": "Rediger linje",
+      "updateItemSubmit": "Lagre linje",
+      "removeItemConfirm": "Vil du fjerne linjen «{label}»?",
+      "removeItem": "Fjern linje",
+      "addItem": "Legg til linje",
+      "addItemSubmit": "Legg til linje",
+      "noItems": "Prisboken har ingen linjer ennå.",
+      "itemLabel": "Etikett",
+      "itemDescription": "Beskrivelse",
+      "tier": "Nivå",
+      "unit": "Enhet",
+      "inventoryItem": "Lagerlinje",
+      "noInventoryItem": "Ingen lagerlinje",
+      "sortOrder": "Sortering",
+      "included": "Inkludert i nivået"
+    },
+    "quote": {
+      "link": "Prisbok",
+      "applied": "Prisboken er lagt inn i tilbudet.",
+      "title": "Legg til fra prisbok",
+      "hint": "Velg en prisbok og hvilket nivå som skal legges inn. Eksisterende linjer beholdes og MVA regnes om.",
+      "priceBook": "Prisbok",
+      "tier": "Nivå",
+      "wholeBook": "Hele prisboken",
+      "applying": "Legger inn …",
+      "apply": "Legg inn"
+    },
+    "errors": {
+      "forbidden": "Du har ikke tilgang til å endre prisbøker.",
+      "invalid": "Feltene er ikke gyldige. Kontroller tall, valuta og gyldighetsdatoer.",
+      "not_found": "Fant ikke prisboken.",
+      "conflict": "Endringen kan ikke gjøres nå.",
+      "generic": "Handlingen kunne ikke fullføres.",
+      "pricebook": {
+        "inactive": "Prisboken er ikke aktiv.",
+        "expired": "Prisboken er utenfor gyldighetsperioden.",
+        "empty": "Prisboken har ingen inkluderte linjer for valgt nivå.",
+        "currency": "Prisbokens valuta samsvarer ikke med tilbudets valuta."
+      }
+    }
+  },
+  "nav": {
+    "priceBook": "Prisbok"
+  }
+}

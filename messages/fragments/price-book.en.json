@@ -1,0 +1,112 @@
+{
+  "priceBook": {
+    "tiers": {
+      "GOOD": "Good",
+      "BETTER": "Better",
+      "BEST": "Best"
+    },
+    "list": {
+      "title": "Price books",
+      "subtitle": "Price books with good, better and best tiers, cost price and margin. Use a price book when building a quote.",
+      "backToQuotes": "Back to quotes",
+      "deleted": "The price book has been deleted.",
+      "emptyTitle": "No price books yet",
+      "emptyDescription": "Create a price book and add lines for good, better and best.",
+      "name": "Name",
+      "currency": "Currency",
+      "status": "Status",
+      "validity": "Validity",
+      "items": "Lines",
+      "open": "Open",
+      "active": "Active",
+      "inactive": "Inactive",
+      "itemsCount": "{count} lines",
+      "createTitle": "New price book",
+      "createSubmit": "Create price book",
+      "validityRange": "From {from} to {to}",
+      "validityFrom": "From {from}",
+      "validityUntil": "Until {to}",
+      "alwaysValid": "Always valid"
+    },
+    "form": {
+      "details": "Price book details",
+      "name": "Name",
+      "description": "Description",
+      "currency": "Currency",
+      "status": "Status",
+      "activeOption": "Active",
+      "inactiveOption": "Inactive",
+      "validFrom": "Valid from",
+      "validTo": "Valid to",
+      "saving": "Saving …",
+      "cancel": "Cancel",
+      "save": "Save changes"
+    },
+    "detail": {
+      "back": "Back to price books",
+      "publish": "Publish",
+      "unpublish": "Unpublish",
+      "delete": "Delete price book",
+      "deleteConfirm": "Delete the price book “{name}” and all its lines?",
+      "deleteSubmit": "Delete price book",
+      "saved": "Changes saved.",
+      "validity": "Validity",
+      "updated": "Updated",
+      "edit": "Edit price book",
+      "maskedHint": "Cost price and margin are masked for your role.",
+      "tierItems": "{included} of {total} lines included",
+      "totalSales": "Sales total",
+      "totalCost": "Cost total",
+      "totalMargin": "Margin",
+      "marginPercent": "Margin %",
+      "emptyTier": "No lines in this tier.",
+      "excludedBadge": "Not included",
+      "quantity": "Quantity",
+      "salesPrice": "Sales price",
+      "costPrice": "Cost price",
+      "margin": "Margin",
+      "editItem": "Edit line",
+      "updateItemSubmit": "Save line",
+      "removeItemConfirm": "Remove the line “{label}”?",
+      "removeItem": "Remove line",
+      "addItem": "Add line",
+      "addItemSubmit": "Add line",
+      "noItems": "This price book has no lines yet.",
+      "itemLabel": "Label",
+      "itemDescription": "Description",
+      "tier": "Tier",
+      "unit": "Unit",
+      "inventoryItem": "Inventory item",
+      "noInventoryItem": "No inventory item",
+      "sortOrder": "Sort order",
+      "included": "Included in the tier"
+    },
+    "quote": {
+      "link": "Price book",
+      "applied": "The price book was added to the quote.",
+      "title": "Add from price book",
+      "hint": "Choose a price book and which tier to add. Existing lines are kept and VAT is recalculated.",
+      "priceBook": "Price book",
+      "tier": "Tier",
+      "wholeBook": "Whole price book",
+      "applying": "Adding …",
+      "apply": "Add"
+    },
+    "errors": {
+      "forbidden": "You do not have access to change price books.",
+      "invalid": "The fields are not valid. Check numbers, currency and validity dates.",
+      "not_found": "The price book was not found.",
+      "conflict": "The change cannot be made right now.",
+      "generic": "The action could not be completed.",
+      "pricebook": {
+        "inactive": "The price book is not active.",
+        "expired": "The price book is outside its validity period.",
+        "empty": "The price book has no included lines for the selected tier.",
+        "currency": "The price book currency does not match the quote currency."
+      }
+    }
+  },
+  "nav": {
+    "priceBook": "Price book"
+  }
+}

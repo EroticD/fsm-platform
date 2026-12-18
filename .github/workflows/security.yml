@@ -1,0 +1,139 @@
+name: Sikkerhet
+
+# Statisk analyse, hemmelighetsskanning, avhengighetskontroll og SARIF til
+# GitHub code scanning. Alle actions er pinnet til commit-SHA, som resten av
+# repoet. Se docs/SUPPLY-CHAIN.md for policy og hvordan SHA-ene oppdateres.
+
+on:
+  push:
+    branches: [master, main, dev]
+  pull_request:
+  schedule:
+    # Ukentlig gjennomgang mandag 05:15 UTC, så nye rådgivninger fanges selv
+    # uten nye commits.
+    - cron: "15 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  supply-chain-policy:
+    name: Forsyningskjedepolicy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 26
+
+      # Verifiserer digest-pinning i Dockerfile/compose/deploy og SHA-pinning
+      # av actions, pluss SBOM/provenance i docker-publish.yml.
+      - name: Verifiser forsyningskjedepolicyen
+        run: node --test scripts/tests/supply-chain.test.mjs
+
+  codeql:
+    name: CodeQL (SAST)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Initialiser CodeQL
+        uses: github/codeql-action/init@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
+        with:
+          languages: javascript-typescript
+          # Next.js/TypeScript bygges ikke på nytt for analysen; CodeQL
+          # ekstraherer kildene direkte.
+          build-mode: none
+
+      - name: Analyser med CodeQL
+        uses: github/codeql-action/analyze@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
+        with:
+          category: "/language:javascript-typescript"
+
+  secret-scanning:
+    name: Hemmelighetsskanning (TruffleHog)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # TruffleHog sammenligner base og head for pull requests; hele
+          # historikken må være tilgjengelig.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Skann etter lekkede hemmeligheter
+        uses: trufflesecurity/trufflehog@3bd2b5887eb0efb8fa18bfd1d296032924e4ffdc # v3.99.9
+        with:
+          # Pinn CLI-imaget som action-en kjører i stedet for «latest».
+          version: 3.99.9
+          path: ./
+          extra_args: --results=verified,unknown
+
+  dependency-review:
+    name: Avhengighetsgjennomgang
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Blokker sårbare eller lisensavvikende avhengigheter
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime
+
+  trivy-fs:
+    name: Filskanning (Trivy SARIF)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # Skan repoet (lockfiler, konfigurasjon, Dockerfile) og last resultatet
+      # opp som SARIF. Exit-koden er 0 slik at funn blir synlige i code
+      # scanning uten å blokkere bygget; blokkering skjer i dependency-review,
+      # npm audit og imagenes Trivy-skann i docker-publish.
+      - name: Skann filsystemet
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-fs.sarif
+          exit-code: "0"
+          ignore-unfixed: true
+          severity: "CRITICAL,HIGH"
+          vuln-type: "os,library"
+
+      - name: Last opp SARIF til code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@faf3e3d1797bc5b1e86869552ce4a683cbc8d678 # v4.39.7
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-fs

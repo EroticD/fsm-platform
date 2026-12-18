@@ -1,0 +1,26 @@
+{
+  "autoClose": {
+    "settings": {
+      "title": "Automatisches Schließen der letzten Fahrt",
+      "hint": "Wählen Sie, wie die letzte Fahrt automatisch geschlossen wird. Das Schließen beendet die Rückfahrt zum Zeitpunkt des Besuchsabschlusses, ohne Fahrzeit zu schätzen. Ein Arbeitsauftrag mit offenen oder aktiven Besuchen wird nie automatisch geschlossen.",
+      "mode": "Richtlinie",
+      "time": "Uhrzeit (HH:mm)",
+      "timeHint": "Europe/Oslo. Wird verwendet, wenn die Richtlinie eine feste Uhrzeit ist.",
+      "delayMinutes": "Verzögerung (Minuten)",
+      "delayHint": "Minuten nach dem letzten abgeschlossenen Besuch, wenn die Richtlinie „Nach letztem Besuch“ lautet."
+    },
+    "modes": {
+      "off": "Aus",
+      "fixedTime": "Feste Uhrzeit",
+      "afterLastVisit": "Nach letztem abgeschlossenen Besuch"
+    },
+    "field": {
+      "off": "Automatisches Schließen ist für diese Abteilung ausgeschaltet. Drücken Sie „Fahrt beenden“, wenn die Fahrt abgeschlossen ist.",
+      "scheduledFixed": "Die letzte Fahrt wird automatisch um {time} geschlossen, wenn alle heutigen Besuche abgeschlossen sind.",
+      "scheduledDelay": "Die letzte Fahrt wird automatisch {minutes} Minuten nach dem letzten abgeschlossenen Besuch geschlossen.",
+      "openVisits": "Die letzte Fahrt wird nicht automatisch geschlossen, bevor alle Besuche abgeschlossen sind.",
+      "activeVisit": "Die letzte Fahrt wird nicht automatisch geschlossen, solange ein Besuch unterwegs oder vor Ort ist.",
+      "manual": "Die letzte Fahrt muss manuell beendet werden."
+    }
+  }
+}

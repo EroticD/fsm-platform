@@ -59,6 +59,9 @@ type Job = {
   expiresAt?: string | null;
   downloadUrl?: string;
   fileName?: string;
+  encrypted?: boolean;
+  keyDownloadUrl?: string;
+  packageSize?: number;
   errors?: unknown;
   progressStage?: string | null;
   reused?: boolean;
@@ -217,6 +220,7 @@ export default function CustomerTransferTab({
     includeLegalHold: false,
     includeAudit: true,
     includeSignatures: false,
+    encrypt: false,
   });
   const [piiConfirmed, setPiiConfirmed] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -584,6 +588,24 @@ export default function CustomerTransferTab({
           </p>
         )}
 
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="h-4 w-4"
+            checked={exportOptions.encrypt}
+            onChange={(event) =>
+              setExportOptions((current) => ({
+                ...current,
+                encrypt: event.target.checked,
+              }))
+            }
+          />
+          {t("settings.customerTransfer.export.encrypt")}
+        </label>
+        <p className="text-xs text-[var(--muted,#62685f)]">
+          {t("settings.customerTransfer.export.encryptHelp")}
+        </p>
+
         <label className="flex items-start gap-2 text-xs font-bold">
           <input
             type="checkbox"
@@ -633,17 +655,36 @@ export default function CustomerTransferTab({
               </p>
             )}
             {exportJob.downloadUrl ? (
-              <a
-                className={`${SECONDARY} mt-2`}
-                href={exportJob.downloadUrl}
-                download={exportJob.fileName}
-              >
-                <Icon name="file" className="h-4 w-4" />
-                {t("settings.customerTransfer.export.download")}
-              </a>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <a
+                  className={SECONDARY}
+                  href={exportJob.downloadUrl}
+                  download={exportJob.fileName}
+                >
+                  <Icon name="file" className="h-4 w-4" />
+                  {exportJob.encrypted
+                    ? t("settings.customerTransfer.export.downloadEncrypted")
+                    : t("settings.customerTransfer.export.download")}
+                </a>
+                {exportJob.keyDownloadUrl && (
+                  <a
+                    className={SECONDARY}
+                    href={exportJob.keyDownloadUrl}
+                    download
+                  >
+                    <Icon name="file" className="h-4 w-4" />
+                    {t("settings.customerTransfer.export.downloadKey")}
+                  </a>
+                )}
+              </div>
             ) : (
               <p role="status" className="mt-2 text-xs">
                 {t("settings.customerTransfer.export.running")}
+              </p>
+            )}
+            {exportJob.encrypted && (
+              <p className="mt-2 text-xs text-[var(--muted,#62685f)]">
+                {t("settings.customerTransfer.export.encryptedNote")}
               </p>
             )}
           </div>

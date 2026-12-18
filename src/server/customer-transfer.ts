@@ -26,11 +26,14 @@ import {
   claimExportJob,
   cleanupExpiredTransfers,
   createTransferJob,
+  ENCRYPTED_PACKAGE_FILE,
+  EXPORT_PACKAGE_FILE,
   findJobForActor,
   findReusableExportJob,
   isJobExpired,
   previewToken,
   previewTokenValid,
+  readStagedObject,
   readStagedPackage,
   removeJobStaging,
   writeStagedPackage,
@@ -38,8 +41,12 @@ import {
 import {
   isEncryptedPackage,
   decryptPackageBuffer,
+  encryptPackageBuffer,
+  exportEncryptionPassphrase,
   TransferCryptoError,
 } from "@/lib/customer-transfer/encryption";
+import { verifyZipBuffer } from "@/lib/customer-transfer/zip-stream";
+import { jobStagingKey } from "@/lib/customer-transfer/paths";
 import { disabledImportModules } from "@/lib/customer-transfer/module-gate";
 import { canUseCustomerTransfer } from "@/lib/customer-transfer/guard";
 import {
@@ -119,7 +126,10 @@ function exportAuditMetadata(
 async function logTransferEvent(
   actor: ServiceActor,
   input: {
-    actionCode: "transfer.export.built" | "transfer.import.decrypted";
+    actionCode:
+      | "transfer.export.built"
+      | "transfer.export.key_downloaded"
+      | "transfer.import.decrypted";
     entityId: string;
     action: string;
     outcome?: AuditOutcome;
@@ -162,7 +172,16 @@ export type JobView = {
   expiresAt: string | null;
   downloadUrl?: string;
   fileName?: string;
+  encrypted?: boolean;
+  keyDownloadUrl?: string;
+  packageSize?: number;
 };
+
+function resultRecord(job: { resultJson: unknown }): Record<string, unknown> {
+  return job.resultJson && typeof job.resultJson === "object"
+    ? (job.resultJson as Record<string, unknown>)
+    : {};
+}
 
 function jobView(job: Awaited<ReturnType<typeof findJobForActor>>): JobView | null {
   if (!job) return null;
@@ -170,6 +189,10 @@ function jobView(job: Awaited<ReturnType<typeof findJobForActor>>): JobView | nu
     job.kind === TRANSFER_KIND.export &&
     job.status === TRANSFER_STATUS.ready &&
     Boolean(job.packageChecksum);
+  const stored = resultRecord(job);
+  const encrypted = readyExport && stored.encrypted === true;
+  const packageSize =
+    typeof stored.packageSize === "number" ? stored.packageSize : undefined;
   return {
     id: job.id,
     kind: job.kind,
@@ -192,20 +215,34 @@ function jobView(job: Awaited<ReturnType<typeof findJobForActor>>): JobView | nu
           fileName: exportFileName(
             job.packageChecksum as string,
             job.completedAt ?? job.createdAt,
+            encrypted,
           ),
+          ...(encrypted
+            ? {
+                encrypted: true,
+                keyDownloadUrl: `/api/innstillinger/kunder/eksport/${job.id}/key`,
+              }
+            : {}),
+          ...(packageSize !== undefined ? { packageSize } : {}),
         }
       : {}),
   };
 }
 
-export function exportFileName(checksum: string, now = new Date()): string {
+export function exportFileName(
+  checksum: string,
+  now = new Date(),
+  encrypted = false,
+): string {
   const stamp = now
     .toISOString()
     .replace(/[-:]/g, "")
     .replace(/\.\d{3}Z$/, "Z")
     .replace("T", "-")
     .slice(0, 15);
-  return `fsm-customer-export-${stamp}-${checksum.slice(0, 8)}.zip`;
+  return `fsm-customer-export-${stamp}-${checksum.slice(0, 8)}.${
+    encrypted ? "fsmenc" : "zip"
+  }`;
 }
 
 export type ExportJobView = JobView & {
@@ -437,7 +474,52 @@ export async function exportCustomerPackage(
       return failure(404, "not_found", "errors.customerTransfer.customerNotFound");
     }
     stage = "stage";
-    const stagingPath = await writeStagedPackage(job.id, built.buffer);
+    let stagedContent = built.buffer;
+    let stagingName = EXPORT_PACKAGE_FILE;
+    let encrypted = false;
+    let artifactChecksum = built.checksum;
+    let artifactSize = built.buffer.length;
+    verifyZipBuffer(built.buffer, {
+      checksum: built.checksum,
+      size: built.buffer.length,
+    });
+    if (options.encrypt) {
+      const passphrase = exportEncryptionPassphrase();
+      if (!passphrase) {
+        await failsafeJob(job.id, {
+          code: TRANSFER_ERROR.encryption_key_missing,
+          messageKey: "errors.customerTransfer.encryptionKeyMissing",
+          stage: "encrypt",
+        });
+        return failure(
+          500,
+          TRANSFER_ERROR.encryption_key_missing,
+          "errors.customerTransfer.encryptionKeyMissing",
+        );
+      }
+      stagedContent = encryptPackageBuffer(built.buffer, passphrase);
+      stagingName = ENCRYPTED_PACKAGE_FILE;
+      encrypted = true;
+      artifactChecksum = sha256Hex(stagedContent);
+      artifactSize = stagedContent.length;
+      if (artifactSize > TRANSFER_LIMITS.maxPackageBytes) {
+        await failsafeJob(job.id, {
+          code: TRANSFER_ERROR.package_too_large,
+          messageKey: "errors.customerTransfer.packageTooLarge",
+          stage: "stage",
+        });
+        return failure(
+          413,
+          TRANSFER_ERROR.package_too_large,
+          "errors.customerTransfer.packageTooLarge",
+        );
+      }
+    }
+    const stagingPath = await writeStagedPackage(
+      job.id,
+      stagedContent,
+      stagingName,
+    );
     stage = "persist";
     const expiresAt = new Date(Date.now() + TRANSFER_LIMITS.exportTtlMs);
     await prisma.customerTransferJob.update({
@@ -450,10 +532,17 @@ export async function exportCustomerPackage(
         countsJson: built.counts,
         resultJson: {
           requestFingerprint: exportRequestFingerprint(options),
+          exportOptions: options as unknown as Prisma.InputJsonValue,
           warnings: built.warnings.length,
           customerCount: built.customerIds.length,
           packageId: built.manifest.packageId,
           manifestChecksum: sha256Hex(Buffer.from(JSON.stringify(built.manifest), "utf8")),
+          packageChecksum: built.checksum,
+          packageSize: built.buffer.length,
+          artifactChecksum,
+          artifactSize,
+          encrypted,
+          archiveVerified: true,
         },
         stagingPath,
         expiresAt,
@@ -547,6 +636,8 @@ export type DownloadResult = {
   buffer: Buffer;
   fileName: string;
   checksum: string;
+  contentType: string;
+  encrypted: boolean;
 };
 
 export async function downloadExportPackage(
@@ -564,14 +655,56 @@ export async function downloadExportPackage(
     await failsafeJob(job.id);
     return failure(410, TRANSFER_ERROR.job_expired, "errors.customerTransfer.jobExpired");
   }
-  const buffer = await readStagedPackage(job.id);
+  const stored = resultRecord(job);
+  const encrypted = stored.encrypted === true;
+  const stagingKey =
+    job.stagingPath ??
+    jobStagingKey(
+      job.id,
+      encrypted ? ENCRYPTED_PACKAGE_FILE : EXPORT_PACKAGE_FILE,
+    );
+  const buffer = await readStagedObject(stagingKey);
   if (!buffer || !job.packageChecksum) {
     return failure(410, TRANSFER_ERROR.job_expired, "errors.customerTransfer.jobExpired");
   }
-  // Sjekksummen kontrolleres på nytt før filen forlater serveren.
-  const actual = sha256Hex(buffer);
-  if (actual !== job.packageChecksum) {
-    return failure(500, TRANSFER_ERROR.checksum_mismatch, "errors.customerTransfer.checksumMismatch");
+
+  if (encrypted) {
+    // Konvolutten har egen sjekksum. Klartekst-ZIP-ens sjekksum er
+    // `packageChecksum` og kontrolleres ved import etter dekryptering.
+    const expectedArtifact = stored.artifactChecksum;
+    const expectedSize = stored.artifactSize;
+    if (
+      typeof expectedArtifact !== "string" ||
+      sha256Hex(buffer) !== expectedArtifact ||
+      (typeof expectedSize === "number" && buffer.length !== expectedSize) ||
+      !isEncryptedPackage(buffer)
+    ) {
+      return failure(
+        500,
+        TRANSFER_ERROR.verification_failed,
+        "errors.customerTransfer.verificationFailed",
+      );
+    }
+  } else {
+    // Sjekksummen kontrolleres på nytt før filen forlater serveren.
+    const actual = sha256Hex(buffer);
+    if (actual !== job.packageChecksum) {
+      return failure(500, TRANSFER_ERROR.checksum_mismatch, "errors.customerTransfer.checksumMismatch");
+    }
+    try {
+      verifyZipBuffer(buffer, {
+        checksum: actual,
+        ...(typeof stored.packageSize === "number"
+          ? { size: stored.packageSize }
+          : {}),
+      });
+    } catch {
+      return failure(
+        500,
+        TRANSFER_ERROR.verification_failed,
+        "errors.customerTransfer.verificationFailed",
+      );
+    }
   }
 
   await prisma.$transaction(async (tx) => {
@@ -585,6 +718,7 @@ export async function downloadExportPackage(
         kind: "EXPORT_DOWNLOAD",
         jobId: job.id,
         checksumPrefix: job.packageChecksum?.slice(0, 16) ?? null,
+        encrypted,
       },
     });
   });
@@ -593,8 +727,72 @@ export async function downloadExportPackage(
     ok: true,
     data: {
       buffer,
-      fileName: exportFileName(job.packageChecksum),
+      fileName: exportFileName(job.packageChecksum, job.completedAt ?? new Date(), encrypted),
       checksum: job.packageChecksum,
+      contentType: encrypted ? "application/octet-stream" : "application/zip",
+      encrypted,
+    },
+  };
+}
+
+/**
+ * Laster ned nøkkelfilen (passfrasen) for en kryptert eksport. Bare eieren av
+ * en READY eksport med `encrypted: true` kan hente den, og hver nedlasting
+ * revideres. Passfrasen lagres aldri i DB, jobb-JSON eller logger.
+ */
+export async function downloadExportKey(
+  actor: ServiceActor,
+  jobId: string,
+): Promise<TransferResult<{ content: string; fileName: string }>> {
+  const denied = assertAdmin(actor);
+  if (denied) return denied;
+  const job = await findJobForActor(jobId, actor.id);
+  if (!job || job.kind !== TRANSFER_KIND.export) return notFound();
+  if (job.status !== TRANSFER_STATUS.ready || !job.packageChecksum) {
+    return failure(410, TRANSFER_ERROR.job_expired, "errors.customerTransfer.jobExpired");
+  }
+  if (isJobExpired(job)) {
+    await failsafeJob(job.id);
+    return failure(410, TRANSFER_ERROR.job_expired, "errors.customerTransfer.jobExpired");
+  }
+  if (resultRecord(job).encrypted !== true) {
+    return failure(
+      409,
+      TRANSFER_ERROR.invalid_job_state,
+      "errors.customerTransfer.invalidJobState",
+    );
+  }
+  const passphrase = exportEncryptionPassphrase();
+  if (!passphrase) {
+    return failure(
+      500,
+      TRANSFER_ERROR.encryption_key_missing,
+      "errors.customerTransfer.encryptionKeyMissing",
+    );
+  }
+
+  await logTransferEvent(actor, {
+    actionCode: "transfer.export.key_downloaded",
+    entityId: job.id,
+    action: `Lastet ned eksportnøkkel: ${job.packageChecksum.slice(0, 12)}`,
+    metadata: {
+      kind: "EXPORT_KEY_DOWNLOAD",
+      jobId: job.id,
+      checksumPrefix: job.packageChecksum.slice(0, 16),
+      encrypted: true,
+    },
+  });
+
+  return {
+    ok: true,
+    data: {
+      content: [
+        "FSM-TRANSFER-KEY-V1",
+        "Passfrase for kryptert kundepakke (.fsmenc). Oppbevar atskilt fra pakken.",
+        passphrase,
+        "",
+      ].join("\n"),
+      fileName: `fsm-transfer-key-${job.packageChecksum.slice(0, 8)}.txt`,
     },
   };
 }

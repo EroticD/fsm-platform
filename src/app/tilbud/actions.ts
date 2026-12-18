@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/session";
 import {
   acceptQuoteByToken,
+  applyPriceBookToQuote,
   cloneQuote,
   convertQuoteToWorkOrder,
   createQuote,
@@ -105,6 +106,23 @@ export async function reissueQuoteTokenAction(formData: FormData) {
   redirect(
     `/tilbud/${encodeURIComponent(quoteId)}?token=${encodeURIComponent(result.data.token)}&sent=1`,
   );
+}
+
+export async function applyPriceBookAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/api/auth/signin");
+  const quoteId = String(formData.get("id") ?? "");
+  const tier = formData.get("tier");
+  const result = await applyPriceBookToQuote(user, quoteId, {
+    priceBookId: formData.get("priceBookId"),
+    tier: typeof tier === "string" && tier !== "" ? tier : undefined,
+  });
+  if (!result.ok) {
+    redirect(`/tilbud/${encodeURIComponent(quoteId)}?error=${encodeURIComponent(resultCode(result))}`);
+  }
+  revalidatePath("/tilbud");
+  revalidatePath(`/tilbud/${quoteId}`);
+  redirect(`/tilbud/${encodeURIComponent(quoteId)}?pricebook=1`);
 }
 
 export async function createQuoteVersionAction(formData: FormData) {

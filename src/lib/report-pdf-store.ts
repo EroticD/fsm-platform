@@ -1,3 +1,4 @@
+// i18n-ignore-file: loggmeldinger ved lagringsfeil for rapport-PDF; ikke UI-tekst.
 import crypto from "node:crypto";
 import prisma from "@/lib/prisma";
 import {
@@ -15,6 +16,11 @@ import {
 } from "@/lib/uploads";
 import { storedNameFromUploadUrl } from "@/lib/storage";
 import { releaseUpload } from "@/lib/upload-cleanup";
+import {
+  commitUploadQuota,
+  releaseUploadQuota,
+  reserveUploadQuota,
+} from "@/lib/upload-quota";
 
 /**
  * Mellomlagring av genererte rapport-PDF-er.
@@ -225,39 +231,74 @@ async function storeReportPdf({
 }: StorePdfParams): Promise<string | null> {
   const storedName = `${crypto.randomUUID()}.pdf`;
   const url = `/uploads/${storedName}`;
+  let reservationId: string | null = null;
 
   try {
+    // PDF-cachen er også en opplasting og skal belaste kundekvoten på samme
+    // atomiske måte som alle andre skriveveier. Den har ingen bruker, så
+    // brukerkvoten hoppes over.
+    const reservation = await reserveUploadQuota({
+      userId: null,
+      customerId,
+      size: pdf.buffer.length,
+    });
+    if (!reservation.allowed) {
+      console.error(
+        `Kunne ikke lagre PDF for rapport ${reportId}: opplastingskvoten er full`,
+      );
+      return null;
+    }
+    reservationId = reservation.reservationId;
+
     await writeUploadFile(storedName, pdf.buffer, "application/pdf");
 
-    await prisma.$transaction([
-      prisma.upload.create({
-        data: {
+    const committed = await prisma.$transaction(async (tx) => {
+      const result = await commitUploadQuota({
+        reservationId: reservationId!,
+        size: pdf.buffer.length,
+        upload: {
           storedName,
           originalName: `${pdf.fileName}.pdf`,
           mimeType: "application/pdf",
-          size: pdf.buffer.length,
           ownerType: "WORK_ORDER",
           ownerId: workOrderId,
           departmentId,
           customerId,
           uploadedById: null,
         },
-      }),
-      prisma.report.update({
+        tx,
+      });
+      if (!result.ok) return result;
+
+      await tx.report.update({
         where: { id: reportId },
         data: {
           pdfUrl: url,
           pdfHash,
           pdfGeneratedAt: new Date(),
         },
-      }),
-    ]);
+      });
+      return result;
+    });
+
+    if (!committed.ok) {
+      console.error(
+        `Kunne ikke lagre PDF for rapport ${reportId}: kvoten ble avvist`,
+      );
+      await deleteUploadFile(storedName).catch(() => {});
+      return null;
+    }
 
     return url;
   } catch (error) {
     console.error(`Kunne ikke lagre PDF for rapport ${reportId}:`, error);
     await deleteUploadFile(storedName).catch(() => {});
     return null;
+  } finally {
+    // Idempotent: etter vellykket commit er reservasjonen allerede slettet.
+    if (reservationId) {
+      await releaseUploadQuota(reservationId).catch(() => undefined);
+    }
   }
 }
 

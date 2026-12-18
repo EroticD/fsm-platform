@@ -1,0 +1,64 @@
+{
+  "auditActions": {
+    "workOrder": {
+      "autoClosed": "Arbeitsauftrag automatisch geschlossen: {title}"
+    },
+    "reportDefinition": {
+      "created": "Berichtsdefinition «{name}» erstellt",
+      "updated": "Berichtsdefinition «{name}» aktualisiert",
+      "deleted": "Berichtsdefinition «{name}» gelöscht",
+      "exported": "Bericht «{name}» als {format} für {from}–{to} exportiert",
+      "untitled": "Ohne Namen"
+    },
+    "priceBook": {
+      "created": "Preisbuch erstellt: {name}",
+      "updated": "Preisbuch aktualisiert: {name}",
+      "published": "Preisbuch veröffentlicht: {name}",
+      "unpublished": "Preisbuch zurückgezogen: {name}",
+      "deleted": "Preisbuch gelöscht: {name}",
+      "itemAdded": "Preisbuchposition {label} ({tier}) zu {book} hinzugefügt",
+      "itemUpdated": "Preisbuchposition {label} ({tier}) in {book} aktualisiert",
+      "itemRemoved": "Preisbuchposition {label} ({tier}) aus {book} entfernt",
+      "appliedWithTier": "Preisbuch {book} ({tier}) zum Angebot {quote} hinzugefügt",
+      "appliedWithoutTier": "Preisbuch {book} zum Angebot {quote} hinzugefügt"
+    },
+    "purchasing": {
+      "invoiceCreated": "Lieferantenrechnung {number} erstellt",
+      "invoiceUpdated": "Lieferantenrechnung {number} aktualisiert",
+      "invoiceMatched": "Lieferantenrechnung {number} abgeglichen: {status}",
+      "invoiceStatusChanged": "Status der Lieferantenrechnung {number} auf {status} geändert",
+      "invoiceCredited": "Lieferantenrechnung {number} über Rücksendung {returnNumber} gutgeschrieben",
+      "returnCreated": "Rücksendung {number} erstellt",
+      "returnSent": "Rücksendung {number} gesendet",
+      "returnCancelled": "Rücksendung {number} storniert",
+      "returnCredited": "Rücksendung {number} gutgeschrieben",
+      "orderDispatched": "Bestellung {number} über {method} gesendet",
+      "orderDispatchDownloaded": "Versand für {number} ({format}) heruntergeladen",
+      "reorderRuleCreated": "Nachbestellregel für {sku} {name} erstellt",
+      "reorderRuleUpdated": "Nachbestellregel für {sku} {name} geändert",
+      "reorderRuleDeleted": "Nachbestellregel für {sku} {name} gelöscht",
+      "reorderOrderCreated": "Nachbestellung hat Bestellung {number} erstellt",
+      "reorderTriggered": "Nachbestellung für {sku} {name} ausgelöst",
+      "invoiceStatuses": {
+        "open": "Offen",
+        "matched": "Abgeglichen",
+        "approved": "Genehmigt",
+        "paid": "Bezahlt",
+        "disputed": "Beanstandet",
+        "credited": "Gutgeschrieben"
+      }
+    },
+    "maintenance": {
+      "enabled": "Wartungsmodus eingeschaltet",
+      "disabled": "Wartungsmodus ausgeschaltet"
+    },
+    "customerTransfer": {
+      "exportStarted": "Kundenexport für {count} Kunden gestartet",
+      "exportBuilt": "Kundenexport für {count} Kunden erstellt",
+      "exportFailed": "Kundenexport fehlgeschlagen",
+      "exportKeyDownloaded": "Exportschlüssel heruntergeladen: {checksum}",
+      "importDecryptFailed": "Importpaket konnte nicht entschlüsselt werden",
+      "importDecrypted": "Importpaket entschlüsselt"
+    }
+  }
+}

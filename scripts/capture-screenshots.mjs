@@ -15,6 +15,7 @@ import { mkdir, stat } from "node:fs/promises";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { updateScreenshotManifest } from "./verify-screenshot-manifest.mjs";
 
 const BASE_URL = (
   process.env.SCREENSHOT_BASE_URL || "http://127.0.0.1:3100"
@@ -493,7 +494,9 @@ async function main() {
     await browser.close();
   }
 
+  await updateScreenshotManifest();
   console.log("\n✔ Alle 15 skjermbildene er oppdatert.");
+  console.log("✔ screenshots/manifest.json er oppdatert.");
 }
 
 main().catch((error) => {

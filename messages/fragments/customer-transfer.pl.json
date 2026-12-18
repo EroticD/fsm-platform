@@ -28,7 +28,12 @@
         "checksum": "SHA-256",
         "expires": "Dostępny do {date}",
         "download": "Pobierz ZIP",
-        "reused": "Użyto ponownie ostatniego eksportu z tymi samymi klientami i opcjami."
+        "reused": "Użyto ponownie ostatniego eksportu z tymi samymi klientami i opcjami.",
+        "downloadEncrypted": "Pobierz zaszyfrowany pakiet (.fsmenc)",
+        "downloadKey": "Pobierz plik klucza",
+        "encryptedNote": "Eksport jest zaszyfrowany (AES-256-GCM). Pobierz plik klucza i przechowuj go oddzielnie od pakietu.",
+        "encrypt": "Szyfruj eksport",
+        "encryptHelp": "Zapisz eksport jako zaszyfrowany plik .fsmenc i wygeneruj plik klucza do pobrania."
       },
       "import": {
         "title": "Importuj klienta",
@@ -163,14 +168,19 @@
       "rateLimitedRetry": "Zbyt wiele prób eksportu. Spróbuj ponownie za {minutes} minut.",
       "exportInProgress": "Eksport nadal trwa. Spróbuj ponownie za chwilę.",
       "moduleDisabled": "Pakiet zawiera dane z wyłączonego modułu. Włącz moduł lub utwórz nowy eksport.",
-      "importInProgress": "Import tego samego pakietu już trwa."
+      "importInProgress": "Import tego samego pakietu już trwa.",
+      "encryptionKeyMissing": "Klucz szyfrowania eksportu nie jest skonfigurowany na serwerze.",
+      "verificationFailed": "Weryfikacja pakietu nie powiodła się.",
+      "workerAttemptsExhausted": "Przetwarzanie nie powiodło się po maksymalnej liczbie prób.",
+      "workerLeaseLost": "Przetwarzanie zostało przerwane, ponieważ inny proces przejął zadanie."
     }
   },
   "auditActions": {
     "customerTransfer": {
       "exported": "Wyeksportowano pakiet klienta {checksum}",
       "downloaded": "Pobrano pakiet klienta {checksum}",
-      "imported": "Zaimportowano pakiet klienta {checksum} ({count} klientów)"
+      "imported": "Zaimportowano pakiet klienta {checksum} ({count} klientów)",
+      "keyDownloaded": "Pobrano klucz eksportu: {id}"
     }
   }
 }

@@ -26,6 +26,7 @@ type ExportBody = {
   includeLegalHold?: unknown;
   includeAudit?: unknown;
   includeSignatures?: unknown;
+  encrypt?: unknown;
 };
 
 function bool(value: unknown, fallback: boolean): boolean {
@@ -65,6 +66,7 @@ export async function POST(request: NextRequest) {
     includeLegalHold: bool(body.includeLegalHold, false),
     includeAudit: bool(body.includeAudit, true),
     includeSignatures: bool(body.includeSignatures, false),
+    encrypt: bool(body.encrypt, false),
   });
 
   // Idempotens før telleren: et dobbeltklikk eller en automatisk retry skal

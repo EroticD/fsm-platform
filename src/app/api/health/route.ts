@@ -8,6 +8,10 @@ import { requestIdFrom } from "@/lib/logger";
  * kan håndtere forespørsler. Database, disk og jobbkø sjekkes i `/api/ready`,
  * slik at en treg database ikke får containeren til å bli drept og restartet i
  * en løkke.
+ *
+ * Ruten er offentlig og avslører derfor ikke prosessens oppetid eller annen
+ * intern driftstilstand (PLAT-11). Oppetid finnes bare på det beskyttede
+ * metrics-endepunktet.
  */
 export const dynamic = "force-dynamic";
 
@@ -17,6 +21,5 @@ export async function GET(request: Request) {
     status: "ok",
     requestId,
     time: new Date().toISOString(),
-    uptimeSeconds: Math.round(process.uptime()),
   });
 }

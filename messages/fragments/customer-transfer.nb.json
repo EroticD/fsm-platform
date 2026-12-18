@@ -28,6 +28,11 @@
         "checksum": "SHA-256",
         "expires": "Tilgjengelig til {date}",
         "download": "Last ned ZIP",
+        "downloadEncrypted": "Last ned kryptert pakke (.fsmenc)",
+        "downloadKey": "Last ned nøkkelfil",
+        "encryptedNote": "Eksporten er kryptert med serverens eksportnøkkel. Oppbevar nøkkelfilen atskilt fra pakken.",
+        "encrypt": "Krypter eksporten (AES-256-GCM)",
+        "encryptHelp": "Pakken lagres som en kryptert .fsmenc-fil med passfrasen fra serverkonfigurasjonen. Du kan laste ned nøkkelfilen sammen med pakken; den lagres aldri i databasen eller loggen.",
         "reused": "Gjenbrukte den nylige eksporten med samme kunder og valg."
       },
       "import": {
@@ -163,13 +168,18 @@
       "rateLimitedRetry": "For mange eksportforsøk. Prøv igjen om {minutes} minutter.",
       "exportInProgress": "Eksporten pågår fortsatt. Prøv igjen om litt.",
       "moduleDisabled": "Pakken inneholder data fra en modul som er slått av. Slå modulen på eller lag en ny eksport.",
-      "importInProgress": "En import av samme pakke pågår allerede."
+      "importInProgress": "En import av samme pakke pågår allerede.",
+      "encryptionKeyMissing": "Eksporten er bedt om kryptert, men serveren mangler eksportnøkkelen (CUSTOMER_TRANSFER_EXPORT_PASSPHRASE).",
+      "verificationFailed": "Verifiseringen av pakken feilet. Filen kan være skadet eller endret.",
+      "workerAttemptsExhausted": "Jobben ble avbrutt flere ganger og er stoppet etter maks antall forsøk. Start en ny jobb eller kontakt driftsansvarlig.",
+      "workerLeaseLost": "En annen worker overtok jobben. Denne prosessen skrev ikke resultatet."
     }
   },
   "auditActions": {
     "customerTransfer": {
       "exported": "Eksporterte kundepakke {checksum}",
       "downloaded": "Lastet ned kundepakke {checksum}",
+      "keyDownloaded": "Lastet ned eksportnøkkel for kundepakke {checksum}",
       "imported": "Importerte kundepakke {checksum} ({count} kunder)"
     }
   }

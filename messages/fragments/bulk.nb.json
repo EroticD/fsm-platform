@@ -1,0 +1,123 @@
+{
+  "bulk": {
+    "title": "Masseoperasjoner",
+    "selected": "{count, plural, one {# rad valgt} other {# rader valgt}}",
+    "selectAll": "Velg alle",
+    "clearSelection": "Fjern valg",
+    "selectRow": "Velg {label}",
+    "action": "Handling",
+    "chooseAction": "Velg handling …",
+    "value": "Verdi",
+    "chooseAssignee": "Velg ansvarlig …",
+    "chooseTechnician": "Velg tekniker …",
+    "chooseStatus": "Velg status …",
+    "choosePriority": "Velg prioritet …",
+    "tags": "Tags",
+    "chooseTags": "Velg tags som skal legges til eller fjernes.",
+    "preview": "Forhåndsvis",
+    "previewTitle": "Forhåndsvisning",
+    "previewSummary": "{affected} påvirkes, {unchanged} uendret, {rejected} avvises",
+    "execute": "Utfør",
+    "confirmTitle": "Bekreft masseoperasjon",
+    "confirmDescription": "{count, plural, one {# rad påvirkes. Fortsett?} other {# rader påvirkes. Fortsett?}}",
+    "confirmExecute": "Utfør handlingen",
+    "cancel": "Avbryt",
+    "busy": "Behandler …",
+    "resultTitle": "Resultat",
+    "resultSummary": "{ok} fullført, {unchanged} uendret, {rejected} avvist",
+    "dismiss": "Lukk",
+    "nothingAffected": "Ingen rader påvirkes av denne handlingen.",
+    "noSelection": "Velg minst én rad.",
+    "noValue": "Velg en verdi for handlingen.",
+    "noTags": "Velg minst én tag.",
+    "noAction": "Velg en handling.",
+    "rowHeader": "Rad",
+    "outcomeHeader": "Resultat",
+    "reasonHeader": "Årsak",
+    "outcomes": {
+      "ok": "Endres",
+      "unchanged": "Uendret",
+      "rejected": "Avvist"
+    },
+    "resultOutcomes": {
+      "ok": "Fullført",
+      "unchanged": "Uendret",
+      "rejected": "Avvist"
+    },
+    "actions": {
+      "archive": "Arkiver",
+      "restore": "Gjenopprett",
+      "assign": "Tildel ansvarlig",
+      "addTags": "Legg til tag",
+      "removeTags": "Fjern tag",
+      "status": "Endre status",
+      "priority": "Endre prioritet"
+    },
+    "entities": {
+      "customer": "Kunde",
+      "equipment": "Utstyr",
+      "workOrder": "Oppdrag"
+    },
+    "reasons": {
+      "not_found": "Raden finnes ikke eller er slettet.",
+      "forbidden": "Du har ikke tilgang til denne raden.",
+      "legal_hold": "Bevaringsplikt hindrer endringen.",
+      "locked": "Raden er låst i en avsluttet tilstand.",
+      "not_archived": "Raden er ikke arkivert.",
+      "invalid_technician": "Teknikeren er ikke gyldig for denne raden.",
+      "unknown_tag": "Taggen finnes ikke.",
+      "conflict": "Raden ble endret samtidig. Prøv igjen.",
+      "unsupported": "Handlingen støttes ikke for denne raden.",
+      "error": "Noe gikk galt for denne raden."
+    },
+    "errors": {
+      "forbidden": "Du har ikke tilgang til denne masseoperasjonen.",
+      "generic": "Noe gikk galt. Prøv igjen.",
+      "invalidRequest": "Ugyldig valg av rader eller handling.",
+      "unsupportedAction": "Handlingen støttes ikke for denne entiteten.",
+      "tooManyRows": "Velg maksimalt {max} rader.",
+      "missingValue": "Velg en verdi for handlingen.",
+      "invalidStatus": "Ugyldig status.",
+      "invalidPriority": "Ugyldig prioritet.",
+      "missingTags": "Velg minst én tag.",
+      "tooManyTags": "Velg maksimalt {max} tags.",
+      "invalidTechnician": "Valgt tekniker er ikke aktiv eller kan ikke tildeles.",
+      "unknownTag": "En eller flere tagger finnes ikke."
+    }
+  },
+  "auditActions": {
+    "bulk": {
+      "customerArchived": "Masseoperasjon: arkiverte kunden «{name}»",
+      "customerRestored": "Masseoperasjon: gjenopprettet kunden «{name}»",
+      "customerAssigned": "Masseoperasjon: tildelte {technician} som ansvarlig for kunden «{name}»",
+      "equipmentArchived": "Masseoperasjon: arkiverte utstyret «{name}»",
+      "equipmentRestored": "Masseoperasjon: gjenopprettet utstyret «{name}»",
+      "equipmentStatusChanged": "Masseoperasjon: endret status på utstyret «{name}» til {status}",
+      "equipmentPriorityChanged": "Masseoperasjon: endret prioritet på utstyret «{name}» til {priority}",
+      "workOrderArchived": "Masseoperasjon: arkiverte oppdraget «{title}»",
+      "workOrderRestored": "Masseoperasjon: gjenopprettet oppdraget «{title}»",
+      "workOrderAssigned": "Masseoperasjon: tildelte {technician} som montør på oppdraget «{title}»",
+      "workOrderTagsAdded": "Masseoperasjon: la til tags på oppdraget «{title}»: {tags}",
+      "workOrderTagsRemoved": "Masseoperasjon: fjernet tags fra oppdraget «{title}»: {tags}",
+      "workOrderStatusChanged": "Masseoperasjon: endret status på oppdraget «{title}» til {status}",
+      "denied": "Masseoperasjon avvist for {entity} «{label}»: {reason}",
+      "entities": {
+        "customer": "kunde",
+        "equipment": "utstyr",
+        "workOrder": "oppdrag"
+      },
+      "reasons": {
+        "not_found": "raden finnes ikke",
+        "forbidden": "ingen tilgang",
+        "legal_hold": "bevaringsplikt",
+        "locked": "låst",
+        "not_archived": "ikke arkivert",
+        "invalid_technician": "ugyldig tekniker",
+        "unknown_tag": "ukjent tag",
+        "conflict": "samtidig endring",
+        "unsupported": "ikke støttet",
+        "error": "teknisk feil"
+      }
+    }
+  }
+}

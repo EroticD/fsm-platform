@@ -391,6 +391,13 @@ export default async function ProfitabilityPage({
               {summarySubtitle}
             </span>
             <Link
+              href="/rapportbygger"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
+            >
+              <Icon name="columns" className="h-4 w-4" />
+              {t("reportBuilder.open")}
+            </Link>
+            <Link
               href={exportHref(data)}
               className={buttonClassName({ variant: "primary", size: "sm" })}
             >

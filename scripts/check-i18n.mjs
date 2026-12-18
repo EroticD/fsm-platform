@@ -334,6 +334,8 @@ for (const file of sourceFiles) {
  * avgjøres statisk og skal derfor ikke rapporteres som ubrukte.
  */
 const DYNAMIC_KEY_PREFIXES = [
+  // proxy.ts leser vedlikeholdssidens tekster direkte fra fragmentet.
+  "maintenance.page.",
   "auditActions.",
   "errors.",
   "metadata.",

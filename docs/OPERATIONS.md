@@ -1417,3 +1417,50 @@ inneholder ikke lenger Capacitor-prosjekter, skall eller signeringsfiler.
 
 Plattformen må fortsatt angi riktig `NEXTAUTH_URL` og `AUTH_TRUST_HOST`, og
 bruke HTTPS i produksjon. Push (FCM/APNs) er ikke satt opp.
+
+## Vedlikeholdsmodus (PLAT-11)
+
+Vedlikeholdsmodus slås på fra **Innstillinger → Vedlikehold** (lagres i
+`MaintenanceModeSetting`) eller umiddelbart med miljøvariabelen
+`MAINTENANCE_MODE=true` som nødoverstyring; miljøvariabelen vinner over
+databasen til den fjernes og tjenesten startes på nytt. Vanlige sider og
+API-er svarer `503` med `Retry-After` og en enkel vedlikeholdsside/JSON.
+`/api/health`, `/api/ready`, `/api/metrics` og nødvendige statiske ressurser er
+unntatt; innloggede administratorer kan nå innstillingssiden og API-et for å
+slå modusen av. Endringer auditeres (`maintenance.mode.updated`). Offentlig
+`/api/health` eksponerer ikke lenger `uptimeSeconds`.
+
+## Kundeoverførings-worker (XFER-01)
+
+Køen er `CustomerTransferJob` med lease (`leaseOwner`, `leaseExpiresAt`,
+`attempts`, `lastError`). Workeren kjører som egen prosess:
+
+```bash
+npm run transfer:worker            # langvarig løkke
+npm run transfer:worker -- --once  # tøm køen én gang
+```
+
+Eksempler for systemd/Compose ligger i `deploy/systemd/fsm-transfer-worker.service`
+og `deploy/customer/` (`Dockerfile.transfer-worker`, Compose-eksempel og
+`customer-transfer-worker.env.example`). Workeren tar én jobb atomisk med
+`FOR UPDATE SKIP LOCKED`, fornyer leasen mens den arbeider og requeuer utløpte
+leases; etter `CUSTOMER_TRANSFER_MAX_ATTEMPTS` blir jobben `FAILED` med stabil
+`errorJson`. App-prosessen starter bare en innebygd worker når
+`CUSTOMER_TRANSFER_IN_APP_WORKER=true` (nødutgang).
+
+ZIP bygges strømmende til staging-fil med CRC32/SHA-256 og verifiseres (EOCD,
+sentralkatalog, lokale headere) før `READY`/`COMPLETED`; nedlasting verifiserer
+på nytt. Kryptert eksport (`.fsmenc`, AES-256-GCM/scrypt) bruker
+`CUSTOMER_TRANSFER_EXPORT_PASSPHRASE` (minst 12 tegn); administrator kan laste
+ned pakken og nøkkelfilen, og nedlastingen auditeres
+(`transfer.export.key_downloaded`). Én delt eksportnøkkel; automatisk
+rotasjon/distribusjon er ikke implementert.
+
+## Auto-lukking av siste kjøring (FLD-02)
+
+Per avdeling velges `OFF`, `FIXED_TIME` (standard, `autoCloseTime` i
+Europe/Oslo) eller `AFTER_LAST_VISIT` (`autoCloseDelayMinutes`). Schedulerjobben
+(`scheduler.ts`) lukker bare når alle dagens ikke-kansellerte besøk er `DONE`,
+ingen aktiv/senere visitt venter og oppdraget ikke er låst; lukking skjer via
+`closeWorkOrderState` og settes som `COMPLETED` med `autoClosedAt`. Reisetid
+gjettes aldri. Revisjon: `workorder.auto_closed`.
