@@ -15,21 +15,41 @@ import { dateOnlyInOslo } from "@/lib/dates";
  * visitten. Når montøren starter EN_ROUTE på neste visitt, lukkes samme
  * segment som tilkjøring for neste visitt. Det er bevisst samme elapsed-tid,
  * ikke to separate reiser.
+ *
+ * Pauser (`pauses`) og arbeidsøkter (`workSessions`) er valgfrie. Eldre
+ * visiter uten økter regner fortsatt arbeidstid som `[onSiteAt, doneAt]`.
+ * Pausetid trekkes fra reise- eller arbeidstiden; en aktiv pause (uten
+ * `endedAt`) løper til segmentets slutt eller til `now`.
  */
 
 const MINUTE_MS = 60_000;
+
+export type VisitTimePauseFields = {
+  /** EN_ROUTE eller ON_SITE. */
+  phase: string;
+  startedAt: Date;
+  endedAt?: Date | null;
+};
+
+export type VisitWorkSegmentFields = {
+  startedAt: Date;
+  endedAt?: Date | null;
+  endReason?: string | null;
+};
 
 export type VisitTimeFields = {
   enRouteAt: Date | null;
   onSiteAt: Date | null;
   doneAt: Date | null;
   travelFromEndedAt?: Date | null;
+  pauses?: VisitTimePauseFields[] | null;
+  workSessions?: VisitWorkSegmentFields[] | null;
 };
 
 export type VisitTimeMetrics = {
-  /** Tilkjøring: `onSiteAt − enRouteAt`. */
+  /** Tilkjøring: `onSiteAt − enRouteAt` minus EN_ROUTE-pauser. */
   travelToMinutes: number | null;
-  /** Arbeid: `doneAt − onSiteAt`. */
+  /** Arbeid: summen av arbeidsøktene minus ON_SITE-pauser. */
   workMinutes: number | null;
   /** Retur-/viderekjøring: `travelFromEndedAt − doneAt`. */
   travelFromMinutes: number | null;
@@ -68,23 +88,81 @@ export type WorkOrderTimeSummary = TimeTotals & {
   days: DailyTimeSummary[];
 };
 
+function validTime(value: Date | null | undefined): value is Date {
+  return value instanceof Date && !Number.isNaN(value.getTime());
+}
+
 function minutesBetween(start: Date | null, end: Date | null): number | null {
-  if (
-    !(start instanceof Date) ||
-    !(end instanceof Date) ||
-    Number.isNaN(start.getTime()) ||
-    Number.isNaN(end.getTime())
-  ) {
-    return null;
-  }
+  if (!validTime(start) || !validTime(end)) return null;
   const delta = end.getTime() - start.getTime();
   if (delta < 0) return 0;
   return Math.round(delta / MINUTE_MS);
 }
 
-/** Tilkjøring i minutter: `onSiteAt − enRouteAt`. */
+function minutesFromMs(ms: number): number {
+  if (!Number.isFinite(ms) || ms <= 0) return 0;
+  return Math.round(ms / MINUTE_MS);
+}
+
+/**
+ * Summen av overlappende pauseintervaller innenfor `[startMs, endMs]`.
+ * Intervallene slås sammen først, slik at to pauser som ligger oppå hverandre
+ * aldri trekkes dobbelt. En aktiv pause (uten `endedAt`) regnes fram til
+ * vinduets slutt.
+ */
+function pausedMsInWindow(
+  startMs: number,
+  endMs: number,
+  pauses: VisitTimePauseFields[] | null | undefined,
+  phase: string,
+): number {
+  if (endMs <= startMs || !pauses || pauses.length === 0) return 0;
+
+  const intervals: Array<[number, number]> = [];
+  for (const pause of pauses) {
+    if (!pause || pause.phase !== phase) continue;
+    if (!validTime(pause.startedAt)) continue;
+    const rawEnd = validTime(pause.endedAt) ? pause.endedAt : null;
+    const pauseStart = Math.max(pause.startedAt.getTime(), startMs);
+    const pauseEnd = Math.min(rawEnd ? rawEnd.getTime() : endMs, endMs);
+    if (pauseEnd > pauseStart) intervals.push([pauseStart, pauseEnd]);
+  }
+  if (intervals.length === 0) return 0;
+
+  intervals.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let paused = 0;
+  let [currentStart, currentEnd] = intervals[0];
+  for (let index = 1; index < intervals.length; index += 1) {
+    const [nextStart, nextEnd] = intervals[index];
+    if (nextStart <= currentEnd) {
+      currentEnd = Math.max(currentEnd, nextEnd);
+    } else {
+      paused += currentEnd - currentStart;
+      currentStart = nextStart;
+      currentEnd = nextEnd;
+    }
+  }
+  paused += currentEnd - currentStart;
+  return paused;
+}
+
+function netMinutes(
+  start: Date,
+  end: Date,
+  pauses: VisitTimePauseFields[] | null | undefined,
+  phase: string,
+): number {
+  const startMs = start.getTime();
+  const endMs = end.getTime();
+  if (endMs <= startMs) return 0;
+  const paused = pausedMsInWindow(startMs, endMs, pauses, phase);
+  return minutesFromMs(Math.max(0, endMs - startMs - paused));
+}
+
+/** Tilkjøring i minutter: `onSiteAt − enRouteAt` minus EN_ROUTE-pauser. */
 export function travelToMinutes(visit: VisitTimeFields): number | null {
-  return minutesBetween(visit.enRouteAt, visit.onSiteAt);
+  if (!validTime(visit.enRouteAt) || !validTime(visit.onSiteAt)) return null;
+  return netMinutes(visit.enRouteAt, visit.onSiteAt, visit.pauses, "EN_ROUTE");
 }
 
 /** Bakoverkompatibelt navn for tilkjøring. */
@@ -92,9 +170,50 @@ export function travelMinutes(visit: VisitTimeFields): number | null {
   return travelToMinutes(visit);
 }
 
-/** Arbeidstid i minutter: `doneAt − onSiteAt`. */
-export function workMinutes(visit: VisitTimeFields): number | null {
-  return minutesBetween(visit.onSiteAt, visit.doneAt);
+function sessionEnd(
+  session: VisitWorkSegmentFields,
+  visit: VisitTimeFields,
+  now: Date,
+): Date | null {
+  if (validTime(session.endedAt)) return session.endedAt;
+  if (validTime(visit.doneAt)) return visit.doneAt;
+  return validTime(now) ? now : null;
+}
+
+function workMs(
+  visit: VisitTimeFields,
+  now: Date,
+  legacyEnd: Date | null,
+): number | null {
+  const sessions = visit.workSessions ?? [];
+  if (sessions.length > 0) {
+    let total = 0;
+    let counted = 0;
+    for (const session of sessions) {
+      if (!session || !validTime(session.startedAt)) continue;
+      const end = sessionEnd(session, visit, now);
+      if (!validTime(end)) continue;
+      const startMs = session.startedAt.getTime();
+      const endMs = Math.max(startMs, end.getTime());
+      const paused = pausedMsInWindow(startMs, endMs, visit.pauses, "ON_SITE");
+      total += Math.max(0, endMs - startMs - paused);
+      counted += 1;
+    }
+    return counted > 0 ? minutesFromMs(total) : null;
+  }
+
+  // Bakoverkompatibilitet: gamle visiter uten arbeidsøkter bruker
+  // [onSiteAt, doneAt] minus ON_SITE-pauser.
+  if (!validTime(visit.onSiteAt) || !validTime(legacyEnd)) return null;
+  return netMinutes(visit.onSiteAt, legacyEnd, visit.pauses, "ON_SITE");
+}
+
+/** Arbeidstid i minutter: sum av arbeidsøkter (eller `doneAt − onSiteAt`). */
+export function workMinutes(
+  visit: VisitTimeFields,
+  now = new Date(),
+): number | null {
+  return workMs(visit, now, validTime(visit.doneAt) ? visit.doneAt : null);
 }
 
 /** Retur-/viderekjøring i minutter: `travelFromEndedAt − doneAt`. */
@@ -104,13 +223,19 @@ export function travelFromMinutes(visit: VisitTimeFields): number | null {
 
 /**
  * Arbeidstid mens dagen pågår. Brukes av kalenderen når bare `onSiteAt` er
- * satt, og gir ellers samme tall som `workMinutes`.
+ * satt, og gir ellers samme tall som `workMinutes`. En aktiv økt løper til
+ * `now`, en avbrutt økt stopper ved sitt eget `endedAt`, og en aktiv pause
+ * trekkes fra fram til `now`.
  */
 export function ongoingWorkMinutes(
   visit: VisitTimeFields,
   now = new Date(),
 ): number | null {
-  return minutesBetween(visit.onSiteAt, visit.doneAt ?? now);
+  return workMs(
+    visit,
+    now,
+    validTime(visit.doneAt) ? visit.doneAt : validTime(now) ? now : null,
+  );
 }
 
 export function visitTimeMetrics(

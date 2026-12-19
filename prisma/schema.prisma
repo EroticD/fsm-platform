@@ -1242,6 +1242,8 @@ model Visit {
 
   technicians   VisitTechnician[]
   meterReadings MeterReading[]
+  timePauses    VisitTimePause[]
+  workSessions  VisitWorkSegment[]
 
   bookingRequest BookingRequest? @relation("BookingVisit")
 
@@ -1253,6 +1255,36 @@ model Visit {
   @@index([workOrderId, startsAt])
   @@index([startsAt, endsAt])
   @@index([status])
+}
+
+/// Pause i en aktiv reise- eller arbeidsøkt på visitten. Pausetiden trekkes
+/// fra i reise-/arbeidstid; flere pauser per økt er tillatt. `phase` er
+/// EN_ROUTE eller ON_SITE, og `endedAt` er null mens timen står stille.
+model VisitTimePause {
+  id        String    @id @default(cuid())
+  visitId   String
+  visit     Visit     @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  phase     String
+  startedAt DateTime  @db.Timestamptz(3)
+  endedAt   DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now())
+
+  @@index([visitId, phase, startedAt])
+}
+
+/// En arbeidsøkt på visitten. Ved ON_SITE åpnes en økt; DONE eller avbrutt
+/// tidskontroll avslutter den. Flere økter på samme visitt er tillatt, og
+/// avbrutte økter lagrer den delvise arbeidstiden.
+model VisitWorkSegment {
+  id        String    @id @default(cuid())
+  visitId   String
+  visit     Visit     @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  startedAt DateTime  @db.Timestamptz(3)
+  endedAt   DateTime? @db.Timestamptz(3)
+  endReason String?
+  createdAt DateTime  @default(now())
+
+  @@index([visitId, startedAt])
 }
 
 model VisitTechnician {

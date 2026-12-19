@@ -1,0 +1,43 @@
+{
+  "orders": {
+    "fieldDetail": {
+      "visits": {
+        "timeControls": {
+          "pause": "Pause",
+          "pending": "Updating …",
+          "resume": "Resume",
+          "paused": "Paused",
+          "pausedHint": "The timer is stopped while the visit is paused. Paused time is deducted from travel and work time.",
+          "offline": "This requires a connection. The action was not sent – try again when you are online.",
+          "confirmTitle": "Confirm",
+          "abortTravel": "Cancel driving",
+          "abortTravelConfirm": "Cancel driving? The visit returns to planned and the travel time is not recorded.",
+          "abortTravelConfirmLabel": "Cancel driving",
+          "abortWork": "Cancel time tracking",
+          "abortWorkConfirm": "Cancel time tracking? The partial work time is saved as a finished session. You can then resume work or start a new session.",
+          "abortWorkConfirmLabel": "Cancel time tracking",
+          "resumeWork": "Resume work",
+          "startNewSession": "Start new session",
+          "errors": {
+            "alreadyPaused": "The visit is already paused.",
+            "notPaused": "The visit is not paused.",
+            "noActiveWorkSession": "There is no active work session to cancel.",
+            "invalidState": "This action cannot be performed in the current state."
+          }
+        }
+      }
+    }
+  },
+  "auditActions": {
+    "timeTracking": {
+      "travelPaused": "Paused travel: “{title}”",
+      "workPaused": "Paused work: “{title}”",
+      "travelResumed": "Resumed travel: “{title}”",
+      "workResumed": "Resumed work: “{title}”",
+      "travelAborted": "Aborted travel: “{title}”",
+      "workAborted": "Aborted time tracking: “{title}”",
+      "workSessionStarted": "Started a new work session: “{title}”",
+      "slaResponseReset": "SLA: first response reset"
+    }
+  }
+}

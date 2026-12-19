@@ -1012,6 +1012,16 @@ type TimeGroup = {
     onSiteAt: Date | null;
     doneAt: Date | null;
     travelFromEndedAt: Date | null;
+    pauses: Array<{
+      phase: string;
+      startedAt: Date;
+      endedAt: Date | null;
+    }>;
+    workSessions: Array<{
+      startedAt: Date;
+      endedAt: Date | null;
+      endReason: string | null;
+    }>;
   }>;
 };
 
@@ -1056,6 +1066,14 @@ async function buildPayrollLines(
         onSiteAt: true,
         doneAt: true,
         travelFromEndedAt: true,
+        timePauses: {
+          orderBy: { startedAt: "asc" },
+          select: { phase: true, startedAt: true, endedAt: true },
+        },
+        workSessions: {
+          orderBy: { startedAt: "asc" },
+          select: { startedAt: true, endedAt: true, endReason: true },
+        },
         workOrderId: true,
         technicians: {
           select: { userId: true, user: { select: { name: true, email: true } } },
@@ -1092,6 +1110,8 @@ async function buildPayrollLines(
         onSiteAt: visit.onSiteAt,
         doneAt: visit.doneAt,
         travelFromEndedAt: visit.travelFromEndedAt,
+        pauses: visit.timePauses,
+        workSessions: visit.workSessions,
       });
       groups.set(key, group);
     }

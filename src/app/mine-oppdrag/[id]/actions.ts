@@ -302,6 +302,78 @@ export async function recordVisitStatusOfflineSafe(input: {
 }
 
 /**
+ * Felles feilvei og kvittering for tidskontrollene på feltdetaljen.
+ * Tjenestelaget avgjør om handlingen er lovlig; actionen videresender
+ * feilkoden som inline melding og redirecter til kvittering ved suksess.
+ */
+async function runVisitTimeAction(
+  formData: FormData,
+  run: (
+    user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>,
+    visitId: string,
+  ) => Promise<
+    | { ok: true; data: Visit }
+    | { ok: false; reason: string; details?: unknown }
+  >,
+): Promise<void> {
+  const workOrderId = workOrderIdFrom(formData);
+  const visitId = visitIdFrom(formData);
+  if (!workOrderId) redirect("/mine-oppdrag?error=ugyldig-data");
+  if (!visitId) {
+    redirect(`/mine-oppdrag/${workOrderId}?visitError=invalidInput`);
+  }
+
+  const user = await getCurrentUser();
+  if (!user) redirect("/api/auth/signin");
+
+  const result = await run(user, visitId);
+  if (!result.ok) {
+    redirect(
+      `/mine-oppdrag/${workOrderId}?visitError=${encodeURIComponent(visitFailureSlug(result))}`,
+    );
+  }
+
+  revalidatePath(`/mine-oppdrag/${workOrderId}`);
+  revalidatePath("/mine-oppdrag");
+  redirect(`/mine-oppdrag/${workOrderId}?visitOk=1&dag=${visitId}#visitt`);
+}
+
+/** Pauser gjeldende reise- eller arbeidsøkt på visitten. */
+export async function pauseVisitTime(formData: FormData) {
+  return runVisitTimeAction(formData, (user, visitId) =>
+    visitService.pauseVisitTime(user, visitId),
+  );
+}
+
+/** Fortsetter en pauset reise- eller arbeidsøkt. */
+export async function resumeVisitTime(formData: FormData) {
+  return runVisitTimeAction(formData, (user, visitId) =>
+    visitService.resumeVisitTime(user, visitId),
+  );
+}
+
+/** Avbryter kjøringen: visitten går tilbake til PLANNED uten reisetid. */
+export async function abortVisitTravel(formData: FormData) {
+  return runVisitTimeAction(formData, (user, visitId) =>
+    visitService.abortVisitTravel(user, visitId),
+  );
+}
+
+/** Avbryter tidskontrollen etter delvis arbeid og lagrer økten som avsluttet. */
+export async function abortVisitWork(formData: FormData) {
+  return runVisitTimeAction(formData, (user, visitId) =>
+    visitService.abortVisitWork(user, visitId),
+  );
+}
+
+/** Gjenopptar eller starter en ny arbeidsøkt på samme visitt. */
+export async function startVisitWork(formData: FormData) {
+  return runVisitTimeAction(formData, (user, visitId) =>
+    visitService.startVisitWork(user, visitId),
+  );
+}
+
+/**
  * Sekundær felt handling etter DONE: avslutter retur-/viderekjøringen.
  * De tre primære statusknappene er uendret.
  */
