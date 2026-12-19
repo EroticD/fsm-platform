@@ -1,0 +1,43 @@
+{
+  "orders": {
+    "fieldDetail": {
+      "visits": {
+        "timeControls": {
+          "pause": "Pause",
+          "pending": "Oppdaterer …",
+          "resume": "Fortsett",
+          "paused": "Pauset",
+          "pausedHint": "Tiden står stille mens visitten er pauset. Pausetiden trekkes fra i reise- og arbeidstid.",
+          "offline": "Dette krever nett. Handlingen er ikke sendt – prøv igjen når du har dekning.",
+          "confirmTitle": "Bekreft",
+          "abortTravel": "Avbryt kjøring",
+          "abortTravelConfirm": "Avbryte kjøringen? Visitten går tilbake til planlagt og reisetiden blir ikke registrert.",
+          "abortTravelConfirmLabel": "Avbryt kjøring",
+          "abortWork": "Avbryt tidskontroll",
+          "abortWorkConfirm": "Avbryte tidskontrollen? Den delvise arbeidstiden lagres som en avsluttet økt. Du kan deretter gjenoppta arbeidet eller starte en ny økt.",
+          "abortWorkConfirmLabel": "Avbryt tidskontroll",
+          "resumeWork": "Gjenoppta arbeid",
+          "startNewSession": "Start ny økt",
+          "errors": {
+            "alreadyPaused": "Visitten er allerede pauset.",
+            "notPaused": "Visitten er ikke pauset.",
+            "noActiveWorkSession": "Det er ingen aktiv arbeidsøkt å avbryte.",
+            "invalidState": "Handlingen kan ikke utføres i denne tilstanden."
+          }
+        }
+      }
+    }
+  },
+  "auditActions": {
+    "timeTracking": {
+      "travelPaused": "Pauset reise: «{title}»",
+      "workPaused": "Pauset arbeid: «{title}»",
+      "travelResumed": "Fortsett reise: «{title}»",
+      "workResumed": "Fortsett arbeid: «{title}»",
+      "travelAborted": "Avbrøt kjøring: «{title}»",
+      "workAborted": "Avbrøt tidskontroll: «{title}»",
+      "workSessionStarted": "Startet ny arbeidsøkt: «{title}»",
+      "slaResponseReset": "SLA: første respons tilbakestilt"
+    }
+  }
+}

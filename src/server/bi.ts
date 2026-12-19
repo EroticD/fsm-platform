@@ -257,6 +257,14 @@ export async function getProfitability(
               onSiteAt: true,
               doneAt: true,
               travelFromEndedAt: true,
+              timePauses: {
+                orderBy: { startedAt: "asc" },
+                select: { phase: true, startedAt: true, endedAt: true },
+              },
+              workSessions: {
+                orderBy: { startedAt: "asc" },
+                select: { startedAt: true, endedAt: true, endReason: true },
+              },
               technicians: { select: { userId: true } },
             },
           },
@@ -406,6 +414,8 @@ export async function getProfitability(
       onSiteAt: visit.onSiteAt,
       doneAt: visit.doneAt,
       travelFromEndedAt: visit.travelFromEndedAt,
+      pauses: visit.timePauses,
+      workSessions: visit.workSessions,
       technicianIds: visit.technicians.map(
         (technician) => technician.userId,
       ),

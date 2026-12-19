@@ -133,6 +133,10 @@ import auditP2Nb from "../../messages/fragments/audit-p2.nb.json";
 import auditP2En from "../../messages/fragments/audit-p2.en.json";
 import auditP2Pl from "../../messages/fragments/audit-p2.pl.json";
 import auditP2De from "../../messages/fragments/audit-p2.de.json";
+import visitTimeControlsNb from "../../messages/fragments/visit-time-controls.nb.json";
+import visitTimeControlsEn from "../../messages/fragments/visit-time-controls.en.json";
+import visitTimeControlsPl from "../../messages/fragments/visit-time-controls.pl.json";
+import visitTimeControlsDe from "../../messages/fragments/visit-time-controls.de.json";
 
 type Messages = Record<string, unknown>;
 
@@ -200,6 +204,7 @@ const nbFragments = mergeAll([
   purchasingNb,
   maintenanceNb,
   auditP2Nb,
+  visitTimeControlsNb,
 ]);
 
 const enFragments = mergeAll([
@@ -242,6 +247,7 @@ const enFragments = mergeAll([
   purchasingEn,
   maintenanceEn,
   auditP2En,
+  visitTimeControlsEn,
 ]);
 
 /**
@@ -276,6 +282,7 @@ const plFragments = mergeAll([
   purchasingPl,
   maintenancePl,
   auditP2Pl,
+  visitTimeControlsPl,
 ]);
 const deFragments = mergeAll([
   componentsDe,
@@ -304,6 +311,7 @@ const deFragments = mergeAll([
   purchasingDe,
   maintenanceDe,
   auditP2De,
+  visitTimeControlsDe,
 ]);
 
 export const messages = {
