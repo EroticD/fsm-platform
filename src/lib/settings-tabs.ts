@@ -23,7 +23,8 @@ export type SettingsTabKey =
   | "sso"
   | "sikkerhet"
   | "kundeoverforing"
-  | "moduler";
+  | "moduler"
+  | "vedlikehold";
 
 export type SettingsTabPermissions = {
   canBranding: boolean;
@@ -42,31 +43,39 @@ export type SettingsTabPermissions = {
   canCustomerTransfer: boolean;
 };
 
-/** Fanene i den rekkefølgen de vises, med sikkerhet alltid tilgjengelig. */
-const TAB_ORDER: SettingsTabKey[] = [
-  "branding",
-  "kart",
+/**
+ * Fanene i alfabetisk rekkefølge på den kanoniske tab-nøkkelen.
+ *
+ * Rekkefølgen er bevisst uavhengig av språk: den sorteres på nøkkelen (ikke på
+ * den oversatte etiketten), slik at brukere ser samme rekkefølge uansett
+ * hvilket språk grensesnittet vises på. En eksplisitt liste gjør rekkefølgen
+ * stabil også om kjøretidens locale skulle endre seg.
+ */
+export const SETTINGS_TAB_ORDER: readonly SettingsTabKey[] = [
   "ansatte",
-  "kompetanse",
-  "maler",
-  "tags",
-  "utstyr",
+  "api",
   "auditlog",
+  "avdelinger",
   "bevis",
-  "statistikk",
+  "branding",
+  "dispatch",
+  "email",
+  "kart",
+  "kompetanse",
+  "kundeoverforing",
+  "maler",
+  "moduler",
+  "oppdragsstatus",
+  "push",
+  "roller",
+  "sikkerhet",
   "sla",
   "sms",
-  "email",
-  "push",
-  "dispatch",
-  "oppdragsstatus",
-  "roller",
-  "avdelinger",
-  "api",
   "sso",
-  "sikkerhet",
-  "kundeoverforing",
-  "moduler",
+  "statistikk",
+  "tags",
+  "utstyr",
+  "vedlikehold",
 ];
 
 /**
@@ -155,8 +164,22 @@ export function isSettingsTabAllowed(
     case "kundeoverforing":
       return permissions.canCustomerTransfer;
     case "moduler":
+    case "vedlikehold":
       return permissions.isAdmin;
   }
+}
+
+/**
+ * De tillatte fanene i den alfabetiske, språkuavhengige rekkefølgen. Brukes av
+ * rullegardinen på /innstillinger slik at valgene alltid har samme rekkefølge.
+ */
+export function settingsTabsFor(
+  permissions: SettingsTabPermissions,
+  enabledModules?: ReadonlySet<ModuleKey> | readonly ModuleKey[],
+): SettingsTabKey[] {
+  return SETTINGS_TAB_ORDER.filter((tab) =>
+    isSettingsTabAllowed(tab, permissions, enabledModules),
+  );
 }
 
 /**
@@ -171,15 +194,15 @@ export function chooseSettingsTab(
 ): SettingsTabKey {
   if (
     requested &&
-    TAB_ORDER.includes(requested as SettingsTabKey) &&
-    isSettingsTabAllowed(requested as SettingsTabKey, permissions, enabledModules)
+    (SETTINGS_TAB_ORDER as readonly string[]).includes(requested) &&
+    isSettingsTabAllowed(
+      requested as SettingsTabKey,
+      permissions,
+      enabledModules,
+    )
   ) {
     return requested as SettingsTabKey;
   }
 
-  return (
-    TAB_ORDER.find((tab) =>
-      isSettingsTabAllowed(tab, permissions, enabledModules),
-    ) ?? "sikkerhet"
-  );
+  return settingsTabsFor(permissions, enabledModules)[0] ?? "sikkerhet";
 }

@@ -1,0 +1,18 @@
+{
+  "components": {
+    "login": {
+      "demo": {
+        "heading": "Konta demo",
+        "description": "To jest publiczne środowisko demonstracyjne. Dane są resetowane co godzinę, a każdy może zalogować się przy użyciu poniższych kont.",
+        "credentialsLabel": "E-mail i hasło",
+        "useAccount": "Zaloguj się jako {name}",
+        "roles": {
+          "admin": "Administrator",
+          "office": "Biuro",
+          "technician": "Technik",
+          "customer": "Klient"
+        }
+      }
+    }
+  }
+}

@@ -9,29 +9,40 @@
 
 | Felt | Verdi |
 | --- | --- |
-| Dato | 2026-12-17 |
-| Kodegren | `master` og `dev` @ `v0.9.18` |
-| Versjon | 0.9.18 (`v0.9.18`) |
-| Repository | 116 Prisma-modeller, 27 enums, 91 `page.tsx`, 94 API-ruter, 22 moduler |
-| Tester | 393 testfiler, 3 710 enhetstester, 14 E2E-spesifikasjoner |
+| Dato | 2026-12-19 |
+| Kodegren | `master` og `dev` @ `v0.9.24` |
+| Versjon | 0.9.24 (`v0.9.24`) |
+| Repository | 131 Prisma-modeller, 28 enums, 100 `page.tsx`, 106 API-ruter, 22 moduler |
+| Tester | 446 testfiler, 4 218 enhetstester, 14 E2E-spesifikasjoner |
 | P0 | Ingen åpne P0 |
 | P1 | 7 produksjons-/governanceoppgaver |
-| P2 | 18 produkt-/integrasjons-/plattformoppgaver |
+| P2 | 7 integrasjonsoppgaver |
 | P3 | 5 strategiske valg som krever eiergodkjenning |
 
 **Kort status.** Kjerne, sikkerhet, GDPR, revisjon, arbeidsdager, SMS,
 SSO/SAML/SCIM, felt-RBAC, feltapp, ruting, P2 v1 (tilbud, faktura/betaling,
 lager/innkjøp, utlegg/lønn, lønnsomhet, kundeoverføring), API v1 for tilbud,
-eksterne ordrer og lager, konfigurerbare oppdragsstatuser og
-kunde-/kontaktisolasjon er levert. Det som gjenstår er i hovedsak
-**produksjonsbevis, driftsmodenhet, governance, integrasjonsdybde og noen
-bevisste produktvalg** – ikke manglende kjernefunksjonalitet.
+eksterne ordrer og lager, konfigurerbare oppdragsstatuser,
+kunde-/kontaktisolasjon og hele P2 produkt- og plattformløftet (2026-12-18:
+BI-01, REV-03, INV-01, FLD-02, OPS-07, XFER-01, PLAT-10/11/12, QUOTA-01) er
+levert. Det som gjenstår er i hovedsak **produksjonsbevis, governance,
+integrasjonsflaten og noen bevisste produktvalg** – ikke manglende
+kjernefunksjonalitet.
 
 ---
 
 ## Levert (ikke dupliser)
 
 ### Kjerne, sikkerhet og data
+
+- **Feltnivå-RBAC v2 (RBAC-01, 2026-12-17):** redigerbar matrise i Innstillinger
+  (grupper × roller, ADMIN låst, CUSTOMER/USER kan ikke heves over
+  standardnivået), lagret overstyring i `FieldPolicySetting` med audit
+  `settings.fieldPolicy.updated`, fire `fields.*`-nøkler i rettighets-UI for
+  eksplisitte tildelinger, og håndheving i kunde-/faktura-API, søk (inkl.
+  kontakttreff), rapport-PDF (maskert variant lagres aldri), revisjons-PDF/-side,
+  kontrakter (prisliste), utlegg og BI/lønnsomhet med aggregatpolicy. Se
+  `docs/RBAC.md`.
 
 - **Kjerne:** kunder, kontakter, kundesteder, oppdrag, arbeidsdager/visiter,
   bemanning, kompetanse, kapasitet, dispatch, rapporter, PDF, signaturer,
@@ -115,6 +126,45 @@ bevisste produktvalg** – ikke manglende kjernefunksjonalitet.
   slettes etter 30 døgn (`storage.pdf_quarantine.pruned` i revisjonsloggen).
   Beslutning: originalene slettes automatisk etter 30 døgn (eier, 2026-12-16).
 
+### P2 produkt og plattform (2026-12-18)
+
+- **FLD-02 · Automatisk lukking av siste kjøring:** per avdeling kan
+  `OFF`, `FIXED_TIME` (standard) eller `AFTER_LAST_VISIT` velges med klokkeslett
+  og forsinkelse. Policyen lukker bare når alle dagens besøk er fullført, aldri
+  før reise til neste dag er vurdert, og bruker `closeWorkOrderState` med
+  revisjon `workorder.auto_closed`. Schedulerjobb, feltforklaring og
+  avdelingsinnstillinger følger med.
+- **BI-01 · Rapportbygger og BI-PDF:** valgbare seksjoner/metrikker, filtre,
+  lagrede definisjoner med `allowedRoles`, serverhåndhevet tilgang (403),
+  PDF/CSV-eksport og felt-RBAC-maskering (`••••`). Gjenbruker lønnsomhets-
+  beregningene; revisjon av definisjoner og eksport.
+- **REV-03 · Prisbok og god/bedre/best:** `PriceBook`/`PriceBookItem` med
+  tiers GOOD/BETTER/BEST, kost/margin med Decimal, publisering, CRUD,
+  kostnadsmaskering og gjenbruk i tilbud (valgt tier eller hele boken) via
+  eksisterende tilbudsberegning.
+- **INV-01 · Innkjøpsdybde:** leverandørfaktura-matching med toleranse og
+  duplikatsperre, retur/kreditt med sporbar lagerbevegelse og reversering,
+  ordreutsending (JSON/CSV/EDI) med `PurchaseOrderDispatch`, serie-/lotsporing
+  på mottak/forbruk/retur (`InventorySerial`) og automatisk etterfylling
+  (`ReorderRule`) med radlås, cooldown og idempotente utkast.
+- **OPS-07 · Masseoperasjoner:** arkiver/gjenopprett, tildel, tagger og
+  status/prioritet for kunder, utstyr og oppdrag; forhåndsvisning, resultat per
+  rad, delvis suksess, scope- og rettighetssjekk, revisjon.
+- **XFER-01 · Kundeoverføringsrester:** strømmende ZIP med CRC/SHA-256 og
+  verifisering, DB-kø med lease/requeue/dead-letter, egen worker-prosess,
+  kryptert eksport i adminflyt med nøkkelnedlasting og revisjon.
+- **PLAT-10 · Supply chain:** digest-pinnede base images og Prisma CLI-
+  integrity, SBOM/provenance, CodeQL/secret-scanning/dependency-review/Trivy
+  (SHA-pinnede actions), policy i `docs/SUPPLY-CHAIN.md`.
+- **PLAT-11 · Maintenance mode:** DB-innstilling + `MAINTENANCE_MODE`,
+  kontrollert 503 med `Retry-After`, unntak for helse/ready/metrics,
+  admin-UI/API og fjernet offentlig `uptimeSeconds`.
+- **PLAT-12 · Performance-budsjett og skjermbildemanifest:** bundlingbudsjett
+  og manifestverifisering i CI, dokumentert i `docs/PERFORMANCE-BUDGET.md`.
+- **QUOTA-01 · Atomisk kvote i alle opplastingsveier:** `reserveUploadQuota`/
+  `commitUploadQuota` i API, signaturkladd, rapport-PDF og kundeoverføring;
+  additive kvoter, samtidighetstester og `checkUploadQuota` fjernet.
+
 ---
 
 ## Åpne oppgaver
@@ -149,18 +199,7 @@ for kunder med reelle krav.
 | **INT-04** · PSP-dybde | Betalingslenker finnes, men ingen refusjon/capture/void i appen, én betaling per lenke, ingen automatisk portallenke og ingen bankavstemming. | **Åpen** | M | Refusjon/void/capture, policy for automatisk portallenke, avstemming og leverandørkontrakttester. |
 | **INT-05** · CRM-konnektorer | API v1, betaling og regnskap finnes. CRM-konnektorer mangler. | **Åpen** | M | Minst én CRM-integrasjon med mapping, idempotens, feilhåndtering og kontrakttest – eller dokumentert beslutning om at det ikke skal bygges. |
 | **API-01** · Faktura- og utleggs-API v1 | Tilbud, lager og eksterne ordrer er levert. `invoices` og `expenses` mangler i `/api/v1`, med scopes og OpenAPI. | **Åpen** | M | Versjonerte endepunkter, scopes, modulgating, paginering, felt-RBAC, OpenAPI-kontrakttest og oppdatert baseline. |
-| **INV-01** · Innkjøpsdybde | Lager og varemottak finnes. Leverandørfaktura, retur/kredit, ordreutsending/EDI, serie-/lotsporbarhet og automatisk etterfylling mangler. | **Åpen** | L | Leverandørfaktura-matching, retur/kredit, ordreutsending, serie-/lotsporbarhet, automatisk reorder og samtidighetstester. |
-| **BI-01** · Rapportbygger og BI-PDF | Lønnsomhet finnes med CSV. Fri rapportbygger og PDF-eksport mangler. | **Åpen** | M | Bygger for rapportseksjoner/metrikker, lagrede definisjoner, tilgangskontroll, PDF/CSV-eksport og tester mot kildetallene. |
-| **REV-03** · Prisbok og god/bedre/best | `PriceList` brukes til avtalerater, ikke som salgbar prisbok med marginer/pakker. Ingen god/bedre/best-mal. | **Åpen** | M | Prisbok med varer/pakker, kost/margin, gjenbruk i tilbud, gode/bedre/beste-varianter og tester for tilbud-til-faktura-konsistens. |
-| **RBAC-01** · Redigerbar feltmatrise og granulering | Feltnivå-RBAC er rollebasert og skrivebeskyttet i UI. Ingen eksplisitte per-felt-tilganger, aggregert maskering eller avklart tekniker-/kundesegmentering av signaturer. | **Åpen** | M | Redigerbar adminmatrise, eksplisitte per-felt-tilganger, maskering i eksport/PDF der det kreves, policy for aggregater og tester per rolle. |
-| **FLD-02** · Automatisk lukking av siste kjøring | Siste jobb på dagen må i dag lukkes manuelt med «Avslutt kjøring». | **Åpen** | S | Policy for auto-lukking (tidspunkt/avstand) som aldri gjetter ulønnet reise; handlingen revideres og kan korrigeres; felt-UI forklarer hvorfor; tester for neste `EN_ROUTE`, siste jobb og overnatting. |
-| **OPS-07** · Masseoperasjoner | Bare dokumentopplasting har masseoperasjoner. Kunder, utstyr og oppdrag mangler masse-redigering/arkivering/tildeling. | **Åpen** | M | Massehandlinger med scope-sjekk, forhåndsvisning, resultat per rad, revisjon og rollback-/gjenopprettingssemantikk. |
 | **SSO-01** · SAML/SCIM-enterpriserester | Entra group overage via Graph, IdP-metadata redigeres bare med miljøvariabler, og SAML er testet med én selvsignert test-IdP – ikke en ekte tenant i CI. | **Åpen** | M | Overage-håndtering eller dokumentert begrensning, metadata-admin-UI, minst én ekte IdP-røyktest og migrerings-/rollback-dokumentasjon. |
-| **XFER-01** · Kundeoverføringsresidualer | ZIP bygges i minnet, eksportkryptering er CLI-only, automatisk nøkkeldistribusjon mangler, og Ed25519 er én deploy-identitet. Den durabelige workeren er en polling-løkke i app-prosessen, ikke en egen køtjeneste; en deployment uten app-prosesser har ingen worker. | **Åpen** | M | Strømmende ZIP, kryptering i vanlig adminflyt, nøkkeldistribusjon/rotasjon, verifisering per jobb og en worker som ikke avhenger av én app-prosess. |
-| **PLAT-10** · Supply chain | Trivy, SHA-pinnede actions og digest-skanning finnes. Base image er tagget, ikke digest-pinnet; SBOM, SAST og secret-scanning mangler. | **Åpen** | M | Digest-pinning av base image/Prisma CLI, SBOM, SAST/secret-scanning, signert provenance og policy for oppdateringer. |
-| **PLAT-11** · Maintenance mode og helseflate | Request-ID finnes. Maintenance mode mangler, og `/api/health` eksponerer `uptimeSeconds`. | **Åpen** | S | Maintenance mode med kontrollert 503 og unntak for helse/metrics; fjern eller begrens uptime; test av proxy/helse. |
-| **PLAT-12** · Performance-budsjett og skjermbildemanifest | Lighthouse a11y-terskel er i CI. Performance-budsjett og skjermbildemanifest i CI mangler. | **Åpen** | S | Konkrete budsjettester i CI; skjermbildemanifest verifiseres; regresjoner fanges. |
-| **QUOTA-01** · Atomisk kvote i alle opplastingsveier | Den atomiske reservasjonen ligger bare i `/api/upload`. `src/lib/upload-store.ts:113-136` har en egen, ikke-atomisk 24-timerskvote for kladdesignaturer, og `src/lib/report-pdf-store.ts` skriver `Upload`-rader uten reservasjon. `checkUploadQuota` står fortsatt eksportert som ikke-atomisk alternativ. | **Åpen** | M | Alle skriveveier går gjennom `reserveUploadQuota`, kvotene er additive og samtidighetstestet, og `checkUploadQuota` er fjernet eller merket som test-only. |
 
 ### P3 — strategiske valg (krever eiergodkjenning)
 
@@ -223,11 +262,11 @@ når de ikke rører samme filer.
    GOV-01 når P0-punktene i compliance er lukket.
 3. **Integrasjonsflate:** INT-01, API-01 og INT-05. Deretter INT-03 og INT-04
    som dybde i eksisterende leverandørflyt.
-4. **Produktdybde:** REV-03, BI-01, INV-01, RBAC-01 og OPS-07.
-5. **Feltkvalitet:** FLD-02.
-6. **Plattformhygiene:** PLAT-10, PLAT-11, PLAT-12 og XFER-01.
-7. **Strategisk:** BOOK-01, MKT-01, PLAT-07, SCH-02 og AI-01 – bare etter
+4. **Strategisk:** BOOK-01, MKT-01, PLAT-07, SCH-02 og AI-01 – bare etter
    eiergodkjenning.
+
+P2 produkt (BI-01, REV-03, INV-01, FLD-02, OPS-07) og P2 plattform
+(PLAT-10/11/12, QUOTA-01, XFER-01) er levert 2026-12-18.
 
 ---
 

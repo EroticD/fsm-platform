@@ -3,8 +3,10 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import prisma from "@/lib/prisma";
 import BrandMark from "@/components/BrandMark";
+import DemoLoginPanel from "@/components/DemoLoginPanel";
 import LoginSsoButtons from "@/components/LoginSsoButtons";
 import LoginSamlButtons from "@/components/LoginSamlButtons";
+import { DEMO_ACCOUNTS, isDemoMode } from "@/lib/demo-accounts";
 import {
   AuthAlert,
   AuthHeader,
@@ -66,6 +68,7 @@ export default async function LoginPage({
 
   const branding = await prisma.branding.findFirst().catch(() => null);
   const companyName = branding?.companyName || "FSM System";
+  const demoMode = isDemoMode();
 
   let error: string | null = null;
   if (errorParam) {
@@ -153,6 +156,24 @@ export default async function LoginPage({
 
         <SubmitButton idleLabel={t("loginButton")} pendingLabel={t("loginPending")} />
       </form>
+
+      {demoMode && (
+        <DemoLoginPanel
+          accounts={DEMO_ACCOUNTS}
+          labels={{
+            heading: t("components.login.demo.heading"),
+            description: t("components.login.demo.description"),
+            credentialsLabel: t("components.login.demo.credentialsLabel"),
+            useAccount: t("components.login.demo.useAccount"),
+            roles: {
+              ADMIN: t("components.login.demo.roles.admin"),
+              OFFICE: t("components.login.demo.roles.office"),
+              TECHNICIAN: t("components.login.demo.roles.technician"),
+              CUSTOMER: t("components.login.demo.roles.customer"),
+            },
+          }}
+        />
+      )}
 
       <div className="mt-6 text-center">
         <Link

@@ -31,6 +31,7 @@ import {
   ensureInventoryFixtures,
   resolveFixtures,
 } from "./lib/screenshot-fixtures.mjs";
+import { updateScreenshotManifest } from "./verify-screenshot-manifest.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(SCRIPT_DIR, "..");
@@ -1779,6 +1780,8 @@ async function main() {
     "utf8",
   );
 
+  await updateScreenshotManifest(ROOT);
+
   console.log("\n--- Oppsummering ---");
   console.log(`Ruter: ${routes.length}`);
   console.log(`Fangster: ${captureCount}/${routes.length * 2}`);
@@ -1787,6 +1790,7 @@ async function main() {
   console.log(`Feil: ${failures.length}`);
   console.log(`Sidebilder totalt: ${formatBytes(totalBytes)}`);
   console.log(`Manifest: ${relative(ROOT, resolve(PAGES_DIR, "manifest.json"))}`);
+  console.log("Manifest: screenshots/manifest.json");
 
   if (failures.length > 0) {
     console.error("\n✖ Noen sider ble ikke fanget:");

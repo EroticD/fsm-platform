@@ -34,6 +34,11 @@ import {
   type PurchaseOrderStatusValue,
 } from "@/lib/purchasing";
 import { lockStockLevel } from "@/server/inventory";
+import {
+  prepareMovementTracking,
+  registerSerialsOnReceipt,
+  type TrackingInput,
+} from "@/server/inventory-tracking";
 import type { ErrorCode } from "@/lib/error-codes";
 
 /**
@@ -127,7 +132,9 @@ function isUniqueViolation(error: unknown): boolean {
   );
 }
 
-async function nextOrderNumber(tx: Prisma.TransactionClient): Promise<string> {
+export async function nextOrderNumber(
+  tx: Prisma.TransactionClient,
+): Promise<string> {
   const rows = await tx.$queryRaw<Array<{ value: bigint }>>`
     SELECT nextval('"PurchaseOrder_number_seq"') AS value
   `;
@@ -159,7 +166,15 @@ const orderInclude = {
       receivedQuantity: true,
       unitCost: true,
       sortOrder: true,
-      inventoryItem: { select: { sku: true, name: true, unit: true } },
+      inventoryItem: {
+        select: {
+          sku: true,
+          name: true,
+          unit: true,
+          serialTracking: true,
+          lotTracking: true,
+        },
+      },
     },
   },
 } satisfies Prisma.PurchaseOrderInclude;
@@ -383,6 +398,9 @@ export type PurchaseOrderDetail = {
     orderedAt: Date | null;
     receivedAt: Date | null;
     cancelledAt: Date | null;
+    dispatchedAt: Date | null;
+    dispatchMethod: string | null;
+    dispatchReference: string | null;
     orderedTotal: string;
     receivedTotal: string;
     canOrder: boolean;
@@ -400,6 +418,8 @@ export type PurchaseOrderDetail = {
     remainingQuantity: number;
     unitCost: number;
     lineTotal: string;
+    serialTracking: boolean;
+    lotTracking: boolean;
   }>;
   items: Array<{ id: string; sku: string; name: string; unit: string }>;
 };
@@ -448,6 +468,9 @@ export async function getPurchaseOrder(
       orderedAt: order.orderedAt,
       receivedAt: order.receivedAt,
       cancelledAt: order.cancelledAt,
+      dispatchedAt: order.dispatchedAt,
+      dispatchMethod: order.dispatchMethod,
+      dispatchReference: order.dispatchReference,
       ...totals,
       canOrder: canOrderPurchaseOrder(order.status, order.lines.length),
       canCancel: canCancelPurchaseOrder(order.status, hasReceived),
@@ -469,6 +492,8 @@ export async function getPurchaseOrder(
         line.orderedQuantity,
         line.unitCost,
       ).toFixed(2),
+      serialTracking: line.inventoryItem.serialTracking ?? false,
+      lotTracking: line.inventoryItem.lotTracking ?? false,
     })),
     items,
   });
@@ -809,7 +834,13 @@ export async function cancelPurchaseOrder(
   });
 }
 
-export type ReceiveLineInput = { lineId: unknown; quantity: unknown };
+export type ReceiveLineInput = {
+  lineId: unknown;
+  quantity: unknown;
+  serialNumbers?: unknown;
+  lotNumbers?: unknown;
+  expiryDate?: unknown;
+};
 
 /**
  * Mottar hele eller deler av ordren. Radlåsen på ordren gjør at to samtidige
@@ -834,7 +865,10 @@ export async function receivePurchaseOrder(
   const id = cleanId(orderId);
   if (!id) return fail("not_found");
 
-  const byLine = new Map<string, Prisma.Decimal>();
+  const byLine = new Map<
+    string,
+    { quantity: Prisma.Decimal; tracking: TrackingInput }
+  >();
   for (const receipt of receipts) {
     const lineId = cleanId(receipt.lineId);
     const quantity = parseQuantity(receipt.quantity);
@@ -844,7 +878,14 @@ export async function receivePurchaseOrder(
     if (byLine.has(lineId)) {
       return fail("invalid", { code: PURCHASING_ERROR_CODES.duplicateLine });
     }
-    byLine.set(lineId, quantity);
+    byLine.set(lineId, {
+      quantity,
+      tracking: {
+        serialNumbers: receipt.serialNumbers,
+        lotNumbers: receipt.lotNumbers,
+        expiryDate: receipt.expiryDate,
+      },
+    });
   }
   if (byLine.size === 0) {
     return fail("invalid", { code: PURCHASING_ERROR_CODES.invalidLine });
@@ -864,10 +905,12 @@ export async function receivePurchaseOrder(
     const accepted: Array<{
       line: OrderWithLines["lines"][number];
       quantity: Prisma.Decimal;
+      tracking: TrackingInput;
     }> = [];
-    for (const [lineId, quantity] of byLine) {
+    for (const [lineId, entry] of byLine) {
       const line = linesById.get(lineId);
       if (!line) return fail("not_found");
+      const quantity = entry.quantity;
       const remaining = quantityRemaining(
         line.orderedQuantity,
         line.receivedQuantity,
@@ -880,7 +923,7 @@ export async function receivePurchaseOrder(
           requested: quantity.toFixed(3),
         });
       }
-      accepted.push({ line, quantity });
+      accepted.push({ line, quantity, tracking: entry.tracking });
     }
 
     // Lås beholdningsrader i stabil rekkefølge, slik at to mottak som berører
@@ -889,7 +932,13 @@ export async function receivePurchaseOrder(
       a.line.inventoryItemId.localeCompare(b.line.inventoryItemId),
     );
 
-    for (const { line, quantity } of accepted) {
+    for (const { line, quantity, tracking } of accepted) {
+      const prepared = prepareMovementTracking({
+        item: line.inventoryItem,
+        quantity: decimalToNumber(quantity),
+        tracking,
+      });
+      if (!prepared.ok) return prepared;
       const current = await lockStockLevel(
         tx,
         line.inventoryItemId,
@@ -909,6 +958,7 @@ export async function receivePurchaseOrder(
         },
         data: { quantity: next },
       });
+      const serials = prepared.data;
       await tx.stockMovement.create({
         data: {
           itemId: line.inventoryItemId,
@@ -916,9 +966,23 @@ export async function receivePurchaseOrder(
           type: "IN",
           quantity,
           reason: `Mottak ${order.number}`,
+          serialNumbers: serials.serialNumbers,
+          lotNumbers: serials.lotNumbers,
+          expiryDate: serials.expiryDate,
           userId: actor.id,
         },
       });
+      if (line.inventoryItem.serialTracking) {
+        const registered = await registerSerialsOnReceipt(tx, {
+          itemId: line.inventoryItemId,
+          locationId: order.locationId,
+          item: line.inventoryItem,
+          quantity: decimalToNumber(quantity),
+          tracking: serials,
+          purchaseOrderLineId: line.id,
+        });
+        if (!registered.ok) return registered;
+      }
       await tx.purchaseOrderLine.update({
         where: { id: line.id },
         data: {

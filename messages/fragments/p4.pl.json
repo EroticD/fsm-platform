@@ -1,6 +1,9 @@
 {
   "nav": {
-    "contracts": "Umowy"
+    "contracts": "Umowy",
+    "viewSwitchLabel": "Tryb wyświetlania",
+    "viewOffice": "Biuro",
+    "viewField": "Teren"
   },
   "customers": {
     "contracts": {

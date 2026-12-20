@@ -1,11 +1,14 @@
+// i18n-ignore-file: loggmeldinger ved lagringsfeil for rapport-PDF; ikke UI-tekst.
 import crypto from "node:crypto";
 import prisma from "@/lib/prisma";
 import {
   loadReportPdf,
   reportFileNameForWorkOrder,
+  type ReportPdfRenderOptions,
   type ReportPdfResult,
 } from "@/lib/report-pdf";
 import { withRenderSlot } from "@/lib/render-queue";
+import { normalizePdfLocale } from "@/lib/pdf-labels";
 import {
   deleteUploadFile,
   readUploadFile,
@@ -13,6 +16,11 @@ import {
 } from "@/lib/uploads";
 import { storedNameFromUploadUrl } from "@/lib/storage";
 import { releaseUpload } from "@/lib/upload-cleanup";
+import {
+  commitUploadQuota,
+  releaseUploadQuota,
+  reserveUploadQuota,
+} from "@/lib/upload-quota";
 
 /**
  * Mellomlagring av genererte rapport-PDF-er.
@@ -55,6 +63,8 @@ export type ReportPdfContext = {
     primaryColor?: string | null;
     updatedAt?: Date | string | null;
   } | null;
+  /** Språket etikettene i PDF-en rendres på (nb/en). Inngår i cachenøkkelen. */
+  locale?: string | null;
 };
 
 export type ReportPdfHashInput = {
@@ -97,7 +107,8 @@ function canonicalReport(report: ReportPdfHashInput, context?: ReportPdfContext)
   return {
     // Økes når PDF-renderingen eller hash-innholdet endres, slik at gamle,
     // ufullstendige PDF-er ikke gjenbrukes fra cachen.
-    rendererVersion: 8,
+    rendererVersion: 9,
+    locale: context?.locale ?? "nb",
     id: report.id,
     updatedAt,
     comments: report.comments ?? null,
@@ -220,39 +231,74 @@ async function storeReportPdf({
 }: StorePdfParams): Promise<string | null> {
   const storedName = `${crypto.randomUUID()}.pdf`;
   const url = `/uploads/${storedName}`;
+  let reservationId: string | null = null;
 
   try {
+    // PDF-cachen er også en opplasting og skal belaste kundekvoten på samme
+    // atomiske måte som alle andre skriveveier. Den har ingen bruker, så
+    // brukerkvoten hoppes over.
+    const reservation = await reserveUploadQuota({
+      userId: null,
+      customerId,
+      size: pdf.buffer.length,
+    });
+    if (!reservation.allowed) {
+      console.error(
+        `Kunne ikke lagre PDF for rapport ${reportId}: opplastingskvoten er full`,
+      );
+      return null;
+    }
+    reservationId = reservation.reservationId;
+
     await writeUploadFile(storedName, pdf.buffer, "application/pdf");
 
-    await prisma.$transaction([
-      prisma.upload.create({
-        data: {
+    const committed = await prisma.$transaction(async (tx) => {
+      const result = await commitUploadQuota({
+        reservationId: reservationId!,
+        size: pdf.buffer.length,
+        upload: {
           storedName,
           originalName: `${pdf.fileName}.pdf`,
           mimeType: "application/pdf",
-          size: pdf.buffer.length,
           ownerType: "WORK_ORDER",
           ownerId: workOrderId,
           departmentId,
           customerId,
           uploadedById: null,
         },
-      }),
-      prisma.report.update({
+        tx,
+      });
+      if (!result.ok) return result;
+
+      await tx.report.update({
         where: { id: reportId },
         data: {
           pdfUrl: url,
           pdfHash,
           pdfGeneratedAt: new Date(),
         },
-      }),
-    ]);
+      });
+      return result;
+    });
+
+    if (!committed.ok) {
+      console.error(
+        `Kunne ikke lagre PDF for rapport ${reportId}: kvoten ble avvist`,
+      );
+      await deleteUploadFile(storedName).catch(() => {});
+      return null;
+    }
 
     return url;
   } catch (error) {
     console.error(`Kunne ikke lagre PDF for rapport ${reportId}:`, error);
     await deleteUploadFile(storedName).catch(() => {});
     return null;
+  } finally {
+    // Idempotent: etter vellykket commit er reservasjonen allerede slettet.
+    if (reservationId) {
+      await releaseUploadQuota(reservationId).catch(() => undefined);
+    }
   }
 }
 
@@ -268,6 +314,7 @@ export async function getOrRenderReportPdf(
   workOrderId: string,
   baseUrl?: string,
   reportId?: string,
+  options?: ReportPdfRenderOptions,
 ): Promise<ReportPdfResult | null> {
   const reportsWhere = reportId
     ? { deletedAt: null, id: reportId }
@@ -286,6 +333,26 @@ export async function getOrRenderReportPdf(
 
   if (!workOrder || workOrder.reports.length === 0) return null;
 
+  const reports = workOrder.reports;
+  const latest = reports[reports.length - 1];
+  const fileName = reportFileNameForWorkOrder(
+    workOrder,
+    reports.length === 1 ? latest.name : null,
+  );
+
+  // En maskert PDF (uten signaturbilder) avhenger av aktørens feltpolicy og
+  // deles ikke av alle. Den skal derfor aldri leses fra eller skrives til
+  // rapportens felles PDF-cache: rendrer on-the-fly og returnerer uten `url`.
+  if (options?.redactSignatures === true) {
+    const pdf = await withRenderSlot(() =>
+      loadReportPdf(workOrderId, baseUrl || defaultBaseUrl(), reportId, {
+        redactSignatures: true,
+        locale: options.locale,
+      }),
+    );
+    return pdf;
+  }
+
   const branding = await prisma.branding
     .findFirst({
       select: {
@@ -297,8 +364,6 @@ export async function getOrRenderReportPdf(
     })
     .catch(() => null);
 
-  const reports = workOrder.reports;
-  const latest = reports[reports.length - 1];
   const pdfHash = computeReportPdfHashForReports(reports, {
     workOrder: {
       title: workOrder.title,
@@ -309,11 +374,8 @@ export async function getOrRenderReportPdf(
     },
     customer: workOrder.customer,
     branding,
+    locale: normalizePdfLocale(options?.locale),
   });
-  const fileName = reportFileNameForWorkOrder(
-    workOrder,
-    reports.length === 1 ? latest.name : null,
-  );
 
   // Uendret innhold og filen finnes fortsatt: bruk mellomlagringen.
   //
@@ -338,7 +400,9 @@ export async function getOrRenderReportPdf(
   }
 
   const pdf = await withRenderSlot(() =>
-    loadReportPdf(workOrderId, baseUrl || defaultBaseUrl(), reportId),
+    loadReportPdf(workOrderId, baseUrl || defaultBaseUrl(), reportId, {
+      locale: options?.locale,
+    }),
   );
   if (!pdf) return null;
 

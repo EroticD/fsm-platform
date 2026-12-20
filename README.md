@@ -4,6 +4,11 @@ A field-first service and maintenance system (FSM) built with Next.js, Prisma an
 PostgreSQL. It covers the whole flow from planning a work order to viewing or
 downloading the signed service report as a PDF.
 
+**Try the live demo:** <https://demo.eqal.no> — pick any of the demo accounts on
+the login page (`admin@demo.eqal.no`, `office@demo.eqal.no`,
+`tech@demo.eqal.no`, `customer@demo.eqal.no`, password `Demo1234!`). The demo
+resets to fresh English data every hour.
+
 ## Why another FSM platform?
 
 Most field service systems are sold per technician per month, run only in the
@@ -165,7 +170,7 @@ afterwards – see [Caddy](#caddy-reverse-proxy).
    APP_URL=https://fsm.example.com
 
    # Pin to a published version, not latest.
-   APP_IMAGE=ghcr.io/eroticd/fsm-platform:v0.9.18
+   APP_IMAGE=ghcr.io/eroticd/fsm-platform:v0.9.24
    POSTGRES_IMAGE=postgres:15.13
    ```
 
@@ -212,6 +217,19 @@ Ready-made Caddyfile and nginx example: [`deploy/proxy/Caddyfile`](deploy/proxy/
 and [`deploy/proxy/README.md`](deploy/proxy/README.md). Body limit, timeouts,
 client IP checks and 502 troubleshooting:
 [`docs/OPERATIONS.md`](docs/OPERATIONS.md#proxy-og-klient-ip).
+
+## Demo environment
+
+**Live demo:** <https://demo.eqal.no> (public demo accounts are listed on the login page).
+
+A separate public demo stack runs on `demo.eqal.no` with its own Compose
+project (`fsm-demo`), its own volumes and port `127.0.0.1:3001`, so it does not
+touch production. It resets hourly to synthetic English data with public demo
+accounts (`admin@demo.eqal.no`, `office@demo.eqal.no`, `tech@demo.eqal.no`,
+`customer@demo.eqal.no`, password `Demo1234!`). No e-mail, SMS or S3 providers
+are configured, and `ALLOW_DB_DDL_ROLE=true` is a deliberate demo-only
+exception. Setup, timer and Caddy: [`deploy/demo/README.md`](deploy/demo/README.md);
+architecture and security: [`docs/DEMO.md`](docs/DEMO.md).
 
 ## Moving the database and data
 
@@ -271,6 +289,7 @@ All operational documents live in `docs/`; start with
 **Operations**
 
 - [OPERATIONS.md](docs/OPERATIONS.md) – production, environment files, health, proxy, SSO, troubleshooting
+- [DEMO.md](docs/DEMO.md) – public demo on demo.eqal.no, hourly reset, demo accounts and security notes
 - [BACKUP-RESTORE.md](docs/BACKUP-RESTORE.md) – RPO/RTO, PITR, restore test, rollback
 - [STORAGE.md](docs/STORAGE.md) – local disk or S3/MinIO, keys, resumable migration
 - [SCALING.md](docs/SCALING.md) – replicas, Redis queue/cache, database limits, rollout

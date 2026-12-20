@@ -28,7 +28,12 @@
         "checksum": "SHA-256",
         "expires": "Verfügbar bis {date}",
         "download": "ZIP herunterladen",
-        "reused": "Der letzte Export mit denselben Kunden und Optionen wurde wiederverwendet."
+        "reused": "Der letzte Export mit denselben Kunden und Optionen wurde wiederverwendet.",
+        "downloadEncrypted": "Verschlüsseltes Paket herunterladen (.fsmenc)",
+        "downloadKey": "Schlüsseldatei herunterladen",
+        "encryptedNote": "Der Export ist verschlüsselt (AES-256-GCM). Laden Sie die Schlüsseldatei herunter und bewahren Sie sie getrennt vom Paket auf.",
+        "encrypt": "Export verschlüsseln",
+        "encryptHelp": "Speichert den Export als verschlüsselte .fsmenc-Datei und erzeugt eine herunterladbare Schlüsseldatei."
       },
       "import": {
         "title": "Kunde importieren",
@@ -163,14 +168,19 @@
       "rateLimitedRetry": "Zu viele Exportversuche. Versuchen Sie es in {minutes} Minuten erneut.",
       "exportInProgress": "Der Export läuft noch. Versuchen Sie es gleich erneut.",
       "moduleDisabled": "Das Paket enthält Daten aus einem ausgeschalteten Modul. Schalten Sie das Modul ein oder erstellen Sie einen neuen Export.",
-      "importInProgress": "Ein Import desselben Pakets läuft bereits."
+      "importInProgress": "Ein Import desselben Pakets läuft bereits.",
+      "encryptionKeyMissing": "Der Verschlüsselungsschlüssel für Exporte ist auf dem Server nicht konfiguriert.",
+      "verificationFailed": "Die Paketprüfung ist fehlgeschlagen.",
+      "workerAttemptsExhausted": "Die Verarbeitung ist nach der maximalen Anzahl von Versuchen fehlgeschlagen.",
+      "workerLeaseLost": "Die Verarbeitung wurde abgebrochen, weil ein anderer Prozess die Aufgabe übernommen hat."
     }
   },
   "auditActions": {
     "customerTransfer": {
       "exported": "Kundenpaket exportiert {checksum}",
       "downloaded": "Kundenpaket heruntergeladen {checksum}",
-      "imported": "Kundenpaket importiert {checksum} ({count} Kunden)"
+      "imported": "Kundenpaket importiert {checksum} ({count} Kunden)",
+      "keyDownloaded": "Exportschlüssel heruntergeladen: {id}"
     }
   }
 }

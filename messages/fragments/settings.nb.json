@@ -4,8 +4,17 @@
     "subtitle": "Administrer systemet, merkevare og skjemaer.",
     "subtitleReadOnly": "Se oversikter og administrer din egen konto.",
     "backToDashboard": "Tilbake til Dashbord",
-    "tabsHint": "Sveip sidelengs for å se alle fanene.",
+    "fieldPolicy": {
+      "save": "Lagre feltpolicy",
+      "saved": "Feltpolicyen er lagret.",
+      "error": "Feltpolicyen kunne ikke lagres. Bare administrator eller en bruker med rettigheten til å administrere innstillinger kan lagre.",
+      "reset": "Nullstill til standard",
+      "lockedAdmin": "ADMIN-kolonnen er låst til «Full» og kan ikke endres.",
+      "lockedRole": "Kunde- og brukerroller kan aldri settes høyere enn standardnivået sitt.",
+      "helpText": "Velg hvor mye hver rolle skal se av hver feltgruppe. «Egne» gir tilgang til rader aktøren eier eller kunden aktøren tilhører. Endringer gjelder hele installasjonen og logges i aktivitetsloggen."
+    },
     "tabs": {
+      "selectLabel": "Velg seksjon",
       "branding": "Merkevare",
       "employees": "Ansatte & Roller",
       "templates": "Sjekklister / Maler",
@@ -446,7 +455,8 @@
         "workOrders": "Oppdrag",
         "customersEquipment": "Kunder og utstyr",
         "reportsDocuments": "Rapporter og dokumenter",
-        "administration": "Administrasjon"
+        "administration": "Administrasjon",
+        "fieldLevel": "Feltnivå"
       },
       "items": {
         "workorders_view": {
@@ -532,6 +542,22 @@
         "audit_view": {
           "label": "Se aktivitetslogg",
           "description": "Se systemets aktivitetslogg."
+        },
+        "fields_customerContact": {
+          "label": "Se kundekontakt",
+          "description": "Se kundens e-post og telefon uten maskering."
+        },
+        "fields_billingAmounts": {
+          "label": "Se fakturabeløp",
+          "description": "Se faktura- og betalingsbeløp uten maskering."
+        },
+        "fields_reportSignatures": {
+          "label": "Se rapportsignaturer",
+          "description": "Se signaturbilder på rapporter uten maskering."
+        },
+        "fields_payrollAmounts": {
+          "label": "Se lønnsbeløp",
+          "description": "Se lønn, kjøretur og utlegg uten maskering."
         }
       }
     },

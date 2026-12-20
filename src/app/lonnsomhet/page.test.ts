@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   requireModulePage: vi.fn(),
   getCurrentUser: vi.fn(),
   getProfitability: vi.fn(),
+  hasPermission: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -28,7 +29,7 @@ vi.mock("@/lib/session", () => ({
   getCurrentUser: mocks.getCurrentUser,
   isOffice: (role?: string | null) => role === "ADMIN" || role === "OFFICE",
 }));
-vi.mock("@/lib/permissions", () => ({ hasPermission: () => true }));
+vi.mock("@/lib/permissions", () => ({ hasPermission: mocks.hasPermission }));
 vi.mock("@/lib/dates", () => ({
   formatDateLocalized: (value: string) => value,
 }));
@@ -114,6 +115,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireModulePage.mockResolvedValue(undefined);
   mocks.getCurrentUser.mockResolvedValue(office);
+  mocks.hasPermission.mockReturnValue(true);
   mocks.getProfitability.mockResolvedValue({ ok: true, data: emptyData });
 });
 
@@ -135,12 +137,38 @@ describe("lønnsomhetssiden", () => {
     ).rejects.toThrow("REDIRECT:/api/auth/signin");
   });
 
-  it("sender montør bort fra kontorsiden", async () => {
+  it("sender bruker uten reports.view bort fra kontorsiden", async () => {
     mocks.getCurrentUser.mockResolvedValue({ ...office, role: "TECHNICIAN" });
+    mocks.hasPermission.mockReturnValue(false);
 
     await expect(
       ProfitabilityPage({ searchParams: Promise.resolve({}) }),
     ).rejects.toThrow("REDIRECT:/");
+  });
+
+  it("viser maskerte beløp for kontor når policyen skjuler dem", async () => {
+    mocks.getCurrentUser.mockResolvedValue(office);
+    mocks.getProfitability.mockResolvedValue({
+      ok: true,
+      data: {
+        ...emptyData,
+        redactedFields: [
+          "revenue.estimatedRevenueOre",
+          "revenue.estimatedProfitOre",
+        ],
+        revenue: {
+          ...emptyData.revenue,
+          estimatedRevenueOre: null,
+          estimatedProfitOre: null,
+        },
+      },
+    });
+
+    const element = await ProfitabilityPage({ searchParams: Promise.resolve({}) });
+    const html = renderToStaticMarkup(element);
+
+    expect(mocks.getProfitability).toHaveBeenCalledWith(office, expect.anything());
+    expect(html).toContain("••••");
   });
 
   it("sender filtre videre og tegner tom tilstand", async () => {

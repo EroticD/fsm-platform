@@ -101,6 +101,10 @@ export const TRANSFER_ERROR = {
   export_in_progress: "customer_transfer.export_in_progress",
   cleanup_failed: "customer_transfer.cleanup_failed",
   module_disabled: "customer_transfer.module_disabled",
+  encryption_key_missing: "customer_transfer.encryption_key_missing",
+  verification_failed: "customer_transfer.verification_failed",
+  worker_attempts_exhausted: "customer_transfer.worker_attempts_exhausted",
+  worker_lease_lost: "customer_transfer.worker_lease_lost",
 } as const;
 
 export type TransferErrorCode =

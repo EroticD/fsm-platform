@@ -19,6 +19,7 @@ export type PdfLabels = {
   answerNo: string;
   answerUnanswered: string;
   notSigned: string;
+  signatureUnavailable: string;
   lineComment: string;
   noImages: string;
   customer: string;
@@ -70,6 +71,7 @@ const nb: PdfLabels = {
   answerNo: "Nei / ikke krysset ut",
   answerUnanswered: "Ikke besvart",
   notSigned: "Ikke signert",
+  signatureUnavailable: "Ikke tilgjengelig",
   lineComment: "» Kommentar",
   noImages: "Ingen bilder lagt ved",
   customer: "Kunde",
@@ -123,6 +125,7 @@ const en: PdfLabels = {
   answerNo: "No / not checked",
   answerUnanswered: "Not answered",
   notSigned: "Not signed",
+  signatureUnavailable: "Not available",
   lineComment: "» Comment",
   noImages: "No images attached",
   customer: "Customer",
@@ -177,3 +180,9 @@ export function getPdfLabels(locale?: string | null): PdfLabels {
 
 /** Norsk er standard for PDF-er, også når locale mangler. */
 export const DEFAULT_PDF_LOCALE = "nb";
+
+/** Normaliserer en vilkårlig locale til PDF-tabellens to språk. */
+export function normalizePdfLocale(locale?: string | null): "nb" | "en" {
+  const normalized = (locale ?? "").trim().toLowerCase();
+  return normalized.startsWith("en") ? "en" : "nb";
+}

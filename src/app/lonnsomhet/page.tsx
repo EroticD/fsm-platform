@@ -44,8 +44,10 @@ function percent(value: number | null, locale: string): string {
   }).format(value)} %`;
 }
 
-function money(ore: number | null, locale: string): string {
-  if (ore === null) return "–";
+function money(ore: number | null | undefined, locale: string): string {
+  // Samme mønster som formatAmount: feltpolicyen kan fjerne beløpet, og da
+  // viser vi en maske i stedet for å falle tilbake til 0 eller krasje.
+  if (ore === null || ore === undefined) return "••••";
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "NOK",
@@ -125,7 +127,7 @@ function BreakdownTable({
     travelMinutes: number;
     totalMinutes: number;
     firstTimeFixRate: number | null;
-    estimatedRevenueOre: number;
+    estimatedRevenueOre: number | null;
     actualRevenueOre: number | null;
     utilizationPercent?: number | null;
     availableMinutes?: number;
@@ -388,6 +390,13 @@ export default async function ProfitabilityPage({
             <span className="hidden rounded-full border border-line bg-surface px-3 py-2 text-xs font-bold text-ink sm:inline-flex">
               {summarySubtitle}
             </span>
+            <Link
+              href="/rapportbygger"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
+            >
+              <Icon name="columns" className="h-4 w-4" />
+              {t("reportBuilder.open")}
+            </Link>
             <Link
               href={exportHref(data)}
               className={buttonClassName({ variant: "primary", size: "sm" })}

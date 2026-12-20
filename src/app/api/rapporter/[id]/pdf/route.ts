@@ -7,6 +7,7 @@ import { attachmentDisposition, inlineDisposition } from "@/lib/http";
 import { sanitizePdfActiveContent } from "@/lib/pdf-active-content";
 import { getReportPdfForViewer } from "@/server/reports";
 import { moduleApiGuard } from "@/lib/module-guards";
+import { getRequestLocale } from "@/lib/request-locale";
 
 export const runtime = "nodejs";
 
@@ -94,7 +95,7 @@ export async function GET(
 
   // `getReportPdfForViewer` kontrollerer at rapporten tilhører oppdraget,
   // kunden og brukerens tilgang før PDF-en leses fra cachen eller rendres.
-  const result = await getReportPdfForViewer(viewer, id, reportId);
+  const result = await getReportPdfForViewer(viewer, id, reportId, await getRequestLocale());
   if (!result.ok) {
     return new NextResponse(result.message, { status: result.status });
   }

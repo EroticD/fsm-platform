@@ -4,12 +4,24 @@
 # steg fordi den har toppnivåavhengigheter (effect, c12, ...) som ikke følger
 # med @prisma-mappen.
 ARG PRISMA_VERSION=7.10.1
+# Samme sha512-integrity som `prisma` har i package-lock.json. npm sin egen
+# installasjon verifiserer også tarballen, men denne sjekken gjør at en endret
+# registry-metadata eller tarball stopper bygget før Prisma-CLI-en brukes.
+# Oppdater begge verdiene samtidig; se docs/SUPPLY-CHAIN.md.
+ARG PRISMA_INTEGRITY=sha512-GoVeErHGGtsSjsflQ1r2BA3RKTXtxNraQJz8OLkLhoLr7OgCscdx4qw4WMM4HnERYc+a1cq2VnMNbep+vOjNcQ==
 
 # ---------------------------------------------------------------------------
 # base – felles utgangspunkt. Debian (glibc) brukes fordi Prismas query-engine
 # er kompilert mot OpenSSL 3.0, som er det som finnes i Debian bookworm.
+#
+# Base-imagene er pinnet med digest (index-digest), ikke bare tag. Slik kan
+# ikke taggen flyttes under oss. Oppdatering gjøres bevisst:
+#   docker buildx imagetools inspect node:26-bookworm-slim
+#   docker buildx imagetools inspect debian:bookworm-slim
+# og deretter bytte digest-en her. Se docs/SUPPLY-CHAIN.md for policy og
+# verifisering (scripts/verify-supply-chain.mjs feiler på upinnede referanser).
 # ---------------------------------------------------------------------------
-FROM node:26-bookworm-slim AS base
+FROM node:26-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927abd829007d4e5b668ad207e AS base
 ENV NEXT_TELEMETRY_DISABLED=1
 # Øk denne når nye Debian-sikkerhetsoppdateringer skal hentes: BuildKit cacher
 # apt-get-laget ellers selv om repoet har fått fikser (sett med CVE-2026-150246
@@ -51,21 +63,45 @@ RUN --mount=type=cache,target=/root/.npm \
 # ---------------------------------------------------------------------------
 FROM base AS prisma-cli
 ARG PRISMA_VERSION
+ARG PRISMA_INTEGRITY
 # npm 12 blokkerer install-skript som standard. Kjør Prisma sin
 # engine-postinstall eksplisitt, ellers mangler schema-engine i imaget.
+# Last ned den eksakte npm-tarballen og verifiser sha512-integrityen før
+# installasjon, slik at CLI-versjonen er låst til samme innhold som
+# package-lock.json uavhengig av hva npm-registerets metadata måtte si.
 RUN --mount=type=cache,target=/root/.npm \
     mkdir -p /cli \
  && cd /cli \
  && npm init -y >/dev/null \
  && npm pkg set overrides.effect="^3.22.6" \
- && npm install --omit=dev --no-audit --no-fund "prisma@${PRISMA_VERSION}" \
+ && PRISMA_VERSION="${PRISMA_VERSION}" PRISMA_INTEGRITY="${PRISMA_INTEGRITY}" node -e ' \
+      const fs = require("node:fs"); \
+      const crypto = require("node:crypto"); \
+      const version = process.env.PRISMA_VERSION; \
+      const url = `https://registry.npmjs.org/prisma/-/prisma-${version}.tgz`; \
+      const tarball = `/tmp/prisma-${version}.tgz`; \
+      (async () => { \
+        const res = await fetch(url); \
+        if (!res.ok) throw new Error(`Nedlasting av ${url} feilet: ${res.status}`); \
+        const buf = Buffer.from(await res.arrayBuffer()); \
+        const got = "sha512-" + crypto.createHash("sha512").update(buf).digest("base64"); \
+        if (got !== process.env.PRISMA_INTEGRITY) { \
+          throw new Error(`Prisma CLI integrity mismatch: fikk ${got}, forventet ${process.env.PRISMA_INTEGRITY}`); \
+        } \
+        fs.writeFileSync(tarball, buf); \
+      })().catch((err) => { console.error(err); process.exit(1); }); \
+    ' \
+ && npm install --omit=dev --no-audit --no-fund "/tmp/prisma-${PRISMA_VERSION}.tgz" \
  && node node_modules/@prisma/engines/scripts/postinstall.js
 
 # ---------------------------------------------------------------------------
 # tessdata – henter OCR-språkdata i et eget steg. Da slipper det ferdige
 # imaget curl og annet som bare trengs under bygging.
 # ---------------------------------------------------------------------------
-FROM debian:bookworm-slim AS tessdata
+# Pinnet med digest; oppdater med
+#   docker buildx imagetools inspect debian:bookworm-slim
+# (se docs/SUPPLY-CHAIN.md).
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS tessdata
 # Sjekksummene låser de eksakte OCR-dataene. Oppdater dem bevisst sammen med
 # URL-versjonen; ellers stopper bygget hvis innholdet på CDN-et endres.
 ARG NOR_TRAINEDDATA_SHA256=6c5d91a5b684da387bfcf16b38bae8d94771812dc9ef706b413c728ca1d37c93

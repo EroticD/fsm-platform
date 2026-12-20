@@ -26,6 +26,12 @@ import {
 } from "@/lib/visit-time";
 import { toCsv } from "@/lib/csv";
 import {
+  fieldAccess,
+  type FieldPolicyActor,
+  type FieldPolicyContext,
+  type FieldPolicyMatrix,
+} from "@/lib/field-rbac";
+import {
   addDaysUtc,
   parseDateOnly,
   toDateOnly,
@@ -202,7 +208,7 @@ export type BiTechnicianRow = {
   firstTimeFixEligible: number;
   firstTimeFixFixed: number;
   firstTimeFixRate: number | null;
-  estimatedRevenueOre: number;
+  estimatedRevenueOre: number | null;
   estimatedRevenueOrders: number;
   /** `null` når faktisk omsetning er utilgjengelig, ellers 0 eller mer. */
   actualRevenueOre: number | null;
@@ -219,7 +225,7 @@ export type BiCustomerRow = {
   firstTimeFixEligible: number;
   firstTimeFixFixed: number;
   firstTimeFixRate: number | null;
-  estimatedRevenueOre: number;
+  estimatedRevenueOre: number | null;
   estimatedRevenueOrders: number;
   actualRevenueOre: number | null;
 };
@@ -261,7 +267,7 @@ export type BiSummary = {
     actualRevenueOre: number | null;
     actualInvoiceCount: number;
     actualOrderCount: number;
-    estimatedRevenueOre: number;
+    estimatedRevenueOre: number | null;
     estimatedRevenueOrders: number;
     ordersWithoutRate: number;
     coveragePercent: number | null;
@@ -274,6 +280,8 @@ export type BiSummary = {
   perTechnician: BiTechnicianRow[];
   perCustomer: BiCustomerRow[];
   perOrder: BiOrderRow[];
+  /** Feltstier som er maskert av feltpolicyen, f.eks. `revenue.estimatedRevenueOre`. */
+  redactedFields?: string[];
 };
 
 /** Normaliserer en enkelt søkeparameter. */
@@ -1051,7 +1059,137 @@ export function summarizeProfitability(input: BiSummaryInput): BiSummary {
   };
 }
 
-function csvMoney(ore: number | null): string {
+/**
+ * Maskerer pengefeltene i en lønnsomhetsrapport etter feltpolicyen.
+ *
+ * Inntektsfelter (timepris, estimat og faktisk omsetning per oppdrag, kunde og
+ * tekniker) følger `billingAmounts`. Kostnad og intern kostnadssats følger
+ * `payrollAmounts`. Resultatet maskeres når en av gruppene er maskert.
+ *
+ * Aggregatrader som summerer over andre (sammendraget, kunde- og
+ * oppdragstabellen) kan aldri bli «egne»; «own» behandles derfor som maskert.
+ * Per-tekniker-tabellen vurderes per rad, og rader som ikke er aktørens egne
+ * fjernes når tilgangen er «own» slik at tabellen ikke lekker andres tall.
+ *
+ * `context` er med for å følge samme signatur som resten av feltlaget, men
+ * eierskap avgjøres per rad fordi hver rad har sin egen eier.
+ */
+export function redactProfitability(
+  actor: FieldPolicyActor | null | undefined,
+  data: BiSummary,
+  context: FieldPolicyContext = {},
+  matrix?: FieldPolicyMatrix,
+): BiSummary {
+  void context;
+  // Aggregatene summerer over alle rader, så vi vurderer uten eierkontekst.
+  // Det gjør at «own» gir `masked: true` på sammendraget.
+  const billingBase = fieldAccess(actor, "billingAmounts", {}, matrix);
+  const payrollBase = fieldAccess(actor, "payrollAmounts", {}, matrix);
+  const billingMasked = billingBase.masked;
+  const payrollMasked = payrollBase.masked;
+
+  if (!billingMasked && !payrollMasked) {
+    return structuredClone(data);
+  }
+
+  const result = structuredClone(data);
+  const redactedFields: string[] = [];
+  const mark = (path: string) => {
+    if (!redactedFields.includes(path)) redactedFields.push(path);
+  };
+
+  if (billingMasked) {
+    result.revenue.estimatedRevenueOre = null;
+    result.revenue.actualRevenueOre = null;
+    mark("revenue.estimatedRevenueOre");
+    mark("revenue.actualRevenueOre");
+  }
+  if (payrollMasked) {
+    result.revenue.estimatedCostOre = null;
+    result.revenue.costRateOrePerHour = null;
+    mark("revenue.estimatedCostOre");
+    mark("revenue.costRateOrePerHour");
+  }
+  if (billingMasked || payrollMasked) {
+    result.revenue.estimatedProfitOre = null;
+    mark("revenue.estimatedProfitOre");
+  }
+
+  result.perOrder = data.perOrder.map((row) => {
+    const access = fieldAccess(
+      actor,
+      "billingAmounts",
+      { customerId: row.customerId },
+      matrix,
+    );
+    if (!access.masked) return { ...row };
+    mark("perOrder.estimatedRevenueOre");
+    mark("perOrder.hourlyRateOre");
+    mark("perOrder.actualRevenueOre");
+    return {
+      ...row,
+      estimatedRevenueOre: null,
+      hourlyRateOre: null,
+      actualRevenueOre: null,
+    };
+  });
+
+  result.perCustomer = data.perCustomer.map((row) => {
+    const access = fieldAccess(
+      actor,
+      "billingAmounts",
+      { customerId: row.id },
+      matrix,
+    );
+    if (!access.masked) return { ...row };
+    mark("perCustomer.estimatedRevenueOre");
+    mark("perCustomer.actualRevenueOre");
+    return {
+      ...row,
+      estimatedRevenueOre: null,
+      actualRevenueOre: null,
+    };
+  });
+
+  if (billingBase.level === "own") {
+    // Per-tekniker-tabellen er et aggregat over andres rader. Ved «own» viser
+    // vi bare aktørens egen rad; resten fjernes helt.
+    const ownRows = data.perTechnician.filter(
+      (row) =>
+        !fieldAccess(actor, "billingAmounts", { ownerId: row.id }, matrix)
+          .masked,
+    );
+    if (ownRows.length !== data.perTechnician.length) {
+      mark("perTechnician");
+    }
+    result.perTechnician = ownRows.map((row) => ({ ...row }));
+  } else {
+    result.perTechnician = data.perTechnician.map((row) => {
+      const access = fieldAccess(
+        actor,
+        "billingAmounts",
+        { ownerId: row.id },
+        matrix,
+      );
+      if (!access.masked) return { ...row };
+      mark("perTechnician.estimatedRevenueOre");
+      mark("perTechnician.actualRevenueOre");
+      return {
+        ...row,
+        estimatedRevenueOre: null,
+        actualRevenueOre: null,
+      };
+    });
+  }
+
+  if (redactedFields.length > 0) {
+    result.redactedFields = redactedFields;
+  }
+  return result;
+}
+
+function csvMoney(ore: number | null, masked = false): string {
+  if (masked) return "••••";
   return ore === null ? "" : (ore / 100).toFixed(2);
 }
 
@@ -1069,6 +1207,9 @@ function csvHours(minutes: number): string {
  * og avdelingsomfanget. `toCsv` legger på BOM og nøytraliserer formelinjeksjon.
  */
 export function buildBiCsv(data: BiSummary): string {
+  const redacted = new Set(data.redactedFields ?? []);
+  const isRedacted = (path: string) => redacted.has(path);
+
   const header = [
     "Nivå",
     "Nøkkel",
@@ -1107,7 +1248,10 @@ export function buildBiCsv(data: BiSummary): string {
     data.filters.customerName ?? data.filters.customerId ?? "",
     data.filters.technicianName ?? data.filters.technicianId ?? "",
     data.revenue.costBasis === "internal_rate"
-      ? `Intern sats ${csvMoney(data.revenue.costRateOrePerHour)} kr/t`
+      ? `Intern sats ${csvMoney(
+          data.revenue.costRateOrePerHour,
+          isRedacted("revenue.costRateOrePerHour"),
+        )} kr/t`
       : "Mangler kostnadssats",
   ];
   const actualFlag = data.revenue.actualAvailable ? "ja" : "nei";
@@ -1130,12 +1274,24 @@ export function buildBiCsv(data: BiSummary): string {
       csvHours(data.time.totalMinutes),
       csvHours(data.capacity.availableMinutes),
       csvPercent(data.capacity.utilizationPercent),
-      csvMoney(data.revenue.estimatedRevenueOre),
-      csvMoney(data.revenue.actualRevenueOre),
+      csvMoney(
+        data.revenue.estimatedRevenueOre,
+        isRedacted("revenue.estimatedRevenueOre"),
+      ),
+      csvMoney(
+        data.revenue.actualRevenueOre,
+        isRedacted("revenue.actualRevenueOre"),
+      ),
       actualFlag,
       data.revenue.basis,
-      csvMoney(data.revenue.estimatedCostOre),
-      csvMoney(data.revenue.estimatedProfitOre),
+      csvMoney(
+        data.revenue.estimatedCostOre,
+        isRedacted("revenue.estimatedCostOre"),
+      ),
+      csvMoney(
+        data.revenue.estimatedProfitOre,
+        isRedacted("revenue.estimatedProfitOre"),
+      ),
       ...meta,
     ],
     ...data.perTechnician.map((row) => [
@@ -1155,8 +1311,14 @@ export function buildBiCsv(data: BiSummary): string {
       csvHours(row.totalMinutes),
       csvHours(row.availableMinutes),
       csvPercent(row.utilizationPercent),
-      csvMoney(row.estimatedRevenueOre),
-      csvMoney(row.actualRevenueOre),
+      csvMoney(
+        row.estimatedRevenueOre,
+        isRedacted("perTechnician.estimatedRevenueOre"),
+      ),
+      csvMoney(
+        row.actualRevenueOre,
+        isRedacted("perTechnician.actualRevenueOre"),
+      ),
       actualFlag,
       row.estimatedRevenueOrders > 0 ? "contract_price_list" : "missing",
       "",
@@ -1180,8 +1342,14 @@ export function buildBiCsv(data: BiSummary): string {
       csvHours(row.totalMinutes),
       "",
       "",
-      csvMoney(row.estimatedRevenueOre),
-      csvMoney(row.actualRevenueOre),
+      csvMoney(
+        row.estimatedRevenueOre,
+        isRedacted("perCustomer.estimatedRevenueOre"),
+      ),
+      csvMoney(
+        row.actualRevenueOre,
+        isRedacted("perCustomer.actualRevenueOre"),
+      ),
       actualFlag,
       row.estimatedRevenueOrders > 0 ? "contract_price_list" : "missing",
       "",
@@ -1209,8 +1377,14 @@ export function buildBiCsv(data: BiSummary): string {
       csvHours(row.totalMinutes),
       "",
       "",
-      csvMoney(row.estimatedRevenueOre),
-      csvMoney(row.actualRevenueOre),
+      csvMoney(
+        row.estimatedRevenueOre,
+        isRedacted("perOrder.estimatedRevenueOre"),
+      ),
+      csvMoney(
+        row.actualRevenueOre,
+        isRedacted("perOrder.actualRevenueOre"),
+      ),
       actualFlag,
       row.hourlyRateOre === null ? "missing" : "contract_price_list",
       "",

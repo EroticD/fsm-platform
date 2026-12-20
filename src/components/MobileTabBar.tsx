@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Icon from "./icons";
 import type { ModuleKey } from "@/lib/modules";
+import { defaultViewMode, type ViewMode } from "@/lib/view-mode";
 import {
   isAuthPath,
   isMobileTabActive,
@@ -26,16 +27,20 @@ export default function MobileTabBar({
   role,
   permissions,
   enabledModules,
+  viewMode,
 }: {
   role?: string | null;
   permissions?: string[];
   enabledModules?: ModuleKey[];
+  viewMode?: ViewMode;
 }) {
   const t = useTranslations("common");
   const pathname = usePathname();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const items = mobileTabItemsFor(role, permissions, enabledModules);
-  const fieldMode = role === "TECHNICIAN";
+  const items = mobileTabItemsFor(role, permissions, enabledModules, viewMode);
+  const fieldMode =
+    role !== "CUSTOMER" &&
+    (viewMode ? viewMode === "field" : defaultViewMode(role) === "field");
 
   if (
     role === "CUSTOMER" ||

@@ -1,0 +1,26 @@
+[Unit]
+Description=FSM demomiljø (demo.eqal.no): timevis nullstilling og engelsk demo-seed
+Documentation=file:/root/fsm-demo/docs/DEMO.md
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+# Skriptet nekter å røre annet enn Compose-prosjektet fsm-demo og kjører
+# docker-kommandoer, så det må kjøre som root.
+User=root
+# Juster stien til der repoet ligger på testserveren. Skriptet finner selv
+# repo-roten fra egen plassering, men REPO_DIR gjør det eksplisitt.
+WorkingDirectory=/root/fsm-demo
+Environment=REPO_DIR=/root/fsm-demo
+ExecStart=/root/fsm-demo/deploy/demo/reset-demo.sh
+TimeoutStartSec=15min
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=fsm-demo-reset
+
+[Install]
+WantedBy=multi-user.target

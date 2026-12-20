@@ -110,7 +110,14 @@
         "billingAmounts": "Kwoty faktur i płatności",
         "reportSignatures": "Podpisy raportów",
         "payrollAmounts": "Kwoty wynagrodzeń i wydatków"
-      }
+      },
+      "save": "Zapisz macierz",
+      "saved": "Macierz została zapisana.",
+      "error": "Nie udało się zapisać macierzy.",
+      "reset": "Przywróć domyślne",
+      "lockedAdmin": "Administrator zawsze ma pełny dostęp.",
+      "lockedRole": "Tej roli nie można podnieść powyżej domyślnego poziomu dla grupy.",
+      "helpText": "Zmiany dotyczą nowych żądań i nie wpływają na zapisane pliki PDF ani rewizje. Jawny klucz pola użytkownika lub roli przyznaje pełny dostęp temu podmiotowi."
     }
   },
   "saml": {

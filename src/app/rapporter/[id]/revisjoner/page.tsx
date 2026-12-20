@@ -108,7 +108,7 @@ function FieldRows({
   );
 }
 
-async function RevisionSnapshot({
+export async function RevisionSnapshot({
   revision,
   reportName,
 }: {
@@ -120,8 +120,13 @@ async function RevisionSnapshot({
   const fields = revisionFields(revision);
   const status = revisionStatus(revision);
   const legacyAnswers = revisionLegacyAnswers(revision);
-  const technicianSignature = safeImageSrc(revision.technicianSignatureUrl);
-  const customerSignature = safeImageSrc(revision.customerSignatureUrl);
+  const signaturesRedacted = revision.signaturesRedacted === true;
+  const technicianSignature = signaturesRedacted
+    ? null
+    : safeImageSrc(revision.technicianSignatureUrl);
+  const customerSignature = signaturesRedacted
+    ? null
+    : safeImageSrc(revision.customerSignatureUrl);
 
   return (
     <section className={`${CARD} relative space-y-4 overflow-hidden p-4 sm:p-5`}>
@@ -325,20 +330,24 @@ async function RevisionSnapshot({
         </div>
       )}
 
-      {(technicianSignature || customerSignature) && (
+      {(technicianSignature || customerSignature || signaturesRedacted) && (
         <div className="grid grid-cols-1 gap-2 border-t border-[var(--line,#dedcd1)] pt-3 sm:grid-cols-2">
           <div className={INSET}>
             <p className={`mb-1 ${EYEBROW}`}>
               {t("orders.detail.report.technicianSignature")}
             </p>
-            {technicianSignature && (
+            {signaturesRedacted ? (
+              <p className={`rounded border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-3 text-xs font-bold ${MUTED}`}>
+                {t("orders.detail.report.reportNoAccess")}
+              </p>
+            ) : technicianSignature ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={technicianSignature}
                 alt={t("orders.detail.report.technicianSignature")}
                 className="h-20 rounded border border-[var(--line,#dedcd1)] bg-surface"
               />
-            )}
+            ) : null}
             <p className="mt-1 text-sm font-bold text-[var(--ink,#101310)]">
               {revision.technicianName || t("orders.detail.report.noName")}
             </p>
@@ -347,14 +356,18 @@ async function RevisionSnapshot({
             <p className={`mb-1 ${EYEBROW}`}>
               {t("orders.detail.report.customerSignature")}
             </p>
-            {customerSignature && (
+            {signaturesRedacted ? (
+              <p className={`rounded border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-3 text-xs font-bold ${MUTED}`}>
+                {t("orders.detail.report.reportNoAccess")}
+              </p>
+            ) : customerSignature ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={customerSignature}
                 alt={t("orders.detail.report.customerSignature")}
                 className="h-20 rounded border border-[var(--line,#dedcd1)] bg-surface"
               />
-            )}
+            ) : null}
             <p className="mt-1 text-sm font-bold text-[var(--ink,#101310)]">
               {revision.customerName || t("orders.detail.report.noName")}
             </p>

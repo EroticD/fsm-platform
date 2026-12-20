@@ -86,6 +86,30 @@ export default async function PurchasingPage({
             >
               {t("inventory.purchasing.suppliersLink")}
             </Link>
+            <Link
+              href="/lager/innkjop/fakturaer"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
+            >
+              {t("purchasing.nav.invoices")}
+            </Link>
+            <Link
+              href="/lager/innkjop/returer"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
+            >
+              {t("purchasing.nav.returns")}
+            </Link>
+            <Link
+              href="/lager/innkjop/sporing"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
+            >
+              {t("purchasing.nav.tracking")}
+            </Link>
+            <Link
+              href="/lager/innkjop/etterfylling"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
+            >
+              {t("purchasing.nav.reorder")}
+            </Link>
           </>
         }
       />

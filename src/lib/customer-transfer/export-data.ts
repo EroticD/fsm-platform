@@ -1,4 +1,5 @@
 // i18n-ignore-file: eksporten bygger tekniske datafiler og advarselskoder.
+import { createHash } from "node:crypto";
 import prisma from "@/lib/prisma";
 import { sniffFileMime } from "@/lib/upload-validation";
 import { getStorageDriver, tryNormaliseStorageKey } from "@/lib/storage";
@@ -24,7 +25,10 @@ const UPLOAD_URL = /^\/uploads\/([A-Za-z0-9._-]+)$/;
 
 export type CollectedFile = {
   sha256: string;
-  data: Buffer;
+  size: number;
+  /** Små filer (data-URL-er) holdes i minnet. Lagringsfiler leses strømmende. */
+  data?: Buffer;
+  storageKey?: string;
   mimeType: string;
   extension: string;
   kind: string;
@@ -76,65 +80,61 @@ export function createFileCollector(): FileCollector {
   const files = new Map<string, CollectedFile>();
   const warnings: TransferIssue[] = [];
 
-  function addBuffer(input: Parameters<FileCollector["addBuffer"]>[0]) {
-    if (input.data.length > TRANSFER_LIMITS.maxFileBytes) {
-      warnings.push({
-        code: "customer_transfer.file_too_large",
-        path: `files/${input.sourceEntityType}/${input.sourceEntityId}`,
-        messageKey: "errors.customerTransfer.fileTooLarge",
-        detail: input.kind,
-      });
-      return null;
-    }
-    const actual = sniffFileMime(input.data);
-    if (!actual || !ALLOWED_MIME_SET.has(actual)) {
-      warnings.push({
-        code: "customer_transfer.unsupported_mime",
-        path: `files/${input.sourceEntityType}/${input.sourceEntityId}`,
-        messageKey: "errors.customerTransfer.unsupportedMime",
-        detail: input.kind,
-      });
-      return null;
-    }
-    if (
-      input.declaredMime &&
-      input.declaredMime !== actual &&
-      input.declaredMime !== "application/octet-stream"
-    ) {
-      warnings.push({
-        code: "customer_transfer.mime_mismatch",
-        path: `files/${input.sourceEntityType}/${input.sourceEntityId}`,
-        messageKey: "errors.customerTransfer.mimeMismatch",
-        detail: input.kind,
-      });
-      return null;
-    }
-    const sha256 = sha256Hex(input.data);
+  function pushWarning(
+    input: { sourceEntityType: string; sourceEntityId: string; kind: string },
+    code: "customer_transfer.file_too_large" | "customer_transfer.unsupported_mime" | "customer_transfer.mime_mismatch" | "customer_transfer.missing_file",
+    messageKey: string,
+  ) {
+    warnings.push({
+      code,
+      path: `files/${input.sourceEntityType}/${input.sourceEntityId}`,
+      messageKey,
+      detail: input.kind,
+    });
+  }
+
+  function existingPathFor(
+    sha256: string,
+    input: {
+      kind: string;
+      sourceEntityType: string;
+      sourceEntityId: string;
+      originalName?: string | null;
+    },
+  ): string | null {
     const existing = files.get(sha256);
-    if (existing) {
-      if (
-        !existing.references.some(
-          (reference) =>
-            reference.sourceEntityType === input.sourceEntityType &&
-            reference.sourceEntityId === input.sourceEntityId &&
-            reference.kind === input.kind,
-        )
-      ) {
-        existing.references.push({
-          kind: input.kind,
-          sourceEntityType: input.sourceEntityType,
-          sourceEntityId: input.sourceEntityId,
-          ...(input.originalName ? { originalName: input.originalName } : {}),
-        });
-      }
-      return contentAddressedPath(sha256, existing.extension);
+    if (!existing) return null;
+    if (
+      !existing.references.some(
+        (reference) =>
+          reference.sourceEntityType === input.sourceEntityType &&
+          reference.sourceEntityId === input.sourceEntityId &&
+          reference.kind === input.kind,
+      )
+    ) {
+      existing.references.push({
+        kind: input.kind,
+        sourceEntityType: input.sourceEntityType,
+        sourceEntityId: input.sourceEntityId,
+        ...(input.originalName ? { originalName: input.originalName } : {}),
+      });
     }
+    return contentAddressedPath(sha256, existing.extension);
+  }
+
+  function storeFile(
+    file: Omit<CollectedFile, "extension" | "references">,
+    input: {
+      kind: string;
+      sourceEntityType: string;
+      sourceEntityId: string;
+      originalName?: string | null;
+      sourceUrl?: string | null;
+    },
+  ): string {
     const entry: CollectedFile = {
-      sha256,
-      data: input.data,
-      mimeType: actual,
-      extension: extensionFor(actual),
-      kind: input.kind,
+      ...file,
+      extension: extensionFor(file.mimeType),
       references: [
         {
           kind: input.kind,
@@ -146,11 +146,67 @@ export function createFileCollector(): FileCollector {
     };
     if (input.originalName) entry.originalName = input.originalName;
     if (input.sourceUrl) entry.sourceUrl = input.sourceUrl;
-    files.set(sha256, entry);
-    return contentAddressedPath(sha256, entry.extension);
+    files.set(file.sha256, entry);
+    return contentAddressedPath(file.sha256, entry.extension);
   }
 
-  async function readStoredName(storedName: string) {
+  function validateMime(
+    input: {
+      kind: string;
+      sourceEntityType: string;
+      sourceEntityId: string;
+      declaredMime?: string | null;
+    },
+    actual: string | null,
+  ): boolean {
+    if (!actual || !ALLOWED_MIME_SET.has(actual)) {
+      pushWarning(input, "customer_transfer.unsupported_mime", "errors.customerTransfer.unsupportedMime");
+      return false;
+    }
+    if (
+      input.declaredMime &&
+      input.declaredMime !== actual &&
+      input.declaredMime !== "application/octet-stream"
+    ) {
+      pushWarning(input, "customer_transfer.mime_mismatch", "errors.customerTransfer.mimeMismatch");
+      return false;
+    }
+    return true;
+  }
+
+  function addBuffer(input: Parameters<FileCollector["addBuffer"]>[0]) {
+    if (input.data.length > TRANSFER_LIMITS.maxFileBytes) {
+      pushWarning(input, "customer_transfer.file_too_large", "errors.customerTransfer.fileTooLarge");
+      return null;
+    }
+    const actual = sniffFileMime(input.data);
+    if (!validateMime(input, actual)) return null;
+    const sha256 = sha256Hex(input.data);
+    const existingPath = existingPathFor(sha256, input);
+    if (existingPath) return existingPath;
+    return storeFile(
+      {
+        sha256,
+        size: input.data.length,
+        data: input.data,
+        mimeType: actual as string,
+        kind: input.kind,
+      },
+      input,
+    );
+  }
+
+  async function inspectStoredName(storedName: string): Promise<
+    | { state: "missing" }
+    | { state: "too_large" }
+    | {
+        state: "ok";
+        key: string;
+        sha256: string;
+        size: number;
+        mimeType: string | null;
+      }
+  > {
     if (
       !storedName ||
       storedName.length > TRANSFER_LIMITS.maxPathLength ||
@@ -160,55 +216,82 @@ export function createFileCollector(): FileCollector {
       storedName === "." ||
       storedName === ".."
     ) {
-      return null;
+      return { state: "missing" };
     }
     const key = tryNormaliseStorageKey(storedName);
-    if (!key) return null;
+    if (!key) return { state: "missing" };
     try {
       const storage = getStorageDriver();
       const stat = await storage.stat(key);
-      if (!stat) return null;
-      if (stat.size > TRANSFER_LIMITS.maxFileBytes) return "too_large" as const;
-      return await storage.read(key);
+      if (!stat) return { state: "missing" };
+      if (stat.size > TRANSFER_LIMITS.maxFileBytes) return { state: "too_large" };
+      // Les strømmen én gang for å beregne SHA-256 og lese nok bytes til å
+      // sniffere MIME-typen. Selve filen holdes aldri i minnet.
+      const hash = createHash("sha256");
+      let size = 0;
+      const head = Buffer.alloc(16);
+      let headLength = 0;
+      const webStream = await storage.stream(key);
+      const reader = webStream.getReader();
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value) continue;
+          const chunk = Buffer.from(value);
+          size += chunk.length;
+          if (size > TRANSFER_LIMITS.maxFileBytes) return { state: "too_large" };
+          hash.update(chunk);
+          if (headLength < head.length) {
+            const take = Math.min(head.length - headLength, chunk.length);
+            chunk.copy(head, headLength, 0, take);
+            headLength += take;
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      if (size !== stat.size) return { state: "missing" };
+      return {
+        state: "ok",
+        key,
+        sha256: hash.digest("hex"),
+        size,
+        mimeType: sniffFileMime(head.subarray(0, headLength)),
+      };
     } catch {
-      return null;
+      return { state: "missing" };
     }
   }
 
   async function addStoredName(
     input: Parameters<FileCollector["addStoredName"]>[0],
   ) {
-    const data = await readStoredName(input.storedName);
-    if (data === "too_large") {
-      warnings.push({
-        code: "customer_transfer.file_too_large",
-        path: `files/${input.sourceEntityType}/${input.sourceEntityId}`,
-        messageKey: "errors.customerTransfer.fileTooLarge",
-        detail: input.kind,
-      });
+    const inspected = await inspectStoredName(input.storedName);
+    if (inspected.state === "too_large") {
+      pushWarning(input, "customer_transfer.file_too_large", "errors.customerTransfer.fileTooLarge");
       return { packagePath: null, state: "too_large" as const };
     }
-    if (!data) {
-      warnings.push({
-        code: "customer_transfer.missing_file",
-        path: `files/${input.sourceEntityType}/${input.sourceEntityId}`,
-        messageKey: "errors.customerTransfer.missingFile",
-        detail: input.kind,
-      });
+    if (inspected.state === "missing") {
+      pushWarning(input, "customer_transfer.missing_file", "errors.customerTransfer.missingFile");
       return { packagePath: null, state: "missing" as const };
     }
-    const packagePath = addBuffer({
-      data,
-      declaredMime: input.declaredMime,
-      kind: input.kind,
-      sourceEntityType: input.sourceEntityType,
-      sourceEntityId: input.sourceEntityId,
-      originalName: input.originalName,
-    });
-    return {
-      packagePath,
-      state: packagePath ? ("ok" as const) : ("missing" as const),
-    };
+    if (!validateMime(input, inspected.mimeType)) {
+      return { packagePath: null, state: "missing" as const };
+    }
+    const existingPath = existingPathFor(inspected.sha256, input);
+    if (existingPath) return { packagePath: existingPath, state: "ok" as const };
+    const packagePath = storeFile(
+      {
+        sha256: inspected.sha256,
+        size: inspected.size,
+        storageKey: inspected.key,
+        mimeType: inspected.mimeType as string,
+        kind: input.kind,
+      },
+      input,
+    );
+    return { packagePath, state: "ok" as const };
   }
 
   async function addUrl(input: Parameters<FileCollector["addUrl"]>[0]) {
@@ -1058,7 +1141,7 @@ export async function collectExportDataset(
     .map((file) => ({
       path: contentAddressedPath(file.sha256, file.extension),
       sha256: file.sha256,
-      size: file.data.length,
+      size: file.size,
       mimeType: file.mimeType,
       kind: file.kind,
       originalName: file.originalName,
@@ -1066,7 +1149,8 @@ export async function collectExportDataset(
       sourceEntityType: file.references[0]?.sourceEntityType,
       sourceEntityId: file.references[0]?.sourceEntityId,
       references: file.references,
-      data: file.data,
+      ...(file.data ? { data: file.data } : {}),
+      ...(file.storageKey ? { storageKey: file.storageKey } : {}),
     }))
     .sort((left, right) => (left.path < right.path ? -1 : 1));
 

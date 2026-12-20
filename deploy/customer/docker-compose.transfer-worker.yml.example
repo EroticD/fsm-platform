@@ -1,0 +1,48 @@
+# Compose-override for egen kundeoverførings-worker (XFER-01).
+#
+# Bruk sammen med produksjons-compose-filen:
+#   docker compose -f docker-compose.prod.yml \
+#     -f deploy/customer/docker-compose.transfer-worker.yml.example up -d
+#
+# Forutsetter at worker-imaget er bygget fra deploy/customer/Dockerfile.transfer-worker
+# og satt i TRANSFER_WORKER_IMAGE, og at appens .env inneholder DATABASE_URL,
+# STORAGE_DRIVER/S3_* og CUSTOMER_TRANSFER_EXPORT_PASSPHRASE. Tjenesten deler
+# appens upload-volum og bruker samme Postgres. Lease-låsen gjør at flere
+# worker-replikaer kan kjøre samtidig uten å ta samme jobb.
+services:
+  transfer-worker:
+    image: ${TRANSFER_WORKER_IMAGE:?Sett TRANSFER_WORKER_IMAGE til worker-imaget}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${DATABASE_RUNTIME_URL:-postgresql://${POSTGRES_USER:-admin}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-fsm_db}?schema=public}
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      UPLOAD_DIR: /app/uploads
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-eu-north-1}
+      S3_PREFIX: ${S3_PREFIX:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_SESSION_TOKEN: ${S3_SESSION_TOKEN:-}
+      S3_SERVER_SIDE_ENCRYPTION: ${S3_SERVER_SIDE_ENCRYPTION:-}
+      S3_KMS_KEY_ID: ${S3_KMS_KEY_ID:-}
+      CUSTOMER_TRANSFER_WORKER_ID: ${CUSTOMER_TRANSFER_WORKER_ID:-transfer-worker-1}
+      CUSTOMER_TRANSFER_LEASE_MS: ${CUSTOMER_TRANSFER_LEASE_MS:-300000}
+      CUSTOMER_TRANSFER_MAX_ATTEMPTS: ${CUSTOMER_TRANSFER_MAX_ATTEMPTS:-3}
+      CUSTOMER_TRANSFER_WORKER_POLL_MS: ${CUSTOMER_TRANSFER_WORKER_POLL_MS:-3000}
+      CUSTOMER_TRANSFER_EXPORT_PASSPHRASE: ${CUSTOMER_TRANSFER_EXPORT_PASSPHRASE:-}
+    volumes:
+      # Samme navn som app-tjenesten i docker-compose.prod.yml (fsm_uploads).
+      - fsm_uploads:/app/uploads
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

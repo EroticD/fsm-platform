@@ -32,7 +32,9 @@ function param(value: string | string[] | undefined): string {
   return value ?? "";
 }
 
-function money(value: number, locale: string): string {
+function money(value: number | null | undefined, locale: string): string {
+  // Samme mønster som formatAmount: maskerte beløp kommer som null.
+  if (value === null || value === undefined) return "••••";
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "NOK",

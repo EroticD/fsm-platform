@@ -1,3 +1,4 @@
+// i18n-ignore-file: interne feilmeldinger fra kvotesjekken (kodes om av kalleren); ikke UI-tekst.
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import prisma from "@/lib/prisma";
@@ -8,6 +9,11 @@ import {
   writeUploadFile,
 } from "@/lib/uploads";
 import { hashFileStream, linkFileOver } from "@/lib/upload-dedupe";
+import {
+  commitUploadQuota,
+  releaseUploadQuota,
+  reserveUploadQuota,
+} from "@/lib/upload-quota";
 
 /** Signaturbilder er små; 5 MB dekodet er rikelig for en underskrift. */
 const MAX_SIGNATURE_BYTES = 5 * 1024 * 1024;
@@ -24,11 +30,20 @@ const EXT_BY_SUBTYPE: Record<string, string> = {
 
 const UPLOAD_URL = /^\/uploads\/[A-Za-z0-9._-]+$/;
 
-/** Kladdesignaturer per bruker og døgn. Feltbrukere kan laste opp mange bilder;
+/** Kladdesignaturer per bruker. Feltbrukere kan laste opp mange bilder;
  * grensene skal ikke treffes i normal bruk (50 bilder x 4 økter), men stopper
- * en kompromittert konto fra å fylle volumet. */
+ * en kompromittert konto fra å fylle volumet. Dagskvoten på 2 GiB håndheves av
+ * den felles, atomiske reservasjonsmekanismen i `upload-quota`. */
 export const MAX_USER_SIGNATURE_UPLOADS = 400;
 export const MAX_USER_DAILY_SIGNATURE_BYTES = 2 * 1024 * 1024 * 1024;
+
+function signatureQuotaError(scope: "user" | "customer"): Error {
+  return new Error(
+    scope === "user"
+      ? "Daglig lagringskvote for kladdesignaturer er nådd"
+      : "Lagringskvoten for kunden er nådd",
+  );
+}
 
 /**
  * Lagrer en signatur som er tegnet i nettleseren (data-URL) som en vanlig
@@ -113,32 +128,32 @@ export async function storeDataImage(
     if (count >= MAX_USER_SIGNATURE_UPLOADS) {
       throw new Error("For mange lagrede kladdesignaturer");
     }
+  }
 
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const used = await prisma.upload.aggregate({
-      where: {
-        uploadedById: ctx.uploadedById,
-        ownerType: "USER",
-        createdAt: { gte: since },
-      },
-      _sum: { size: true },
-    });
-    if ((used._sum.size ?? 0) + buffer.length > MAX_USER_DAILY_SIGNATURE_BYTES) {
-      throw new Error("Daglig lagringskvote for kladdesignaturer er nådd");
-    }
+  // Alle skriveveier for opplastinger reserverer plass atomisk, også
+  // signaturer. Reservasjonen teller mot både brukerens 24-timerskvote og
+  // kundens samlede kvote, og hindrer samtidige opplastinger i å passere
+  // grensen sammen.
+  const reservation = await reserveUploadQuota({
+    userId: ctx.uploadedById,
+    customerId: ctx.customerId,
+    size: buffer.length,
+  });
+  if (!reservation.allowed) {
+    throw signatureQuotaError(reservation.scope);
   }
 
   const storedName = `${randomUUID()}${extension}`;
 
-  await writeUploadFile(storedName, buffer, mimeType);
-
   try {
-    await prisma.upload.create({
-      data: {
+    await writeUploadFile(storedName, buffer, mimeType);
+    const committed = await commitUploadQuota({
+      reservationId: reservation.reservationId,
+      size: buffer.length,
+      upload: {
         storedName,
         originalName: `signatur${extension}`,
         mimeType,
-        size: buffer.length,
         ownerType: ctx.ownerType,
         ownerId: ctx.ownerId,
         departmentId: ctx.departmentId,
@@ -147,9 +162,15 @@ export async function storeDataImage(
         contentHash,
       },
     });
+    if (!committed.ok) {
+      throw signatureQuotaError(
+        committed.reason === "quota" ? committed.scope : "user",
+      );
+    }
   } catch (error) {
     // Databasen avviste raden – da skal ikke filen bli liggende igjen.
     await deleteUploadFile(storedName).catch(() => undefined);
+    await releaseUploadQuota(reservation.reservationId).catch(() => undefined);
     throw error;
   }
 

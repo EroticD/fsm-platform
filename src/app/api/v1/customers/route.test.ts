@@ -3,6 +3,7 @@ import type { ServiceActor } from "@/server/actor";
 
 const mocks = vi.hoisted(() => ({
   authenticate: vi.fn(),
+  loadFieldPolicyMatrix: vi.fn(),
   prisma: {
     customer: {
       findMany: vi.fn(),
@@ -16,7 +17,11 @@ vi.mock("@/lib/api-auth", () => ({
   authenticateApiRequest: mocks.authenticate,
 }));
 vi.mock("@/lib/prisma", () => ({ default: mocks.prisma }));
+vi.mock("@/server/field-policy", () => ({
+  loadFieldPolicyMatrix: mocks.loadFieldPolicyMatrix,
+}));
 
+import { DEFAULT_FIELD_POLICY_MATRIX } from "@/lib/field-policy";
 import { GET as getCustomer } from "./[id]/route";
 import { GET as listCustomers } from "./route";
 
@@ -63,6 +68,9 @@ const listRow = {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.authenticate.mockResolvedValue(authenticated());
+  mocks.loadFieldPolicyMatrix.mockResolvedValue(
+    structuredClone(DEFAULT_FIELD_POLICY_MATRIX),
+  );
   mocks.prisma.customer.findMany.mockResolvedValue([]);
   mocks.prisma.customer.findFirst.mockResolvedValue(null);
   mocks.prisma.customer.count.mockResolvedValue(0);
@@ -127,6 +135,26 @@ describe("GET /api/v1/customers", () => {
     ]);
     expect(call.skip).toBe(10);
     expect(call.take).toBe(10);
+  });
+
+  it("maskerer kontaktfeltene når den lagrede matrisen sier «none»", async () => {
+    const matrix = structuredClone(DEFAULT_FIELD_POLICY_MATRIX);
+    matrix.customerContact.OFFICE = "none";
+    mocks.loadFieldPolicyMatrix.mockResolvedValue(matrix);
+    mocks.prisma.customer.count.mockResolvedValue(1);
+    mocks.prisma.customer.findMany.mockResolvedValue([listRow]);
+
+    const response = await listCustomers(request());
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.data[0]).toMatchObject({
+      id: "cust1",
+      email: "p•••@•••.test",
+      phone: "•• •• •• 78",
+      redactedFields: expect.arrayContaining(["email", "phone"]),
+    });
+    expect(mocks.loadFieldPolicyMatrix).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -207,5 +235,77 @@ describe("GET /api/v1/customers/[id]", () => {
     expect(call.select.users.select.resetToken).toBeUndefined();
     expect(call.select.users.select.twoFactorSecret).toBeUndefined();
     expect(call.select.users.select.twoFactorRecoveryCodes).toBeUndefined();
+  });
+
+  it("maskerer kunde, kontakter og portalbrukere med avvikende matrise", async () => {
+    const matrix = structuredClone(DEFAULT_FIELD_POLICY_MATRIX);
+    matrix.customerContact.OFFICE = "none";
+    mocks.loadFieldPolicyMatrix.mockResolvedValue(matrix);
+    mocks.prisma.customer.findFirst.mockResolvedValue({
+      id: "cust1",
+      name: "Acme AS",
+      customerNumber: "K-100",
+      orgNumber: "999888777",
+      brandColor: null,
+      logoUrl: null,
+      address: "Gate 1",
+      postalCode: "0100",
+      city: "Oslo",
+      phone: "12345678",
+      email: "post@acme.test",
+      notes: "Intern",
+      departmentId: "dep-a",
+      responsibleTechnicianId: "tech1",
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-02T00:00:00.000Z"),
+      department: { id: "dep-a", name: "Øst", isActive: true },
+      responsibleTechnician: { id: "tech1", name: "Ola", email: "ola@test" },
+      contacts: [
+        {
+          id: "c1",
+          name: "Kontakt",
+          email: "kontakt@acme.test",
+          phone: "91234567",
+          role: null,
+        },
+      ],
+      products: [],
+      contracts: [],
+      users: [
+        {
+          id: "portal1",
+          name: "Portal",
+          email: "portal@acme.test",
+          isActive: true,
+          contactId: "c1",
+          contact: { id: "c1", name: "Kontakt" },
+        },
+      ],
+      _count: {
+        contacts: 1,
+        products: 0,
+        contracts: 0,
+        workOrder: 0,
+        attachments: 0,
+        users: 1,
+      },
+    });
+
+    const response = await getCustomer(
+      request("/api/v1/customers/cust1"),
+      params("cust1"),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.data.email).toBe("p•••@•••.test");
+    expect(body.data.phone).toBe("•• •• •• 78");
+    expect(body.data.contacts[0].email).toBe("k•••@•••.test");
+    expect(body.data.contacts[0].phone).toBe("•• •• •• 67");
+    expect(body.data.users[0].email).toBe("p•••@•••.test");
+    expect(JSON.stringify(body.data)).not.toContain("post@acme.test");
+    expect(JSON.stringify(body.data)).not.toContain("kontakt@acme.test");
+    expect(JSON.stringify(body.data)).not.toContain("12345678");
+    expect(mocks.loadFieldPolicyMatrix).toHaveBeenCalledTimes(1);
   });
 });

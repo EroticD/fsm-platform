@@ -44,6 +44,7 @@ import {
   CUSTOMER_CONTACT_FIELDS,
   redactRecord,
 } from "@/lib/field-rbac";
+import { loadFieldPolicyMatrix } from "./field-policy";
 import { contractScopeFor } from "./contracts";
 import { logServerError } from "@/lib/log-context";
 
@@ -234,9 +235,11 @@ export async function getCustomerDetail(
 
   // Kunder, kontakter, enheter, avtaler, dokumenter og rapporter er felles for
   // alle avdelinger. Oppdragene på kundekortet er derimot avdelingssperret.
-  const customer = await prisma.customer.findFirst({
-    where: { id: customerId, deletedAt: null },
-    include: {
+  // Den lagrede feltpolicyen lastes én gang per kall, parallelt med kunden.
+  const [customer, matrix] = await Promise.all([
+    prisma.customer.findFirst({
+      where: { id: customerId, deletedAt: null },
+      include: {
       department: true,
       responsibleTechnician: true,
       contacts: {
@@ -300,8 +303,10 @@ export async function getCustomerDetail(
           attachments: true,
         },
       },
-    },
-  });
+      },
+    }),
+    loadFieldPolicyMatrix(),
+  ]);
   if (!customer) return fail("not_found");
 
   // Steder hører til kunden og lastes bare på «Mer»-fanen. Søket går mot den
@@ -673,18 +678,21 @@ export async function getCustomerDetail(
       : Promise.resolve([]),
   ]);
 
-  // Feltnivå-RBAC: kontaktinfo maskeres for roller uten tilgang, mens navn,
-  // adresse og oppdrag forblir lesbare. ADMIN/OFFICE er uendret.
+  // Feltnivå-RBAC: kontaktinfo maskeres når den lagrede matrisen sier det;
+  // navn, adresse og oppdrag forblir lesbare. Standardmatrisen gir alle full
+  // tilgang til customerContact, slik at dagens tilgang er uendret.
   const safeCustomer = redactRecord(actor, customer, {
     group: "customerContact",
     fields: CUSTOMER_CONTACT_FIELDS,
     customerId: customer.id,
+    matrix,
   });
   const safeContacts = customer.contacts.map((contact) =>
     redactRecord(actor, contact, {
       group: "customerContact",
       fields: CUSTOMER_CONTACT_FIELDS,
       customerId: customer.id,
+      matrix,
     }),
   );
   const safePortalUsers = portalUsers.map((user) =>
@@ -692,6 +700,7 @@ export async function getCustomerDetail(
       group: "customerContact",
       fields: CUSTOMER_CONTACT_FIELDS,
       customerId: customer.id,
+      matrix,
     }),
   );
 

@@ -6,10 +6,14 @@ const mocks = vi.hoisted(() => ({
   }),
   getCurrentUser: vi.fn(),
   headers: vi.fn(),
+  cookies: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
-vi.mock("next/headers", () => ({ headers: mocks.headers }));
+vi.mock("next/headers", () => ({
+  headers: mocks.headers,
+  cookies: mocks.cookies,
+}));
 vi.mock("next-intl/server", () => ({
   getLocale: vi.fn(async () => "nb"),
   getTranslations: vi.fn(async () => (key: string) => key),
@@ -71,9 +75,17 @@ function withUserAgent(userAgent: string | null): void {
   );
 }
 
+function withViewMode(value: string | null): void {
+  mocks.cookies.mockResolvedValue({
+    get: (name: string) =>
+      name === "fsm_view_mode" && value ? { value } : undefined,
+  });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   withUserAgent(null);
+  withViewMode(null);
 });
 
 describe("felles inngang /", () => {
@@ -95,6 +107,53 @@ describe("felles inngang /", () => {
     await AdminDashboard();
 
     expect(mocks.redirect).not.toHaveBeenCalledWith("/mine-oppdrag");
+  });
+
+  it("lar montøren bli på dashbordet på mobil når kontorvisning er valgt", async () => {
+    withUserAgent(IPHONE_UA);
+    withViewMode("office");
+    mocks.getCurrentUser.mockResolvedValue(technician);
+
+    await AdminDashboard();
+
+    expect(mocks.redirect).not.toHaveBeenCalledWith("/mine-oppdrag");
+  });
+
+  it("sender montøren til I dag når feltvisning er valgt på desktop", async () => {
+    withViewMode("field");
+    mocks.getCurrentUser.mockResolvedValue(technician);
+
+    await expect(AdminDashboard()).rejects.toThrow(
+      "REDIRECT:/mine-oppdrag",
+    );
+  });
+
+  it("sender kontorbrukere til feltflaten når feltvisning er valgt", async () => {
+    withViewMode("field");
+    mocks.getCurrentUser.mockResolvedValue({
+      ...technician,
+      id: "office-1",
+      role: "OFFICE",
+      roleDefinition: { permissions: ["workorders.view"] },
+    });
+
+    await expect(AdminDashboard()).rejects.toThrow(
+      "REDIRECT:/mine-oppdrag",
+    );
+  });
+
+  it("lar kontorbrukere bli på dashbordet med kontorvisning", async () => {
+    withViewMode("office");
+    mocks.getCurrentUser.mockResolvedValue({
+      ...technician,
+      id: "office-1",
+      role: "OFFICE",
+      roleDefinition: { permissions: ["workorders.view"] },
+    });
+
+    await AdminDashboard();
+
+    expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
   it("sender kundeportalbrukere til portalen", async () => {

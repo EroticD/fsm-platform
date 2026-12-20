@@ -1,5 +1,43 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fuzzyScore, normalizeSearchCompact, normalizeSearchText } from "@/lib/fuzzy";
+
+const searchMocks = vi.hoisted(() => ({
+  readModuleStates: vi.fn(),
+  searchByName: vi.fn(),
+  searchBySubstring: vi.fn(),
+  searchDocuments: vi.fn(),
+  searchNormalizedIds: vi.fn(),
+  searchReports: vi.fn(),
+  searchWorkOrderIdsWithTotal: vi.fn(),
+  prisma: {
+    customer: { findMany: vi.fn(), count: vi.fn() },
+    contact: { findMany: vi.fn(), count: vi.fn() },
+    product: { findMany: vi.fn(), count: vi.fn() },
+    workOrder: { findMany: vi.fn(), count: vi.fn() },
+    tag: { findMany: vi.fn(), count: vi.fn() },
+    user: { findMany: vi.fn(), count: vi.fn() },
+    template: { findMany: vi.fn(), count: vi.fn() },
+    documentFolder: { findMany: vi.fn(), count: vi.fn() },
+    document: { findMany: vi.fn(), count: vi.fn() },
+    comment: { findMany: vi.fn(), count: vi.fn() },
+  },
+}));
+
+vi.mock("@/server/modules", () => ({
+  readModuleStates: searchMocks.readModuleStates,
+}));
+vi.mock("@/lib/search-sql", () => ({
+  searchByName: searchMocks.searchByName,
+  searchBySubstring: searchMocks.searchBySubstring,
+  searchDocuments: searchMocks.searchDocuments,
+  searchNormalizedIds: searchMocks.searchNormalizedIds,
+  searchReports: searchMocks.searchReports,
+  searchWorkOrderIdsWithTotal: searchMocks.searchWorkOrderIdsWithTotal,
+}));
+vi.mock("@/lib/prisma", () => ({ default: searchMocks.prisma }));
+
+import { DEFAULT_FIELD_POLICY_MATRIX } from "@/lib/field-policy";
+import { performSearch } from "./search";
 import {
   parseSearchFilters,
   reportSearchWhere,
@@ -209,5 +247,143 @@ describe("workOrderFilterWhere", () => {
 
   it("gir tomt filter uten verdier", () => {
     expect(workOrderFilterWhere({})).toEqual({});
+  });
+});
+
+describe("performSearch – feltpolicy for kundekontakt", () => {
+  const technicianUser = {
+    id: "tech-1",
+    role: "TECHNICIAN",
+    isActive: true,
+    departmentId: "dep-a",
+    permissionsCustomized: true,
+    permissions: ["customers.view"],
+    roleDefinition: null,
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    searchMocks.readModuleStates.mockResolvedValue({
+      core: true,
+      equipment: false,
+      reports: false,
+      documents: false,
+    });
+    searchMocks.searchByName.mockResolvedValue([]);
+    searchMocks.searchBySubstring.mockResolvedValue([]);
+    searchMocks.searchDocuments.mockResolvedValue([]);
+    searchMocks.searchNormalizedIds.mockResolvedValue([]);
+    searchMocks.searchReports.mockResolvedValue([]);
+    searchMocks.searchWorkOrderIdsWithTotal.mockResolvedValue({
+      ids: [],
+      total: 0,
+    });
+    for (const model of Object.values(searchMocks.prisma)) {
+      model.findMany.mockResolvedValue([]);
+      model.count.mockResolvedValue(0);
+    }
+  });
+
+  it("beholder rå kontaktinfo i kontakttreff med standardmatrisen", async () => {
+    searchMocks.searchNormalizedIds.mockImplementation(
+      async (table: string) =>
+        table === "Contact"
+          ? [{ id: "contact-1", score: 1, total: 1 }]
+          : [],
+    );
+    searchMocks.prisma.contact.count.mockResolvedValue(1);
+    searchMocks.prisma.contact.findMany.mockResolvedValue([
+      {
+        id: "contact-1",
+        name: "Kontakt",
+        email: "kontakt@example.test",
+        phone: "91234567",
+        role: null,
+        customerId: "cust-1",
+        customer: { name: "Acme AS" },
+      },
+    ]);
+
+    const result = await performSearch("Kontakt", {
+      user: technicianUser as never,
+      filters: { types: ["contact"] },
+    });
+
+    const serialized = JSON.stringify(result);
+    expect(serialized).toContain("kontakt@example.test");
+    expect(serialized).toContain("91234567");
+  });
+
+  it("maskerer rå telefon og e-post i kontakttreff med avvikende matrise", async () => {
+    const matrix = structuredClone(DEFAULT_FIELD_POLICY_MATRIX);
+    matrix.customerContact.TECHNICIAN = "none";
+    searchMocks.searchNormalizedIds.mockImplementation(
+      async (table: string) =>
+        table === "Contact"
+          ? [{ id: "contact-1", score: 1, total: 1 }]
+          : [],
+    );
+    searchMocks.prisma.contact.count.mockResolvedValue(1);
+    searchMocks.prisma.contact.findMany.mockResolvedValue([
+      {
+        id: "contact-1",
+        name: "Kontakt",
+        email: "kontakt@example.test",
+        phone: "91234567",
+        role: null,
+        customerId: "cust-1",
+        customer: { name: "Acme AS" },
+      },
+    ]);
+
+    const result = await performSearch("Kontakt", {
+      user: technicianUser as never,
+      filters: { types: ["contact"] },
+      matrix,
+    });
+
+    const serialized = JSON.stringify(result);
+    expect(serialized).not.toContain("kontakt@example.test");
+    expect(serialized).not.toContain("91234567");
+    expect(serialized).toContain("k•••@•••.test");
+    expect(serialized).toContain("•• •• •• 67");
+  });
+
+  it("maskerer kontaktfeltene i kundetreff med avvikende matrise", async () => {
+    const matrix = structuredClone(DEFAULT_FIELD_POLICY_MATRIX);
+    matrix.customerContact.TECHNICIAN = "none";
+    searchMocks.searchNormalizedIds.mockImplementation(
+      async (table: string) =>
+        table === "Customer"
+          ? [{ id: "cust-1", score: 1, total: 1 }]
+          : [],
+    );
+    searchMocks.prisma.customer.count.mockResolvedValue(1);
+    searchMocks.prisma.customer.findMany.mockResolvedValue([
+      {
+        id: "cust-1",
+        name: "Acme AS",
+        customerNumber: "K-100",
+        orgNumber: "999888777",
+        city: "Oslo",
+        phone: "12345678",
+        email: "post@acme.test",
+        address: "Gate 1",
+        postalCode: "0100",
+        notes: null,
+      },
+    ]);
+
+    const result = await performSearch("Acme", {
+      user: technicianUser as never,
+      filters: { types: ["customer"] },
+      matrix,
+    });
+
+    const serialized = JSON.stringify(result);
+    expect(serialized).not.toContain("post@acme.test");
+    expect(serialized).not.toContain("12345678");
+    expect(serialized).toContain("p•••@•••.test");
+    expect(serialized).toContain("•• •• •• 78");
   });
 });

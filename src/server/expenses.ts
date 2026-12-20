@@ -13,7 +13,13 @@ import {
 } from "@/lib/dates";
 import { cleanText, cleanUrl, LIMITS } from "@/lib/sanitize";
 import { summarizeVisitTimes } from "@/lib/visit-time";
-import { fieldAccess } from "@/lib/field-rbac";
+import {
+  PAYROLL_AMOUNT_FIELDS,
+  fieldAccess,
+  redactRecord,
+  type Redacted,
+} from "@/lib/field-rbac";
+import { loadFieldPolicyMatrix } from "@/server/field-policy";
 import {
   DEFAULT_MILEAGE_RATE,
   DEFAULT_VAT_RATE,
@@ -98,8 +104,13 @@ function requireExport(actor: ServiceActor): ServiceFailure | null {
 }
 
 /** Lønnsbeløp er en egen feltgruppe; uten tilgang avvises hele eksporten. */
-function requirePayrollAmounts(actor: ServiceActor): ServiceFailure | null {
-  if (fieldAccess(actor, "payrollAmounts").masked) return fail("forbidden");
+async function requirePayrollAmounts(
+  actor: ServiceActor,
+): Promise<ServiceFailure | null> {
+  const matrix = await loadFieldPolicyMatrix();
+  if (fieldAccess(actor, "payrollAmounts", {}, matrix).masked) {
+    return fail("forbidden");
+  }
   return null;
 }
 
@@ -223,8 +234,8 @@ export type MileageTripView = {
   fromAddress: string;
   toAddress: string;
   km: number;
-  rate: number;
-  amount: number;
+  rate: number | null;
+  amount: number | null;
   purpose: string | null;
   status: string;
   workOrderId: string | null;
@@ -240,8 +251,8 @@ export type ExpenseView = {
   date: string;
   category: string;
   description: string | null;
-  amount: number;
-  vatAmount: number;
+  amount: number | null;
+  vatAmount: number | null;
   status: string;
   workOrderId: string | null;
   receiptUrl: string | null;
@@ -753,12 +764,14 @@ export function rejectExpense(actor: ServiceActor, id: string, reason: unknown) 
 }
 
 export type MyExpenses = {
-  trips: MileageTripView[];
-  expenses: ExpenseView[];
+  trips: Array<Redacted<MileageTripView>>;
+  expenses: Array<Redacted<ExpenseView>>;
   totals: {
-    pendingAmount: number;
-    approvedAmount: number;
+    pendingAmount: number | null;
+    approvedAmount: number | null;
     tripKm: number;
+    /** Satt når totalsummen er maskert av feltpolicyen. */
+    redactedFields?: string[];
   };
 };
 
@@ -788,10 +801,18 @@ export async function listMyExpenses(
     }),
   ]);
 
+  const matrix = await loadFieldPolicyMatrix();
+  const totalsAccess = fieldAccess(
+    actor,
+    "payrollAmounts",
+    { ownerId: actor.id },
+    matrix,
+  );
+  const totalsRedacted = totalsAccess.masked;
   const names = await userNames([actor.id]);
   const userName = names.get(actor.id) ?? "Ukjent";
-  return ok({
-    trips: trips.map((trip) => ({
+  const tripViews = trips.map((trip) => {
+    const view: MileageTripView = {
       id: trip.id,
       userId: trip.userId,
       userName,
@@ -807,8 +828,16 @@ export async function listMyExpenses(
       visitId: trip.visitId,
       rejectionReason: trip.rejectionReason,
       createdAt: trip.createdAt,
-    })),
-    expenses: expenses.map((expense) => ({
+    };
+    return redactRecord(actor, view, {
+      group: "payrollAmounts",
+      fields: PAYROLL_AMOUNT_FIELDS,
+      ownerId: view.userId,
+      matrix,
+    });
+  });
+  const expenseViews = expenses.map((expense) => {
+    const view: ExpenseView = {
       id: expense.id,
       userId: expense.userId,
       userName,
@@ -823,27 +852,44 @@ export async function listMyExpenses(
       documentId: expense.documentId,
       rejectionReason: expense.rejectionReason,
       createdAt: expense.createdAt,
-    })),
+    };
+    return redactRecord(actor, view, {
+      group: "payrollAmounts",
+      fields: PAYROLL_AMOUNT_FIELDS,
+      ownerId: view.userId,
+      matrix,
+    });
+  });
+  return ok({
+    trips: tripViews,
+    expenses: expenseViews,
     totals: {
-      pendingAmount: roundOre(
-        trips
-          .filter((trip) => trip.status === "PENDING")
-          .reduce((sum, trip) => sum + Number(trip.amount), 0) +
-          expenses
-            .filter((expense) => expense.status === "PENDING")
-            .reduce((sum, expense) => sum + Number(expense.amount), 0),
-      ),
-      approvedAmount: roundOre(
-        trips
-          .filter((trip) => trip.status === "APPROVED")
-          .reduce((sum, trip) => sum + Number(trip.amount), 0) +
-          expenses
-            .filter((expense) => expense.status === "APPROVED")
-            .reduce((sum, expense) => sum + Number(expense.amount), 0),
-      ),
+      pendingAmount: totalsRedacted
+        ? null
+        : roundOre(
+            trips
+              .filter((trip) => trip.status === "PENDING")
+              .reduce((sum, trip) => sum + Number(trip.amount), 0) +
+              expenses
+                .filter((expense) => expense.status === "PENDING")
+                .reduce((sum, expense) => sum + Number(expense.amount), 0),
+          ),
+      approvedAmount: totalsRedacted
+        ? null
+        : roundOre(
+            trips
+              .filter((trip) => trip.status === "APPROVED")
+              .reduce((sum, trip) => sum + Number(trip.amount), 0) +
+              expenses
+                .filter((expense) => expense.status === "APPROVED")
+                .reduce((sum, expense) => sum + Number(expense.amount), 0),
+          ),
       tripKm: trips
         .filter((trip) => trip.status === "APPROVED")
         .reduce((sum, trip) => sum + Number(trip.km), 0),
+      ...(totalsRedacted
+        ? { redactedFields: ["pendingAmount", "approvedAmount"] }
+        : {}),
     },
   });
 }
@@ -859,7 +905,7 @@ export async function listApprovalQueue(
   params: { status?: string } = {},
 ): Promise<ServiceResult<ApprovalQueue>> {
   if (!(await requireModule("fieldExpenses"))) return fail("not_found");
-  const denied = requireApprove(actor) ?? requirePayrollAmounts(actor);
+  const denied = requireApprove(actor) ?? (await requirePayrollAmounts(actor));
   if (denied) return denied;
   const allowed = ["DRAFT", "PENDING", "APPROVED", "REJECTED"];
   const status = allowed.includes(String(params.status ?? ""))
@@ -966,6 +1012,16 @@ type TimeGroup = {
     onSiteAt: Date | null;
     doneAt: Date | null;
     travelFromEndedAt: Date | null;
+    pauses: Array<{
+      phase: string;
+      startedAt: Date;
+      endedAt: Date | null;
+    }>;
+    workSessions: Array<{
+      startedAt: Date;
+      endedAt: Date | null;
+      endReason: string | null;
+    }>;
   }>;
 };
 
@@ -1010,6 +1066,14 @@ async function buildPayrollLines(
         onSiteAt: true,
         doneAt: true,
         travelFromEndedAt: true,
+        timePauses: {
+          orderBy: { startedAt: "asc" },
+          select: { phase: true, startedAt: true, endedAt: true },
+        },
+        workSessions: {
+          orderBy: { startedAt: "asc" },
+          select: { startedAt: true, endedAt: true, endReason: true },
+        },
         workOrderId: true,
         technicians: {
           select: { userId: true, user: { select: { name: true, email: true } } },
@@ -1046,6 +1110,8 @@ async function buildPayrollLines(
         onSiteAt: visit.onSiteAt,
         doneAt: visit.doneAt,
         travelFromEndedAt: visit.travelFromEndedAt,
+        pauses: visit.timePauses,
+        workSessions: visit.workSessions,
       });
       groups.set(key, group);
     }
@@ -1156,7 +1222,7 @@ export async function previewPayroll(
   input: { start: unknown; end: unknown; departmentId?: unknown },
 ): Promise<ServiceResult<PayrollPreview>> {
   if (!(await requireModule("fieldExpenses"))) return fail("not_found");
-  const denied = requireExport(actor) ?? requirePayrollAmounts(actor);
+  const denied = requireExport(actor) ?? (await requirePayrollAmounts(actor));
   if (denied) return denied;
   const period = normalizePeriod(input);
   const departmentId = resolveDepartmentId(actor, input.departmentId);
@@ -1206,7 +1272,7 @@ export async function listPayrollExports(
   actor: ServiceActor,
 ): Promise<ServiceResult<{ exports: PayrollExportSummary[] }>> {
   if (!(await requireModule("fieldExpenses"))) return fail("not_found");
-  const denied = requireExport(actor) ?? requirePayrollAmounts(actor);
+  const denied = requireExport(actor) ?? (await requirePayrollAmounts(actor));
   if (denied) return denied;
   const departmentId = resolveDepartmentId(actor);
   if (!departmentId) return fail("forbidden");
@@ -1264,7 +1330,7 @@ export async function exportPayroll(
   input: { start: unknown; end: unknown; departmentId?: unknown },
 ): Promise<ServiceResult<PayrollExportResult>> {
   if (!(await requireModule("fieldExpenses"))) return fail("not_found");
-  const denied = requireExport(actor) ?? requirePayrollAmounts(actor);
+  const denied = requireExport(actor) ?? (await requirePayrollAmounts(actor));
   if (denied) return denied;
   const period = normalizePeriod(input);
   const departmentId = resolveDepartmentId(actor, input.departmentId);

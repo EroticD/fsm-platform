@@ -580,3 +580,48 @@ Dette er spørsmål, ikke oppgaver. Blir svaret «ja», føres arbeidet som et k
 - **Direkte kall feiler lukket.** Navigasjon og faner skjules, men server
   actions, API-ruter og direkte URL-er sjekker modulen på nytt. Søk og
   kundeoverføring filtrerer bort data fra avslåtte moduler.
+
+## P2 produkt og plattform (2026-12-18)
+
+- **FLD-02:** Begge auto-lukkingsmodi kan konfigureres per avdeling; fast
+  klokkeslett er standard. AFTER_LAST_VISIT venter `autoCloseDelayMinutes`, og
+  begge avbryter ved aktive eller senere besøk samme dag/overnatting. Reisetid
+  gjettes aldri; lukking går via `closeWorkOrderState` og `autoClosedAt`.
+- **BI-01:** Rapportbyggeren bruker valgbare seksjoner/metrikker og lagrede
+  definisjoner med `allowedRoles`, ikke fri pivot/SQL. Tilgang arves fra
+  BI-/rapporttilgang; maskerte beløp skrives som «••••» også i CSV/PDF.
+- **REV-03:** Prisbok modelleres som `PriceBook`+`PriceBookItem` med tier som
+  streng (`GOOD`/`BETTER`/`BEST`), kost/margin som Decimal og gjenbrukes i
+  tilbud via eksisterende linje-/MVA-beregning. Kostpris/margin følger
+  `billingAmounts`-maskeringen.
+- **INV-01:** Retur trekker beholdningen ved SENT (én gang) og reverserer ved
+  kansellering; kreditering knytter fakturaen uten nytt trekk. Matching bruker
+  2 % / 0,01 toleranse; etterfylling hindrer duplikate åpne ordrer og bruker
+  cooldown + radlås.
+- **OPS-07:** Bulk v1 dekker arkivering/gjenoppretting, ansvarlig/tekniker,
+  tagger og status/prioritet for kunder, utstyr og oppdrag. Delvis suksess
+  rapporteres per rad, avviste rader auditeres, og oppdrag i lukket historikk
+  kan ikke gjenåpnes via bulk.
+- **XFER-01:** Overførings-workeren er en egen prosess med DB-kø og lease;
+  app-prosessen starter den bare med `CUSTOMER_TRANSFER_IN_APP_WORKER=true`.
+  ZIP strømmes og verifiseres per jobb. Kryptering i adminflyt bruker én delt
+  `CUSTOMER_TRANSFER_EXPORT_PASSPHRASE`; automatisk nøkkelrotasjon er en kjent
+  begrensning.
+- **PLAT-11:** Vedlikeholdsmodus styres av DB-innstilling, med
+  `MAINTENANCE_MODE` som umiddelbar nødoverstyring. Helse-, readiness- og
+  metrics-ruter er unntatt; offentlig `/api/health` viser ikke oppetid.
+- **QUOTA-01:** All opplasting kvoteres via `reserveUploadQuota`/
+  `commitUploadQuota`; systemopplastinger (rapport-PDF) belastes kundekvoten
+  med intern systembruker. `checkUploadQuota` finnes ikke lenger.
+
+## Pause og avbryt av kjøring/tidskontroll (2026-12-19)
+
+- Pause gjelder aktiv reise- eller arbeidsøkt på visitten; status står stående
+  (`EN_ROUTE`/`ON_SITE`), pausetid ekskluderes fra reise-/arbeidstid, og flere
+  pauser per økt tillates (`VisitTimePause`).
+- Avbryt kjøring (`EN_ROUTE`) reverserer til `PLANNED` og nullstiller
+  `enRouteAt`; sporing/pinger ryddes, og første SLA-respons tilbakestilles bare
+  hvis ingen andre visiter på oppdraget har svart.
+- Avbryt tidskontroll (`ON_SITE`) avslutter aktiv arbeidsøkt (`VisitWorkSegment`)
+  og lagrer delvis tid; montøren kan gjenoppta/starte ny økt på samme
+  visitt/oppdrag. Visitten blir stående `ON_SITE` til den fullføres.

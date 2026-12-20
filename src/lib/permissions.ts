@@ -34,6 +34,10 @@ export const PERMISSION_KEYS = [
   "users.manage",
   "settings.manage",
   "audit.view",
+  "fields.customerContact",
+  "fields.billingAmounts",
+  "fields.reportSignatures",
+  "fields.payrollAmounts",
 ] as const;
 
 export type Permission = (typeof PERMISSION_KEYS)[number];
@@ -58,6 +62,7 @@ const PERMISSION_GROUP_KEYS: Record<string, string> = {
   "Avtaler og SLA": "settings.permissions.groups.contractsSla",
   "Rapporter og dokumenter": "settings.permissions.groups.reportsDocuments",
   Administrasjon: "settings.permissions.groups.administration",
+  "Feltnivå": "settings.permissions.groups.fieldLevel",
 };
 
 function permissionMessageKey(key: Permission): string {
@@ -233,6 +238,30 @@ const PERMISSION_DEFINITIONS: Omit<
     group: "Administrasjon",
     label: "Se aktivitetslogg",
     description: "Se systemets aktivitetslogg.",
+  },
+  {
+    key: "fields.customerContact",
+    group: "Feltnivå",
+    label: "Se kundekontakt",
+    description: "Se kundens e-post og telefon uten maskering.",
+  },
+  {
+    key: "fields.billingAmounts",
+    group: "Feltnivå",
+    label: "Se fakturabeløp",
+    description: "Se faktura- og betalingsbeløp uten maskering.",
+  },
+  {
+    key: "fields.reportSignatures",
+    group: "Feltnivå",
+    label: "Se rapportsignaturer",
+    description: "Se signaturbilder på rapporter uten maskering.",
+  },
+  {
+    key: "fields.payrollAmounts",
+    group: "Feltnivå",
+    label: "Se lønnsbeløp",
+    description: "Se lønn, kjøretur og utlegg uten maskering.",
   },
 ];
 

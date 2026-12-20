@@ -1,0 +1,26 @@
+{
+  "autoClose": {
+    "settings": {
+      "title": "Automatisk lukking av siste kjøring",
+      "hint": "Velg hvordan siste kjøring skal lukkes automatisk. Lukkingen avslutter returkjøringen på tidspunktet besøket ble fullført, uten å gjette reisetid. Et oppdrag med åpne eller aktive besøk lukkes aldri automatisk.",
+      "mode": "Policy",
+      "time": "Klokkeslett (HH:mm)",
+      "timeHint": "Europe/Oslo. Brukes når policyen er fast klokkeslett.",
+      "delayMinutes": "Forsinkelse (minutter)",
+      "delayHint": "Minutter etter siste fullførte besøk når policyen er etter siste besøk."
+    },
+    "modes": {
+      "off": "Av",
+      "fixedTime": "Fast klokkeslett",
+      "afterLastVisit": "Etter siste fullførte besøk"
+    },
+    "field": {
+      "off": "Automatisk lukking er slått av for avdelingen. Trykk «Avslutt kjøring» når kjøringen er ferdig.",
+      "scheduledFixed": "Siste kjøring lukkes automatisk kl. {time} når alle dagens besøk er fullført.",
+      "scheduledDelay": "Siste kjøring lukkes automatisk {minutes} minutter etter siste fullførte besøk.",
+      "openVisits": "Siste kjøring lukkes ikke automatisk før alle besøk er fullført.",
+      "activeVisit": "Siste kjøring lukkes ikke automatisk mens et besøk er på vei eller på stedet.",
+      "manual": "Siste kjøring må avsluttes manuelt."
+    }
+  }
+}

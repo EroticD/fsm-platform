@@ -19,7 +19,10 @@ import {
   writeFinalFilesLedger,
 } from "@/lib/customer-transfer/reconcile";
 import { uploadDir } from "@/lib/uploads";
-import { encryptPackageBuffer } from "@/lib/customer-transfer/encryption";
+import {
+  decryptPackageBuffer,
+  encryptPackageBuffer,
+} from "@/lib/customer-transfer/encryption";
 import { exportRateLimitKey } from "@/lib/customer-transfer/export-request";
 import { POST as exportRoutePost } from "@/app/api/innstillinger/kunder/eksport/route";
 import { POST as importRoutePost } from "@/app/api/innstillinger/kunder/import/route";
@@ -27,6 +30,7 @@ import { GET as downloadRouteGet } from "@/app/api/innstillinger/kunder/eksport/
 import {
   confirmImport,
   createImportJob,
+  downloadExportKey,
   downloadExportPackage,
   dryRunImport,
   exportCustomerPackage,
@@ -36,7 +40,9 @@ import { parseChecksumsFile } from "@/lib/customer-transfer/manifest";
 import { analysePackage } from "@/lib/customer-transfer/analyse";
 import { DEFAULT_POLICIES } from "@/lib/customer-transfer/constants";
 import {
+  claimNextTransferJob,
   requeueStaleTransferJobs,
+  renewTransferLease,
   runTransferQueueOnce,
 } from "@/lib/customer-transfer/worker";
 
@@ -1901,6 +1907,134 @@ describeIntegration("Kundeoverføring mot ekte PostgreSQL", () => {
       where: { id: expired.id },
     });
     expect(after?.status).toBe("EXPIRED");
+  });
+
+  it("claimer med lease, fornyer bare for eier og dead-letterer etter maks forsøk", async () => {
+    const job = await createTransferJob({
+      actorId: ids.adminId,
+      kind: "EXPORT",
+      status: "PENDING",
+      expiresAt: new Date(Date.now() + 60 * 60_000),
+    });
+    const claimed = await claimNextTransferJob({
+      workerId: "it-transfer-worker-1",
+      leaseMs: 60_000,
+      maxAttempts: 3,
+    });
+    expect(claimed).not.toBeNull();
+    if (!claimed) return;
+    expect(claimed.status).toBe("RUNNING");
+    expect(claimed.leaseOwner).toBe("it-transfer-worker-1");
+    expect(claimed.leaseExpiresAt).toBeTruthy();
+    expect(claimed.attempts).toBeGreaterThanOrEqual(1);
+
+    await expect(
+      renewTransferLease(claimed.id, "it-transfer-worker-1", { leaseMs: 60_000 }),
+    ).resolves.toBe(true);
+    await expect(
+      renewTransferLease(claimed.id, "it-transfer-worker-2", { leaseMs: 60_000 }),
+    ).resolves.toBe(false);
+
+    // Utløpt lease under maks forsøk: tilbake til køen uten eier.
+    await prisma.customerTransferJob.update({
+      where: { id: claimed.id },
+      data: {
+        attempts: 2,
+        leaseExpiresAt: new Date(Date.now() - 60_000),
+      },
+    });
+    expect(await requeueStaleTransferJobs()).toBeGreaterThanOrEqual(1);
+    const requeued = await prisma.customerTransferJob.findUniqueOrThrow({
+      where: { id: claimed.id },
+    });
+    expect(requeued.status).toBe("PENDING");
+    expect(requeued.leaseOwner).toBeNull();
+    expect(requeued.leaseExpiresAt).toBeNull();
+
+    // Samme jobb på nytt med utløpt lease og maks forsøk nådd: dead-letter.
+    await prisma.customerTransferJob.update({
+      where: { id: claimed.id },
+      data: {
+        status: "RUNNING",
+        attempts: 3,
+        leaseOwner: "doed-worker",
+        leaseExpiresAt: new Date(Date.now() - 60_000),
+      },
+    });
+    await requeueStaleTransferJobs();
+    const dead = await prisma.customerTransferJob.findUniqueOrThrow({
+      where: { id: claimed.id },
+    });
+    expect(dead.status).toBe("FAILED");
+    expect(dead.lastError).toBe("customer_transfer.worker_attempts_exhausted");
+    expect(dead.errorJson).toMatchObject({
+      code: "customer_transfer.worker_attempts_exhausted",
+      messageKey: "errors.customerTransfer.workerAttemptsExhausted",
+      stage: "worker",
+    });
+
+    await removeJobStaging(claimed.id);
+    await prisma.customerTransferJob.deleteMany({
+      where: { id: { in: [job.id, claimed.id] } },
+    });
+  });
+
+  it("laster ned kryptert eksport og nøkkelfil med verifisert artifact-sjekksum", async () => {
+    const previous = process.env.CUSTOMER_TRANSFER_EXPORT_PASSPHRASE;
+    const passphrase = "integrasjon eksport passfrase 123";
+    process.env.CUSTOMER_TRANSFER_EXPORT_PASSPHRASE = passphrase;
+    try {
+      const artifact = encryptPackageBuffer(packageBuffer, passphrase);
+      const job = await createTransferJob({
+        actorId: ids.adminId,
+        kind: "EXPORT",
+        status: "READY",
+        packageChecksum,
+        expiresAt: new Date(Date.now() + 60 * 60_000),
+      });
+      const stagingPath = await writeStagedPackage(
+        job.id,
+        artifact,
+        "package.fsmenc",
+      );
+      await prisma.customerTransferJob.update({
+        where: { id: job.id },
+        data: {
+          stagingPath,
+          sourceInstanceId: "it-instance",
+          schemaVersion: "1.1",
+          resultJson: {
+            encrypted: true,
+            packageSize: packageBuffer.length,
+            artifactChecksum: sha256Hex(artifact),
+            artifactSize: artifact.length,
+          },
+        },
+      });
+
+      const key = await downloadExportKey(admin, job.id);
+      expect(key.ok).toBe(true);
+      if (key.ok) expect(key.data.content).toContain(passphrase);
+
+      const download = await downloadExportPackage(admin, job.id);
+      expect(download.ok).toBe(true);
+      if (download.ok) {
+        expect(download.data.encrypted).toBe(true);
+        expect(download.data.fileName.endsWith(".fsmenc")).toBe(true);
+        expect(decryptPackageBuffer(download.data.buffer, passphrase)).toEqual(
+          packageBuffer,
+        );
+      }
+
+      await removeJobStaging(job.id);
+      await prisma.customerTransferJob.delete({ where: { id: job.id } });
+    } finally {
+      if (previous === undefined) {
+        delete process.env.CUSTOMER_TRANSFER_EXPORT_PASSPHRASE;
+      } else {
+        process.env.CUSTOMER_TRANSFER_EXPORT_PASSPHRASE = previous;
+      }
+    }
   });
 });
 

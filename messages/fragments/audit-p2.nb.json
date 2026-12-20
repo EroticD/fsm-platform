@@ -1,0 +1,64 @@
+{
+  "auditActions": {
+    "workOrder": {
+      "autoClosed": "Auto-lukket oppdrag: {title}"
+    },
+    "reportDefinition": {
+      "created": "Opprettet rapportdefinisjon «{name}»",
+      "updated": "Oppdaterte rapportdefinisjon «{name}»",
+      "deleted": "Slettet rapportdefinisjon «{name}»",
+      "exported": "Eksporterte rapport «{name}» som {format} for {from}–{to}",
+      "untitled": "Uten navn"
+    },
+    "priceBook": {
+      "created": "Opprettet prisbok: {name}",
+      "updated": "Oppdaterte prisbok: {name}",
+      "published": "Publiserte prisbok: {name}",
+      "unpublished": "Avpubliserte prisbok: {name}",
+      "deleted": "Slettet prisbok: {name}",
+      "itemAdded": "La til prisboklinje {label} ({tier}) i {book}",
+      "itemUpdated": "Oppdaterte prisboklinje {label} ({tier}) i {book}",
+      "itemRemoved": "Fjernet prisboklinje {label} ({tier}) fra {book}",
+      "appliedWithTier": "La til prisbok {book} ({tier}) i tilbudet {quote}",
+      "appliedWithoutTier": "La til prisbok {book} i tilbudet {quote}"
+    },
+    "purchasing": {
+      "invoiceCreated": "Opprettet leverandørfaktura {number}",
+      "invoiceUpdated": "Endret leverandørfaktura {number}",
+      "invoiceMatched": "Matchet leverandørfaktura {number}: {status}",
+      "invoiceStatusChanged": "Endret status på leverandørfaktura {number} til {status}",
+      "invoiceCredited": "Krediterte leverandørfaktura {number} via retur {returnNumber}",
+      "returnCreated": "Opprettet retur {number}",
+      "returnSent": "Sendte retur {number}",
+      "returnCancelled": "Kansellerte retur {number}",
+      "returnCredited": "Krediterte retur {number}",
+      "orderDispatched": "Sendte innkjøpsordre {number} via {method}",
+      "orderDispatchDownloaded": "Lastet ned utsending for {number} ({format})",
+      "reorderRuleCreated": "Opprettet etterfyllingsregel for {sku} {name}",
+      "reorderRuleUpdated": "Endret etterfyllingsregel for {sku} {name}",
+      "reorderRuleDeleted": "Slettet etterfyllingsregel for {sku} {name}",
+      "reorderOrderCreated": "Etterfylling opprettet innkjøpsordre {number}",
+      "reorderTriggered": "Utløste etterfylling for {sku} {name}",
+      "invoiceStatuses": {
+        "open": "Åpen",
+        "matched": "Matchet",
+        "approved": "Godkjent",
+        "paid": "Betalt",
+        "disputed": "Omstridt",
+        "credited": "Kreditert"
+      }
+    },
+    "maintenance": {
+      "enabled": "Slått på vedlikeholdsmodus",
+      "disabled": "Slått av vedlikeholdsmodus"
+    },
+    "customerTransfer": {
+      "exportStarted": "Startet kundeeksport for {count} kunder",
+      "exportBuilt": "Bygde kundeeksport for {count} kunder",
+      "exportFailed": "Kundeeksport feilet",
+      "exportKeyDownloaded": "Lastet ned eksportnøkkel: {checksum}",
+      "importDecryptFailed": "Kunne ikke dekryptere importpakke",
+      "importDecrypted": "Dekrypterte importpakke"
+    }
+  }
+}

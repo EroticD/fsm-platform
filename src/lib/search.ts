@@ -9,6 +9,12 @@ import { moduleIsOn } from "@/lib/modules";
 import { readModuleStates } from "@/server/modules";
 import { canViewAllDepartmentReports } from "@/lib/report-scope";
 import {
+  CUSTOMER_CONTACT_FIELDS,
+  FIELD_POLICY_MATRIX,
+  redactRecord,
+  type FieldPolicyMatrix,
+} from "@/lib/field-rbac";
+import {
   parseSearchFilters,
   workOrderFilterWhere,
   type SearchFilters,
@@ -102,6 +108,11 @@ export type SearchOptions = {
   filters?: SearchFilters;
   /** Intern sti som treffene kan bruke som «tilbake»-mål. */
   returnTo?: string;
+  /**
+   * Lagret feltpolicy. Sendes av serverkalleren; uten den brukes
+   * standardmatrisen slik at enhetstester kan kjøre uten database.
+   */
+  matrix?: FieldPolicyMatrix;
 };
 
 const DEFAULT_PAGE_SIZE = 5;
@@ -307,6 +318,7 @@ export async function performSearch(
 
   const includeCancelled = options.includeCancelled ?? false;
   const user = options.user;
+  const matrix = options.matrix ?? FIELD_POLICY_MATRIX;
   const returnTo = safeReturnTo(options.returnTo);
   const selectedTypes = filters.types ? new Set(filters.types) : null;
   const wants = (kind: string) => !selectedTypes || selectedTypes.has(kind);
@@ -983,6 +995,14 @@ export async function performSearch(
       total: totals.customer.total,
       capped: totals.customer.capped,
       items: rankedCustomers.map(({ item: c, score }) => {
+        // Kontaktfeltene på kundetreffet følger samme feltpolicy som
+        // kundekortet. Standardmatrisen gir full tilgang.
+        const safe = redactRecord(user, c, {
+          group: "customerContact",
+          fields: CUSTOMER_CONTACT_FIELDS,
+          customerId: c.id,
+          matrix,
+        });
         return {
           id: c.id,
           title: c.name,
@@ -1000,8 +1020,8 @@ export async function performSearch(
                 }
               : null,
             c.city ? { text: c.city } : null,
-            c.phone ? { text: c.phone } : null,
-            c.email ? { text: c.email } : null,
+            safe.phone ? { text: safe.phone } : null,
+            safe.email ? { text: safe.email } : null,
           ),
           href: `/kunder/${c.id}`,
           score,
@@ -1104,14 +1124,22 @@ export async function performSearch(
       total: totals.contact.total,
       capped: totals.contact.capped,
       items: rankedContacts.map(({ item: c, score }) => {
+        // Kontakttreff skriver aldri rå telefon/e-post når feltpolicyen sier
+        // at gruppen skal maskeres for rollen.
+        const safe = redactRecord(user, c, {
+          group: "customerContact",
+          fields: CUSTOMER_CONTACT_FIELDS,
+          customerId: c.customerId,
+          matrix,
+        });
         return {
           id: c.id,
           title: c.name,
           subtitleParts: subtitleParts(
             c.customer?.name ? { text: c.customer.name } : null,
             c.role ? { text: c.role } : null,
-            c.phone ? { text: c.phone } : null,
-            c.email ? { text: c.email } : null,
+            safe.phone ? { text: safe.phone } : null,
+            safe.email ? { text: safe.email } : null,
           ),
           href: `/kunder/${c.customerId}?tab=kontakter`,
           score,

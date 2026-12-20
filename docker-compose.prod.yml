@@ -17,10 +17,10 @@ x-logging: &default-logging
 
 services:
   postgres:
-    # Pinn til en konkret 15.x-minor (eller digest) i produksjon. Standard er
-    # 15.13, ikke den rullende 15-taggen. Vil du låse helt, bruk digest:
-    # POSTGRES_IMAGE=postgres:15.13@sha256:<digest>. Se docs/OPERATIONS.md.
-    image: ${POSTGRES_IMAGE:-postgres:15.13}
+    # Standard er 15.13 pinnet med digest (ikke den rullende 15-taggen).
+    # Oppdater digest-en bevisst etter docs/SUPPLY-CHAIN.md:
+    #   docker buildx imagetools inspect postgres:15.13
+    image: ${POSTGRES_IMAGE:-postgres:15.13@sha256:15d29ec7af31e0f60c2394ed5e3b4d45b6b8d78ffc6faf994e9796c1415b8785}
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-admin}

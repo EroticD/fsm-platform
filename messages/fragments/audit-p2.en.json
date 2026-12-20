@@ -1,0 +1,64 @@
+{
+  "auditActions": {
+    "workOrder": {
+      "autoClosed": "Auto-closed work order: {title}"
+    },
+    "reportDefinition": {
+      "created": "Created report definition «{name}»",
+      "updated": "Updated report definition «{name}»",
+      "deleted": "Deleted report definition «{name}»",
+      "exported": "Exported report «{name}» as {format} for {from}–{to}",
+      "untitled": "Untitled"
+    },
+    "priceBook": {
+      "created": "Created price book: {name}",
+      "updated": "Updated price book: {name}",
+      "published": "Published price book: {name}",
+      "unpublished": "Unpublished price book: {name}",
+      "deleted": "Deleted price book: {name}",
+      "itemAdded": "Added price book item {label} ({tier}) to {book}",
+      "itemUpdated": "Updated price book item {label} ({tier}) in {book}",
+      "itemRemoved": "Removed price book item {label} ({tier}) from {book}",
+      "appliedWithTier": "Added price book {book} ({tier}) to quote {quote}",
+      "appliedWithoutTier": "Added price book {book} to quote {quote}"
+    },
+    "purchasing": {
+      "invoiceCreated": "Created supplier invoice {number}",
+      "invoiceUpdated": "Updated supplier invoice {number}",
+      "invoiceMatched": "Matched supplier invoice {number}: {status}",
+      "invoiceStatusChanged": "Changed status of supplier invoice {number} to {status}",
+      "invoiceCredited": "Credited supplier invoice {number} via return {returnNumber}",
+      "returnCreated": "Created return {number}",
+      "returnSent": "Sent return {number}",
+      "returnCancelled": "Cancelled return {number}",
+      "returnCredited": "Credited return {number}",
+      "orderDispatched": "Sent purchase order {number} via {method}",
+      "orderDispatchDownloaded": "Downloaded dispatch for {number} ({format})",
+      "reorderRuleCreated": "Created reorder rule for {sku} {name}",
+      "reorderRuleUpdated": "Updated reorder rule for {sku} {name}",
+      "reorderRuleDeleted": "Deleted reorder rule for {sku} {name}",
+      "reorderOrderCreated": "Reorder created purchase order {number}",
+      "reorderTriggered": "Triggered reorder for {sku} {name}",
+      "invoiceStatuses": {
+        "open": "Open",
+        "matched": "Matched",
+        "approved": "Approved",
+        "paid": "Paid",
+        "disputed": "Disputed",
+        "credited": "Credited"
+      }
+    },
+    "maintenance": {
+      "enabled": "Enabled maintenance mode",
+      "disabled": "Disabled maintenance mode"
+    },
+    "customerTransfer": {
+      "exportStarted": "Started customer export for {count} customers",
+      "exportBuilt": "Built customer export for {count} customers",
+      "exportFailed": "Customer export failed",
+      "exportKeyDownloaded": "Downloaded export key: {checksum}",
+      "importDecryptFailed": "Could not decrypt import package",
+      "importDecrypted": "Decrypted import package"
+    }
+  }
+}

@@ -4,10 +4,23 @@ import {
   defaultPermissionsForRole,
   effectivePermissions,
   hasPermission,
+  isPermission,
+  PERMISSION_KEYS,
   PERMISSIONS,
   roleLabel,
   ROLE_LABEL_KEYS,
 } from "@/lib/permissions";
+
+const FIELD_PERMISSION_KEYS = [
+  "fields.customerContact",
+  "fields.billingAmounts",
+  "fields.reportSignatures",
+  "fields.payrollAmounts",
+] as const;
+
+function defaultActor(role: string) {
+  return { role, isActive: true, permissions: [] };
+}
 
 describe("rettigheter", () => {
   it("gir administrator alle rettigheter, også når permissions er tom", () => {
@@ -108,6 +121,58 @@ describe("rettigheter", () => {
     expect(
       cleanPermissions(["customers.manage", "customers.manage", "slett.alt"]),
     ).toEqual(["customers.manage"]);
+  });
+
+  it("godtar de fire feltnøklene som kjente rettigheter", () => {
+    for (const key of FIELD_PERMISSION_KEYS) {
+      expect(isPermission(key)).toBe(true);
+      expect(PERMISSION_KEYS).toContain(key);
+      const definition = PERMISSIONS.find((item) => item.key === key);
+      expect(definition?.group).toBe("Feltnivå");
+      expect(definition?.groupKey).toBe("settings.permissions.groups.fieldLevel");
+      const messageKey = `settings.permissions.items.${key.replace(/\./g, "_")}`;
+      expect(definition?.labelKey).toBe(`${messageKey}.label`);
+      expect(definition?.descriptionKey).toBe(`${messageKey}.description`);
+    }
+
+    expect(
+      cleanPermissions([
+        ...FIELD_PERMISSION_KEYS,
+        "fields.customerContact",
+        "ukjent.felt",
+      ]),
+    ).toEqual([...FIELD_PERMISSION_KEYS]);
+  });
+
+  it("gir ikke feltnøklene som standard til andre roller enn administrator", () => {
+    for (const role of ["OFFICE", "TECHNICIAN", "USER", "CUSTOMER"]) {
+      const defaults = defaultPermissionsForRole(role);
+      for (const key of FIELD_PERMISSION_KEYS) {
+        expect(defaults).not.toContain(key);
+      }
+    }
+
+    // Administrator beholder ALL_PERMISSIONS, også de nye nøklene.
+    for (const key of PERMISSION_KEYS) {
+      expect(defaultPermissionsForRole("ADMIN")).toContain(key);
+    }
+    expect(hasPermission(defaultActor("ADMIN"), "fields.billingAmounts")).toBe(
+      true,
+    );
+    expect(hasPermission(defaultActor("OFFICE"), "fields.billingAmounts")).toBe(
+      false,
+    );
+    expect(
+      hasPermission(defaultActor("TECHNICIAN"), "fields.billingAmounts"),
+    ).toBe(false);
+
+    // En eksplisitt tildeling på brukeren godtas fortsatt.
+    const granted = {
+      role: "TECHNICIAN",
+      isActive: true,
+      permissions: ["fields.billingAmounts"],
+    };
+    expect(hasPermission(granted, "fields.billingAmounts")).toBe(true);
   });
 
   it("gir alle rettigheter i18n-nøkler for etikett og beskrivelse", () => {

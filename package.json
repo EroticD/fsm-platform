@@ -1,7 +1,7 @@
 {
   "name": "fsm-platform",
   "type": "module",
-  "version": "0.9.18",
+  "version": "0.9.24",
   "private": true,
   "license": "BUSL-1.1",
   "engines": {
@@ -22,6 +22,7 @@
     "seed": "node scripts/seed.mjs",
     "seed:e2e": "node scripts/seed-e2e.mjs",
     "seed:demo": "tsx scripts/seed-demo.ts",
+    "seed:demo:en": "tsx scripts/seed-demo-en.ts",
     "screenshots": "node scripts/capture-screenshots.mjs",
     "screenshots:all": "node scripts/capture-all-screenshots.mjs",
     "screenshots:manual": "node scripts/capture-manual-screenshots.mjs",
@@ -43,6 +44,7 @@
     "transfer:encrypt": "tsx scripts/transfer-encrypt.ts",
     "transfer:decrypt": "tsx scripts/transfer-decrypt.ts",
     "transfer:reconcile": "tsx scripts/reconcile-transfers.ts",
+    "transfer:worker": "tsx scripts/customer-transfer-worker.ts",
     "storage:migrate": "tsx scripts/migrate-uploads-to-s3.ts",
     "uploads:dedupe": "tsx scripts/dedupe-uploads.ts",
     "pdfs:compress": "tsx scripts/compress-pdfs.ts",

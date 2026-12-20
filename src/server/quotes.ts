@@ -23,6 +23,7 @@ import {
 } from "@/lib/billing";
 import { assertModule } from "./modules";
 import { enqueueQuoteSentEmail } from "./email-outbox";
+import { loadPriceBookForQuote } from "./price-books";
 import {
   can,
   fail,
@@ -518,6 +519,172 @@ export async function updateQuote(
     });
   });
   return ok({ id: cleanId });
+}
+
+export type ApplyPriceBookInput = {
+  priceBookId?: unknown;
+  tier?: unknown;
+};
+
+/**
+ * Legger inn én tier (GOOD/BETTER/BEST) eller hele prisboken i en tilbudskladd.
+ *
+ * Eksisterende linjer beholdes og regnes om med samme MVA-logikk som
+ * `updateQuote`/`createQuote` via `calculateDocument` og `writeLines`. En linje
+ * med samme beskrivelse oppdateres i stedet for å dupliseres, slik at samme
+ * prisbok kan legges inn flere ganger uten å blåse opp tilbudet. Tilbudets
+ * avdelingssperre og lås (bare DRAFT) gjelder som for andre tilbudsendringer.
+ */
+export async function applyPriceBookToQuote(
+  actor: ServiceActor,
+  quoteId: string,
+  input: ApplyPriceBookInput,
+): Promise<
+  ServiceResult<{
+    quoteId: string;
+    addedLines: number;
+    updatedLines: number;
+    totalLines: number;
+    total: string;
+  }>
+> {
+  await assertModule("quotes");
+  const denied = requireManage(actor);
+  if (denied) return denied;
+
+  const cleanId = id(quoteId);
+  if (!cleanId) return fail("not_found");
+
+  const existing = await prisma.quote.findFirst({
+    where: { id: cleanId, AND: [quoteScopeFor(actor)] },
+    select: {
+      id: true,
+      status: true,
+      title: true,
+      currency: true,
+      vatRate: true,
+      lines: { orderBy: { sortOrder: "asc" } },
+    },
+  });
+  if (!existing) return fail("not_found");
+  if (existing.status !== "DRAFT") {
+    return fail("conflict", { code: "quote.locked" satisfies ErrorCode });
+  }
+
+  const bookResult = await loadPriceBookForQuote(
+    actor,
+    input.priceBookId,
+    input.tier,
+  );
+  if (!bookResult.ok) return bookResult;
+  const { book, items } = bookResult.data;
+
+  if (book.currency !== existing.currency) {
+    return fail("conflict", { code: "pricebook.currency" satisfies ErrorCode });
+  }
+
+  const fallbackVatRate = new Prisma.Decimal(
+    normalizeVatRate(existing.vatRate),
+  );
+  const lines: NormalizedLine[] = existing.lines.map((line) => ({
+    description: line.description,
+    quantity: new Prisma.Decimal(line.quantity),
+    unit: line.unit,
+    unitPrice: new Prisma.Decimal(line.unitPrice),
+    vatRate: new Prisma.Decimal(line.vatRate),
+  }));
+
+  let addedLines = 0;
+  let updatedLines = 0;
+  for (const item of items) {
+    const label = cleanText(item.label, { maxLength: LIMITS.title });
+    if (!label) continue;
+    const itemDescription = cleanText(item.description, {
+      maxLength: LIMITS.text,
+    });
+    // QuoteLine har bare ett beskrivelsesfelt. Etiketten og beskrivelsen fra
+    // prisboken flettes derfor sammen her, og samme streng brukes som nøkkel
+    // når linjen oppdateres ved en ny innsetting.
+    const description = (itemDescription
+      ? `${label} – ${itemDescription}`
+      : label
+    ).slice(0, LIMITS.title);
+    const quantity = parseMoney(item.quantity);
+    const unitPrice = parseMoney(item.salesPrice);
+    if (!quantity || quantity.lte(0) || quantity.gt(MAX_QUANTITY)) {
+      return fail("invalid");
+    }
+    if (!unitPrice || unitPrice.lt(0) || unitPrice.gt(MAX_UNIT_PRICE)) {
+      return fail("invalid");
+    }
+    const unit = cleanText(item.unit, { maxLength: LIMITS.short }) || "stk";
+    const existingIndex = lines.findIndex(
+      (line) => line.description === description,
+    );
+    if (existingIndex >= 0) {
+      lines[existingIndex] = {
+        ...lines[existingIndex],
+        unit,
+        quantity,
+        unitPrice,
+      };
+      updatedLines += 1;
+    } else {
+      lines.push({
+        description,
+        quantity,
+        unit,
+        unitPrice,
+        vatRate: fallbackVatRate,
+      });
+      addedLines += 1;
+    }
+  }
+
+  if (lines.length === 0 || lines.length > MAX_LINES) return fail("invalid");
+  const calculated = calculateDocument(toRawLines(lines), existing.vatRate);
+
+  const committed = await prisma.$transaction(async (tx) => {
+    const updated = await tx.quote.updateMany({
+      where: { id: cleanId, status: "DRAFT" },
+      data: {
+        subtotal: new Prisma.Decimal(calculated.subtotal),
+        vatTotal: new Prisma.Decimal(calculated.vatTotal),
+        total: new Prisma.Decimal(calculated.total),
+      },
+    });
+    if (updated.count === 0) return false;
+    await writeLines(tx, cleanId, calculated);
+    await audit(tx, {
+      entityType: "Quote",
+      entityId: cleanId,
+      action: `La til prisbok ${book.name}${book.tier ? ` (${book.tier})` : ""} i tilbudet ${existing.title}`.slice(
+        0,
+        200,
+      ),
+      actor: toAuditActor(actor),
+      actionCode: "quote.pricebook.applied",
+      metadata: {
+        priceBookId: book.id,
+        tier: book.tier ?? "ALL",
+        addedLines,
+        updatedLines,
+        total: calculated.total,
+      },
+    });
+    return true;
+  });
+  if (!committed) {
+    return fail("conflict", { code: "quote.locked" satisfies ErrorCode });
+  }
+
+  return ok({
+    quoteId: cleanId,
+    addedLines,
+    updatedLines,
+    totalLines: calculated.lines.length,
+    total: calculated.total,
+  });
 }
 
 async function snapshotQuote(

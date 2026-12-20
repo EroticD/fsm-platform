@@ -5,6 +5,7 @@ import { parseSearchFilters } from "@/lib/search-filters";
 import { getCurrentUser } from "@/lib/session";
 import { allowRequestDb } from "@/lib/rate-limit-db";
 import { logSearch } from "@/server/search-analytics";
+import { loadFieldPolicyMatrix } from "@/server/field-policy";
 
 const MAX_QUERY_LENGTH = 100;
 const DEFAULT_PAGE_SIZE = 5;
@@ -42,6 +43,7 @@ export async function GET(request: Request) {
   const started = Date.now();
   const results = await performSearch(q, {
     user: currentUser,
+    matrix: await loadFieldPolicyMatrix(),
     includeCancelled,
     page,
     pageSize,

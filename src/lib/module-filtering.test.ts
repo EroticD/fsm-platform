@@ -132,7 +132,7 @@ describe("innstillingsfaner med moduler", () => {
   });
 
   it("faller tilbake til en tillatt fane når en modulfane er av", () => {
-    expect(chooseSettingsTab("sla", allAdmin, coreOnly)).toBe("branding");
+    expect(chooseSettingsTab("sla", allAdmin, coreOnly)).toBe("ansatte");
     expect(
       chooseSettingsTab("sla", allAdmin, ["core", "contracts"]),
     ).toBe("sla");

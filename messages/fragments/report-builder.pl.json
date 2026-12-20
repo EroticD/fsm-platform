@@ -1,0 +1,137 @@
+{
+  "reportBuilder": {
+    "meta": {
+      "title": "Kreator raportów"
+    },
+    "title": "Kreator raportów",
+    "subtitle": "Twórz własne raporty z wybieranych sekcji, zapisuj definicje i eksportuj do CSV lub PDF.",
+    "open": "Kreator raportów",
+    "backToProfitability": "Powrót do rentowności",
+    "errors": {
+      "invalid": "Ustawienia są nieprawidłowe. Sprawdź okres, sekcje i nazwę.",
+      "forbidden": "Nie masz dostępu do tego raportu.",
+      "notFound": "Nie znaleziono definicji raportu.",
+      "conflict": "Masz już raport o tej nazwie.",
+      "tooLarge": "Zbiór danych jest zbyt duży. Wybierz krótszy okres lub węższy filtr.",
+      "generic": "Coś poszło nie tak. Spróbuj ponownie."
+    },
+    "builder": {
+      "title": "Zbuduj raport",
+      "sectionsLegend": "Sekcje",
+      "sectionsHint": "Wybierz sekcje, które mają znaleźć się w raporcie.",
+      "filtersLegend": "Filtry",
+      "preview": "Odśwież podgląd",
+      "previewing": "Odświeżanie …",
+      "name": "Nazwa raportu",
+      "description": "Opis",
+      "descriptionPlaceholder": "Krótki opis raportu (opcjonalnie)",
+      "allowedRolesLegend": "Dozwolone role",
+      "allowedRolesHint": "Pusty wybór oznacza, że każdy z dostępem do rentowności może uruchomić raport. Jeśli wybierzesz role, tylko one mogą uruchomić udostępnioną definicję.",
+      "save": "Zapisz raport",
+      "saving": "Zapisywanie …",
+      "update": "Zaktualizuj raport",
+      "new": "Nowy raport",
+      "cancelEdit": "Anuluj edycję",
+      "saved": "Raport został zapisany.",
+      "deleted": "Raport został usunięty.",
+      "exportCsv": "Eksportuj CSV",
+      "exportPdf": "Eksportuj PDF"
+    },
+    "filters": {
+      "from": "Od",
+      "to": "Do",
+      "department": "Dział",
+      "customer": "Klient",
+      "technician": "Technik",
+      "allDepartments": "Wszystkie działy",
+      "allCustomers": "Wszyscy klienci",
+      "allTechnicians": "Wszyscy technicy"
+    },
+    "sections": {
+      "title": "Sekcje",
+      "revenue": "Przychód",
+      "costs": "Koszty",
+      "margin": "Marża",
+      "hours": "Godziny",
+      "orders": "Zlecenia",
+      "invoices": "Faktury",
+      "expenses": "Wydatki"
+    },
+    "metrics": {
+      "revenue": {
+        "estimated": "Szacowany przychód",
+        "actual": "Rzeczywisty przychód",
+        "actualAvailable": "Rzeczywisty przychód dostępny"
+      },
+      "costs": {
+        "estimated": "Szacowany koszt"
+      },
+      "margin": {
+        "estimated": "Szacowana marża"
+      },
+      "hours": {
+        "work": "Godziny pracy",
+        "travel": "Godziny dojazdu",
+        "total": "Łącznie godzin",
+        "available": "Dostępne godziny",
+        "utilization": "Wykorzystanie"
+      },
+      "orders": {
+        "total": "Łącznie zleceń",
+        "completed": "Zakończone zlecenia",
+        "cancelled": "Anulowane zlecenia",
+        "open": "Otwarte zlecenia",
+        "completionRate": "Wskaźnik ukończenia",
+        "firstTimeFixRate": "Naprawa przy pierwszej wizycie",
+        "deviations": "Odchylenia w raportach"
+      },
+      "invoices": {
+        "available": "Faktury dostępne",
+        "count": "Liczba faktur",
+        "orders": "Zafakturowane zlecenia"
+      },
+      "expenses": {
+        "available": "Wydatki dostępne",
+        "count": "Liczba wydatków",
+        "amount": "Kwota wydatków",
+        "vat": "VAT od wydatków"
+      }
+    },
+    "flags": {
+      "yes": "tak",
+      "no": "nie",
+      "masked": "••••",
+      "empty": "–"
+    },
+    "unitsShort": {
+      "hour": "h",
+      "percent": "%"
+    },
+    "preview": {
+      "title": "Podgląd",
+      "metric": "Wskaźnik",
+      "value": "Wartość",
+      "noName": "Bez nazwy",
+      "maskedNote": "Zamaskowane pola są wyświetlane jako ••••, ponieważ polityka pól ukrywa kwoty dla Twojej roli.",
+      "empty": "Nie wybrano sekcji.",
+      "emptySection": "Brak wskaźników w tej sekcji."
+    },
+    "saved": {
+      "title": "Zapisane raporty",
+      "description": "Zapisane definicje, które posiadasz lub do których masz dostęp do uruchamiania.",
+      "empty": "Brak zapisanych raportów.",
+      "load": "Wczytaj",
+      "delete": "Usuń",
+      "deleting": "Usuwanie …",
+      "exportCsv": "CSV",
+      "exportPdf": "PDF",
+      "roles": "Role: {roles}",
+      "allRoles": "Wszyscy z dostępem",
+      "updated": "Zaktualizowano {date}",
+      "ownedByOther": "Udostępnione przez innego użytkownika"
+    }
+  },
+  "nav": {
+    "reportBuilder": "Kreator raportów"
+  }
+}

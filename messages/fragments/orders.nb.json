@@ -1101,6 +1101,14 @@
       "bookingCreated": "Kunde booket nytt oppdrag: {title}",
       "rescheduleRequested": "Kunden ba om ny tid",
       "bookingCancelled": "Kunden kansellerte bestillingen"
+    },
+    "export": {
+      "invoicesCsv": "Eksporterte {count} fakturaer som CSV",
+      "portalWorkOrders": "Eksporterte egne oppdrag ({count} rader) etter innsynsrett",
+      "evidencePackage": "Eksporterte bevispakke for oppdraget «{title}» ({files} filer, {missing} manglende)",
+      "auditLogZip": "Eksporterte {count} revisjonslogger som ZIP-arkiv",
+      "profitabilityReport": "Eksporterte lønnsomhetsrapport for {from}–{to}",
+      "payrollBasis": "Eksporterte lønnsgrunnlag {from}–{to}"
     }
   }
 }

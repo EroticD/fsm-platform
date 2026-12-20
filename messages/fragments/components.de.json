@@ -1,0 +1,18 @@
+{
+  "components": {
+    "login": {
+      "demo": {
+        "heading": "Demo-Konten",
+        "description": "Dies ist eine öffentliche Demo-Umgebung. Die Daten werden jede Stunde zurückgesetzt, und jeder kann sich mit den untenstehenden Konten anmelden.",
+        "credentialsLabel": "E-Mail und Passwort",
+        "useAccount": "Als {name} anmelden",
+        "roles": {
+          "admin": "Administrator",
+          "office": "Büro",
+          "technician": "Techniker",
+          "customer": "Kunde"
+        }
+      }
+    }
+  }
+}

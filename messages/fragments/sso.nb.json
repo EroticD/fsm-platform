@@ -110,7 +110,14 @@
         "billingAmounts": "Faktura- og betalingsbeløp",
         "reportSignatures": "Rapportsignaturer",
         "payrollAmounts": "Lønns- og utleggsbeløp"
-      }
+      },
+      "save": "Lagre matrise",
+      "saved": "Matrisen er lagret.",
+      "error": "Kunne ikke lagre matrisen.",
+      "reset": "Nullstill til standard",
+      "lockedAdmin": "Administrator har alltid full tilgang.",
+      "lockedRole": "Denne rollen kan ikke heves over standardnivået for gruppen.",
+      "helpText": "Endringer gjelder nye forespørsler og påvirker ikke lagrede PDF-er eller revisjoner. Eksplisitt feltnøkkel på en bruker eller rolle utvider til full tilgang for den aktøren."
     }
   },
   "saml": {

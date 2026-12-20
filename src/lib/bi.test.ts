@@ -7,12 +7,14 @@ import {
   hourlyRateOreForItems,
   netInvoiceRevenueOre,
   normalizeBiFilters,
+  redactProfitability,
   summarizeProfitability,
   type BiInvoice,
   type BiOrder,
   type BiStaff,
   type BiSummary,
 } from "./bi";
+import { FIELD_POLICY_MATRIX } from "./field-rbac";
 
 const VISIT = {
   startsAt: new Date("2026-11-02T08:00:00.000Z"),
@@ -539,5 +541,116 @@ describe("CSV-eksport", () => {
     expect(biCsvFileName({ ...filters, from: "2026-11-01", to: "2026-11-30" })).toBe(
       "lonnsomhet-2026-11-01-2026-11-30.csv",
     );
+  });
+});
+
+describe("redactProfitability", () => {
+  it("lar ADMIN og OFFICE med standardmatrisen få uendret kopi", () => {
+    const data = summary([order()], 50_000);
+
+    for (const role of ["ADMIN", "OFFICE"] as const) {
+      const result = redactProfitability(
+        { id: `${role.toLowerCase()}-1`, role, isActive: true },
+        data,
+      );
+      expect(result).toEqual(data);
+      expect(result).not.toBe(data);
+      expect(result.redactedFields).toBeUndefined();
+    }
+  });
+
+  it("maskerer inntekt og kostnad for montør", () => {
+    const data = summary([order()], 50_000);
+    const result = redactProfitability(
+      { id: "tech-1", role: "TECHNICIAN", isActive: true },
+      data,
+    );
+
+    expect(result.revenue.estimatedRevenueOre).toBeNull();
+    expect(result.revenue.actualRevenueOre).toBeNull();
+    expect(result.revenue.estimatedCostOre).toBeNull();
+    expect(result.revenue.costRateOrePerHour).toBeNull();
+    expect(result.revenue.estimatedProfitOre).toBeNull();
+    expect(result.perOrder[0].estimatedRevenueOre).toBeNull();
+    expect(result.perOrder[0].hourlyRateOre).toBeNull();
+    expect(result.perCustomer[0].estimatedRevenueOre).toBeNull();
+    expect(result.perTechnician[0].estimatedRevenueOre).toBeNull();
+    // Ikke-pengefelter er fortsatt synlige.
+    expect(result.perOrder[0].totalMinutes).toBe(85);
+    expect(result.redactedFields).toContain("revenue.estimatedRevenueOre");
+    expect(result.redactedFields).toContain("revenue.estimatedCostOre");
+    expect(result.redactedFields).toContain("revenue.estimatedProfitOre");
+  });
+
+  it("maskerer BI-skjerm og CSV når OFFICE mangler billingAmounts", () => {
+    const matrix = structuredClone(FIELD_POLICY_MATRIX);
+    matrix.billingAmounts.OFFICE = "none";
+    const data = summary([order()], 50_000);
+    const result = redactProfitability(
+      { id: "office-1", role: "OFFICE", isActive: true },
+      data,
+      {},
+      matrix,
+    );
+
+    expect(result.revenue.estimatedRevenueOre).toBeNull();
+    expect(result.revenue.estimatedProfitOre).toBeNull();
+    // Kostnad følger payrollAmounts, som fortsatt er full for OFFICE.
+    expect(result.revenue.estimatedCostOre).toBe(data.revenue.estimatedCostOre);
+    expect(result.revenue.costRateOrePerHour).toBe(50_000);
+
+    const csv = buildBiCsv(result);
+    expect(csv).toContain("••••");
+    expect(csv).not.toContain("1000.00");
+  });
+
+  it("maskerer kostnadssats og resultat når payrollAmounts mangler", () => {
+    const matrix = structuredClone(FIELD_POLICY_MATRIX);
+    matrix.payrollAmounts.OFFICE = "none";
+    const data = summary([order()], 50_000);
+    const result = redactProfitability(
+      { id: "office-1", role: "OFFICE", isActive: true },
+      data,
+      {},
+      matrix,
+    );
+
+    expect(result.revenue.estimatedRevenueOre).toBe(100_000);
+    expect(result.revenue.estimatedCostOre).toBeNull();
+    expect(result.revenue.costRateOrePerHour).toBeNull();
+    expect(result.revenue.estimatedProfitOre).toBeNull();
+
+    const csv = buildBiCsv(result);
+    expect(csv).toContain("••••");
+    expect(csv).toContain("Intern sats •••• kr/t");
+    expect(csv).not.toContain("500.00");
+  });
+
+  it("skjuler andre tekniker-rader når billingAmounts er own", () => {
+    const matrix = structuredClone(FIELD_POLICY_MATRIX);
+    matrix.billingAmounts.USER = "own";
+    const data = summary(
+      [
+        order(),
+        order({
+          id: "wo-2",
+          reference: "O-2",
+          technicians: [{ id: "tech-2", name: "Kari Montør" }],
+          visits: [{ ...VISIT, technicianIds: ["tech-2"] }],
+        }),
+      ],
+      50_000,
+    );
+
+    const result = redactProfitability(
+      { id: "tech-2", role: "USER", isActive: true },
+      data,
+      {},
+      matrix,
+    );
+
+    expect(result.perTechnician.map((row) => row.id)).toEqual(["tech-2"]);
+    expect(result.revenue.estimatedRevenueOre).toBeNull();
+    expect(result.redactedFields).toContain("perTechnician");
   });
 });

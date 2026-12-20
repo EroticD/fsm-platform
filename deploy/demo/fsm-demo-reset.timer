@@ -1,0 +1,12 @@
+[Unit]
+Description=FSM demomiljø: nullstilling hver time
+
+[Timer]
+OnCalendar=hourly
+# Ikke kjør en tapt kjøring ved oppstart – neste hele time tar det uansett.
+Persistent=false
+AccuracySec=1min
+Unit=fsm-demo-reset.service
+
+[Install]
+WantedBy=timers.target

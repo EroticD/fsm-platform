@@ -38,7 +38,6 @@ import {
 } from "@/lib/visit-status";
 import { formatDurationMinutes } from "@/lib/duration";
 import {
-  ongoingWorkMinutes,
   summarizeWorkOrderTime,
   visitTimeMetrics,
 } from "@/lib/visit-time";
@@ -59,15 +58,25 @@ import {
   workOrderStatusDisplayLabel,
 } from "@/server/work-order-status-settings";
 import {
+  abortVisitTravel,
+  abortVisitWork,
   addComment,
   addTechnician,
   addTemplate,
   finishVisitTravelFrom,
+  pauseVisitTime,
+  resumeVisitTime,
   setVisitStatus,
+  startVisitWork,
   updateStatus,
 } from "./actions";
 import VisitStatusButton from "./visit-status-button";
+import FieldTimeActionForm from "@/components/field/FieldTimeActionForm";
 import { workOrderAddress } from "@/lib/address";
+import {
+  departmentAutoClosePolicy,
+  fieldAutoCloseHint,
+} from "@/lib/work-order-auto-close";
 
 /** Field Pulse-flater. Samme verdier som app-skallet, skrevet direkte. */
 const FIELD_APP = "field-app";
@@ -131,6 +140,11 @@ const VISIT_ERROR_KEYS: Record<string, string> = {
   visitLocked: "orders.fieldDetail.visits.errors.visitLocked",
   statusTransition: "orders.fieldDetail.visits.errors.statusTransition",
   noChange: "orders.fieldDetail.visits.errors.noChange",
+  alreadyPaused: "orders.fieldDetail.visits.timeControls.errors.alreadyPaused",
+  notPaused: "orders.fieldDetail.visits.timeControls.errors.notPaused",
+  noActiveWorkSession:
+    "orders.fieldDetail.visits.timeControls.errors.noActiveWorkSession",
+  invalidState: "orders.fieldDetail.visits.timeControls.errors.invalidState",
   forbidden: "orders.fieldDetail.visits.errors.forbidden",
   notFound: "orders.fieldDetail.visits.errors.notFound",
   conflict: "orders.fieldDetail.visits.errors.conflict",
@@ -443,6 +457,8 @@ export default async function TechnicianWorkOrderPage({
               user: { select: { id: true, name: true, email: true } },
             },
           },
+          timePauses: { orderBy: { startedAt: "asc" } },
+          workSessions: { orderBy: { startedAt: "asc" } },
         },
         orderBy: [{ startsAt: "asc" }, { sequence: "asc" }],
       },
@@ -645,6 +661,24 @@ export default async function TechnicianWorkOrderPage({
   const visits = (workOrder.visits ?? []).filter(
     (visit) => visit.status !== "CANCELLED",
   );
+  // Tidsberegningen i `visit-time` forventer `pauses`; databasen kaller
+  // relasjonen `timePauses`. Normaliser én gang per visitt.
+  const withTimeInputs = <
+    T extends {
+      timePauses?: Array<{ phase: string; startedAt: Date; endedAt: Date | null }>;
+      workSessions?: Array<{
+        startedAt: Date;
+        endedAt: Date | null;
+        endReason?: string | null;
+      }>;
+    },
+  >(
+    visit: T,
+  ) => ({
+    ...visit,
+    pauses: visit.timePauses ?? [],
+    workSessions: visit.workSessions ?? [],
+  });
   const openVisits = visits.filter(
     (visit) => !isTerminalVisitStatus(visit.status),
   );
@@ -692,20 +726,51 @@ export default async function TechnicianWorkOrderPage({
       currentVisit.status === "DONE" &&
       !currentVisit.travelFromEndedAt,
   );
-  const currentMetrics = currentVisit
-    ? visitTimeMetrics(currentVisit, now)
-    : null;
-  const orderTime = summarizeWorkOrderTime(visits);
-  const liveWorkMinutes = visits.reduce(
-    (sum, visit) =>
-      visit.doneAt ? sum : sum + (ongoingWorkMinutes(visit, now) ?? 0),
-    0,
+  // Pausetid og arbeidsøkter avgjør om tiden står stille og om en aktiv
+  // arbeidsøkt kan avbrytes eller må gjenopptas/startes på nytt.
+  const currentVisitPauses = currentVisit?.timePauses ?? [];
+  const currentVisitWorkSessions = currentVisit?.workSessions ?? [];
+  const currentVisitPaused = currentVisitPauses.some(
+    (pause) => pause.endedAt === null,
   );
-  const orderWorkMinutes = orderTime.workMinutes + liveWorkMinutes;
-  const orderTotalMinutes = orderTime.totalMinutes + liveWorkMinutes;
+  const currentVisitHasWorkHistory = currentVisitWorkSessions.length > 0;
+  const currentVisitHasActiveWorkSession =
+    currentVisit?.status === "ON_SITE" &&
+    (currentVisitWorkSessions.some((session) => session.endedAt === null) ||
+      currentVisitWorkSessions.length === 0);
+  const currentMetrics = currentVisit
+    ? visitTimeMetrics(withTimeInputs(currentVisit), now)
+    : null;
+  const orderTime = summarizeWorkOrderTime(visits.map(withTimeInputs));
+  // `summarizeWorkOrderTime` regner pågående økter fram til nå (og trekker fra
+  // aktiv pause), så den aktive økten skal ikke legges til en gang til.
+  const orderWorkMinutes = orderTime.workMinutes;
+  const orderTotalMinutes = orderTime.totalMinutes;
   const pendingTravelFrom = visits.filter(
     (visit) => visit.status === "DONE" && !visit.travelFromEndedAt,
   );
+  const autoCloseHint =
+    pendingTravelFrom.length > 0
+      ? fieldAutoCloseHint({
+          policy: departmentAutoClosePolicy(workOrder.department),
+          now,
+          workOrder: {
+            id: workOrder.id,
+            title: workOrder.title,
+            status: workOrder.status,
+            visits: visits.map((visit) => ({
+              id: visit.id,
+              status: visit.status,
+              startsAt: visit.startsAt,
+              doneAt: visit.doneAt,
+              travelFromEndedAt: visit.travelFromEndedAt,
+              technicianIds: visit.technicians.map(
+                (technician) => technician.userId,
+              ),
+            })),
+          },
+        })
+      : null;
   const visitErrorKey = visitError
     ? (VISIT_ERROR_KEYS[visitError] ?? VISIT_ERROR_KEYS.generic)
     : "";
@@ -1206,8 +1271,20 @@ export default async function TechnicianWorkOrderPage({
               )}
             </div>
             {currentVisit && (
-              <span className="inline-flex items-center rounded-full border border-signal/25 bg-field px-3 py-1 text-xs font-black uppercase tracking-wide text-signal">
-                {t(VISIT_STATUS_LABEL_KEYS[currentVisit.status])}
+              <span className="flex flex-wrap items-center gap-2">
+                {currentVisitPaused && (
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-warning/50 bg-warning/15 px-3 py-1 text-xs font-black uppercase tracking-wide text-warning"
+                  >
+                    <Icon name="clock" className="h-3.5 w-3.5" />
+                    {t("orders.fieldDetail.visits.timeControls.paused")}
+                  </span>
+                )}
+                <span className="inline-flex items-center rounded-full border border-signal/25 bg-field px-3 py-1 text-xs font-black uppercase tracking-wide text-signal">
+                  {t(VISIT_STATUS_LABEL_KEYS[currentVisit.status])}
+                </span>
               </span>
             )}
           </div>
@@ -1252,6 +1329,11 @@ export default async function TechnicianWorkOrderPage({
                 <p className="text-2xs font-black uppercase tracking-[0.14em] text-paper/50">
                   {t("orders.fieldDetail.visits.time.dayTitle")}
                 </p>
+                {currentVisitPaused && (
+                  <p className="mt-1 text-xs font-bold text-warning">
+                    {t("orders.fieldDetail.visits.timeControls.pausedHint")}
+                  </p>
+                )}
                 <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <div className="rounded-lg border border-[var(--field-line)] bg-surface/5 px-2.5 py-1.5">
                     <dt className="text-2xs font-black uppercase tracking-wide text-paper/50">
@@ -1371,7 +1453,7 @@ export default async function TechnicianWorkOrderPage({
                 </p>
                 <ol className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {visits.map((visit) => {
-                    const metrics = visitTimeMetrics(visit);
+                    const metrics = visitTimeMetrics(withTimeInputs(visit));
                     const finishHere =
                       canUpdate &&
                       !isClosed &&
@@ -1491,6 +1573,129 @@ export default async function TechnicianWorkOrderPage({
                 ) : null}
               </div>
 
+              {canUpdate &&
+                !isClosed &&
+                currentVisit &&
+                (currentVisit.status === "EN_ROUTE" ||
+                  currentVisit.status === "ON_SITE") && (
+                  <div
+                    className="flex flex-wrap items-center gap-2"
+                    data-visit-time-controls
+                  >
+                    {!currentVisitPaused &&
+                      (currentVisit.status === "EN_ROUTE" ||
+                        currentVisitHasActiveWorkSession) && (
+                        <FieldTimeActionForm
+                          action={pauseVisitTime}
+                          workOrderId={workOrderId}
+                          visitId={currentVisit.id}
+                          label={t(
+                            "orders.fieldDetail.visits.timeControls.pause",
+                          )}
+                          pendingLabel={t(
+                            "orders.fieldDetail.visits.timeControls.pending",
+                          )}
+                          offlineMessage={t(
+                            "orders.fieldDetail.visits.timeControls.offline",
+                          )}
+                          className={DARK_BUTTON}
+                        />
+                      )}
+                    {currentVisitPaused && (
+                      <FieldTimeActionForm
+                        action={resumeVisitTime}
+                        workOrderId={workOrderId}
+                        visitId={currentVisit.id}
+                        label={t(
+                          "orders.fieldDetail.visits.timeControls.resume",
+                        )}
+                        pendingLabel={t(
+                          "orders.fieldDetail.visits.timeControls.pending",
+                        )}
+                        offlineMessage={t(
+                          "orders.fieldDetail.visits.timeControls.offline",
+                        )}
+                        className="signal-button min-h-11 text-sm shadow-sm"
+                      />
+                    )}
+                    {currentVisit.status === "EN_ROUTE" && (
+                      <FieldTimeActionForm
+                        action={abortVisitTravel}
+                        workOrderId={workOrderId}
+                        visitId={currentVisit.id}
+                        label={t(
+                          "orders.fieldDetail.visits.timeControls.abortTravel",
+                        )}
+                        pendingLabel={t(
+                          "orders.fieldDetail.visits.timeControls.pending",
+                        )}
+                        offlineMessage={t(
+                          "orders.fieldDetail.visits.timeControls.offline",
+                        )}
+                        confirmTitle={t(
+                          "orders.fieldDetail.visits.timeControls.confirmTitle",
+                        )}
+                        confirmMessage={t(
+                          "orders.fieldDetail.visits.timeControls.abortTravelConfirm",
+                        )}
+                        confirmLabel={t(
+                          "orders.fieldDetail.visits.timeControls.abortTravelConfirmLabel",
+                        )}
+                        danger
+                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-risk/40 bg-risk/10 px-3 py-2 text-sm font-bold text-risk transition hover:bg-risk/15"
+                      />
+                    )}
+                    {currentVisit.status === "ON_SITE" &&
+                      currentVisitHasActiveWorkSession && (
+                        <FieldTimeActionForm
+                          action={abortVisitWork}
+                          workOrderId={workOrderId}
+                          visitId={currentVisit.id}
+                          label={t(
+                            "orders.fieldDetail.visits.timeControls.abortWork",
+                          )}
+                          pendingLabel={t(
+                            "orders.fieldDetail.visits.timeControls.pending",
+                          )}
+                          offlineMessage={t(
+                            "orders.fieldDetail.visits.timeControls.offline",
+                          )}
+                          confirmTitle={t(
+                            "orders.fieldDetail.visits.timeControls.confirmTitle",
+                          )}
+                          confirmMessage={t(
+                            "orders.fieldDetail.visits.timeControls.abortWorkConfirm",
+                          )}
+                          confirmLabel={t(
+                            "orders.fieldDetail.visits.timeControls.abortWorkConfirmLabel",
+                          )}
+                          danger
+                          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-risk/40 bg-risk/10 px-3 py-2 text-sm font-bold text-risk transition hover:bg-risk/15"
+                        />
+                      )}
+                    {currentVisit.status === "ON_SITE" &&
+                      !currentVisitHasActiveWorkSession && (
+                        <FieldTimeActionForm
+                          action={startVisitWork}
+                          workOrderId={workOrderId}
+                          visitId={currentVisit.id}
+                          label={t(
+                            currentVisitHasWorkHistory
+                              ? "orders.fieldDetail.visits.timeControls.resumeWork"
+                              : "orders.fieldDetail.visits.timeControls.startNewSession",
+                          )}
+                          pendingLabel={t(
+                            "orders.fieldDetail.visits.timeControls.pending",
+                          )}
+                          offlineMessage={t(
+                            "orders.fieldDetail.visits.timeControls.offline",
+                          )}
+                          className="signal-button min-h-11 text-sm shadow-sm"
+                        />
+                      )}
+                  </div>
+                )}
+
               {pendingTravelFrom.length > 0 &&
                 pendingTravelFrom.every(
                   (visit) => visit.id !== currentVisit.id,
@@ -1501,6 +1706,26 @@ export default async function TechnicianWorkOrderPage({
                     })}
                   </p>
                 )}
+
+              {autoCloseHint && (
+                <p className="text-xs font-medium text-paper/60">
+                  {autoCloseHint.code === "scheduled-fixed"
+                    ? t("autoClose.field.scheduledFixed", {
+                        time: autoCloseHint.time,
+                      })
+                    : autoCloseHint.code === "scheduled-delay"
+                      ? t("autoClose.field.scheduledDelay", {
+                          minutes: autoCloseHint.delayMinutes,
+                        })
+                      : autoCloseHint.code === "off"
+                        ? t("autoClose.field.off")
+                        : autoCloseHint.code === "active-visit"
+                          ? t("autoClose.field.activeVisit")
+                          : autoCloseHint.code === "open-visits"
+                            ? t("autoClose.field.openVisits")
+                            : t("autoClose.field.manual")}
+                </p>
+              )}
 
               {canUpdate &&
                 (currentVisit.status === "EN_ROUTE" ||

@@ -25,26 +25,70 @@ import { reconcileTransferFiles } from "./reconcile";
 
 export { ensureJobStaging, jobStagingPrefix };
 
+export const EXPORT_PACKAGE_FILE = "package.zip";
+export const ENCRYPTED_PACKAGE_FILE = "package.fsmenc";
+
 export async function writeStagedPackage(
   jobId: string,
   buffer: Buffer,
+  name = EXPORT_PACKAGE_FILE,
 ): Promise<string> {
   await ensureJobStaging(jobId);
-  const key = jobStagingKey(jobId, "package.zip");
+  const key = jobStagingKey(jobId, name);
   await getStorageDriver().write(key, buffer, {
-    contentType: "application/zip",
+    contentType: name.endsWith(".fsmenc")
+      ? "application/octet-stream"
+      : "application/zip",
     cacheControl: "private, no-store",
   });
   return key;
 }
 
-export async function readStagedPackage(jobId: string): Promise<Buffer | null> {
+/**
+ * Flytter/kopierer en lokal staging-fil inn i lagringslaget uten å lese den
+ * inn i minnet. Lokal driver bruker atomisk rename når filen ligger på samme
+ * filsystem; S3-driveren strømmer filen med ContentLength.
+ */
+export async function writeStagedFile(
+  jobId: string,
+  sourcePath: string,
+  name = EXPORT_PACKAGE_FILE,
+): Promise<string> {
+  await ensureJobStaging(jobId);
+  const key = jobStagingKey(jobId, name);
+  await getStorageDriver().writeFromFile(key, sourcePath, {
+    contentType: name.endsWith(".fsmenc")
+      ? "application/octet-stream"
+      : "application/zip",
+    cacheControl: "private, no-store",
+  });
+  return key;
+}
+
+export async function readStagedPackage(
+  jobId: string,
+  name = EXPORT_PACKAGE_FILE,
+): Promise<Buffer | null> {
+  return readStagedObject(jobStagingKey(jobId, name));
+}
+
+export async function readStagedObject(key: string): Promise<Buffer | null> {
   try {
     const storage = getStorageDriver();
-    const key = jobStagingKey(jobId, "package.zip");
     const stat = await storage.stat(key);
     if (!stat || stat.size > TRANSFER_LIMITS.maxPackageBytes) return null;
     return await storage.read(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Leser en staging-fil strømmende (brukes til nedlasting uten hel buffer). */
+export async function stagedObjectSize(key: string): Promise<number | null> {
+  try {
+    const stat = await getStorageDriver().stat(key);
+    if (!stat || stat.size > TRANSFER_LIMITS.maxPackageBytes) return null;
+    return stat.size;
   } catch {
     return null;
   }

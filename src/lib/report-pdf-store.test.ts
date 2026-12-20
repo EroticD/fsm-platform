@@ -20,6 +20,17 @@ vi.mock("@/lib/upload-cleanup", () => ({
   releaseUpload: releaseUploadMock,
 }));
 
+const quotaMocks = vi.hoisted(() => ({
+  reserve: vi.fn(),
+  commit: vi.fn(),
+  release: vi.fn(),
+}));
+vi.mock("@/lib/upload-quota", () => ({
+  reserveUploadQuota: quotaMocks.reserve,
+  commitUploadQuota: quotaMocks.commit,
+  releaseUploadQuota: quotaMocks.release,
+}));
+
 vi.mock("node:fs/promises", () => {
   const api = {
     readFile: vi.fn(),
@@ -95,6 +106,20 @@ describe("pdfHash", () => {
     expect(
       computeReportPdfHash(report({ units: [] })),
     ).not.toBe(base);
+  });
+
+  it("endres med språket PDF-en rendres på", () => {
+    expect(
+      computeReportPdfHashForReports([report()], {
+        ...pdfContext(),
+        locale: "nb",
+      }),
+    ).not.toBe(
+      computeReportPdfHashForReports([report()], {
+        ...pdfContext(),
+        locale: "en",
+      }),
+    );
   });
 
   it("endres når rapportnavn eller enhetsvalg endres", () => {
@@ -240,11 +265,23 @@ describe("getOrRenderReportPdf", () => {
     mockedWriteFile.mockResolvedValue(undefined);
     vi.mocked(fs.mkdir).mockResolvedValue(undefined);
     vi.mocked(fs.unlink).mockResolvedValue(undefined);
-    mocked.$transaction.mockImplementation(async (operations: Promise<unknown>[]) =>
-      Promise.all(operations),
-    );
-    mocked.upload.create.mockResolvedValue({});
+    mocked.$transaction.mockImplementation(async (arg: unknown) => {
+      if (typeof arg === "function") {
+        return (arg as (tx: unknown) => Promise<unknown>)({
+          report: { update: mocked.report.update },
+        });
+      }
+      return Promise.all(arg as Promise<unknown>[]);
+    });
     mocked.report.update.mockResolvedValue({});
+    quotaMocks.reserve.mockResolvedValue({
+      allowed: true,
+      reservationId: "reservation-1",
+      reservedBytes: 8,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    quotaMocks.commit.mockResolvedValue({ ok: true });
+    quotaMocks.release.mockResolvedValue(undefined);
   });
 
   it("leser mellomlagret PDF uten å rendre på nytt", async () => {
@@ -359,17 +396,30 @@ describe("getOrRenderReportPdf", () => {
     expect(result?.url).toMatch(/^\/uploads\/[0-9a-f-]+\.pdf$/);
 
     expect(mockedWriteFile).toHaveBeenCalledTimes(1);
-    expect(mocked.upload.create).toHaveBeenCalledWith(
+    expect(quotaMocks.reserve).toHaveBeenCalledWith({
+      userId: null,
+      customerId: "cust-1",
+      size: Buffer.byteLength("%PDF-new"),
+    });
+    expect(quotaMocks.reserve.mock.invocationCallOrder[0]).toBeLessThan(
+      mockedWriteFile.mock.invocationCallOrder[0],
+    );
+    expect(quotaMocks.commit).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({
+        reservationId: "reservation-1",
+        size: Buffer.byteLength("%PDF-new"),
+        upload: expect.objectContaining({
           ownerType: "WORK_ORDER",
           ownerId: "wo-1",
           departmentId: "dept-1",
           customerId: "cust-1",
           mimeType: "application/pdf",
+          uploadedById: null,
         }),
+        tx: expect.any(Object),
       }),
     );
+    expect(quotaMocks.release).toHaveBeenCalledWith("reservation-1");
     expect(mocked.report.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "report-1" },
@@ -379,6 +429,51 @@ describe("getOrRenderReportPdf", () => {
         }),
       }),
     );
+  });
+
+  it("skriver aldri PDF-cache når kvoten avviser reservasjonen", async () => {
+    mocked.workOrder.findFirst.mockResolvedValue(workOrderWithCache(null));
+    mockedLoadReportPdf.mockResolvedValue({
+      buffer: Buffer.from("%PDF-new"),
+      fileName: "kunde-servicerapport",
+    });
+    quotaMocks.reserve.mockResolvedValue({
+      allowed: false,
+      scope: "customer",
+      usedBytes: 10 * 1024 * 1024 * 1024,
+      limitBytes: 10 * 1024 * 1024 * 1024,
+    });
+
+    const result = await getOrRenderReportPdf("wo-1");
+
+    expect(result?.buffer.toString()).toBe("%PDF-new");
+    expect(result?.url).toBeUndefined();
+    expect(mockedWriteFile).not.toHaveBeenCalled();
+    expect(quotaMocks.commit).not.toHaveBeenCalled();
+    expect(mocked.report.update).not.toHaveBeenCalled();
+  });
+
+  it("sletter filen og frigjør reservasjonen når commit avvises", async () => {
+    mocked.workOrder.findFirst.mockResolvedValue(workOrderWithCache(null));
+    mockedLoadReportPdf.mockResolvedValue({
+      buffer: Buffer.from("%PDF-new"),
+      fileName: "kunde-servicerapport",
+    });
+    quotaMocks.commit.mockResolvedValue({
+      ok: false,
+      reason: "quota",
+      scope: "customer",
+      usedBytes: 10 * 1024 * 1024 * 1024,
+      limitBytes: 10 * 1024 * 1024 * 1024,
+    });
+
+    const result = await getOrRenderReportPdf("wo-1");
+
+    expect(result?.buffer.toString()).toBe("%PDF-new");
+    expect(result?.url).toBeUndefined();
+    expect(fs.unlink).toHaveBeenCalledTimes(1);
+    expect(mocked.report.update).not.toHaveBeenCalled();
+    expect(quotaMocks.release).toHaveBeenCalledWith("reservation-1");
   });
 
   it("rendrer på nytt når den mellomlagrede filen er borte", async () => {
@@ -411,5 +506,65 @@ describe("getOrRenderReportPdf", () => {
     expect(result?.buffer.toString()).toBe("%PDF-new");
     expect(result?.url).toBeUndefined();
     expect(fs.unlink).toHaveBeenCalledTimes(1);
+    expect(quotaMocks.release).toHaveBeenCalledWith("reservation-1");
+  });
+
+  it("bruker og lagrer aldri den felles PDF-cachen når signaturer er maskert", async () => {
+    mocked.workOrder.findFirst.mockResolvedValue(workOrderWithCache(pdfHash));
+    mockedLoadReportPdf.mockResolvedValue({
+      buffer: Buffer.from("%PDF-redacted"),
+      fileName: "kunde-servicerapport",
+    });
+
+    const result = await getOrRenderReportPdf(
+      "wo-1",
+      undefined,
+      undefined,
+      { redactSignatures: true },
+    );
+
+    expect(result?.buffer.toString()).toBe("%PDF-redacted");
+    expect(result?.url).toBeUndefined();
+    expect(mockedReadFile).not.toHaveBeenCalled();
+    expect(mockedLoadReportPdf).toHaveBeenCalledTimes(1);
+    expect(mockedLoadReportPdf.mock.calls[0][3]).toEqual({
+      redactSignatures: true,
+    });
+    expect(mockedWriteFile).not.toHaveBeenCalled();
+    expect(quotaMocks.reserve).not.toHaveBeenCalled();
+    expect(mocked.report.update).not.toHaveBeenCalled();
+  });
+
+  it("lar en senere synlig visning rendere og lagre full PDF etter en maskert visning", async () => {
+    mocked.workOrder.findFirst.mockResolvedValue(workOrderWithCache(null));
+    mockedLoadReportPdf
+      .mockResolvedValueOnce({
+        buffer: Buffer.from("%PDF-redacted"),
+        fileName: "kunde-servicerapport",
+      })
+      .mockResolvedValueOnce({
+        buffer: Buffer.from("%PDF-full"),
+        fileName: "kunde-servicerapport",
+      });
+
+    const masked = await getOrRenderReportPdf(
+      "wo-1",
+      undefined,
+      undefined,
+      { redactSignatures: true },
+    );
+    expect(masked?.buffer.toString()).toBe("%PDF-redacted");
+    expect(mocked.report.update).not.toHaveBeenCalled();
+
+    const full = await getOrRenderReportPdf("wo-1");
+    expect(full?.buffer.toString()).toBe("%PDF-full");
+    expect(full?.url).toMatch(/^\/uploads\/[0-9a-f-]+\.pdf$/);
+    expect(mockedLoadReportPdf).toHaveBeenCalledTimes(2);
+    expect(mocked.report.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "report-1" },
+        data: expect.objectContaining({ pdfUrl: full?.url }),
+      }),
+    );
   });
 });

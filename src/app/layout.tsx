@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Open_Sans } from "next/font/google";
 import { getServerSession } from "next-auth/next";
+import { cookies } from "next/headers";
 import { authOptions } from "@/lib/auth-options";
 import { getCurrentUser, isStaff } from "@/lib/session";
 import { effectivePermissions } from "@/lib/permissions";
@@ -22,6 +23,7 @@ import OfflineSessionGuard from "@/components/OfflineSessionGuard";
 import RealtimeRefresh from "@/components/RealtimeRefresh";
 import { listEnabledModules } from "@/server/modules";
 import { loadWorkOrderStatusConfig } from "@/server/work-order-status-settings";
+import { resolveViewMode, VIEW_MODE_COOKIE } from "@/lib/view-mode";
 
 const openSans = Open_Sans({
   variable: "--font-open-sans",
@@ -100,9 +102,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       ? branding.logoUrl
       : null;
   // Kontor og administrasjon bruker toppnavigasjonen i BrandedHeader.
-  // Montørene får feltmodus med mørk topp og mørk bunnlinje. Kundeportalen
-  // og innlogging beholder den lyse, enkle rammen.
-  const fieldMode = role === "TECHNICIAN";
+  // Montørene får feltmodus med mørk topp og mørk bunnlinje, men kan bytte til
+  // kontorvisning via en cookie. Kundeportalen og innlogging beholder den
+  // lyse, enkle rammen.
+  const cookieStore = await cookies();
+  const viewMode = resolveViewMode(
+    role,
+    cookieStore.get(VIEW_MODE_COOKIE)?.value,
+  );
+  const fieldMode = isStaff(role) && viewMode === "field";
 
   return (
     <html
@@ -143,6 +151,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               role={role}
               permissions={permissions}
               enabledModules={enabledModules}
+              viewMode={viewMode}
               companyName={companyName}
               logoUrl={logoUrl}
               primaryColor={primaryColor}
@@ -171,6 +180,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               role={role}
               permissions={permissions}
               enabledModules={enabledModules}
+              viewMode={viewMode}
             />
             {enabledModules.includes("offline") && <ServiceWorkerRegister />}
           </ToastProvider>

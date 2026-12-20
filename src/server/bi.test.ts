@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_FIELD_POLICY_MATRIX } from "@/lib/field-policy";
 import type { ServiceActor } from "./actor";
 
 const mocks = vi.hoisted(() => ({
@@ -15,11 +16,15 @@ const mocks = vi.hoisted(() => ({
   },
   audit: vi.fn(),
   moduleEnabled: vi.fn(),
+  loadFieldPolicyMatrix: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ default: mocks.prisma }));
 vi.mock("@/lib/audit", () => ({ audit: mocks.audit }));
 vi.mock("./modules", () => ({ moduleEnabled: mocks.moduleEnabled }));
+vi.mock("./field-policy", () => ({
+  loadFieldPolicyMatrix: mocks.loadFieldPolicyMatrix,
+}));
 
 import {
   exportProfitabilityCsv,
@@ -103,6 +108,7 @@ beforeEach(() => {
   mocks.prisma.invoice.findMany.mockResolvedValue([]);
   mocks.prisma.creditNote.groupBy.mockResolvedValue([]);
   mocks.moduleEnabled.mockResolvedValue(true);
+  mocks.loadFieldPolicyMatrix.mockResolvedValue(DEFAULT_FIELD_POLICY_MATRIX);
   mocks.prisma.$transaction.mockImplementation(
     async (callback: (tx: typeof mocks.prisma) => unknown) =>
       callback(mocks.prisma),
@@ -111,14 +117,45 @@ beforeEach(() => {
 });
 
 describe("lønnsomhetstjenesten – tilgang og omfang", () => {
-  it("nekter montør og kundeportalbruker", async () => {
-    expect(
-      (await getProfitability(actor({ role: "TECHNICIAN" }), {})).ok,
-    ).toBe(false);
+  it("nekter kundeportalbruker og inaktiv konto", async () => {
     expect(
       (await getProfitability(actor({ role: "CUSTOMER" }), {})).ok,
     ).toBe(false);
+    expect(
+      (await getProfitability(actor({ isActive: false }), {})).ok,
+    ).toBe(false);
     expect(mocks.prisma.workOrder.findMany).not.toHaveBeenCalled();
+  });
+
+  it("lar administrator og kontor med standardmatrisen se alle beløp", async () => {
+    for (const user of [admin(), actor()]) {
+      const result = await getProfitability(user, {
+        from: "2026-11-02",
+        to: "2026-11-02",
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) continue;
+      expect(result.data.revenue.estimatedRevenueOre).toBe(100_000);
+      expect(result.data.redactedFields).toBeUndefined();
+    }
+  });
+
+  it("nekter montør og USER med reports.view (kontorflate)", async () => {
+    const technician = actor({ id: "tech-1", role: "TECHNICIAN" });
+    const customUser = actor({
+      id: "user-1",
+      role: "USER",
+      permissions: ["reports.view"],
+      permissionsCustomized: true,
+      roleDefinition: { permissions: [] },
+    });
+    for (const user of [technician, customUser]) {
+      const result = await getProfitability(user, {
+        from: "2026-11-02",
+        to: "2026-11-02",
+      });
+      expect(result).toEqual({ ok: false, reason: "forbidden" });
+    }
   });
 
   it("nekter kontor uten reports.view", async () => {
@@ -399,6 +436,59 @@ describe("lønnsomhetseksport", () => {
 
     expect(result).toEqual({ ok: false, reason: "forbidden" });
     expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  it("maskerer BI-skjerm og CSV med redigert matrise uten billingAmounts", async () => {
+    const matrix = structuredClone(DEFAULT_FIELD_POLICY_MATRIX);
+    matrix.billingAmounts.OFFICE = "none";
+    mocks.loadFieldPolicyMatrix.mockResolvedValue(matrix);
+
+    const screen = await getProfitability(actor(), {
+      from: "2026-11-02",
+      to: "2026-11-02",
+    });
+    expect(screen.ok).toBe(true);
+    if (!screen.ok) return;
+    expect(screen.data.revenue.estimatedRevenueOre).toBeNull();
+    expect(screen.data.revenue.estimatedProfitOre).toBeNull();
+    expect(screen.data.redactedFields).toContain("revenue.estimatedRevenueOre");
+    expect(mocks.loadFieldPolicyMatrix).toHaveBeenCalled();
+
+    const exported = await exportProfitabilityCsv(actor(), {
+      from: "2026-11-02",
+      to: "2026-11-02",
+    });
+    expect(exported.ok).toBe(true);
+    if (!exported.ok) return;
+    expect(exported.data.csv).toContain("••••");
+    expect(exported.data.csv).not.toContain("1000.00");
+  });
+
+  it("maskerer kostnadssats i CSV når payrollAmounts mangler", async () => {
+    process.env.BI_INTERNAL_COST_RATE_NOK = "500";
+    const matrix = structuredClone(DEFAULT_FIELD_POLICY_MATRIX);
+    matrix.payrollAmounts.OFFICE = "none";
+    mocks.loadFieldPolicyMatrix.mockResolvedValue(matrix);
+
+    const screen = await getProfitability(actor(), {
+      from: "2026-11-02",
+      to: "2026-11-02",
+    });
+    expect(screen.ok).toBe(true);
+    if (!screen.ok) return;
+    expect(screen.data.revenue.estimatedRevenueOre).toBe(100_000);
+    expect(screen.data.revenue.estimatedCostOre).toBeNull();
+    expect(screen.data.revenue.costRateOrePerHour).toBeNull();
+    expect(screen.data.revenue.estimatedProfitOre).toBeNull();
+
+    const exported = await exportProfitabilityCsv(actor(), {
+      from: "2026-11-02",
+      to: "2026-11-02",
+    });
+    expect(exported.ok).toBe(true);
+    if (!exported.ok) return;
+    expect(exported.data.csv).toContain("Intern sats •••• kr/t");
+    expect(exported.data.csv).not.toContain("500.00");
   });
 
   it("leser kostnadssats robust", () => {

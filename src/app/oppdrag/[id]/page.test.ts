@@ -406,6 +406,8 @@ describe("oppdragsdetaljer – dager og tid", () => {
               onSiteAt: true,
               doneAt: true,
               travelFromEndedAt: true,
+              timePauses: expect.any(Object),
+              workSessions: expect.any(Object),
             }),
           }),
         }),

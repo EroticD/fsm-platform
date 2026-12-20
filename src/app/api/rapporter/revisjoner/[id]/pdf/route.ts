@@ -5,6 +5,7 @@ import { attachmentDisposition, inlineDisposition } from "@/lib/http";
 import { sanitizePdfActiveContent } from "@/lib/pdf-active-content";
 import { getReportRevisionForPdf } from "@/server/report-revisions";
 import { moduleApiGuard } from "@/lib/module-guards";
+import { getRequestLocale } from "@/lib/request-locale";
 
 export const runtime = "nodejs";
 
@@ -60,6 +61,10 @@ export async function GET(
         : null,
     },
     revision,
+    {
+      redactSignatures: revision.signaturesRedacted === true,
+      locale: await getRequestLocale(),
+    },
   );
 
   const sanitized = await sanitizePdfActiveContent(pdf.buffer);

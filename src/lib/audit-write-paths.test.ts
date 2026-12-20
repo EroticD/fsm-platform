@@ -14,7 +14,12 @@ import { describe, expect, it } from "vitest";
  * utenfor appen.
  */
 const ROOTS = ["src", "scripts"];
-const ALLOWED = new Set(["src/lib/audit.ts", "scripts/seed-e2e.mjs"]);
+const ALLOWED = new Set([
+  "src/lib/audit.ts",
+  "scripts/seed-e2e.mjs",
+  // Demo-seeden skriver ferdig hash-kjedede revisjonsrader mot fsm_demo.
+  "scripts/seed-demo-en.ts",
+]);
 
 function walk(directory: string): string[] {
   const entries: string[] = [];

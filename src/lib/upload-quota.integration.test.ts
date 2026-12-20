@@ -111,6 +111,51 @@ describeIntegration("atomisk opplastingskvote", () => {
     }
   });
 
+  it("legger sammen ferdige Upload-rader og aktive reservasjoner på kundekvoten", async () => {
+    const customer = customerId();
+    const userA = userId();
+    const userB = userId();
+
+    const first = await reserveUploadQuota({
+      userId: userA,
+      customerId: customer,
+      size: 400 * 1024,
+    });
+    if (!first.allowed) throw new Error("reservasjon avvist");
+    const committed = await commitUploadQuota({
+      reservationId: first.reservationId,
+      size: 400 * 1024,
+      upload: {
+        storedName: storedName(),
+        originalName: "dokument.pdf",
+        mimeType: "application/pdf",
+        ownerType: "DOCUMENT",
+        uploadedById: userA,
+        customerId: customer,
+      },
+    });
+    expect(committed).toEqual({ ok: true });
+
+    const second = await reserveUploadQuota({
+      userId: userB,
+      customerId: customer,
+      size: 400 * 1024,
+    });
+    expect(second).toMatchObject({ allowed: true });
+
+    // 400 KiB lagret + 400 KiB reservert + 400 KiB ny = 1,2 MiB > 1 MiB.
+    const third = await reserveUploadQuota({
+      userId: userId(),
+      customerId: customer,
+      size: 400 * 1024,
+    });
+    expect(third).toMatchObject({
+      allowed: false,
+      scope: "customer",
+      usedBytes: 800 * 1024,
+    });
+  });
+
   it("frigjør reservasjonen ved vellykket commit og belaster kvoten med Upload-raden", async () => {
     const user = userId();
     const customer = customerId();

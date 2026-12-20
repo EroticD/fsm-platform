@@ -10,9 +10,11 @@ describe("/api/health", () => {
     );
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({
+    const body = await response.json();
+    expect(body).toMatchObject({
       status: "ok",
       requestId: "req-1",
     });
+    expect(body).not.toHaveProperty("uptimeSeconds");
   });
 });

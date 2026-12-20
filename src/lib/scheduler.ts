@@ -5,6 +5,7 @@ import { runContractLifecycle } from "@/server/contracts";
 import { sweepSlaClocks } from "@/server/sla";
 import { runSlaCleanupJob } from "@/server/sla-cleanup-job";
 import { runPdfQuarantineJob } from "@/server/pdf-quarantine-job";
+import { runWorkOrderAutoCloseJob } from "@/server/work-order-auto-close-job";
 import { slaCleanupIntervalMs } from "@/lib/sla-cleanup-config";
 import { logger } from "@/lib/logger";
 import { moduleEnabled } from "@/server/modules";
@@ -18,6 +19,12 @@ const START_DELAY_MS = 10 * 1000;
 
 /** Maks avvik fra intervallet, som andel. */
 export const SCHEDULER_JITTER_RATIO = 0.1;
+
+/**
+ * Auto-lukking av siste kjøring må kjøre oftere enn de tunge døgnjobbene:
+ * både faste klokkeslett og forsinkelsen etter siste besøk måles i minutter.
+ */
+export const AUTO_CLOSE_INTERVAL_MS = 5 * 60 * 1000;
 
 type SchedulerGlobal = typeof globalThis & {
   __fsmSchedulerStarted?: boolean;
@@ -78,9 +85,22 @@ export type SchedulerRunResult = {
   sla: Awaited<ReturnType<typeof sweepSlaClocks>>;
   slaCleanup: Awaited<ReturnType<typeof runSlaCleanupJob>>;
   pdfQuarantine: Awaited<ReturnType<typeof runPdfQuarantineJob>>;
+  autoClose: Awaited<ReturnType<typeof runWorkOrderAutoCloseJob>>;
   maintenance: Awaited<ReturnType<typeof generateDueMaintenanceWorkOrders>>;
   warranty: Awaited<ReturnType<typeof notifyWarrantyExpiring>>;
 };
+
+function emptyAutoCloseResult(): SchedulerRunResult["autoClose"] {
+  return {
+    checked: 0,
+    closed: 0,
+    skipped: 0,
+    failed: 0,
+    workOrderIds: [],
+    departments: [],
+    error: null,
+  };
+}
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -180,6 +200,20 @@ export async function runScheduledJobs(
     };
   });
 
+  // Auto-lukking av siste kjøring er kjernedrift og uavhengig av moduler.
+  // Jobben er idempotent via Department.autoCloseLastRunAt og egne
+  // statusbetingelser, og feiler isolert.
+  const autoClose: SchedulerRunResult["autoClose"] =
+    await runWorkOrderAutoCloseJob({ now }).catch((error) => {
+      logger.error("work-order auto-close: job failed", {
+        error: errorText(error),
+      });
+      return {
+        ...emptyAutoCloseResult(),
+        error: errorText(error),
+      };
+    });
+
   // Garantivarsel er best effort og skal aldri stoppe de andre jobbene.
   let warranty: SchedulerRunResult["warranty"] = {
     checked: 0,
@@ -201,6 +235,7 @@ export async function runScheduledJobs(
     sla,
     slaCleanup,
     pdfQuarantine,
+    autoClose,
     maintenance: maintenanceResult,
     warranty,
   };
@@ -238,6 +273,16 @@ async function runOnce() {
   if (result.slaCleanup.error) {
     logger.error("sla: cleanup run reported an error", {
       error: result.slaCleanup.error,
+    });
+  }
+  if (result.autoClose.closed > 0) {
+    logger.info("work-order auto-close: closed work orders", {
+      closed: result.autoClose.closed,
+    });
+  }
+  if (result.autoClose.error) {
+    logger.error("work-order auto-close: run reported an error", {
+      error: result.autoClose.error,
     });
   }
 }
@@ -328,6 +373,15 @@ export function startScheduler() {
   }, slaCleanupIntervalMs());
   cleanupTimer.unref?.();
   timers.add(cleanupTimer);
+
+  // Auto-lukkingen har eget, kort intervall, slik at faste klokkeslett og
+  // forsinkelsen etter siste besøk følges uten å vente på døgnjobben.
+  const autoCloseTimer = setInterval(() => {
+    if (stopped) return;
+    track(runWorkOrderAutoCloseJob(), "work-order auto-close timer");
+  }, AUTO_CLOSE_INTERVAL_MS);
+  autoCloseTimer.unref?.();
+  timers.add(autoCloseTimer);
 
   // Idempotent: gjentatte kall (signal + eksplisitt stopp) venter på samme
   // avslutning i stedet for å returnere før jobbene er ferdige.

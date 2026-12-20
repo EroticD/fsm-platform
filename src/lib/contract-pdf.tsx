@@ -43,6 +43,11 @@ export type ContractPdfData = {
       amount: { toString(): string } | number;
     }>;
   } | null;
+  /**
+   * Felter lesetjenesten har fjernet for denne aktøren. PDF-en skal utelate
+   * prislisteseksjonen når `priceList` er i listen, selv om data skulle følge med.
+   */
+  redactedFields?: string[];
   lines: Array<{
     id: string;
     scope: string;
@@ -197,6 +202,9 @@ export async function renderContractPdf(
   const period = `${toDateOnly(contract.startDate)} – ${
     contract.endDate ? toDateOnly(contract.endDate) : labels.noEndDate
   }`;
+  const showPriceList =
+    Boolean(contract.priceList) &&
+    !(contract.redactedFields ?? []).includes("priceList");
 
   const document = (
     <Document
@@ -378,7 +386,7 @@ export async function renderContractPdf(
           )}
         </View>
 
-        {contract.priceList ? (
+        {showPriceList && contract.priceList ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>
               {labels.priceList}: {contract.priceList.name}

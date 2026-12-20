@@ -1,6 +1,9 @@
 {
   "nav": {
-    "contracts": "Avtaler"
+    "contracts": "Avtaler",
+    "viewSwitchLabel": "Visningsmodus",
+    "viewOffice": "Kontor",
+    "viewField": "Felt"
   },
   "customers": {
     "contracts": {

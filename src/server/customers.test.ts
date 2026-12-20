@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServiceActor } from "./actor";
+import { DEFAULT_FIELD_POLICY_MATRIX } from "@/lib/field-policy";
 
 const mocks = vi.hoisted(() => ({
   prisma: {
@@ -56,9 +57,13 @@ const mocks = vi.hoisted(() => ({
   claimUpload: vi.fn(async () => ({ claimed: true })),
   searchNormalizedIds: vi.fn(async () => [] as Array<{ id: string; score: number; total: number }>),
   statUploadFile: vi.fn(async () => ({ key: "lant.pdf", size: 4 })),
+  loadFieldPolicyMatrix: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ default: mocks.prisma }));
+vi.mock("@/server/field-policy", () => ({
+  loadFieldPolicyMatrix: mocks.loadFieldPolicyMatrix,
+}));
 vi.mock("@/lib/recurring", () => ({
   generateRecurringWorkOrderForContract: mocks.recurring,
 }));
@@ -135,6 +140,9 @@ const technicianWithReports = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.loadFieldPolicyMatrix.mockResolvedValue(
+    structuredClone(DEFAULT_FIELD_POLICY_MATRIX),
+  );
   mocks.prisma.$transaction.mockImplementation(
     async (callback: (tx: typeof mocks.prisma) => unknown) => callback(mocks.prisma),
   );
@@ -769,6 +777,70 @@ describe("kundetjenesten – kundekortets datatilgang", () => {
 
     expect(mocks.prisma.workOrder.findMany).toHaveBeenCalled();
     expect(mocks.prisma.report.findMany).not.toHaveBeenCalled();
+  });
+
+  it("beholder rå kontaktinfo med standardmatrisen", async () => {
+    mocks.prisma.customer.findFirst.mockResolvedValue({
+      ...detailCustomer(),
+      email: "kunde@example.test",
+      phone: "99887766",
+      contacts: [
+        {
+          id: "kontakt-1",
+          name: "Kari",
+          email: "kari@example.test",
+          phone: "91234567",
+        },
+      ],
+    });
+
+    const result = await getCustomerDetail(technician(), "kunde-1", {
+      tab: "mer",
+      orderPage: 1,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.customer.email).toBe("kunde@example.test");
+    expect(result.data.customer.phone).toBe("99887766");
+    expect(result.data.customer.contacts[0].email).toBe("kari@example.test");
+    expect(result.data.customer.contacts[0].phone).toBe("91234567");
+  });
+
+  it("maskerer kontaktinfo når den lagrede matrisen sier «none»", async () => {
+    const matrix = structuredClone(DEFAULT_FIELD_POLICY_MATRIX);
+    matrix.customerContact.OFFICE = "none";
+    mocks.loadFieldPolicyMatrix.mockResolvedValue(matrix);
+    mocks.prisma.customer.findFirst.mockResolvedValue({
+      ...detailCustomer(),
+      email: "kunde@example.test",
+      phone: "99887766",
+      contacts: [
+        {
+          id: "kontakt-1",
+          name: "Kari",
+          email: "kari@example.test",
+          phone: "91234567",
+        },
+      ],
+    });
+
+    const result = await getCustomerDetail(office(), "kunde-1", {
+      tab: "mer",
+      orderPage: 1,
+    });
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.customer.email).toBe("k•••@•••.test");
+    expect(result.data.customer.phone).toBe("•• •• •• 66");
+    expect(result.data.customer.contacts[0].email).toBe("k•••@•••.test");
+    expect(result.data.customer.contacts[0].phone).toBe("•• •• •• 67");
+    expect(JSON.stringify(result.data.customer)).not.toContain(
+      "kunde@example.test",
+    );
+    expect(JSON.stringify(result.data.customer)).not.toContain("91234567");
+    expect(mocks.loadFieldPolicyMatrix).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -2365,7 +2365,6 @@
       "subtitle": "System, Branding und Formulare verwalten.",
       "subtitleReadOnly": "Berichte ansehen und das eigene Konto verwalten.",
       "backToDashboard": "Zurück zum Dashboard",
-      "tabsHint": "Wischen Sie seitlich, um alle Tabs zu sehen.",
       "tabs": {
         "branding": "Branding",
         "employees": "Mitarbeiter & Rollen",
@@ -2384,7 +2383,8 @@
         "modules": "Module",
         "email": "E-Mail",
         "push": "Push-Benachrichtigungen",
-        "workOrderStatus": "Status von Arbeitsaufträgen"
+        "workOrderStatus": "Status von Arbeitsaufträgen",
+        "selectLabel": "Abschnitt wählen"
       },
       "workOrderStatus": {
         "title": "Status von Arbeitsaufträgen",
@@ -2809,7 +2809,8 @@
           "customersEquipment": "Kunden und Geräte",
           "reportsDocuments": "Berichte und Dokumente",
           "administration": "Verwaltung",
-          "contractsSla": "Verträge und SLA"
+          "contractsSla": "Verträge und SLA",
+          "fieldLevel": "Feldebene"
         },
         "items": {
           "workorders_view": {
@@ -2907,6 +2908,22 @@
           "sla_manage": {
             "label": "SLA verwalten",
             "description": "SLA-Richtlinien anlegen und Geschäftszeiten sowie Feiertage pflegen."
+          },
+          "fields_customerContact": {
+            "label": "Kundenkontakt anzeigen",
+            "description": "E-Mail und Telefon des Kunden ohne Maskierung anzeigen."
+          },
+          "fields_billingAmounts": {
+            "label": "Rechnungsbeträge anzeigen",
+            "description": "Rechnungs- und Zahlungsbeträge ohne Maskierung anzeigen."
+          },
+          "fields_reportSignatures": {
+            "label": "Berichtsunterschriften anzeigen",
+            "description": "Unterschriftsbilder in Berichten ohne Maskierung anzeigen."
+          },
+          "fields_payrollAmounts": {
+            "label": "Lohnbeträge anzeigen",
+            "description": "Lohn-, Fahrt- und Spesenbeträge ohne Maskierung anzeigen."
           }
         }
       },
@@ -4221,6 +4238,14 @@
         "bookingCreated": "Kunde hat einen neuen Auftrag gebucht: {title}",
         "rescheduleRequested": "Kunde hat um einen neuen Termin gebeten",
         "bookingCancelled": "Kunde hat die Buchung storniert"
+      },
+      "export": {
+        "invoicesCsv": "{count} Rechnungen als CSV exportiert",
+        "portalWorkOrders": "Eigene Aufträge ({count} Zeilen) nach Auskunftsrecht exportiert",
+        "evidencePackage": "Beweispaket für den Auftrag «{title}» exportiert ({files} Dateien, {missing} fehlend)",
+        "auditLogZip": "{count} Audit-Logeinträge als ZIP-Archiv exportiert",
+        "profitabilityReport": "Wirtschaftlichkeitsbericht für {from}–{to} exportiert",
+        "payrollBasis": "Lohnbasis {from}–{to} exportiert"
       }
     },
     "assets": {

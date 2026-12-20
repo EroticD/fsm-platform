@@ -314,6 +314,20 @@
     "date": {
       "openPicker": "Åpne kalender",
       "isoHint": "Dato skrives som ÅÅÅÅ-MM-DD (ISO)."
+    },
+    "login": {
+      "demo": {
+        "heading": "Demokontoer",
+        "description": "Dette er et offentlig demomiljø. Data nullstilles hver time, og alle kan logge inn med kontoene under.",
+        "credentialsLabel": "E-post og passord",
+        "useAccount": "Logg inn som {name}",
+        "roles": {
+          "admin": "Administrator",
+          "office": "Kontor",
+          "technician": "Tekniker",
+          "customer": "Kunde"
+        }
+      }
     }
   },
   "notFound": {

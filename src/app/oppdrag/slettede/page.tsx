@@ -13,6 +13,12 @@ import Icon from "@/components/icons";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import { restoreWorkOrder } from "./actions";
+import BulkOperationsPanel from "@/components/bulk/BulkOperationsPanel";
+import {
+  BulkRowCheckbox,
+  BulkSelectAll,
+  BulkSelectionProvider,
+} from "@/components/bulk/BulkSelection";
 
 const DELETED_ERROR_MESSAGE_KEYS: Record<string, string> = {
   "ugyldig-data": "orders.errors.invalidData",
@@ -92,6 +98,17 @@ export default async function DeletedWorkOrdersPage({
         </p>
       </div>
 
+      <BulkSelectionProvider entity="workOrder" actions={["restore"]}>
+        <BulkOperationsPanel />
+        {orders.length > 1 && (
+          <BulkSelectAll
+            showLabel
+            items={orders.map((order) => ({
+              id: order.id,
+              label: order.title,
+            }))}
+          />
+        )}
       {orders.length === 0 ? (
         <EmptyState
           icon={<Icon name="trash" className="h-6 w-6" />}
@@ -105,7 +122,13 @@ export default async function DeletedWorkOrdersPage({
               key={order.id}
               className="flex flex-wrap items-center justify-between gap-3 p-4"
             >
-              <div className="min-w-0">
+              <div className="flex min-w-0 items-start gap-2">
+                <BulkRowCheckbox
+                  id={order.id}
+                  label={order.title}
+                  className="mt-1"
+                />
+                <div className="min-w-0">
                 <p className="type-ui truncate text-[var(--ink,#101310)]">
                   {order.title}
                 </p>
@@ -124,6 +147,7 @@ export default async function DeletedWorkOrdersPage({
                   </p>
                 )}
               </div>
+              </div>
               <form action={restoreWorkOrder}>
                 <input type="hidden" name="workOrderId" value={order.id} />
                 <SubmitButton
@@ -137,6 +161,7 @@ export default async function DeletedWorkOrdersPage({
           ))}
         </div>
       )}
+      </BulkSelectionProvider>
     </PageShell>
   );
 }

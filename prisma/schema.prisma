@@ -8,6 +8,13 @@ datasource db {
   // den via driver-adapteren i src/lib/prisma.ts.
 }
 
+/// FLD-02: Hvordan siste kjøring i en avdeling auto-lukkes.
+enum AutoCloseMode {
+  OFF
+  FIXED_TIME
+  AFTER_LAST_VISIT
+}
+
 // Avdelingene avgjør hvilke oppdrag en ansatt kan se. Kunder, dokumenter og
 // rapporter er felles for alle avdelinger, mens oppdrag er avdelingssperret.
 model Department {
@@ -21,6 +28,15 @@ model Department {
   /// Live sporing av montør er av som standard. Avdelingen må eksplisitt slå
   /// dette på; se docs/DECISIONS.md (GDPR, D-5).
   trackingEnabled Boolean @default(false)
+
+  /// FLD-02: Auto-lukking av siste kjøring per avdeling. FIXED_TIME lukker
+  /// på `autoCloseTime`, AFTER_LAST_VISIT venter `autoCloseDelayMinutes` etter
+  /// siste registrerte besøk.
+  autoCloseMode         AutoCloseMode @default(FIXED_TIME)
+  autoCloseTime         String        @default("23:00")
+  autoCloseDelayMinutes Int           @default(30)
+  /// Tidspunkt for siste auto-lukkingssjekk (idempotens).
+  autoCloseLastRunAt    DateTime?
 
   // Kontaktinfo for avdelingen/lokasjonen. Vises i kundeportalen.
   phone      String?
@@ -107,7 +123,7 @@ model User {
 
   /// Ekstern id fra SCIM-provisjonering. Settes bare av SCIM-tjenesten og
   /// brukes til å matche oppdateringer fra identitetsleverandøren.
-  scimExternalId String? @unique
+  scimExternalId String?           @unique
   ssoIdentities  SsoIdentity[]
   scimGroups     ScimGroupMember[]
 
@@ -357,20 +373,20 @@ model Customer {
   responsibleTechnicianId String?
   responsibleTechnician   User?   @relation("CustomerResponsibleTechnician", fields: [responsibleTechnicianId], references: [id], onDelete: SetNull)
 
-  products         Product[]
-  contracts        Contract[]
-  workOrder        WorkOrder[]
-  bookingRequests  BookingRequest[]
-  sites            CustomerSite[]
-  bookingHolds     BookingHold[]
-  contacts         Contact[]
-  comments         Comment[]
-  attachments      CustomerAttachment[]
-  maintenancePlans MaintenancePlan[]
-  messageThreads   MessageThread[]
-  documents        Document[]
-  quotes           Quote[]
-  invoices         Invoice[]
+  products            Product[]
+  contracts           Contract[]
+  workOrder           WorkOrder[]
+  bookingRequests     BookingRequest[]
+  sites               CustomerSite[]
+  bookingHolds        BookingHold[]
+  contacts            Contact[]
+  comments            Comment[]
+  attachments         CustomerAttachment[]
+  maintenancePlans    MaintenancePlan[]
+  messageThreads      MessageThread[]
+  documents           Document[]
+  quotes              Quote[]
+  invoices            Invoice[]
   accountingCustomers AccountingCustomer[]
 
   users User[]
@@ -435,8 +451,8 @@ model Contact {
   smsMessages        SmsMessage[]
   channelPreferences ChannelPreference[]
   portalDelegation   PortalDelegation?
-  quotes              Quote[]
-  invoices            Invoice[]
+  quotes             Quote[]
+  invoices           Invoice[]
 
   @@index([customerId])
   @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Contact_name_trgm")
@@ -452,11 +468,11 @@ model PortalDelegation {
   contactId String  @unique
   contact   Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
 
-  canBook           Boolean @default(false)
-  canViewDocuments  Boolean @default(false)
-  canViewContracts  Boolean @default(false)
-  canViewEquipment  Boolean @default(true)
-  isActive          Boolean @default(true)
+  canBook          Boolean @default(false)
+  canViewDocuments Boolean @default(false)
+  canViewContracts Boolean @default(false)
+  canViewEquipment Boolean @default(true)
+  isActive         Boolean @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
@@ -787,6 +803,48 @@ model PriceListItem {
   @@index([priceListId])
 }
 
+/// REV-03: Prisbok med god/bedre/best-nivåer. Tiers holdes som streng
+/// ("GOOD" | "BETTER" | "BEST") med GOOD som standard.
+model PriceBook {
+  id          String    @id @default(cuid())
+  name        String
+  description String?
+  currency    String    @default("NOK")
+  isActive    Boolean   @default(true)
+  validFrom   DateTime?
+  validTo     DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now()) @updatedAt
+
+  items PriceBookItem[]
+
+  @@index([isActive])
+}
+
+model PriceBookItem {
+  id              String         @id @default(cuid())
+  priceBookId     String
+  priceBook       PriceBook      @relation(fields: [priceBookId], references: [id], onDelete: Cascade)
+  /// "GOOD" | "BETTER" | "BEST"
+  tier            String         @default("GOOD")
+  label           String
+  description     String?
+  inventoryItemId String?
+  inventoryItem   InventoryItem? @relation(fields: [inventoryItemId], references: [id], onDelete: SetNull)
+  unit            String         @default("stk")
+  costPrice       Decimal        @default(0) @db.Decimal(12, 2)
+  salesPrice      Decimal        @db.Decimal(12, 2)
+  quantity        Decimal        @default(1) @db.Decimal(12, 3)
+  included        Boolean        @default(true)
+  sortOrder       Int            @default(0)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt
+
+  @@index([priceBookId, tier, sortOrder])
+  @@index([inventoryItemId])
+}
+
 /// Svar- og løsningsfrist for oppdrag. En avdeling kan ha flere policyer;
 /// avtalen peker på den som gjelder.
 model SlaPolicy {
@@ -933,11 +991,11 @@ enum WorkOrderStatusCategory {
 
 /// Installationsspesifikk funksjon for hver innebygde oppdragsstatus.
 model WorkOrderStatusSetting {
-  status      WorkStatus             @id
+  status      WorkStatus              @id
   category    WorkOrderStatusCategory @default(OPEN)
-  sortOrder   Int                    @default(0)
-  isActive    Boolean                @default(true)
-  updatedAt   DateTime               @updatedAt
+  sortOrder   Int                     @default(0)
+  isActive    Boolean                 @default(true)
+  updatedAt   DateTime                @updatedAt
   updatedById String?
 }
 
@@ -971,6 +1029,19 @@ model WorkOrderSettings {
   updatedById   String?
 }
 
+/// Redigerbar feltpolicy for feltnivå-RBAC (RBAC-01).
+///
+/// Én singleton-rad med id = "default". Matrisen normaliseres av
+/// src/lib/field-policy.ts før lagring og etter lesing: ADMIN er alltid låst
+/// til «full», og CUSTOMER/USER kan ikke heves over standardtaket.
+model FieldPolicySetting {
+  id          String   @id @default("default")
+  matrix      Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
 /// Kundens bestilling fra kundeportalen. Én bestilling hører til nøyaktig ett
 /// oppdrag, og beholder ønsket tid, utstyr og kontaktperson som et snapshot.
 enum BookingRequestStatus {
@@ -1001,18 +1072,18 @@ enum VisitStatus {
 }
 
 model WorkOrder {
-  id                    String     @id @default(cuid())
+  id                    String                 @id @default(cuid())
   title                 String
   /// Menneskelig, unik referanse kunden kan oppgi og som kan søkes opp.
   /// Ordinære oppdrag bruker O-YYMMDD-XXXXXXXX; kundebestillinger beholder
   /// sin B-YYMMDD-XXXXXX-referanse.
-  reference             String     @unique
+  reference             String                 @unique
   /// Eksternt ordrenummer fra kundens system.
   orderNumber           String?
   /// Normalisert ordrenummer for duplikatkontroll/søk.
   orderNumberNormalized String?
   /// Unik nøkkel for automatisk opprettet utbedringsoppdrag.
-  deviationSourceKey    String?    @unique
+  deviationSourceKey    String?                @unique
   description           String?
   /// Arbeidssted for dette oppdraget. Tomt betyr kundens adresse.
   address               String?
@@ -1022,23 +1093,23 @@ model WorkOrder {
   latitude              Float?
   longitude             Float?
   geoAddressHash        String?
-  scheduledFor          DateTime?  @db.Date
+  scheduledFor          DateTime?              @db.Date
   /// Siste dag oppdraget varer (inklusiv). Tom betyr éndagsoppdrag.
-  scheduledTo           DateTime?  @db.Date
-  status                WorkStatus @default(PENDING)
+  scheduledTo           DateTime?              @db.Date
+  status                WorkStatus             @default(PENDING)
   /// Egendefinert visningsstatus. `status` er alltid den innebygde statusen
   /// som styrer logikk; denne gir bare et mer presist navn i grensesnittet.
   /// Nullstilles når brukeren velger en innebygd status.
   customStatusId        String?
   customStatus          WorkOrderCustomStatus? @relation(fields: [customStatusId], references: [id], onDelete: SetNull)
   creatorName           String?
-  createdAt             DateTime   @default(now())
-  updatedAt             DateTime   @default(now()) @updatedAt
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @default(now()) @updatedAt
   /// Myk sletting: oppdraget skjules fra lister, men kan gjenopprettes.
   deletedAt             DateTime?
   deletedBy             String?
   /// Bevaringsplikt: hindrer automatisk hard sletting etter fristen.
-  legalHold             Boolean    @default(false)
+  legalHold             Boolean                @default(false)
 
   technicians User[] @relation("WorkOrderTechnicians")
 
@@ -1141,47 +1212,79 @@ model ExternalOrder {
 /// Tidsstemplene er absolutte tidspunkt (timestamptz), slik at sommertid
 /// håndteres riktig uten å endre veggklokketiden i databasen.
 model Visit {
-  id          String      @id @default(cuid())
-  workOrderId String
-  workOrder   WorkOrder   @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
-  sequence    Int         @default(0)
+  id            String      @id @default(cuid())
+  workOrderId   String
+  workOrder     WorkOrder   @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
+  sequence      Int         @default(0)
   /// Manuell rekkefølge i montørens rute for dagen. Null betyr automatisk.
   routeSequence Int?
-  startsAt    DateTime    @db.Timestamptz(3)
-  endsAt      DateTime    @db.Timestamptz(3)
-  allDay      Boolean     @default(false)
-  status      VisitStatus @default(PLANNED)
-  notes       String?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @default(now()) @updatedAt
+  startsAt      DateTime    @db.Timestamptz(3)
+  endsAt        DateTime    @db.Timestamptz(3)
+  allDay        Boolean     @default(false)
+  status        VisitStatus @default(PLANNED)
+  notes         String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @default(now()) @updatedAt
 
   /// Eksplisitte statustidspunkt. De settes atomisk sammen med statusen i
   /// `setVisitStatus`, slik at rapportering og ETA ikke må utlede tid fra
   /// `updatedAt` (som også endres av notater og flytting).
-  enRouteAt DateTime? @db.Timestamptz(3)
-  onSiteAt  DateTime? @db.Timestamptz(3)
-  doneAt    DateTime? @db.Timestamptz(3)
+  enRouteAt         DateTime? @db.Timestamptz(3)
+  onSiteAt          DateTime? @db.Timestamptz(3)
+  doneAt            DateTime? @db.Timestamptz(3)
   /// Når retur-/viderekjøringen etter fullført arbeid er avsluttet. Settes av
   /// «Avslutt kjøring» eller automatisk når neste visitt starter EN_ROUTE.
   travelFromEndedAt DateTime? @db.Timestamptz(3)
   /// Satt når lukkingen av oppdraget selv lukket eller kansellerte visitten.
   /// Gjenåpning gjenoppretter bare disse, slik at en visitt som ble kansellert
   /// manuelt («kunden var ikke hjemme») ikke vekkes til live igjen.
-  autoClosedAt DateTime? @db.Timestamptz(3)
+  autoClosedAt      DateTime? @db.Timestamptz(3)
 
   technicians   VisitTechnician[]
   meterReadings MeterReading[]
+  timePauses    VisitTimePause[]
+  workSessions  VisitWorkSegment[]
 
   bookingRequest BookingRequest? @relation("BookingVisit")
 
-  trackingLinks TrackingLink[]
-  locationPings VisitLocationPing[]
-  reviews       Review[]
+  trackingLinks      TrackingLink[]
+  locationPings      VisitLocationPing[]
+  reviews            Review[]
   reminderDispatches ReminderDispatch[]
 
   @@index([workOrderId, startsAt])
   @@index([startsAt, endsAt])
   @@index([status])
+}
+
+/// Pause i en aktiv reise- eller arbeidsøkt på visitten. Pausetiden trekkes
+/// fra i reise-/arbeidstid; flere pauser per økt er tillatt. `phase` er
+/// EN_ROUTE eller ON_SITE, og `endedAt` er null mens timen står stille.
+model VisitTimePause {
+  id        String    @id @default(cuid())
+  visitId   String
+  visit     Visit     @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  phase     String
+  startedAt DateTime  @db.Timestamptz(3)
+  endedAt   DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now())
+
+  @@index([visitId, phase, startedAt])
+}
+
+/// En arbeidsøkt på visitten. Ved ON_SITE åpnes en økt; DONE eller avbrutt
+/// tidskontroll avslutter den. Flere økter på samme visitt er tillatt, og
+/// avbrutte økter lagrer den delvise arbeidstiden.
+model VisitWorkSegment {
+  id        String    @id @default(cuid())
+  visitId   String
+  visit     Visit     @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  startedAt DateTime  @db.Timestamptz(3)
+  endedAt   DateTime? @db.Timestamptz(3)
+  endReason String?
+  createdAt DateTime  @default(now())
+
+  @@index([visitId, startedAt])
 }
 
 model VisitTechnician {
@@ -1647,10 +1750,10 @@ model Report {
   /// Revisjonsnummer. Økes for hver endring som lagres som revisjon.
   revision Int @default(0)
 
-  deletedAt DateTime?
-  deletedBy String?
+  deletedAt              DateTime?
+  deletedBy              String?
   /// Bevaringsplikt: hindrer automatisk hard sletting etter fristen.
-  legalHold Boolean   @default(false)
+  legalHold              Boolean   @default(false)
   /// Satt når kundens direkte identifikatorer er fjernet fra rapportens
   /// strukturerte felt. En allerede signert PDF bevares uendret som
   /// tjenestebevis og kan derfor fortsatt inneholde opprinnelige data.
@@ -1751,6 +1854,23 @@ model ReportDraft {
   @@unique([workOrderId, templateId, userId])
   @@index([workOrderId])
   @@index([userId])
+}
+
+/// BI-01: Lagret rapportdefinisjon for rapportbyggeren. `sections` beskriver
+/// innholdet, `filters` er standardfilteret, og `allowedRoles` styrer hvem som
+/// kan kjøre rapporten.
+model ReportDefinition {
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  sections     Json
+  filters      Json     @default("{}")
+  allowedRoles String[] @default([])
+  createdById  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([createdById])
 }
 
 model Template {
@@ -1880,38 +2000,38 @@ model InfraCache {
 }
 
 model AuditLog {
-  id String @id @default(cuid())
+  id             String   @id @default(cuid())
   /// Monoton rekkefølge. Hash-kjeden følger denne, ikke tidspunktet, slik at
   /// to hendelser i samme millisekund fortsatt får en entydig rekkefølge.
-  seq        Int      @unique @default(autoincrement())
-  entityType String
-  entityId   String
-  action     String
-  userName   String
-  actorId    String?
+  seq            Int      @unique @default(autoincrement())
+  entityType     String
+  entityId       String
+  action         String
+  userName       String
+  actorId        String?
   /// Avdelingen hendelsen skjedde i. Brukes til avdelingssperret visning og
   /// eksport; eldre rader kan mangle verdi og vises bare for administrator.
-  departmentId String?
-  metadata   Json?
+  departmentId   String?
+  metadata       Json?
   /// Hvem som utførte handlingen, hvorfra, og hvilket resultat den fikk.
   /// Feltene er valgfrie fordi eldre rader mangler dem.
-  ip           String?
-  userAgent    String?
-  requestId    String?
+  ip             String?
+  userAgent      String?
+  requestId      String?
   /// SUCCESS | DENIED | ERROR. Avviste og feilede handlinger er også hendelser.
-  outcome      String   @default("SUCCESS")
+  outcome        String   @default("SUCCESS")
   /// Stabil handlingskode, f.eks. `workorder.status.changed`. `action` forblir
   /// menneskelesbar tekst; koden brukes til filtrering og aggregering.
-  actionCode   String?
+  actionCode     String?
   /// ACCOUNTING_5Y | SECURITY_1Y | OPS_90D | null (global standard).
   retentionClass String?
   /// Brukeren handlingen gjaldt, når den er en annen enn aktøren.
-  targetUserId String?
+  targetUserId   String?
   /// SHA-256 av forrige rad i kjeden (null for første rad).
-  prevHash   String?
+  prevHash       String?
   /// SHA-256 av denne radens kanoniske innhold og `prevHash`.
-  hash       String?
-  createdAt  DateTime @default(now())
+  hash           String?
+  createdAt      DateTime @default(now())
 
   @@index([entityType])
   @@index([entityId])
@@ -1938,14 +2058,14 @@ model AuditRetentionSetting {
 /// selve revisjonsraden skal være uforanderlig: et hold er en markering, ikke
 /// en endring av historikken. Et hold kan gjelde én logg eller en hel entitet.
 model AuditHold {
-  id          String    @id @default(cuid())
-  auditLogId  String?
-  entityType  String?
-  entityId    String?
-  reason      String
-  createdById String?
-  createdAt   DateTime  @default(now())
-  releasedAt  DateTime?
+  id           String    @id @default(cuid())
+  auditLogId   String?
+  entityType   String?
+  entityId     String?
+  reason       String
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  releasedAt   DateTime?
   releasedById String?
 
   @@index([auditLogId])
@@ -1970,15 +2090,15 @@ model AuditPurgedHash {
 /// eller filinnhold. Selve pakken ligger i en tilgangsbegrenset staging-mappe
 /// og slettes når `expiresAt` er passert.
 model CustomerTransferJob {
-  id     String @id @default(cuid())
+  id      String @id @default(cuid())
   actorId String
   /// EXPORT | IMPORT
-  kind   String
+  kind    String
   /// PENDING | QUEUED | RUNNING | STAGED | DRY_RUN | READY | COMPLETED | FAILED | ABORTED | EXPIRED
-  status String @default("PENDING")
+  status  String @default("PENDING")
 
   /// SHA-256 av hele ZIP-filen. Bindes til forhåndsvisningen og bekreftelsen.
-  packageChecksum String?
+  packageChecksum  String?
   sourceInstanceId String?
   schemaVersion    String?
   /// Valgte kundekilder (eksport) eller kilder i pakken (import), bare id-er.
@@ -1990,12 +2110,12 @@ model CustomerTransferJob {
   resultJson       Json?
 
   progressStage     String?
-  progressProcessed Int @default(0)
-  progressTotal     Int @default(0)
+  progressProcessed Int     @default(0)
+  progressTotal     Int     @default(0)
 
   /// Kortlevd, hash-et forhåndsvisningstoken bundet til aktør, jobb og sjekksum.
-  previewTokenHash String?
-  previewExpiresAt DateTime?
+  previewTokenHash  String?
+  previewExpiresAt  DateTime?
   /// Fingeravtrykk av målbasen ved forhåndsvisning, for å oppdage endringer.
   targetFingerprint String?
 
@@ -2003,10 +2123,17 @@ model CustomerTransferJob {
   stagingPath String?
   expiresAt   DateTime?
 
-  createdAt   DateTime @default(now())
+  /// XFER-01: Leie for den uavhengige overførings-workeren. En worker eier
+  /// jobben til `leaseExpiresAt`; utløpt leie kan overtas av en annen.
+  leaseOwner     String?
+  leaseExpiresAt DateTime?
+  attempts       Int       @default(0)
+  lastError      String?
+
+  createdAt   DateTime  @default(now())
   startedAt   DateTime?
   completedAt DateTime?
-  updatedAt   DateTime @updatedAt
+  updatedAt   DateTime  @updatedAt
 
   records CustomerTransferRecord[]
 
@@ -2014,6 +2141,7 @@ model CustomerTransferJob {
   @@index([kind, status])
   @@index([expiresAt])
   @@index([packageChecksum])
+  @@index([status, leaseExpiresAt])
 }
 
 /// Anvendt kilde→mål-mapping per importjobb.
@@ -2021,7 +2149,7 @@ model CustomerTransferJob {
 /// Gjør det mulig å svare «allerede importert» ved en ny import av samme pakke
 /// og bevarer proveniens uten å legge en `sourceId`-kolonne på hver domeneTabell.
 model CustomerTransferRecord {
-  id               String @id @default(cuid())
+  id               String              @id @default(cuid())
   jobId            String
   job              CustomerTransferJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
   sourceInstanceId String
@@ -2031,7 +2159,7 @@ model CustomerTransferRecord {
   targetId         String?
   /// CREATE | SKIP | UPDATE | CONFLICT | INVALID
   action           String
-  createdAt        DateTime @default(now())
+  createdAt        DateTime            @default(now())
 
   @@unique([jobId, sourceInstanceId, sourceEntityType, sourceId])
   @@index([sourceInstanceId, sourceEntityType, sourceId])
@@ -2110,7 +2238,7 @@ model PushDevice {
 /// Vedvarende utboks for pushvarsler. Én rad per varsel og enhet, slik at
 /// gjentatt innsetting er idempotent og en krasjet worker kan gjenoppta.
 model PushMessage {
-  id String @id @default(cuid())
+  id             String @id @default(cuid())
   /// Stabil idempotensnøkkel, f.eks. «<notificationId>:<deviceId>».
   idempotencyKey String @unique
 
@@ -2118,7 +2246,7 @@ model PushMessage {
   notification   Notification? @relation(fields: [notificationId], references: [id], onDelete: Cascade)
 
   userId   String
-  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   deviceId String
   device   PushDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
 
@@ -2127,11 +2255,11 @@ model PushMessage {
   platform String
   /// Tittel/tekst brukes bare for testvarsler. Vanlige varsler slås opp fra
   /// Notification ved sending, med mottakerens språk.
-  title  String?
-  body   String?
-  path   String?
+  title    String?
+  body     String?
+  path     String?
   /// PENDING | SENDING | SENT | SKIPPED | FAILED | DEAD_LETTER
-  status String @default("PENDING")
+  status   String  @default("PENDING")
 
   attempts      Int       @default(0)
   nextAttemptAt DateTime  @default(now())
@@ -2206,19 +2334,19 @@ model EmailMessage {
 /// Av/på per hendelsestype og avsender/reply-to. SMTP-hemmelighetene ligger
 /// fortsatt i miljøvariabler og vises aldri her.
 model EmailSettings {
-  id               String   @id @default("default")
-  fromName         String?
-  fromAddress      String?
-  replyTo          String?
-  quoteSent        Boolean  @default(true)
-  invoiceSent      Boolean  @default(true)
-  paymentReceived  Boolean  @default(true)
-  bookingRequested Boolean  @default(true)
-  bookingConfirmed Boolean  @default(true)
-  bookingCancelled Boolean  @default(true)
-  workOrderAssigned Boolean @default(true)
-  updatedAt        DateTime @default(now()) @updatedAt
-  updatedById      String?
+  id                String   @id @default("default")
+  fromName          String?
+  fromAddress       String?
+  replyTo           String?
+  quoteSent         Boolean  @default(true)
+  invoiceSent       Boolean  @default(true)
+  paymentReceived   Boolean  @default(true)
+  bookingRequested  Boolean  @default(true)
+  bookingConfirmed  Boolean  @default(true)
+  bookingCancelled  Boolean  @default(true)
+  workOrderAssigned Boolean  @default(true)
+  updatedAt         DateTime @default(now()) @updatedAt
+  updatedById       String?
 }
 
 model SavedSearch {
@@ -2292,6 +2420,17 @@ model MapSettings {
   centerLng       Float?
   scrollWheelZoom Boolean  @default(true)
   updatedAt       DateTime @updatedAt
+}
+
+/// PLAT-11: Global vedlikeholdsmodus. Én rad med id "default".
+model MaintenanceModeSetting {
+  id           String    @id @default("default")
+  enabled      Boolean   @default(false)
+  message      String?
+  plannedEndAt DateTime?
+  updatedById  String?
+  updatedAt    DateTime  @updatedAt
+  createdAt    DateTime  @default(now())
 }
 
 /// Utgående og innkommende SMS.
@@ -2453,24 +2592,24 @@ model SmsSetting {
 /// offset, slik at kontoret kan ha både 24-timers- og 2-timersvarsel.
 /// Reglene redigeres under Innstillinger → SMS/påminnelser.
 model ReminderRule {
-  id          String @id @default(cuid())
-  departmentId String
-  department  Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  id             String     @id @default(cuid())
+  departmentId   String
+  department     Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
   /// SMS | EMAIL | BOTH
-  channel     String @default("SMS")
+  channel        String     @default("SMS")
   /// Antall timer før visiten påminnelsen skal sendes.
-  offsetHours Int    @default(24)
+  offsetHours    Int        @default(24)
   /// Hendelsesmalen som brukes for SMS. E-post har egne innebygde tekster.
-  templateKey String @default("VISIT_REMINDER")
+  templateKey    String     @default("VISIT_REMINDER")
   /// Stille timer i avdelingens tidssone. null betyr ingen stille periode.
   quietStartHour Int?
   quietEndHour   Int?
-  timezone    String @default("Europe/Oslo")
+  timezone       String     @default("Europe/Oslo")
   /// Øvre grense for antall påminnelser per visit på tvers av reglene.
-  maxPerVisit Int    @default(2)
-  isActive    Boolean @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  maxPerVisit    Int        @default(2)
+  isActive       Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
   dispatches ReminderDispatch[]
 
@@ -2483,33 +2622,33 @@ model ReminderRule {
 /// appinstanser kjører sveipet samtidig. `visitStartsAt` er frosset slik at
 /// en flyttet eller avlyst visit kan avvises før utsending.
 model ReminderDispatch {
-  id            String   @id @default(cuid())
+  id            String       @id @default(cuid())
   ruleId        String
   rule          ReminderRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
   visitId       String
-  visit         Visit    @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  visit         Visit        @relation(fields: [visitId], references: [id], onDelete: Cascade)
   departmentId  String?
-  department    Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  department    Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   workOrderId   String?
   customerId    String?
   contactId     String?
   /// SMS | EMAIL
   channel       String
   offsetHours   Int
-  locale        String   @default("nb")
+  locale        String       @default("nb")
   /// SCHEDULED | PROCESSING | SENT | SKIPPED | FAILED
-  status        String   @default("SCHEDULED")
+  status        String       @default("SCHEDULED")
   scheduledFor  DateTime
   visitStartsAt DateTime
   sentAt        DateTime?
-  attempts      Int      @default(0)
-  nextAttemptAt DateTime @default(now())
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now())
   lastError     String?
   skipReason    String?
   smsMessageId  String?
-  dedupeKey     String   @unique
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  dedupeKey     String       @unique
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   @@index([status, nextAttemptAt])
   @@index([status, scheduledFor])
@@ -2577,25 +2716,25 @@ enum PaymentLinkStatus {
 /// tilbudet sendes eller klones, slik at kunden alltid kan knyttes til en
 /// bestemt utgave.
 model Quote {
-  id      String      @id @default(cuid())
+  id          String      @id @default(cuid())
   /// Menneskelig tilbudsnummer. Tildeles når tilbudet opprettes.
-  quoteNumber String?  @unique
+  quoteNumber String?     @unique
   title       String
   status      QuoteStatus @default(DRAFT)
   version     Int         @default(1)
 
-  customerId String?
-  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerId   String?
+  customer     Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
   /// Navn som brukes dersom tilbudet ikke er knyttet til en kundekort ennå.
   /// Konvertering oppretter da kunden.
   customerName String?
   contactId    String?
-  contact      Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  contact      Contact?  @relation(fields: [contactId], references: [id], onDelete: SetNull)
 
   workOrderId String?
   workOrder   WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
   contractId  String?
-  contract    Contract? @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  contract    Contract?  @relation(fields: [contractId], references: [id], onDelete: SetNull)
 
   /// Utstyret tilbudet gjelder. Kobles til oppdraget ved konvertering.
   productId String?
@@ -2604,11 +2743,11 @@ model Quote {
   departmentId String
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
 
-  currency String @default("NOK")
-  subtotal Decimal @db.Decimal(12, 2) @default(0)
-  vatTotal Decimal @db.Decimal(12, 2) @default(0)
-  total    Decimal @db.Decimal(12, 2) @default(0)
-  vatRate  Decimal @db.Decimal(5, 2) @default(25)
+  currency String  @default("NOK")
+  subtotal Decimal @default(0) @db.Decimal(12, 2)
+  vatTotal Decimal @default(0) @db.Decimal(12, 2)
+  total    Decimal @default(0) @db.Decimal(12, 2)
+  vatRate  Decimal @default(25) @db.Decimal(5, 2)
 
   validUntil DateTime? @db.Date
   notes      String?
@@ -2648,17 +2787,17 @@ model Quote {
 }
 
 model QuoteLine {
-  id          String @id @default(cuid())
+  id          String  @id @default(cuid())
   quoteId     String
-  quote       Quote  @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  sortOrder   Int    @default(0)
+  quote       Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  sortOrder   Int     @default(0)
   description String
-  quantity    Decimal @db.Decimal(12, 2) @default(1)
+  quantity    Decimal @default(1) @db.Decimal(12, 2)
   unit        String  @default("stk")
-  unitPrice   Decimal @db.Decimal(12, 2) @default(0)
-  vatRate     Decimal @db.Decimal(5, 2) @default(25)
-  lineTotal   Decimal @db.Decimal(12, 2) @default(0)
-  lineVat     Decimal @db.Decimal(12, 2) @default(0)
+  unitPrice   Decimal @default(0) @db.Decimal(12, 2)
+  vatRate     Decimal @default(25) @db.Decimal(5, 2)
+  lineTotal   Decimal @default(0) @db.Decimal(12, 2)
+  lineVat     Decimal @default(0) @db.Decimal(12, 2)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
@@ -2669,22 +2808,22 @@ model QuoteLine {
 /// Uforanderlig snapshot av et tilbud ved innsending eller kloning. Linjene
 /// ligger i JSON fordi historikken skal være lesbar uten å følge relasjoner.
 model QuoteVersion {
-  id             String      @id @default(cuid())
-  quoteId        String
-  quote          Quote       @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  version        Int
-  status         QuoteStatus
-  title          String
-  snapshotJson   String
-  subtotal       Decimal @db.Decimal(12, 2)
-  vatTotal       Decimal @db.Decimal(12, 2)
-  total          Decimal @db.Decimal(12, 2)
-  vatRate        Decimal @db.Decimal(5, 2)
-  validUntil     DateTime? @db.Date
-  notes          String?
-  createdById    String?
-  createdByName  String?
-  createdAt      DateTime @default(now())
+  id            String      @id @default(cuid())
+  quoteId       String
+  quote         Quote       @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  version       Int
+  status        QuoteStatus
+  title         String
+  snapshotJson  String
+  subtotal      Decimal     @db.Decimal(12, 2)
+  vatTotal      Decimal     @db.Decimal(12, 2)
+  total         Decimal     @db.Decimal(12, 2)
+  vatRate       Decimal     @db.Decimal(5, 2)
+  validUntil    DateTime?   @db.Date
+  notes         String?
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime    @default(now())
 
   @@unique([quoteId, version])
   @@index([quoteId, createdAt])
@@ -2707,26 +2846,26 @@ model Invoice {
   workOrderId String?
   workOrder   WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
   reportId    String?
-  report      Report? @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  report      Report?    @relation(fields: [reportId], references: [id], onDelete: SetNull)
   quoteId     String?
-  quote       Quote? @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  quote       Quote?     @relation(fields: [quoteId], references: [id], onDelete: SetNull)
 
-  currency String @default("NOK")
-  subtotal    Decimal @db.Decimal(12, 2) @default(0)
-  vatTotal    Decimal @db.Decimal(12, 2) @default(0)
-  total       Decimal @db.Decimal(12, 2) @default(0)
-  paidTotal   Decimal @db.Decimal(12, 2) @default(0)
-  creditedTotal Decimal @db.Decimal(12, 2) @default(0)
-  outstanding Decimal @db.Decimal(12, 2) @default(0)
-  vatRate     Decimal @db.Decimal(5, 2) @default(25)
+  currency      String  @default("NOK")
+  subtotal      Decimal @default(0) @db.Decimal(12, 2)
+  vatTotal      Decimal @default(0) @db.Decimal(12, 2)
+  total         Decimal @default(0) @db.Decimal(12, 2)
+  paidTotal     Decimal @default(0) @db.Decimal(12, 2)
+  creditedTotal Decimal @default(0) @db.Decimal(12, 2)
+  outstanding   Decimal @default(0) @db.Decimal(12, 2)
+  vatRate       Decimal @default(25) @db.Decimal(5, 2)
 
   /// Betalingslenke opprettet hos PSP. Bare URL og leverandørens id lagres –
   /// aldri kortdata eller hemmeligheter. `paymentStatus` speiler lenkens
   /// tilstand, ikke fakturaens bokføring.
-  paymentProvider    String?
-  paymentLinkId      String?
-  paymentLinkUrl     String?
-  paymentStatus      PaymentLinkStatus @default(NONE)
+  paymentProvider      String?
+  paymentLinkId        String?
+  paymentLinkUrl       String?
+  paymentStatus        PaymentLinkStatus @default(NONE)
   paymentLinkCreatedAt DateTime?
   paymentLinkUpdatedAt DateTime?
 
@@ -2734,18 +2873,18 @@ model Invoice {
   dueDate   DateTime? @db.Date
   notes     String?
 
-  sentAt     DateTime?
-  paidAt     DateTime?
-  creditedAt DateTime?
+  sentAt        DateTime?
+  paidAt        DateTime?
+  creditedAt    DateTime?
   createdById   String?
   createdByName String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  lines       InvoiceLine[]
-  payments    Payment[]
-  creditNotes CreditNote[]
+  lines           InvoiceLine[]
+  payments        Payment[]
+  creditNotes     CreditNote[]
   accountingSyncs AccountingSync[]
 
   @@index([customerId])
@@ -2765,12 +2904,12 @@ model InvoiceLine {
   invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   sortOrder   Int     @default(0)
   description String
-  quantity    Decimal @db.Decimal(12, 2) @default(1)
+  quantity    Decimal @default(1) @db.Decimal(12, 2)
   unit        String  @default("stk")
-  unitPrice   Decimal @db.Decimal(12, 2) @default(0)
-  vatRate     Decimal @db.Decimal(5, 2) @default(25)
-  lineTotal   Decimal @db.Decimal(12, 2) @default(0)
-  lineVat     Decimal @db.Decimal(12, 2) @default(0)
+  unitPrice   Decimal @default(0) @db.Decimal(12, 2)
+  vatRate     Decimal @default(25) @db.Decimal(5, 2)
+  lineTotal   Decimal @default(0) @db.Decimal(12, 2)
+  lineVat     Decimal @default(0) @db.Decimal(12, 2)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
@@ -2779,41 +2918,41 @@ model InvoiceLine {
 }
 
 model Payment {
-  id        String        @id @default(cuid())
-  invoiceId String
-  invoice   Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  amount    Decimal       @db.Decimal(12, 2)
-  paidAt    DateTime      @db.Date
-  method    PaymentMethod @default(BANK_TRANSFER)
-  reference String?
-  note      String?
+  id                 String              @id @default(cuid())
+  invoiceId          String
+  invoice            Invoice             @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount             Decimal             @db.Decimal(12, 2)
+  paidAt             DateTime            @db.Date
+  method             PaymentMethod       @default(BANK_TRANSFER)
+  reference          String?
+  note               String?
   /// Klientens idempotensnøkkel. Samme nøkkel på samme faktura gir samme
   /// betalingsrad, aldri et dobbeltbeløp.
-  idempotencyKey String?
-  createdById    String?
+  idempotencyKey     String?
+  createdById        String?
   /// PSP-metadata. `providerEventId` er leverandørens hendelses-id;
   /// `providerReference` er betalingens id hos leverandøren. Begge er
   /// idempotensgrunnlag og inneholder aldri kortdata.
-  provider          String?
-  providerEventId   String?
-  providerReference String?
-  createdAt      DateTime @default(now())
+  provider           String?
+  providerEventId    String?
+  providerReference  String?
+  createdAt          DateTime            @default(now())
+  accountingPayments AccountingPayment[]
 
   @@unique([invoiceId, idempotencyKey])
   @@unique([provider, providerEventId])
   @@index([invoiceId, paidAt])
   @@index([provider, providerReference])
-  accountingPayments AccountingPayment[]
 }
 
 model CreditNote {
-  id               String  @id @default(cuid())
-  creditNoteNumber String  @unique
+  id               String   @id @default(cuid())
+  creditNoteNumber String   @unique
   invoiceId        String
-  invoice          Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  amount           Decimal @db.Decimal(12, 2)
-  vatAmount        Decimal @db.Decimal(12, 2)
-  total            Decimal @db.Decimal(12, 2)
+  invoice          Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount           Decimal  @db.Decimal(12, 2)
+  vatAmount        Decimal  @db.Decimal(12, 2)
+  total            Decimal  @db.Decimal(12, 2)
   reason           String?
   issuedAt         DateTime @db.Date
   createdById      String?
@@ -2826,17 +2965,17 @@ model CreditNote {
 /// Én rad med faktureringsinnstillinger. MVA-satsen er redigerbar, men
 /// beløpene på en faktura fryses når den sendes.
 model BillingSettings {
-  id                  String @id @default("default")
-  vatRate             Decimal @db.Decimal(5, 2) @default(25)
-  invoiceDueDays      Int     @default(14)
-  quoteValidityDays   Int     @default(30)
-  approvalTokenTtlHours Int   @default(72)
-  invoicePrefix       String  @default("F")
-  nextInvoiceNumber   Int     @default(1)
-  creditNotePrefix    String  @default("K")
-  nextCreditNoteNumber Int    @default(1)
-  updatedAt           DateTime @default(now()) @updatedAt
-  updatedById         String?
+  id                    String   @id @default("default")
+  vatRate               Decimal  @default(25) @db.Decimal(5, 2)
+  invoiceDueDays        Int      @default(14)
+  quoteValidityDays     Int      @default(30)
+  approvalTokenTtlHours Int      @default(72)
+  invoicePrefix         String   @default("F")
+  nextInvoiceNumber     Int      @default(1)
+  creditNotePrefix      String   @default("K")
+  nextCreditNoteNumber  Int      @default(1)
+  updatedAt             DateTime @default(now()) @updatedAt
+  updatedById           String?
 }
 
 // ---------------------------------------------------------------------------
@@ -2857,15 +2996,15 @@ enum AccountingSyncStatus {
 /// hemmelighetene kommer fra miljøet; raden styrer om synk er slått på og
 /// husker siste test/synk for administratorpanelet.
 model AccountingSettings {
-  id            String @id @default("default")
-  provider      String @default("csv")
-  enabled       Boolean @default(false)
+  id            String    @id @default("default")
+  provider      String    @default("csv")
+  enabled       Boolean   @default(false)
   lastTestedAt  DateTime?
   lastTestOk    Boolean?
   lastTestError String?
   lastSyncAt    DateTime?
   lastSyncError String?
-  updatedAt     DateTime @default(now()) @updatedAt
+  updatedAt     DateTime  @default(now()) @updatedAt
   updatedById   String?
 }
 
@@ -2888,12 +3027,12 @@ model AccountingCustomer {
 /// stabil per faktura/leverandør, slik at gjentatte synkeforsøk gjenbruker
 /// raden i stedet for å lage et nytt eksternt dokument.
 model AccountingSync {
-  id        String @id @default(cuid())
-  invoiceId String
-  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  provider  String
-  status    AccountingSyncStatus @default(PENDING)
-  idempotencyKey String @unique
+  id             String               @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice              @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  provider       String
+  status         AccountingSyncStatus @default(PENDING)
+  idempotencyKey String               @unique
 
   externalCustomerId    String?
   externalInvoiceId     String?
@@ -2915,20 +3054,20 @@ model AccountingSync {
 /// Betalingssynk per betalingsrad. Idempotensnøkkelen hindrer at samme
 /// betaling bokføres to ganger hos regnskapsleverandøren.
 model AccountingPayment {
-  id         String @id @default(cuid())
-  syncId     String
-  sync       AccountingSync @relation(fields: [syncId], references: [id], onDelete: Cascade)
-  paymentId  String?
-  payment    Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
-  provider   String
-  status     AccountingSyncStatus @default(PENDING)
-  idempotencyKey String @unique
-  externalId String?
-  attemptCount Int @default(0)
-  lastAttemptAt DateTime?
-  lastError String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+  id             String               @id @default(cuid())
+  syncId         String
+  sync           AccountingSync       @relation(fields: [syncId], references: [id], onDelete: Cascade)
+  paymentId      String?
+  payment        Payment?             @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  provider       String
+  status         AccountingSyncStatus @default(PENDING)
+  idempotencyKey String               @unique
+  externalId     String?
+  attemptCount   Int                  @default(0)
+  lastAttemptAt  DateTime?
+  lastError      String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @default(now()) @updatedAt
 
   @@unique([syncId, paymentId])
   @@index([provider, status])
@@ -2975,7 +3114,7 @@ model InventoryLocation {
 
   /// Avdelingen lokasjonen tilhører. Avdelingssperren gjenbruker samme
   /// prinsipp som oppdrag: ansatte ser bare egen avdeling.
-  departmentId String?
+  departmentId   String?
   /// Satt for montørbiler der en bestemt bruker er ansvarlig.
   assignedUserId String?
   isActive       Boolean @default(true)
@@ -2983,10 +3122,13 @@ model InventoryLocation {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  stockLevels  StockLevel[]
-  movements    StockMovement[]
-  reservations InventoryReservation[]
+  stockLevels    StockLevel[]
+  movements      StockMovement[]
+  reservations   InventoryReservation[]
   purchaseOrders PurchaseOrder[]
+  returnLines    SupplierReturnLine[]
+  serials        InventorySerial[]
+  reorderRules   ReorderRule[]
 
   @@index([departmentId])
   @@index([assignedUserId])
@@ -3004,25 +3146,34 @@ model InventoryItem {
   active      Boolean @default(true)
   description String?
 
+  /// INV-01: serie- og lotsporbarhet. Når flaggene er på, krever bevegelser
+  /// serienumre og/eller lotnumre.
+  serialTracking Boolean @default(false)
+  lotTracking    Boolean @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  stockLevels  StockLevel[]
-  movements    StockMovement[]
-  reservations InventoryReservation[]
+  stockLevels        StockLevel[]
+  movements          StockMovement[]
+  reservations       InventoryReservation[]
   purchaseOrderLines PurchaseOrderLine[]
+  priceBookItems     PriceBookItem[]
+  returnLines        SupplierReturnLine[]
+  serials            InventorySerial[]
+  reorderRule        ReorderRule?
 
   @@index([active])
   @@index([name])
 }
 
 model StockLevel {
-  id         String @id @default(cuid())
+  id         String            @id @default(cuid())
   itemId     String
-  item       InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  item       InventoryItem     @relation(fields: [itemId], references: [id], onDelete: Cascade)
   locationId String
   location   InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
-  quantity   Decimal @default(0) @db.Decimal(12, 3)
+  quantity   Decimal           @default(0) @db.Decimal(12, 3)
 
   updatedAt DateTime @default(now()) @updatedAt
 
@@ -3043,9 +3194,14 @@ model StockMovement {
   quantity   Decimal           @db.Decimal(12, 3)
   reason     String?
 
-  workOrderId  String?
-  visitId      String?
-  userId       String?
+  /// INV-01: serie-/lotnumre og utløpsdato for bevegelsen.
+  serialNumbers String[]  @default([])
+  lotNumbers    String[]  @default([])
+  expiryDate    DateTime? @db.Date
+
+  workOrderId   String?
+  visitId       String?
+  userId        String?
   reservationId String?
 
   createdAt DateTime @default(now())
@@ -3099,7 +3255,10 @@ model Supplier {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  purchaseOrders PurchaseOrder[]
+  purchaseOrders   PurchaseOrder[]
+  supplierInvoices SupplierInvoice[]
+  supplierReturns  SupplierReturn[]
+  reorderRules     ReorderRule[]
 
   @@unique([departmentId, name])
   @@index([departmentId])
@@ -3127,6 +3286,11 @@ model PurchaseOrder {
   expectedAt DateTime? @db.Date
   notes      String?
 
+  /// INV-01: ordreutsending/EDI. Settes når ordren sendes til leverandøren.
+  dispatchedAt      DateTime?
+  dispatchMethod    String?
+  dispatchReference String?
+
   createdById String?
   receivedAt  DateTime?
   orderedAt   DateTime?
@@ -3135,7 +3299,10 @@ model PurchaseOrder {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  lines PurchaseOrderLine[]
+  lines            PurchaseOrderLine[]
+  supplierInvoices SupplierInvoice[]
+  supplierReturns  SupplierReturn[]
+  dispatches       PurchaseOrderDispatch[]
 
   @@index([status])
   @@index([supplierId])
@@ -3163,9 +3330,193 @@ model PurchaseOrderLine {
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
+  supplierInvoiceLines SupplierInvoiceLine[]
+
   @@unique([purchaseOrderId, inventoryItemId])
   @@index([inventoryItemId])
   @@index([purchaseOrderId, sortOrder])
+}
+
+/// INV-01: Leverandørfaktura. Status er en streng
+/// (OPEN | MATCHED | APPROVED | PAID | DISPUTED | CREDITED).
+/// `@@unique([supplierId, invoiceNumber])` gjør innlesing idempotent.
+model SupplierInvoice {
+  id         String   @id @default(cuid())
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+
+  purchaseOrderId String?
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+
+  invoiceNumber String
+  invoiceDate   DateTime  @db.Date
+  dueDate       DateTime? @db.Date
+  /// OPEN | MATCHED | APPROVED | PAID | DISPUTED | CREDITED
+  status        String    @default("OPEN")
+  currency      String    @default("NOK")
+  subtotal      Decimal   @default(0) @db.Decimal(12, 2)
+  vatAmount     Decimal   @default(0) @db.Decimal(12, 2)
+  total         Decimal   @default(0) @db.Decimal(12, 2)
+  notes         String?
+  createdById   String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  lines           SupplierInvoiceLine[]
+  supplierReturns SupplierReturn[]
+
+  @@unique([supplierId, invoiceNumber])
+  @@index([purchaseOrderId])
+  @@index([status])
+  @@index([invoiceDate])
+}
+
+model SupplierInvoiceLine {
+  id                String          @id @default(cuid())
+  supplierInvoiceId String
+  supplierInvoice   SupplierInvoice @relation(fields: [supplierInvoiceId], references: [id], onDelete: Cascade)
+
+  purchaseOrderLineId String?
+  purchaseOrderLine   PurchaseOrderLine? @relation(fields: [purchaseOrderLineId], references: [id], onDelete: SetNull)
+
+  description String
+  quantity    Decimal @db.Decimal(12, 3)
+  unitPrice   Decimal @db.Decimal(12, 2)
+  vatRate     Decimal @default(25) @db.Decimal(5, 2)
+  lineTotal   Decimal @db.Decimal(12, 2)
+  sortOrder   Int     @default(0)
+
+  createdAt DateTime @default(now())
+
+  @@index([supplierInvoiceId, sortOrder])
+  @@index([purchaseOrderLineId])
+}
+
+/// INV-01: Retur/kredit mot leverandør. Status er en streng
+/// (DRAFT | SENT | CREDITED | CANCELLED).
+model SupplierReturn {
+  id         String   @id @default(cuid())
+  supplierId String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+
+  purchaseOrderId String?
+  purchaseOrder   PurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+
+  supplierInvoiceId String?
+  supplierInvoice   SupplierInvoice? @relation(fields: [supplierInvoiceId], references: [id], onDelete: SetNull)
+
+  number      String  @unique
+  /// DRAFT | SENT | CREDITED | CANCELLED
+  status      String  @default("DRAFT")
+  reason      String?
+  createdById String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  lines SupplierReturnLine[]
+
+  @@index([supplierId])
+  @@index([purchaseOrderId])
+  @@index([supplierInvoiceId])
+  @@index([status])
+}
+
+model SupplierReturnLine {
+  id               String         @id @default(cuid())
+  supplierReturnId String
+  supplierReturn   SupplierReturn @relation(fields: [supplierReturnId], references: [id], onDelete: Cascade)
+
+  inventoryItemId String
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Restrict)
+
+  locationId String
+  location   InventoryLocation @relation(fields: [locationId], references: [id], onDelete: Restrict)
+
+  quantity  Decimal @db.Decimal(12, 3)
+  unitCost  Decimal @default(0) @db.Decimal(12, 2)
+  sortOrder Int     @default(0)
+
+  createdAt DateTime @default(now())
+
+  @@index([supplierReturnId, sortOrder])
+  @@index([inventoryItemId])
+  @@index([locationId])
+}
+
+/// INV-01: Ordreutsending/EDI. Hver utsendelse logges, `payloadJson` er det
+/// eksakte innholdet som ble sendt. Method er EMAIL | EDI | CSV | MANUAL.
+model PurchaseOrderDispatch {
+  id              String        @id @default(cuid())
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  /// EMAIL | EDI | CSV | MANUAL
+  method      String
+  reference   String?
+  payloadJson Json?
+  sentById    String?
+  sentAt      DateTime @default(now())
+
+  @@index([purchaseOrderId])
+}
+
+/// INV-01: Serie-/lotsporbarhet per lagerenhet. Status er en streng
+/// (IN_STOCK | RESERVED | CONSUMED | RETURNED | SCRAPPED).
+model InventorySerial {
+  id              String        @id @default(cuid())
+  inventoryItemId String
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+  locationId String?
+  location   InventoryLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  serialNumber String
+  lotNumber    String?
+  /// IN_STOCK | RESERVED | CONSUMED | RETURNED | SCRAPPED
+  status       String  @default("IN_STOCK")
+
+  purchaseOrderLineId String?
+  workOrderId         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@unique([inventoryItemId, serialNumber])
+  @@index([serialNumber])
+  @@index([lotNumber])
+  @@index([locationId])
+  @@index([purchaseOrderLineId])
+  @@index([workOrderId])
+}
+
+/// INV-01: Automatisk etterfylling per vare (eventuelt per lokasjon).
+/// `inventoryItemId` er unik slik at én vare har én aktiv regel.
+model ReorderRule {
+  id              String        @id @default(cuid())
+  inventoryItemId String        @unique
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id], onDelete: Cascade)
+
+  locationId String?
+  location   InventoryLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+
+  minQuantity     Decimal @db.Decimal(12, 3)
+  reorderQuantity Decimal @db.Decimal(12, 3)
+
+  preferredSupplierId String?
+  preferredSupplier   Supplier? @relation(fields: [preferredSupplierId], references: [id], onDelete: SetNull)
+
+  isActive        Boolean   @default(true)
+  autoApprove     Boolean   @default(false)
+  lastTriggeredAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@index([locationId])
+  @@index([preferredSupplierId])
+  @@index([isActive])
 }
 
 // ---------------------------------------------------------------------------
@@ -3196,7 +3547,7 @@ enum PayrollLineKind {
 /// Kjøretur registrert av montøren. `amount` beregnes alltid av tjenestelaget
 /// som `km × rate` avrundet til øre, slik at klienten ikke kan sende et avvik.
 model MileageTrip {
-  id           String        @id @default(cuid())
+  id           String  @id @default(cuid())
   userId       String
   departmentId String?
   workOrderId  String?
@@ -3234,7 +3585,7 @@ model MileageTrip {
 /// Utlegg med kvittering. `amount` er bruttobeløp inkl. mva, og `vatAmount` er
 /// mva-delen. Lønnsgrunnlaget bruker beløpet slik det står på kvitteringen.
 model Expense {
-  id           String        @id @default(cuid())
+  id           String  @id @default(cuid())
   userId       String
   departmentId String?
   workOrderId  String?
@@ -3247,8 +3598,8 @@ model Expense {
 
   /// Enten en fil fra den eksisterende opplastingsruten (`/uploads/...`) eller
   /// et dokument i dokumentbiblioteket. Begge valideres av tjenestelaget.
-  receiptUrl  String?
-  documentId  String?
+  receiptUrl String?
+  documentId String?
 
   status          ExpenseStatus @default(PENDING)
   submittedAt     DateTime?
@@ -3271,7 +3622,7 @@ model Expense {
 /// Låst lønnsperiode. Raden gjør eksporten idempotent: samme avdeling og
 /// periode returnerer nøyaktig samme CSV, og overlappende perioder avvises.
 model PayrollExport {
-  id           String @id @default(cuid())
+  id           String   @id @default(cuid())
   departmentId String
   periodStart  DateTime @db.Date
   periodEnd    DateTime @db.Date
@@ -3289,9 +3640,9 @@ model PayrollExport {
 }
 
 model PayrollExportLine {
-  id       String        @id @default(cuid())
+  id       String          @id @default(cuid())
   exportId String
-  export   PayrollExport @relation(fields: [exportId], references: [id], onDelete: Cascade)
+  export   PayrollExport   @relation(fields: [exportId], references: [id], onDelete: Cascade)
   kind     PayrollLineKind
 
   /// Stabil referanse innenfor eksporten: bruker+dato for tid, ellers rad-id.

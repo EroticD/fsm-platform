@@ -3,6 +3,63 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { buildCsp, createNonce } from "@/lib/csp";
 import { requestIdFrom } from "@/lib/logger";
+import { LOCALE_COOKIE } from "@/i18n";
+import {
+  chooseMaintenanceLocale,
+  isApiPath,
+  isMaintenanceExempt,
+  isMaintenanceExemptPath,
+  maintenanceHtml,
+  maintenancePayload,
+  retryAfterSeconds,
+  type MaintenancePageMessages,
+  type MaintenanceState,
+} from "@/lib/maintenance-mode";
+import { readMaintenanceState } from "@/lib/maintenance-state";
+import maintenanceNbFragment from "../messages/fragments/maintenance.nb.json";
+import maintenanceEnFragment from "../messages/fragments/maintenance.en.json";
+
+const PAGE_MESSAGES: Record<"nb" | "en", MaintenancePageMessages> = {
+  nb: maintenanceNbFragment.maintenance.page,
+  en: maintenanceEnFragment.maintenance.page,
+};
+
+/**
+ * Kontrollert 503-svar når vedlikeholdsmodus er på.
+ *
+ * API-kall får JSON med `error: "maintenance_mode"`; vanlige sider får en
+ * selvstendig HTML-side uten eksterne ressurser. Begge har Retry-After og
+ * Cache-Control: no-store, slik at verken nettlesere eller mellomliggende
+ * cacher beholder svaret. CSP og request-id følger samme mønster som øvrige
+ * proxysvar.
+ */
+function maintenanceResponse(
+  request: NextRequest,
+  state: MaintenanceState,
+  context: { csp: string; requestId: string; locale: "nb" | "en" },
+): NextResponse {
+  const messages = PAGE_MESSAGES[context.locale];
+  const retryAfter = String(retryAfterSeconds(state));
+  const headers = {
+    "Content-Security-Policy": context.csp,
+    "x-request-id": context.requestId,
+    "Retry-After": retryAfter,
+    "Cache-Control": "no-store, max-age=0",
+    "X-Robots-Tag": "noindex",
+  };
+
+  if (isApiPath(request.nextUrl.pathname)) {
+    return NextResponse.json(
+      maintenancePayload(state, context.locale, messages),
+      { status: 503, headers },
+    );
+  }
+
+  return new NextResponse(maintenanceHtml(state, context.locale, messages), {
+    status: 503,
+    headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
+  });
+}
 
 // Stier som kundeportalbrukere (CUSTOMER) har lov til å bruke.
 // Alt annet sendes tilbake til kundeportalen.
@@ -63,9 +120,30 @@ export async function proxy(request: NextRequest) {
     secret: process.env.NEXTAUTH_SECRET,
   });
 
+  const { pathname, searchParams } = request.nextUrl;
+
+  // Vedlikeholdsmodus: helse/readiness/metrics, statiske ressurser og
+  // innloggingsflyten slipper alltid gjennom uten DB-oppslag. Ellers leses
+  // miljøoverstyring/DB, og alt annet enn ADMINs innstillingsside og
+  // vedlikeholds-API får kontrollert 503 med Retry-After. ADMIN-unntaket her
+  // er bare adgang til siden/API-et; API-et autoriserer sesjonen på nytt.
+  if (!isMaintenanceExemptPath(pathname)) {
+    const maintenance = await readMaintenanceState();
+    const role = typeof token?.role === "string" ? token.role : null;
+    if (maintenance.enabled && !isMaintenanceExempt(pathname, role)) {
+      const locale = chooseMaintenanceLocale(
+        request.cookies.get(LOCALE_COOKIE)?.value,
+      );
+      return maintenanceResponse(request, maintenance, {
+        csp,
+        requestId,
+        locale,
+      });
+    }
+  }
+
   // Kundeportalbrukere skal kun se egen kundedata og teknikertilgjengelighet.
   if (token?.role === "CUSTOMER") {
-    const { pathname, searchParams } = request.nextUrl;
     if (!isAllowedForCustomer(pathname, searchParams)) {
       // Middleware må svare med en absolutt URL. Bruk konfigurert adresse når
       // den finnes, ellers den offentlige verten fra forespørselen (proxyen
@@ -86,7 +164,7 @@ export async function proxy(request: NextRequest) {
   // Token-sider skal aldri ligge i en delt cache eller lekke tokenet videre
   // gjennom Referer. Selve siden er allerede dynamisk; dette lukker også
   // nettleser- og proxybuffere.
-  if (/^\/(sporing|anmeldelse)(\/|$)/.test(request.nextUrl.pathname)) {
+  if (/^\/(sporing|anmeldelse)(\/|$)/.test(pathname)) {
     response.headers.set("Cache-Control", "no-store, max-age=0");
     response.headers.set("Referrer-Policy", "no-referrer");
   }

@@ -5,6 +5,158 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.24 — 2026-12-19
+
+### Pause og avbryt for kjøring og tidskontroll (2026-12-19)
+
+- Visittiden kan pauses mens status er `EN_ROUTE` eller `ON_SITE`. Pauser
+  lagres i `VisitTimePause`, flere pauser per økt er tillatt, og pausetiden
+  trekkes fra i reise- og arbeidstid (telleren fryses).
+- «Avbryt kjøring» mens `EN_ROUTE` setter visitten tilbake til `PLANNED`,
+  nullstiller `enRouteAt`, sletter posisjonspinger, tilbakekaller sporingslenker
+  og tilbakestiller første SLA-respons hvis ingen andre visiter har svart.
+  Handlingen revisjonsloggføres.
+- Arbeidstid registreres i `VisitWorkSegment`. «Avbryt tidskontroll» mens
+  `ON_SITE` avslutter aktiv økt og lagrer delvis arbeidstid; montøren kan
+  gjenoppta eller starte ny økt på samme visitt/oppdrag, og fullføre som før.
+- Nye serverfunksjoner `pauseVisitTime`, `resumeVisitTime`, `abortVisitTravel`,
+  `abortVisitWork` og `startVisitWork`, feltknapper med bekreftelse, pauset
+  teller og revisjonsoversettelser på alle språk.
+
+## 0.9.23 — 2026-12-18
+
+### P2 Produkt og plattform (2026-12-18)
+
+- **FLD-02:** auto-lukking av siste kjøring per avdeling. `AutoCloseMode` er
+  `OFF`, `FIXED_TIME` (standard, klokkeslett Europe/Oslo) eller
+  `AFTER_LAST_VISIT` (N minutter etter siste fullførte besøk). Policyen lukker
+  bare når alle dagens besøk er fullført og avbryter ved senere/aktive visiter
+  eller overnatting; aldri gjetting av ulønnet reise. Idempotent schedulerjobb,
+  revisjon `workorder.auto_closed`, avdelingsinnstillinger og feltforklaring.
+- **BI-01:** rapportbygger med valgbare seksjoner/metrikker
+  (omsetning, kostnader, margin, timer, oppdrag, fakturaer, utlegg), filtre,
+  lagrede `ReportDefinition`-definisjoner, `allowedRoles`, PDF/CSV-eksport med
+  felt-RBAC-maskering (`••••`) og revisjon av kjøringer/eksport.
+- **REV-03:** prisbok med gode/bedre/best-tiers, kostpris/margin og
+  publisering; gjenbruk av prisbok (eller valgt tier) i tilbud via
+  `applyPriceBookToQuote` uten å duplisere MVA-/linjelogikk. Margin- og
+  kosttall følger `billingAmounts`-maskeringen.
+- **INV-01:** leverandørfakturaer med serverberegnede summer, treveismatching
+  mot mottatt mengde/pris og duplikatsperre; returer/kreditt med lagerbevegelse
+  ved SENT og sikker reversering; ordreutsending i JSON/CSV/EDI med
+  `PurchaseOrderDispatch`; serie-/lotsporbarhet på mottak, forbruk og retur;
+  automatisk etterfylling med `ReorderRule`, radlås, cooldown og idempotente
+  innkjøpsutkast. Nye sider under `/lager/innkjop/*` og API.
+- **PLAT-11:** vedlikeholdsmodus fra admin-innstilling (`MaintenanceModeSetting`)
+  med `MAINTENANCE_MODE` som nødoverstyring. Vanlige sider/API-er svarer 503
+  med `Retry-After`; `/api/health`, `/api/ready`, `/api/metrics` er unntatt.
+  `uptimeSeconds` er fjernet fra offentlig `/api/health`.
+- **XFER-01:** strømmende ZIP-skriving og verifisering (EOCD, sentralkatalog,
+  CRC32/SHA-256) uten hele arkivet i minnet; DB-kø med atomisk lease
+  (`FOR UPDATE SKIP LOCKED`), fornying, stale-requeue og dead-letter; egen
+  worker-prosess `npm run transfer:worker`; kryptert eksport (`.fsmenc`,
+  AES-256-GCM/scrypt) med nøkkelnedlasting i adminflyten og revisjon.
+- **OPS-07:** masseoperasjoner for kunder, utstyr og oppdrag (arkiver,
+  gjenopprett, tildel ansvarlig/tekniker, legg til/fjern tag, status/prioritet)
+  med forhåndsvisning, resultat per rad, scope-/tilgangskontroll og
+  hash-kjedet revisjon; delvis suksess og idempotens.
+- **PLAT-10:** digest-pinnede base images (node, Debian, Postgres, Redis,
+  Caddy, MinIO) og Prisma CLI-integrity; SBOM + provenance i image-bygget;
+  SHA-pinnede CodeQL/secret-scanning/dependency-review/Trivy i CI;
+  `scripts/verify-supply-chain.mjs` og `docs/SUPPLY-CHAIN.md`.
+- **PLAT-12:** performance-budsjett for klientbundler og skjermbildemanifest
+  med dimensjoner/SHA-256, verifisert i CI; `docs/PERFORMANCE-BUDGET.md`.
+- **QUOTA-01:** alle opplastingsveier bruker atomisk reservasjon/kvittér
+  (`/api/upload`, kladdesignaturer, rapport-PDF-cache og kundeoverføring);
+  bruker- og kundekvoter er additive, samtidighetstestet og
+  `checkUploadQuota` er fjernet.
+
+## 0.9.22 — 2026-12-17
+
+Rapport-, revisjons- og avtale-PDF-er følger nå språket i forespørselen:
+
+- Rapport-PDF og revisjons-PDF sender locale fra NEXT_LOCALE/DEFAULT_LOCALE til
+  ReportDocument, så etiketter (KUNDE/OPPDRAG/Avvik, svarlabels osv.) blir
+  engelske i det engelske demomiljøet i stedet for blandet norsk/engelsk.
+- Språket inngår i PDF-hashen, så en PDF i en annen locale ikke gjenbruker feil
+  språkversjon fra cachen.
+- Avtale-PDF (web og API v1) bruker forespørselens språk når ?locale mangler.
+
+## 0.9.21 — 2026-12-17
+
+Rydder de siste norske strengene i det engelske demomiljøet:
+
+- Brødsmulestien bruker oversatte nav-nøkler også for faktura, tilbud, lager,
+  utlegg, avtaler, lønnsomhet, bookinger og meldinger (ingen rå segmentnavn).
+- Revisjonsloggen oversetter eksport-handlingene (faktura-CSV, kundeportal,
+  bevispakke, revisjonslogg-ZIP, lønnsomhet og lønnsgrunnlag) ved visning.
+- Demo-seeden oppdaterer de seks innebygde HMS-malene til engelsk tittel,
+  rapportnavn, beskrivelse og feltetiketter/valg (samme id-er og struktur).
+
+## 0.9.20 — 2026-12-17
+
+Rettelser i demo-seeden og reset-oppsettet etter første kjøring mot en tom
+database: gjenbruker migreringens standardavdeling i stedet for å kollidere med
+unik `isDefault`, skriver måleravlesninger etter visittene (fremmednøkkel),
+inkluderer `metadata` i revisjonsradenes hash-kjede (verifisert med
+`npm run audit:verify`), og reset-skriptet monterer demo-opplastingsvolumet i
+seed-containeren slik at demodokumentene havner i riktig volum.
+
+## 0.9.19 — 2026-12-17
+
+Utgivelsen samler komplettering av påbegynt funksjonalitet, RBAC-01 med
+redigerbar feltmatrise, kontor/felt-bryter, alfabetisk innstillingsmeny og
+støtte for offentlig demomiljø (DEMO_MODE/DEFAULT_LOCALE, engelsk demo-seed,
+timevis nullstilling).
+
+### Offentlig demomiljø (demo.eqal.no)
+
+- `DEMO_MODE=true` viser et demokonto-panel på `/logg-inn` med de fire
+  offentlige kontoene og knapper som fyller inn e-post/passord uten å sende
+  skjemaet. Panelet rendres aldri uten `DEMO_MODE=true`.
+- `DEFAULT_LOCALE` styrer standardspråket når `NEXT_LOCALE` mangler (demo:
+  `en`); uten variabelen er standard fortsatt `nb`.
+- `scripts/seed-demo-en.ts` fyller en tom demodatabase med engelske data for
+  alle moduler (relativt til dagens dato) og fire demo-kontoer, med gyldig
+  hash-kjedet revisjonslogg. `docker-compose.demo.yml`, `deploy/demo/` og
+  `docs/DEMO.md` beskriver stack, Caddy og timevis nullstilling.
+
+### Kontor/felt-bryter og alfabetisk innstillingsmeny
+
+- **Visningsmodus:** interne brukere med `workorders.view` kan bytte mellom
+  Kontor (`/`, lys kontorstil, kontomeny) og Felt (`/mine-oppdrag`, mørk
+  feltstil, feltmeny) fra en to-delt bryter i hamburgermenyen. Valget lagres i
+  cookien `fsm_view_mode` (ett år), styrer tema, navigasjon og mobilbunnlinje,
+  og respekteres av `/`-redirecten (montør med «office» blir på dashbordet;
+  kontor med «field» sendes til feltflaten). Kundeportalen er alltid kontor.
+- **Innstillinger:** fane-raden er erstattet av en tilgjengelig rullegardín
+  (`<select>`) med samme valg og `?tab=`-dype lenker. Rekkefølgen er alfabetisk
+  på kanoniske nøkler og er identisk i alle språk; standardfanen når ingen er
+  valgt er første tillatte i denne rekkefølgen. Ubrukt `settings.tabsHint` er
+  fjernet.
+
+### RBAC-01: redigerbar feltmatrise og granulering
+
+- **Redigerbar matrise:** Innstillinger → Roller viser nå nedtrekksvalg per
+  gruppe og rolle. Lagring skjer via server action → `saveFieldPolicyMatrix`,
+  krever ADMIN eller `settings.manage`, normaliseres (ADMIN alltid full,
+  CUSTOMER/USER aldri over standardnivået) og auditeres med
+  `settings.fieldPolicy.updated`. Overstyringen lagres i nye
+  `FieldPolicySetting` (migrasjon) og leses med kort TTL-cache.
+- **Eksplisitte feltnøkler:** `fields.customerContact`, `fields.billingAmounts`,
+  `fields.reportSignatures` og `fields.payrollAmounts` er nå ordinære
+  rettighetsnøkler (gruppe «Feltnivå») som kan gis til en bruker eller rolle i
+  UI-en; de inngår ikke i noen rolles standard.
+- **Håndheving:** lagret matrise trås gjennom customers, invoices, søk, API v1,
+  utlegg og BI. Nye flater: rapport-PDF og revisjons-PDF/-side maskerer
+  signaturer uten å lagre maskerte varianter i delt PDF-cache; kontrakter
+  maskerer prislistebeløp uten `billingAmounts`; BI/lønnsomhet følger
+  aggregatpolicy (inntekt/kost/resultat, `••••` i CSV) og skjuler
+  per-tekniker-rader på «own»-nivå; utlegg totaler maskeres.
+- **Dokumentasjon:** `docs/RBAC.md` oppdatert til v2, inkludert eierbeslutning om
+  at `reportSignatures` forblir én gruppe (montører ser begge signaturer fordi
+  de samler dem inn på enheten).
+
 ### Komplettering av påbegynt funksjonalitet
 
 - **OCR i Docker:** `tesseract.js` og `tesseract.js-core` er eksterne pakker i

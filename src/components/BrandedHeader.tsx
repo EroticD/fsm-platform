@@ -9,9 +9,16 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { ModuleKey } from "@/lib/modules";
+import {
+  canSwitchViewMode,
+  defaultViewMode,
+  VIEW_MODE_COOKIE,
+  viewModeHomePath,
+  type ViewMode,
+} from "@/lib/view-mode";
 import LanguageSwitcher from "./LanguageSwitcher";
 import GlobalSearch from "./GlobalSearch";
 import NotificationBell from "./NotificationBell";
@@ -21,7 +28,6 @@ import BrandMark from "./BrandMark";
 import Icon from "./icons";
 import {
   activeNavHref,
-  homePathForRole,
   isAuthPath,
   menuNavFor,
   navItemsFor,
@@ -33,7 +39,12 @@ import {
 
 const MENU_ID = "app-navigation";
 
-const BREADCRUMB_LABELS: Record<string, string> = {
+/**
+ * Toppnivå-segmenter i URL-ene og hvilken `nav.*`-nøkkel de vises med i
+ * brødsmulestien. Eksportert slik at en enhetstest kan låse at nye ruter med
+ * navigasjonsnøkkel også får oversatt brødsmulesti.
+ */
+export const BREADCRUMB_LABELS: Record<string, string> = {
   "mine-oppdrag": "nav.myWorkOrders",
   oppdrag: "nav.workOrders",
   kalender: "nav.calendar",
@@ -51,6 +62,16 @@ const BREADCRUMB_LABELS: Record<string, string> = {
   skann: "nav.scan",
   sikkerhet: "nav.security",
   brukere: "nav.users",
+  faktura: "nav.invoices",
+  tilbud: "nav.quotes",
+  lager: "nav.inventory",
+  utlegg: "nav.expenses",
+  avtaler: "nav.contracts",
+  lonnsomhet: "nav.profitability",
+  prisbok: "nav.priceBook",
+  rapportbygger: "nav.reportBuilder",
+  bookinger: "nav.bookings",
+  meldinger: "nav.sms",
 };
 
 export default function BrandedHeader({
@@ -59,6 +80,7 @@ export default function BrandedHeader({
   role,
   permissions,
   enabledModules,
+  viewMode,
   companyName = "FSM System",
   logoUrl = null,
   primaryColor = "#2563eb",
@@ -68,6 +90,7 @@ export default function BrandedHeader({
   role?: string;
   permissions?: string[];
   enabledModules?: ModuleKey[];
+  viewMode?: ViewMode;
   companyName?: string;
   logoUrl?: string | null;
   primaryColor?: string;
@@ -78,6 +101,7 @@ export default function BrandedHeader({
   const [openMenuForPath, setOpenMenuForPath] = useState<string | null>(null);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
   const isMenuOpen = openMenuForPath === pathname;
   const menuRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -86,14 +110,22 @@ export default function BrandedHeader({
   const wasOpenRef = useRef(false);
   const closeMenu = useCallback(() => setOpenMenuForPath(null), []);
   const isCustomer = role === "CUSTOMER";
-  // Montørene får feltmodus: mørk, kompakt topplinje og mørk bunnlinje.
+  // Montørene får feltmodus som standard, men alle interne brukere kan velge
+  // kontor- eller feltvisning. Valget kommer fra server-layouten via cookien.
   // Kontor, administrasjon og egendefinerte kontorroller bruker den lyse
   // topplinjen med merkevare, hovednavigasjon og globalt søk.
-  const isField = role === "TECHNICIAN";
+  const effectiveViewMode: ViewMode = isCustomer
+    ? "office"
+    : (viewMode ?? defaultViewMode(role));
+  const isField = effectiveViewMode === "field";
   const isDesk = !isCustomer && !isField;
+  const canSwitch = !isCustomer && canSwitchViewMode(role, permissions);
   const navItems = useMemo(
-    () => (showNav ? navItemsFor(role, permissions, enabledModules) : []),
-    [role, permissions, enabledModules, showNav],
+    () =>
+      showNav
+        ? navItemsFor(role, permissions, enabledModules, effectiveViewMode)
+        : [],
+    [role, permissions, enabledModules, effectiveViewMode, showNav],
   );
   const primaryItems = useMemo(() => primaryNavFor(navItems), [navItems]);
   const menuItems = useMemo(() => menuNavFor(navItems), [navItems]);
@@ -102,13 +134,29 @@ export default function BrandedHeader({
 
   // Innloggings- og kontosidene skal stå alene uten app-navigasjon.
   const isAuthRoute = isAuthPath(pathname);
+  const homeHref = isCustomer
+    ? "/kundeportal"
+    : viewModeHomePath(effectiveViewMode);
   const showBreadcrumbs =
     showNav &&
     !isCustomer &&
     pathname !== "/" &&
-    pathname !== homePathForRole(role, { mobile: isField }) &&
+    pathname !== homeHref &&
     !pathname.startsWith("/kundeportal");
   const showInlineBreadcrumb = showNav && !isCustomer && isField;
+
+  // Bytter mellom kontor- og feltvisning: lagre valget i cookien slik at
+  // server-layouten maler riktig ramme, og naviger til modusens hjemflate.
+  // router.refresh() sørger for at serverkomponentene leser den nye cookien.
+  const switchViewMode = useCallback(
+    (mode: ViewMode) => {
+      document.cookie = `${VIEW_MODE_COOKIE}=${mode}; path=/; max-age=31536000; SameSite=Lax`;
+      closeMenu();
+      router.push(viewModeHomePath(mode));
+      router.refresh();
+    },
+    [closeMenu, router],
+  );
 
   // Mobilens bunnlinje har ingen egen meny. «Mer» sender denne hendelsen, og
   // menyen åpnes på nytt med samme dialog, fokusfelle og fokusretur.
@@ -221,7 +269,7 @@ export default function BrandedHeader({
         }`}
       >
         <Link
-          href={isCustomer ? "/kundeportal" : homePathForRole(role, { mobile: isField })}
+          href={homeHref}
           className="flex shrink-0 items-center gap-3"
           suppressHydrationWarning
           style={{ color: isField ? "var(--signal)" : pc }}
@@ -483,6 +531,37 @@ export default function BrandedHeader({
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+              {canSwitch && (
+                <div className="mb-4">
+                  <MenuHeading>{t("nav.viewSwitchLabel")}</MenuHeading>
+                  <div
+                    role="group"
+                    aria-label={t("nav.viewSwitchLabel")}
+                    className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-1"
+                  >
+                    {(["office", "field"] as const).map((mode) => {
+                      const isSelected = effectiveViewMode === mode;
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => switchViewMode(mode)}
+                          className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                            isSelected
+                              ? "border-[var(--ink,#101310)] bg-[var(--ink,#101310)] font-bold text-[var(--paper,#f2efe6)]"
+                              : "border-transparent text-[var(--ink,#101310)] hover:bg-[var(--surface,#fffdf8)]"
+                          }`}
+                        >
+                          {mode === "office"
+                            ? t("nav.viewOffice")
+                            : t("nav.viewField")}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               {isCustomer ? (
                 <GlobalNavMobile
                   items={primaryItems}
@@ -615,7 +694,12 @@ function BreadcrumbItems({
 }) {
   const t = useTranslations("common");
   const allSegments = pathname.split("/").filter(Boolean);
-  const homeHref = homePathForRole(role, { mobile: tone === "field" });
+  const homeHref =
+    tone === "field"
+      ? "/mine-oppdrag"
+      : role === "CUSTOMER"
+        ? "/kundeportal"
+        : "/";
   const homeLabel =
     homeHref === "/mine-oppdrag" ? t("nav.today") : t("nav.dashboard");
   // På hjemflaten til rollen (for eksempel /mine-oppdrag for montører) skal

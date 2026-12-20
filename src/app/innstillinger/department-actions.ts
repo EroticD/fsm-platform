@@ -10,6 +10,10 @@ import {
 } from "@/lib/audit";
 import { getCurrentUser, requireAdmin } from "@/lib/session";
 import { LIMITS, cleanEmail, cleanPhone, cleanText } from "@/lib/sanitize";
+import {
+  departmentAutoClosePolicy,
+  resolveAutoClosePolicyInput,
+} from "@/lib/work-order-auto-close";
 
 function revalidateDepartments() {
   revalidatePath("/innstillinger");
@@ -31,7 +35,7 @@ async function currentAuditActor(): Promise<AuditActor> {
   };
 }
 
-type FieldValue = string | boolean | null;
+type FieldValue = string | boolean | number | null;
 
 /** Før/etter for feltene som faktisk endret seg. */
 function buildChanges(
@@ -58,6 +62,13 @@ export async function createDepartment(formData: FormData) {
   const city = cleanText(formData.get("city"), { maxLength: LIMITS.short });
   const postalCode = cleanText(formData.get("postalCode"), { maxLength: 20 });
   const trackingEnabled = formData.get("trackingEnabled") === "on";
+  // Nye avdelinger får standardpolicyen (FIXED_TIME 23:00, 30 min) når
+  // feltene ikke er sendt med; ugyldige verdier faller trygt tilbake.
+  const autoClose = resolveAutoClosePolicyInput({
+    mode: formData.get("autoCloseMode"),
+    time: formData.get("autoCloseTime"),
+    delayMinutes: formData.get("autoCloseDelayMinutes"),
+  });
   if (!name) return;
 
   const actor = await currentAuditActor();
@@ -77,6 +88,9 @@ export async function createDepartment(formData: FormData) {
           city: city || null,
           postalCode: postalCode || null,
           trackingEnabled,
+          autoCloseMode: autoClose.mode,
+          autoCloseTime: autoClose.time,
+          autoCloseDelayMinutes: autoClose.delayMinutes,
         },
       });
       await audit(tx, {
@@ -91,6 +105,7 @@ export async function createDepartment(formData: FormData) {
         metadata: {
           name,
           trackingEnabled,
+          autoClose,
         },
       });
     });
@@ -117,6 +132,29 @@ export async function updateDepartment(formData: FormData) {
   const existing = await prisma.department.findUnique({ where: { id } });
   if (!existing) return;
 
+  // Utsendte, gyldige felt vinner; manglende eller ugyldige felt beholder
+  // eksisterende verdi uendret (også en eldre, ugyldig lagret verdi), slik at
+  // en gammel rad aldri blir umulig å lagre fordi et annet felt redigeres.
+  const existingPolicy = departmentAutoClosePolicy(existing);
+  const autoClose = resolveAutoClosePolicyInput(
+    {
+      mode: formData.get("autoCloseMode"),
+      time: formData.get("autoCloseTime"),
+      delayMinutes: formData.get("autoCloseDelayMinutes"),
+    },
+    {
+      mode: existing.autoCloseMode ?? existingPolicy.mode,
+      time:
+        typeof existing.autoCloseTime === "string"
+          ? existing.autoCloseTime
+          : existingPolicy.time,
+      delayMinutes:
+        typeof existing.autoCloseDelayMinutes === "number"
+          ? existing.autoCloseDelayMinutes
+          : existingPolicy.delayMinutes,
+    },
+  );
+
   const actor = await currentAuditActor();
   const context = await auditRequestContext();
 
@@ -130,6 +168,9 @@ export async function updateDepartment(formData: FormData) {
       city: existing.city ?? null,
       postalCode: existing.postalCode ?? null,
       trackingEnabled: existing.trackingEnabled,
+      autoCloseMode: existing.autoCloseMode,
+      autoCloseTime: existing.autoCloseTime,
+      autoCloseDelayMinutes: existing.autoCloseDelayMinutes,
     },
     {
       name,
@@ -140,6 +181,9 @@ export async function updateDepartment(formData: FormData) {
       city: city || null,
       postalCode: postalCode || null,
       trackingEnabled,
+      autoCloseMode: autoClose.mode,
+      autoCloseTime: autoClose.time,
+      autoCloseDelayMinutes: autoClose.delayMinutes,
     },
   );
 
@@ -156,6 +200,9 @@ export async function updateDepartment(formData: FormData) {
           city: city || null,
           postalCode: postalCode || null,
           trackingEnabled,
+          autoCloseMode: autoClose.mode,
+          autoCloseTime: autoClose.time,
+          autoCloseDelayMinutes: autoClose.delayMinutes,
         },
       });
       await audit(tx, {

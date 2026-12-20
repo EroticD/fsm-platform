@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma";
 import { parseJsonObject } from "@/lib/report-answers";
 import { reportWorkOrderScope } from "@/lib/report-scope";
 import { canSeeField } from "@/lib/field-rbac";
+import { loadFieldPolicyMatrix } from "@/server/field-policy";
 
 export const runtime = "nodejs";
 
@@ -77,7 +78,8 @@ export async function GET(
   }
 
   const { id } = await params;
-  const report = await prisma.report.findFirst({
+  const [report, matrix] = await Promise.all([
+    prisma.report.findFirst({
     where: {
       id,
       deletedAt: null,
@@ -135,7 +137,9 @@ export async function GET(
         },
       },
     },
-  });
+  }),
+    loadFieldPolicyMatrix(),
+  ]);
 
   if (!report) {
     return apiError("not_found", 404, { messageKey: "errors.api.reports.notFound" });
@@ -148,9 +152,14 @@ export async function GET(
     answers: safeRecord(parseJsonObject(answersJson)),
   }));
 
-  const signaturesVisible = canSeeField(auth.actor, "reportSignatures", {
-    customerId: report.workOrder.customerId,
-  });
+  const signaturesVisible = canSeeField(
+    auth.actor,
+    "reportSignatures",
+    {
+      customerId: report.workOrder.customerId,
+    },
+    matrix,
+  );
   const technicianUrl = signaturesVisible
     ? safeSignatureUrl(report.technicianSignatureUrl)
     : null;
