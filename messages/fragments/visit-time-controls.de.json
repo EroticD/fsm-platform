@@ -1,0 +1,43 @@
+{
+  "orders": {
+    "fieldDetail": {
+      "visits": {
+        "timeControls": {
+          "pause": "Pause",
+          "pending": "Aktualisiere …",
+          "resume": "Fortsetzen",
+          "paused": "Pausiert",
+          "pausedHint": "Die Zeit läuft während der Pause des Besuchs nicht weiter. Die Pausenzeit wird von Reise- und Arbeitszeit abgezogen.",
+          "offline": "Dafür ist eine Verbindung nötig. Die Aktion wurde nicht gesendet – versuchen Sie es erneut, wenn Sie online sind.",
+          "confirmTitle": "Bestätigen",
+          "abortTravel": "Fahrt abbrechen",
+          "abortTravelConfirm": "Fahrt abbrechen? Der Besuch kehrt zu geplant zurück und die Fahrzeit wird nicht erfasst.",
+          "abortTravelConfirmLabel": "Fahrt abbrechen",
+          "abortWork": "Zeiterfassung abbrechen",
+          "abortWorkConfirm": "Zeiterfassung abbrechen? Die bisherige Arbeitszeit wird als beendete Sitzung gespeichert. Sie können die Arbeit danach fortsetzen oder eine neue Sitzung starten.",
+          "abortWorkConfirmLabel": "Zeiterfassung abbrechen",
+          "resumeWork": "Arbeit fortsetzen",
+          "startNewSession": "Neue Sitzung starten",
+          "errors": {
+            "alreadyPaused": "Der Besuch ist bereits pausiert.",
+            "notPaused": "Der Besuch ist nicht pausiert.",
+            "noActiveWorkSession": "Es gibt keine aktive Arbeitssitzung zum Abbrechen.",
+            "invalidState": "Diese Aktion kann im aktuellen Zustand nicht ausgeführt werden."
+          }
+        }
+      }
+    }
+  },
+  "auditActions": {
+    "timeTracking": {
+      "travelPaused": "Fahrt pausiert: „{title}“",
+      "workPaused": "Arbeit pausiert: „{title}“",
+      "travelResumed": "Fahrt fortgesetzt: „{title}“",
+      "workResumed": "Arbeit fortgesetzt: „{title}“",
+      "travelAborted": "Fahrt abgebrochen: „{title}“",
+      "workAborted": "Zeiterfassung abgebrochen: „{title}“",
+      "workSessionStarted": "Neue Arbeitssitzung gestartet: „{title}“",
+      "slaResponseReset": "SLA: erste Antwort zurückgesetzt"
+    }
+  }
+}

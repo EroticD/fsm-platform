@@ -20,6 +20,18 @@ type Translate = (
   values?: Record<string, string | number | Date>,
 ) => string;
 
+export type DaySummaryPause = {
+  phase: string;
+  startedAt: Date;
+  endedAt: Date | null;
+};
+
+export type DaySummaryWorkSession = {
+  startedAt: Date;
+  endedAt: Date | null;
+  endReason?: string | null;
+};
+
 export type DaySummaryVisit = {
   id: string;
   startsAt: Date;
@@ -29,6 +41,8 @@ export type DaySummaryVisit = {
   onSiteAt: Date | null;
   doneAt: Date | null;
   travelFromEndedAt: Date | null;
+  timePauses?: DaySummaryPause[];
+  workSessions?: DaySummaryWorkSession[];
 };
 
 const VISIT_STATUS_TONES: Record<string, string> = {
@@ -112,7 +126,20 @@ export function renderDayTimeSummary({
     );
   }
 
-  const total = summarizeWorkOrderTime(visits);
+  const withTimeInputs = <
+    T extends {
+      timePauses?: DaySummaryPause[];
+      workSessions?: DaySummaryWorkSession[];
+    },
+  >(
+    visit: T,
+  ) => ({
+    ...visit,
+    pauses: visit.timePauses ?? [],
+    workSessions: visit.workSessions ?? [],
+  });
+
+  const total = summarizeWorkOrderTime(visits.map(withTimeInputs));
   const rows = [...visits].sort(
     (a, b) => a.startsAt.getTime() - b.startsAt.getTime(),
   );
@@ -203,7 +230,7 @@ export function renderDayTimeSummary({
           </thead>
           <tbody>
             {rows.map((visit, index) => {
-              const metrics = visitTimeMetrics(visit);
+              const metrics = visitTimeMetrics(withTimeInputs(visit));
               const date = parseDateOnly(dateOnlyInOslo(visit.startsAt));
               const stamps = TIME_STAMPS.filter(
                 (stamp) => visit[stamp.field] instanceof Date,

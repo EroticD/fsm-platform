@@ -1,7 +1,7 @@
 // i18n-ignore-file: revisjonsloggen lagrer stabile, ferdig formaterte norske
 // handlingsstrenger (med tittel/navn flettet inn). De oversettes ved visning i
 // `src/lib/audit-actions.ts`; lagrede rader endres ikke.
-import type { Prisma, Visit, WorkStatus } from "@prisma/client";
+import type { Prisma, SlaState, Visit, WorkStatus } from "@prisma/client";
 import { VisitStatus } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { audit } from "@/lib/audit";
@@ -35,6 +35,8 @@ import {
   type ServiceResult,
 } from "./actor";
 import { markResponded, markResolved } from "./sla";
+import { slaBreachedAt, slaStateAt } from "@/lib/sla";
+import { workMinutes } from "@/lib/visit-time";
 import { recomputeWorkOrderSchedule } from "@/lib/work-order-schedule";
 import type { ErrorCode } from "@/lib/error-codes";
 
@@ -101,6 +103,16 @@ export type VisitTechnicianSummary = {
 
 export type VisitWithTechnicians = Visit & {
   technicians: VisitTechnicianSummary[];
+  timePauses?: Array<{
+    phase: string;
+    startedAt: Date;
+    endedAt: Date | null;
+  }>;
+  workSessions?: Array<{
+    startedAt: Date;
+    endedAt: Date | null;
+    endReason: string | null;
+  }>;
 };
 
 export type VisitOverlapConflict = {
@@ -136,6 +148,14 @@ const visitWithTechniciansInclude = {
       user: { select: { id: true, name: true, email: true } },
     },
   },
+  timePauses: {
+    orderBy: { startedAt: "asc" },
+    select: { phase: true, startedAt: true, endedAt: true },
+  },
+  workSessions: {
+    orderBy: { startedAt: "asc" },
+    select: { startedAt: true, endedAt: true, endReason: true },
+  },
 } satisfies Prisma.VisitInclude;
 
 const visitContextSelect = {
@@ -151,6 +171,14 @@ const visitContextSelect = {
   onSiteAt: true,
   doneAt: true,
   travelFromEndedAt: true,
+  timePauses: {
+    orderBy: { startedAt: "asc" },
+    select: { phase: true, startedAt: true, endedAt: true },
+  },
+  workSessions: {
+    orderBy: { startedAt: "asc" },
+    select: { startedAt: true, endedAt: true, endReason: true },
+  },
   technicians: {
     select: {
       userId: true,
@@ -976,6 +1004,13 @@ export async function setVisitStatus(
     }
 
     const at = new Date();
+    // Enhver statusovergang avslutter en aktiv pause på visitten. En pause
+    // hører til reise-/arbeidsøkten som pågikk, ikke til den nye statusen.
+    await tx.visitTimePause.updateMany({
+      where: { visitId: id, endedAt: null },
+      data: { endedAt: at },
+    });
+
     // Når montøren reiser til en ny jobb, er samme segment returkjøring for
     // den forrige fullførte jobben. Dette skjer i samme transaksjon som
     // statusovergangen.
@@ -1000,11 +1035,33 @@ export async function setVisitStatus(
       },
     });
 
+    // Første overgang til ON_SITE åpner den første arbeidsøkten. Eldre visiter
+    // som allerede har onSiteAt uten økter, eller som har økter fra før, skal
+    // ikke få en ekstra økt.
+    if (
+      status === "ON_SITE" &&
+      !current.onSiteAt &&
+      (current.workSessions?.length ?? 0) === 0
+    ) {
+      await tx.visitWorkSegment.create({
+        data: { visitId: id, startedAt: at },
+      });
+    }
+
+    // DONE og CANCELLED lukker en åpen arbeidsøkt. Avbrutt tidskontroll
+    // (`abortVisitWork`) eier sin egen delvise økt og går aldri via her.
+    if (status === "DONE" || status === "CANCELLED") {
+      await tx.visitWorkSegment.updateMany({
+        where: { visitId: id, endedAt: null },
+        data: { endedAt: at, endReason: status },
+      });
+    }
+
     // Når visitten er avsluttet, skal en offentlig sporingslenke slutte å
     // svare umiddelbart. Posisjonspingene slettes samtidig – de har ingen
     // verdi etter at kunden ikke lenger kan se sporingen.
     if (status === "DONE" || status === "CANCELLED") {
-      await revokeTrackingLinksForVisit(tx, id);
+      await revokeTrackingLinksForVisit(tx, id, at);
       await tx.visitLocationPing.deleteMany({ where: { visitId: id } });
     }
 
@@ -1093,6 +1150,468 @@ export async function finishTravelFrom(
     });
 
     return ok(visit);
+  });
+}
+
+/**
+ * Pauser, avbrytelse av kjøring/tidskontroll og gjenopptaking av arbeid.
+ *
+ * Pausen gjelder gjeldende reise- eller arbeidsøkt, og visittens status står
+ * stille (EN_ROUTE/ON_SITE). Flere pauser per økt er tillatt, og pausetiden
+ * trekkes fra i `src/lib/visit-time.ts`. Alle handlingene er idempotente der
+ * det er naturlig: pauser når allerede pauset, fortsetter uten aktiv pause og
+ * starter arbeidsøkt når en økt allerede er aktiv returnerer `ok` uten ny rad.
+ */
+
+function activePhaseFor(status: VisitStatus): "EN_ROUTE" | "ON_SITE" | null {
+  if (status === "EN_ROUTE") return "EN_ROUTE";
+  if (status === "ON_SITE") return "ON_SITE";
+  return null;
+}
+
+async function closeActivePauses(
+  tx: Prisma.TransactionClient,
+  visitId: string,
+  at: Date,
+): Promise<void> {
+  await tx.visitTimePause.updateMany({
+    where: { visitId, endedAt: null },
+    data: { endedAt: at },
+  });
+}
+
+function visitPausePhaseLabel(phase: "EN_ROUTE" | "ON_SITE"): string {
+  return phase === "EN_ROUTE" ? "reise" : "arbeid";
+}
+
+/**
+ * Pauser gjeldende reise- eller arbeidsøkt. Statusen endres ikke.
+ * Idempotent: finnes en aktiv pause returneres visitten uten ny rad.
+ */
+export async function pauseVisitTime(
+  actor: ServiceActor,
+  visitId: string,
+): Promise<ServiceResult<Visit>> {
+  const denied = requirePermission(actor, "workorders.update");
+  if (denied) return denied;
+
+  const id = cleanId(visitId);
+  if (!id) return fail("invalid", { code: VISIT_ERROR_CODES.invalidInput });
+
+  return prisma.$transaction(async (tx) => {
+    const current = await findVisitContext(tx, actor, id);
+    if (!current) return fail("not_found");
+
+    const blocked = visitBlocked(current);
+    if (blocked) return blocked;
+
+    const phase = activePhaseFor(current.status);
+    if (!phase) {
+      return fail("invalid", {
+        code: VISIT_ERROR_CODES.invalidInput,
+        status: current.status,
+      });
+    }
+
+    const active = await tx.visitTimePause.findFirst({
+      where: { visitId: id, endedAt: null },
+      orderBy: { startedAt: "desc" },
+      select: { id: true, phase: true },
+    });
+    if (active) {
+      return ok(await tx.visit.findUniqueOrThrow({ where: { id } }));
+    }
+
+    const at = new Date();
+    await tx.visitTimePause.create({
+      data: { visitId: id, phase, startedAt: at },
+    });
+
+    await audit(tx, {
+      entityType: "Visit",
+      entityId: id,
+      action: `Pauset ${visitPausePhaseLabel(phase)}: ${current.workOrder.title}`,
+      actor: toAuditActor(actor),
+      metadata: {
+        workOrderId: current.workOrderId,
+        workOrderTitle: current.workOrder.title,
+        phase,
+        startedAt: at.toISOString(),
+      },
+    });
+
+    return ok(await tx.visit.findUniqueOrThrow({ where: { id } }));
+  });
+}
+
+/**
+ * Fortsetter reisen eller arbeidet etter en pause. Lukker aktiv pause.
+ * Idempotent: finnes ingen aktiv pause returneres visitten uendret.
+ */
+export async function resumeVisitTime(
+  actor: ServiceActor,
+  visitId: string,
+): Promise<ServiceResult<Visit>> {
+  const denied = requirePermission(actor, "workorders.update");
+  if (denied) return denied;
+
+  const id = cleanId(visitId);
+  if (!id) return fail("invalid", { code: VISIT_ERROR_CODES.invalidInput });
+
+  return prisma.$transaction(async (tx) => {
+    const current = await findVisitContext(tx, actor, id);
+    if (!current) return fail("not_found");
+
+    const blocked = visitBlocked(current);
+    if (blocked) return blocked;
+
+    const phase = activePhaseFor(current.status);
+    if (!phase) {
+      return fail("invalid", {
+        code: VISIT_ERROR_CODES.invalidInput,
+        status: current.status,
+      });
+    }
+
+    const active = await tx.visitTimePause.findFirst({
+      where: { visitId: id, endedAt: null },
+      orderBy: { startedAt: "desc" },
+      select: { id: true, phase: true, startedAt: true },
+    });
+    if (!active) {
+      return ok(await tx.visit.findUniqueOrThrow({ where: { id } }));
+    }
+
+    const at = new Date();
+    await tx.visitTimePause.update({
+      where: { id: active.id },
+      data: { endedAt: at },
+    });
+
+    await audit(tx, {
+      entityType: "Visit",
+      entityId: id,
+      action: `Fortsett ${visitPausePhaseLabel(phase)}: ${current.workOrder.title}`,
+      actor: toAuditActor(actor),
+      metadata: {
+        workOrderId: current.workOrderId,
+        workOrderTitle: current.workOrder.title,
+        phase,
+        pauseId: active.id,
+        startedAt: active.startedAt.toISOString(),
+        resumedAt: at.toISOString(),
+        pausedMinutes: Math.max(
+          0,
+          Math.round((at.getTime() - active.startedAt.getTime()) / 60_000),
+        ),
+      },
+    });
+
+    return ok(await tx.visit.findUniqueOrThrow({ where: { id } }));
+  });
+}
+
+/**
+ * Tilbakestiller SLA-responsen når en avbrutt kjøring var den eneste
+ * responsen på oppdraget.
+ *
+ * EN_ROUTE markerer første respons på SLA-klokken. Når kjøringen avbrytes og
+ * visitten går tilbake til PLANNED, skal ikke en avbrutt kjøring stå igjen som
+ * oppdragets respons dersom ingen annen visitt på oppdraget faktisk har svart.
+ * Finnes en annen visitt med reise-/arbeidstid eller aktiv/fullført status,
+ * beholder klokken responsen sin. Returverdien er id-ene til klokkene som ble
+ * tilbakestilt, slik at revisjonsloggen på visitten kan vise det.
+ */
+async function revertSlaResponseOnAbortedTravel(
+  tx: Prisma.TransactionClient,
+  current: VisitContext,
+  at: Date,
+): Promise<string[]> {
+  const otherResponses = await tx.visit.count({
+    where: {
+      workOrderId: current.workOrderId,
+      id: { not: current.id },
+      OR: [
+        { status: { in: ["EN_ROUTE", "ON_SITE", "DONE"] } },
+        { enRouteAt: { not: null } },
+        { onSiteAt: { not: null } },
+        { doneAt: { not: null } },
+      ],
+    },
+  });
+  if (otherResponses > 0) return [];
+
+  const clocks = await tx.slaClock.findMany({
+    where: {
+      workOrderId: current.workOrderId,
+      respondedAt: { not: null },
+      resolvedAt: null,
+      state: { not: "CANCELLED" },
+    },
+    select: {
+      id: true,
+      startedAt: true,
+      respondBy: true,
+      resolveBy: true,
+      respondedAt: true,
+      resolvedAt: true,
+    },
+    take: 20,
+  });
+
+  const reverted: string[] = [];
+  for (const clock of clocks) {
+    if (!clock.respondedAt) continue;
+    const reset = { ...clock, respondedAt: null };
+    const state = slaStateAt(reset, at) as SlaState;
+    const breachedAt =
+      state === "BREACHED" ? (slaBreachedAt(reset, at) ?? at) : null;
+    await tx.slaClock.update({
+      where: { id: clock.id },
+      data: { respondedAt: null, state, breachedAt },
+    });
+    await audit(tx, {
+      entityType: "SlaClock",
+      entityId: clock.id,
+      action: "SLA: første respons tilbakestilt",
+      actor: { id: "", name: "SLA", email: null },
+      metadata: {
+        workOrderId: current.workOrderId,
+        workOrderTitle: current.workOrder.title,
+        visitId: current.id,
+        previousRespondedAt: clock.respondedAt.toISOString(),
+        reason: "aborted_travel",
+      },
+    });
+    reverted.push(clock.id);
+  }
+  return reverted;
+}
+
+/**
+ * Avbryter kjøringen (EN_ROUTE). Visitten går tilbake til PLANNED, enRouteAt
+ * nullstilles og ingen reisetid registreres. Aktiv pause lukkes, offentlig
+ * sporing tilbakekalles og posisjonspinger slettes som ved CANCELLED.
+ * Returkjøringen på forrige jobb røres ikke (den skal ikke avsluttes av en
+ * avbrutt tur).
+ */
+export async function abortVisitTravel(
+  actor: ServiceActor,
+  visitId: string,
+): Promise<ServiceResult<Visit>> {
+  const denied = requirePermission(actor, "workorders.update");
+  if (denied) return denied;
+
+  const id = cleanId(visitId);
+  if (!id) return fail("invalid", { code: VISIT_ERROR_CODES.invalidInput });
+
+  return prisma.$transaction(async (tx) => {
+    const current = await findVisitContext(tx, actor, id);
+    if (!current) return fail("not_found");
+
+    const blocked = visitBlocked(current);
+    if (blocked) return blocked;
+
+    if (current.status !== "EN_ROUTE") {
+      return fail("invalid", {
+        code: VISIT_ERROR_CODES.invalidInput,
+        status: current.status,
+      });
+    }
+
+    const at = new Date();
+    await closeActivePauses(tx, id, at);
+
+    const visit = await tx.visit.update({
+      where: { id },
+      data: { status: "PLANNED", enRouteAt: null },
+    });
+
+    await revokeTrackingLinksForVisit(tx, id, at);
+    await tx.visitLocationPing.deleteMany({ where: { visitId: id } });
+
+    const revertedSlaClockIds = current.enRouteAt
+      ? await revertSlaResponseOnAbortedTravel(tx, current, at)
+      : [];
+
+    await audit(tx, {
+      entityType: "Visit",
+      entityId: id,
+      action: `Avbrøt kjøring: ${current.workOrder.title}`,
+      actor: toAuditActor(actor),
+      metadata: {
+        workOrderId: current.workOrderId,
+        workOrderTitle: current.workOrder.title,
+        previousEnRouteAt: current.enRouteAt?.toISOString() ?? null,
+        status: { from: current.status, to: "PLANNED" },
+        ...(revertedSlaClockIds.length > 0 ? { revertedSlaClockIds } : {}),
+      },
+    });
+
+    await recomputeWorkOrderSchedule(tx, current.workOrderId);
+    return ok(visit);
+  });
+}
+
+/**
+ * Avbryter tidskontrollen (ON_SITE). Arbeidstiden stoppes og lagres som en
+ * avsluttet økt med delvis tid (`endReason: "ABORTED"`). Statusen blir stående
+ * ON_SITE og doneAt null, slik at montøren kan starte en ny økt på samme
+ * oppdrag med `startVisitWork`. Sporing tilbakekalles ikke.
+ *
+ * Finnes det ingen aktiv økt og ingen økter fra før (eldre ON_SITE-visitt),
+ * opprettes den avsluttede økten fra `onSiteAt ?? now`. Er økten allerede
+ * avsluttet, er kallet idempotent og returnerer visitten uten ny rad.
+ */
+export async function abortVisitWork(
+  actor: ServiceActor,
+  visitId: string,
+): Promise<ServiceResult<Visit>> {
+  const denied = requirePermission(actor, "workorders.update");
+  if (denied) return denied;
+
+  const id = cleanId(visitId);
+  if (!id) return fail("invalid", { code: VISIT_ERROR_CODES.invalidInput });
+
+  return prisma.$transaction(async (tx) => {
+    const current = await findVisitContext(tx, actor, id);
+    if (!current) return fail("not_found");
+
+    const blocked = visitBlocked(current);
+    if (blocked) return blocked;
+
+    if (current.status !== "ON_SITE") {
+      return fail("invalid", {
+        code: VISIT_ERROR_CODES.invalidInput,
+        status: current.status,
+      });
+    }
+
+    const active = await tx.visitWorkSegment.findFirst({
+      where: { visitId: id, endedAt: null },
+      orderBy: { startedAt: "desc" },
+      select: { id: true, startedAt: true },
+    });
+
+    if (!active && (current.workSessions?.length ?? 0) > 0) {
+      // Allerede avbrutt/lukket økt uten noen aktiv økt: ikke lag en ny
+      // avbrutt økt med opparbeidet tid på nytt.
+      return ok(await tx.visit.findUniqueOrThrow({ where: { id } }));
+    }
+
+    const at = new Date();
+    await closeActivePauses(tx, id, at);
+
+    let segmentId: string;
+    let segmentStartedAt: Date;
+    if (active) {
+      await tx.visitWorkSegment.update({
+        where: { id: active.id },
+        data: { endedAt: at, endReason: "ABORTED" },
+      });
+      segmentId = active.id;
+      segmentStartedAt = active.startedAt;
+    } else {
+      segmentStartedAt = current.onSiteAt ?? at;
+      const created = await tx.visitWorkSegment.create({
+        data: {
+          visitId: id,
+          startedAt: segmentStartedAt,
+          endedAt: at,
+          endReason: "ABORTED",
+        },
+        select: { id: true },
+      });
+      segmentId = created.id;
+    }
+
+    const updated = await tx.visit.findUniqueOrThrow({
+      where: { id },
+      include: { timePauses: true, workSessions: true },
+    });
+    const partialMinutes =
+      workMinutes({
+        ...updated,
+        pauses: updated.timePauses,
+        workSessions: updated.workSessions,
+      }) ?? 0;
+
+    await audit(tx, {
+      entityType: "Visit",
+      entityId: id,
+      action: `Avbrøt tidskontroll: ${current.workOrder.title}`,
+      actor: toAuditActor(actor),
+      metadata: {
+        workOrderId: current.workOrderId,
+        workOrderTitle: current.workOrder.title,
+        segmentId,
+        startedAt: segmentStartedAt.toISOString(),
+        endedAt: at.toISOString(),
+        partialMinutes,
+      },
+    });
+
+    return ok(updated);
+  });
+}
+
+/**
+ * Starter en ny arbeidsøkt på en ON_SITE-visitt etter avbrutt tidskontroll.
+ * Idempotent: finnes en aktiv økt returneres visitten uten ny rad.
+ */
+export async function startVisitWork(
+  actor: ServiceActor,
+  visitId: string,
+): Promise<ServiceResult<Visit>> {
+  const denied = requirePermission(actor, "workorders.update");
+  if (denied) return denied;
+
+  const id = cleanId(visitId);
+  if (!id) return fail("invalid", { code: VISIT_ERROR_CODES.invalidInput });
+
+  return prisma.$transaction(async (tx) => {
+    const current = await findVisitContext(tx, actor, id);
+    if (!current) return fail("not_found");
+
+    const blocked = visitBlocked(current);
+    if (blocked) return blocked;
+
+    if (current.status !== "ON_SITE") {
+      return fail("invalid", {
+        code: VISIT_ERROR_CODES.invalidInput,
+        status: current.status,
+      });
+    }
+
+    const active = await tx.visitWorkSegment.findFirst({
+      where: { visitId: id, endedAt: null },
+      orderBy: { startedAt: "desc" },
+      select: { id: true },
+    });
+    if (active) {
+      return ok(await tx.visit.findUniqueOrThrow({ where: { id } }));
+    }
+
+    const at = new Date();
+    const segment = await tx.visitWorkSegment.create({
+      data: { visitId: id, startedAt: at },
+      select: { id: true },
+    });
+
+    await audit(tx, {
+      entityType: "Visit",
+      entityId: id,
+      action: `Startet ny arbeidsøkt: ${current.workOrder.title}`,
+      actor: toAuditActor(actor),
+      metadata: {
+        workOrderId: current.workOrderId,
+        workOrderTitle: current.workOrder.title,
+        segmentId: segment.id,
+        startedAt: at.toISOString(),
+      },
+    });
+
+    return ok(await tx.visit.findUniqueOrThrow({ where: { id } }));
   });
 }
 

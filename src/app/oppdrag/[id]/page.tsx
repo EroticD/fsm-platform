@@ -464,6 +464,14 @@ export default async function AdminWorkOrderPage({
           onSiteAt: true,
           doneAt: true,
           travelFromEndedAt: true,
+          timePauses: {
+            select: { phase: true, startedAt: true, endedAt: true },
+            orderBy: { startedAt: "asc" },
+          },
+          workSessions: {
+            select: { startedAt: true, endedAt: true, endReason: true },
+            orderBy: { startedAt: "asc" },
+          },
         },
         orderBy: [{ startsAt: "asc" }, { sequence: "asc" }],
       },

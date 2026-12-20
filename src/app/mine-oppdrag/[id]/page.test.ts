@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   customStatusFindMany: vi.fn(async (): Promise<unknown[]> => []),
   /** Propene ryddekomponenten faktisk fikk, så testen ser hvilket oppdrag ryddes. */
   cleanupProps: [] as Record<string, unknown>[],
+  /** Propene og barna tidskontrollskjemaet fikk, så testen ser handlingen. */
+  timeActionProps: [] as Record<string, unknown>[],
   /** Svaret på oppslaget etter det forrige oppdraget (`sent`). */
   sentWorkOrder: null as { id: string } | null,
 }));
@@ -56,12 +58,23 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 vi.mock("./actions", () => ({
+  abortVisitTravel: vi.fn(),
+  abortVisitWork: vi.fn(),
   addComment: vi.fn(),
   addTechnician: vi.fn(),
   addTemplate: vi.fn(),
   finishVisitTravelFrom: vi.fn(),
+  pauseVisitTime: vi.fn(),
+  resumeVisitTime: vi.fn(),
   setVisitStatus: vi.fn(),
+  startVisitWork: vi.fn(),
   updateStatus: vi.fn(),
+}));
+vi.mock("@/components/field/FieldTimeActionForm", () => ({
+  default: (props: Record<string, unknown>) => {
+    mocks.timeActionProps.push(props);
+    return props.label ?? null;
+  },
 }));
 vi.mock("@/components/MarkdownEditor", () => ({ default: () => null }));
 vi.mock("@/components/WorkOrderAttachments", () => ({ default: () => null }));
@@ -81,6 +94,13 @@ vi.mock("@/components/AuditLogTable", () => ({ default: () => null }));
 vi.mock("@/components/customer/CustomerToast", () => ({ default: () => null }));
 
 import TechnicianWorkOrderPage from "./page";
+import {
+  abortVisitTravel,
+  abortVisitWork,
+  pauseVisitTime,
+  resumeVisitTime,
+  startVisitWork,
+} from "./actions";
 import { invalidateWorkOrderStatusCache } from "@/server/work-order-status-settings";
 import {
   DEFAULT_WORK_ORDER_STATUS_CONFIG,
@@ -144,6 +164,8 @@ function makeVisit(overrides: Record<string, unknown> = {}) {
     onSiteAt: null,
     doneAt: null,
     travelFromEndedAt: null,
+    timePauses: [],
+    workSessions: [],
     technicians: [
       {
         visitId: "visit-1",
@@ -244,6 +266,7 @@ async function render(
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.cleanupProps.length = 0;
+  mocks.timeActionProps.length = 0;
   mocks.sentWorkOrder = null;
   mocks.reportFindFirst.mockResolvedValue(null);
   mocks.getCurrentUser.mockResolvedValue(technician);
@@ -560,6 +583,200 @@ describe("feltdetalj – dagens arbeidsøkt", () => {
     );
     expect(errorHtml).toContain(
       "orders.fieldDetail.visits.errors.statusTransition",
+    );
+  });
+});
+
+describe("feltdetalj – pause og avbryt av kjøring/tidskontroll", () => {
+  it("viser Pause og Avbryt kjøring (med bekreftelse) når montøren er på vei", async () => {
+    const html = await render({
+      visits: [
+        makeVisit({
+          status: "EN_ROUTE",
+          enRouteAt: new Date(Date.now() - 20 * 60_000),
+        }),
+      ],
+    });
+
+    expect(html).toContain("orders.fieldDetail.visits.timeControls.pause");
+    expect(html).toContain("orders.fieldDetail.visits.timeControls.abortTravel");
+    expect(html).not.toContain("orders.fieldDetail.visits.timeControls.resume");
+    expect(html).not.toContain("orders.fieldDetail.visits.timeControls.abortWork");
+    expect(html).not.toContain("orders.fieldDetail.visits.timeControls.paused");
+
+    const pause = mocks.timeActionProps.find((p) => p.action === pauseVisitTime);
+    expect(pause).toBeTruthy();
+    expect(pause?.confirmMessage).toBeUndefined();
+    const abort = mocks.timeActionProps.find(
+      (p) => p.action === abortVisitTravel,
+    );
+    expect(abort).toBeTruthy();
+    expect(abort?.confirmMessage).toBe(
+      "orders.fieldDetail.visits.timeControls.abortTravelConfirm",
+    );
+    expect(abort?.confirmLabel).toBe(
+      "orders.fieldDetail.visits.timeControls.abortTravelConfirmLabel",
+    );
+    expect(abort?.danger).toBe(true);
+  });
+
+  it("viser tydelig Pauset-indikator, Fortsett-knapp og fryser arbeidstiden mens pausen løper", async () => {
+    const now = Date.now();
+    const html = await render({
+      visits: [
+        makeVisit({
+          status: "ON_SITE",
+          onSiteAt: new Date(now - 120 * 60_000),
+          workSessions: [
+            {
+              id: "sess-1",
+              visitId: "visit-1",
+              startedAt: new Date(now - 120 * 60_000),
+              endedAt: null,
+              endReason: null,
+            },
+          ],
+          timePauses: [
+            {
+              id: "pause-1",
+              visitId: "visit-1",
+              phase: "ON_SITE",
+              startedAt: new Date(now - 110 * 60_000),
+              endedAt: null,
+            },
+          ],
+        }),
+      ],
+    });
+
+    expect(html).toContain("orders.fieldDetail.visits.timeControls.paused");
+    expect(html).toContain("orders.fieldDetail.visits.timeControls.pausedHint");
+    expect(html).toContain("orders.fieldDetail.visits.timeControls.resume");
+    expect(html).toContain("10 min");
+
+    const resume = mocks.timeActionProps.find(
+      (p) => p.action === resumeVisitTime,
+    );
+    expect(resume).toBeTruthy();
+    expect(
+      mocks.timeActionProps.find((p) => p.action === pauseVisitTime),
+    ).toBeUndefined();
+    // Avbryt tidskontroll er fortsatt tilgjengelig mens arbeidet er pauset.
+    expect(
+      mocks.timeActionProps.find((p) => p.action === abortVisitWork),
+    ).toBeTruthy();
+  });
+
+  it("viser Pause og Avbryt tidskontroll når arbeidsøkten er aktiv", async () => {
+    const now = Date.now();
+    const html = await render({
+      visits: [
+        makeVisit({
+          status: "ON_SITE",
+          onSiteAt: new Date(now - 60 * 60_000),
+          workSessions: [
+            {
+              id: "sess-1",
+              visitId: "visit-1",
+              startedAt: new Date(now - 60 * 60_000),
+              endedAt: null,
+              endReason: null,
+            },
+          ],
+        }),
+      ],
+    });
+
+    expect(html).toContain("orders.fieldDetail.visits.timeControls.pause");
+    expect(html).toContain("orders.fieldDetail.visits.timeControls.abortWork");
+    expect(html).not.toContain("orders.fieldDetail.visits.timeControls.abortTravel");
+    expect(html).not.toContain("orders.fieldDetail.visits.timeControls.resumeWork");
+    expect(html).not.toContain("orders.fieldDetail.visits.timeControls.startNewSession");
+    expect(html).toContain('name="status" value="DONE"');
+
+    const abort = mocks.timeActionProps.find(
+      (p) => p.action === abortVisitWork,
+    );
+    expect(abort).toBeTruthy();
+    expect(abort?.confirmMessage).toBe(
+      "orders.fieldDetail.visits.timeControls.abortWorkConfirm",
+    );
+    expect(abort?.danger).toBe(true);
+  });
+
+  it("viser Gjenoppta arbeid og bevarer Ferdig etter avbrutt tidskontroll", async () => {
+    const now = Date.now();
+    const html = await render({
+      visits: [
+        makeVisit({
+          status: "ON_SITE",
+          onSiteAt: new Date(now - 60 * 60_000),
+          workSessions: [
+            {
+              id: "sess-1",
+              visitId: "visit-1",
+              startedAt: new Date(now - 60 * 60_000),
+              endedAt: new Date(now - 30 * 60_000),
+              endReason: "ABORTED",
+            },
+          ],
+        }),
+      ],
+    });
+
+    expect(html).toContain("orders.fieldDetail.visits.timeControls.resumeWork");
+    expect(html).not.toContain("orders.fieldDetail.visits.timeControls.startNewSession");
+    expect(html).not.toContain("orders.fieldDetail.visits.timeControls.abortWork");
+    expect(html).not.toContain("orders.fieldDetail.visits.timeControls.pause");
+    expect(html).toContain('name="status" value="DONE"');
+    expect(html).toContain("30 min");
+
+    const resumeWork = mocks.timeActionProps.find(
+      (p) => p.action === startVisitWork,
+    );
+    expect(resumeWork).toBeTruthy();
+    expect(resumeWork?.label).toBe(
+      "orders.fieldDetail.visits.timeControls.resumeWork",
+    );
+  });
+
+  it("behandler ON_SITE uten arbeidsøkter som aktiv økt (eldre visitt)", async () => {
+    const html = await render({
+      visits: [makeVisit({ status: "ON_SITE", workSessions: [] })],
+    });
+
+    expect(html).toContain("orders.fieldDetail.visits.timeControls.pause");
+    expect(html).toContain("orders.fieldDetail.visits.timeControls.abortWork");
+    expect(html).not.toContain(
+      "orders.fieldDetail.visits.timeControls.startNewSession",
+    );
+  });
+
+  it("henter pauser og arbeidsøkter i visittoppslaget", async () => {
+    await render({ visits: [makeVisit()] });
+
+    expect(mocks.workOrderFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          visits: expect.objectContaining({
+            include: expect.objectContaining({
+              timePauses: expect.any(Object),
+              workSessions: expect.any(Object),
+            }),
+          }),
+        }),
+      }),
+    );
+  });
+
+  it("viser oversatt feil for nye tidskontroll-feilkoder", async () => {
+    const html = await render(
+      { visits: [makeVisit({ status: "EN_ROUTE" })] },
+      { visitError: "notPaused" },
+    );
+
+    expect(html).toContain(
+      "orders.fieldDetail.visits.timeControls.errors.notPaused",
     );
   });
 });

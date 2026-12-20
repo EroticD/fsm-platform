@@ -613,3 +613,15 @@ Dette er spørsmål, ikke oppgaver. Blir svaret «ja», føres arbeidet som et k
 - **QUOTA-01:** All opplasting kvoteres via `reserveUploadQuota`/
   `commitUploadQuota`; systemopplastinger (rapport-PDF) belastes kundekvoten
   med intern systembruker. `checkUploadQuota` finnes ikke lenger.
+
+## Pause og avbryt av kjøring/tidskontroll (2026-12-19)
+
+- Pause gjelder aktiv reise- eller arbeidsøkt på visitten; status står stående
+  (`EN_ROUTE`/`ON_SITE`), pausetid ekskluderes fra reise-/arbeidstid, og flere
+  pauser per økt tillates (`VisitTimePause`).
+- Avbryt kjøring (`EN_ROUTE`) reverserer til `PLANNED` og nullstiller
+  `enRouteAt`; sporing/pinger ryddes, og første SLA-respons tilbakestilles bare
+  hvis ingen andre visiter på oppdraget har svart.
+- Avbryt tidskontroll (`ON_SITE`) avslutter aktiv arbeidsøkt (`VisitWorkSegment`)
+  og lagrer delvis tid; montøren kan gjenoppta/starte ny økt på samme
+  visitt/oppdrag. Visitten blir stående `ON_SITE` til den fullføres.

@@ -5,6 +5,24 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.9.24 — 2026-12-19
+
+### Pause og avbryt for kjøring og tidskontroll (2026-12-19)
+
+- Visittiden kan pauses mens status er `EN_ROUTE` eller `ON_SITE`. Pauser
+  lagres i `VisitTimePause`, flere pauser per økt er tillatt, og pausetiden
+  trekkes fra i reise- og arbeidstid (telleren fryses).
+- «Avbryt kjøring» mens `EN_ROUTE` setter visitten tilbake til `PLANNED`,
+  nullstiller `enRouteAt`, sletter posisjonspinger, tilbakekaller sporingslenker
+  og tilbakestiller første SLA-respons hvis ingen andre visiter har svart.
+  Handlingen revisjonsloggføres.
+- Arbeidstid registreres i `VisitWorkSegment`. «Avbryt tidskontroll» mens
+  `ON_SITE` avslutter aktiv økt og lagrer delvis arbeidstid; montøren kan
+  gjenoppta eller starte ny økt på samme visitt/oppdrag, og fullføre som før.
+- Nye serverfunksjoner `pauseVisitTime`, `resumeVisitTime`, `abortVisitTravel`,
+  `abortVisitWork` og `startVisitWork`, feltknapper med bekreftelse, pauset
+  teller og revisjonsoversettelser på alle språk.
+
 ## 0.9.23 — 2026-12-18
 
 ### P2 Produkt og plattform (2026-12-18)

@@ -8,6 +8,11 @@ const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   setVisitStatus: vi.fn(),
   finishTravelFrom: vi.fn(),
+  pauseVisitTime: vi.fn(),
+  resumeVisitTime: vi.fn(),
+  abortVisitTravel: vi.fn(),
+  abortVisitWork: vi.fn(),
+  startVisitWork: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
@@ -17,9 +22,22 @@ vi.mock("@/server/work-orders", () => ({}));
 vi.mock("@/server/visits", () => ({
   setVisitStatus: mocks.setVisitStatus,
   finishTravelFrom: mocks.finishTravelFrom,
+  pauseVisitTime: mocks.pauseVisitTime,
+  resumeVisitTime: mocks.resumeVisitTime,
+  abortVisitTravel: mocks.abortVisitTravel,
+  abortVisitWork: mocks.abortVisitWork,
+  startVisitWork: mocks.startVisitWork,
 }));
 
-import { finishVisitTravelFrom, setVisitStatus } from "./actions";
+import {
+  abortVisitTravel,
+  abortVisitWork,
+  finishVisitTravelFrom,
+  pauseVisitTime,
+  resumeVisitTime,
+  setVisitStatus,
+  startVisitWork,
+} from "./actions";
 
 const technician = {
   id: "tech-1",
@@ -152,5 +170,90 @@ describe("setVisitStatus på feltdetaljen", () => {
     ).rejects.toThrow(
       "NEXT_REDIRECT:/mine-oppdrag/wo-1?visitError=travelFromNotAvailable",
     );
+  });
+});
+
+describe("tidskontroll på feltdetaljen", () => {
+  const cases = [
+    {
+      name: "pauseVisitTime",
+      action: pauseVisitTime,
+      service: () => mocks.pauseVisitTime,
+      slug: "alreadyPaused",
+    },
+    {
+      name: "resumeVisitTime",
+      action: resumeVisitTime,
+      service: () => mocks.resumeVisitTime,
+      slug: "notPaused",
+    },
+    {
+      name: "abortVisitTravel",
+      action: abortVisitTravel,
+      service: () => mocks.abortVisitTravel,
+      slug: "invalidState",
+    },
+    {
+      name: "abortVisitWork",
+      action: abortVisitWork,
+      service: () => mocks.abortVisitWork,
+      slug: "noActiveWorkSession",
+    },
+    {
+      name: "startVisitWork",
+      action: startVisitWork,
+      service: () => mocks.startVisitWork,
+      slug: "invalidState",
+    },
+  ] as const;
+
+  for (const entry of cases) {
+    it(`${entry.name} kaller riktig tjenestefunksjon og redirecter til kvittering`, async () => {
+      entry.service().mockResolvedValue({ ok: true, data: { id: "visit-1" } });
+
+      await expect(
+        entry.action(form({ workOrderId: "wo-1", visitId: "visit-1" })),
+      ).rejects.toThrow(
+        "NEXT_REDIRECT:/mine-oppdrag/wo-1?visitOk=1&dag=visit-1#visitt",
+      );
+
+      expect(entry.service()).toHaveBeenCalledWith(technician, "visit-1");
+      expect(mocks.revalidatePath).toHaveBeenCalledWith("/mine-oppdrag/wo-1");
+      expect(mocks.revalidatePath).toHaveBeenCalledWith("/mine-oppdrag");
+    });
+
+    it(`${entry.name} videresender tjenestefeil som inline kode`, async () => {
+      entry.service().mockResolvedValue({
+        ok: false,
+        reason: "invalid",
+        details: { code: `visits.errors.${entry.slug}` },
+      });
+
+      await expect(
+        entry.action(form({ workOrderId: "wo-1", visitId: "visit-1" })),
+      ).rejects.toThrow(
+        `NEXT_REDIRECT:/mine-oppdrag/wo-1?visitError=${entry.slug}`,
+      );
+
+      expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it(`${entry.name} avviser manglende visitt-id før tjenesten kalles`, async () => {
+      await expect(
+        entry.action(form({ workOrderId: "wo-1" })),
+      ).rejects.toThrow("NEXT_REDIRECT:/mine-oppdrag/wo-1?visitError=invalidInput");
+
+      expect(entry.service()).not.toHaveBeenCalled();
+    });
+  }
+
+  it("sender uinnlogget bruker til innlogging", async () => {
+    mocks.getCurrentUser.mockResolvedValue(null);
+
+    await expect(
+      pauseVisitTime(form({ workOrderId: "wo-1", visitId: "visit-1" })),
+    ).rejects.toThrow("NEXT_REDIRECT:/api/auth/signin");
+
+    expect(mocks.pauseVisitTime).not.toHaveBeenCalled();
   });
 });

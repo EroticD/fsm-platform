@@ -1211,6 +1211,40 @@ const rules: Rule[] = [
     translate: (_m, t) =>
       t("auditActions.customerTransfer.importDecrypted"),
   },
+
+  // ------------------------------------------------------- tidskontroll på visitt
+  {
+    pattern: /^Pauset reise: (.*)$/,
+    translate: (m, t) => t("auditActions.timeTracking.travelPaused", { title: m[1] }),
+  },
+  {
+    pattern: /^Pauset arbeid: (.*)$/,
+    translate: (m, t) => t("auditActions.timeTracking.workPaused", { title: m[1] }),
+  },
+  {
+    pattern: /^Fortsett reise: (.*)$/,
+    translate: (m, t) => t("auditActions.timeTracking.travelResumed", { title: m[1] }),
+  },
+  {
+    pattern: /^Fortsett arbeid: (.*)$/,
+    translate: (m, t) => t("auditActions.timeTracking.workResumed", { title: m[1] }),
+  },
+  {
+    pattern: /^Avbrøt kjøring: (.*)$/,
+    translate: (m, t) => t("auditActions.timeTracking.travelAborted", { title: m[1] }),
+  },
+  {
+    pattern: /^Avbrøt tidskontroll: (.*)$/,
+    translate: (m, t) => t("auditActions.timeTracking.workAborted", { title: m[1] }),
+  },
+  {
+    pattern: /^Startet ny arbeidsøkt: (.*)$/,
+    translate: (m, t) => t("auditActions.timeTracking.workSessionStarted", { title: m[1] }),
+  },
+  {
+    pattern: /^SLA: første respons tilbakestilt$/,
+    translate: (_m, t) => t("auditActions.timeTracking.slaResponseReset"),
+  },
 ];
 
 /**

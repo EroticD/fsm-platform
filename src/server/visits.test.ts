@@ -24,9 +24,23 @@ const mocks = vi.hoisted(() => ({
       createMany: vi.fn(),
       deleteMany: vi.fn(),
     },
-    slaClock: { findMany: vi.fn() },
+    slaClock: { findMany: vi.fn(), update: vi.fn() },
     trackingLink: { updateMany: vi.fn() },
     visitLocationPing: { deleteMany: vi.fn() },
+    visitTimePause: {
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn(),
+    },
+    visitWorkSegment: {
+      findFirst: vi.fn(),
+      findMany: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn(),
+    },
     $transaction: vi.fn(),
   },
   audit: vi.fn(),
@@ -152,6 +166,28 @@ beforeEach(() => {
   mocks.prisma.trackingLink.updateMany.mockResolvedValue({ count: 0 });
   mocks.prisma.visitLocationPing.deleteMany.mockResolvedValue({ count: 0 });
   mocks.prisma.slaClock.findMany.mockResolvedValue([]);
+  mocks.prisma.slaClock.update.mockResolvedValue({});
+  mocks.prisma.visitTimePause.findFirst.mockResolvedValue(null);
+  mocks.prisma.visitTimePause.create.mockResolvedValue({
+    id: "pause-1",
+    visitId: "visit-1",
+    phase: "EN_ROUTE",
+    startedAt: new Date(),
+    endedAt: null,
+  });
+  mocks.prisma.visitTimePause.update.mockResolvedValue({});
+  mocks.prisma.visitTimePause.updateMany.mockResolvedValue({ count: 0 });
+  mocks.prisma.visitWorkSegment.findFirst.mockResolvedValue(null);
+  mocks.prisma.visitWorkSegment.create.mockResolvedValue({
+    id: "segment-1",
+    visitId: "visit-1",
+    startedAt: new Date(),
+    endedAt: null,
+    endReason: null,
+  });
+  mocks.prisma.visitWorkSegment.update.mockResolvedValue({});
+  mocks.prisma.visitWorkSegment.updateMany.mockResolvedValue({ count: 0 });
+  mocks.prisma.visit.findUniqueOrThrow.mockResolvedValue(visitModel());
 });
 
 describe("visitRangesOverlap", () => {

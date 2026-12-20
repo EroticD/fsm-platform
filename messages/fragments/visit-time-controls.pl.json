@@ -1,0 +1,43 @@
+{
+  "orders": {
+    "fieldDetail": {
+      "visits": {
+        "timeControls": {
+          "pause": "Pauza",
+          "pending": "Aktualizowanie …",
+          "resume": "Wznów",
+          "paused": "Wstrzymano",
+          "pausedHint": "Czas zatrzymuje się podczas pauzy wizyty. Czas pauzy jest odejmowany od czasu dojazdu i pracy.",
+          "offline": "Ta czynność wymaga połączenia. Działanie nie zostało wysłane – spróbuj ponownie, gdy będziesz online.",
+          "confirmTitle": "Potwierdź",
+          "abortTravel": "Przerwij jazdę",
+          "abortTravelConfirm": "Przerwać jazdę? Wizyta wróci do stanu zaplanowanej, a czas jazdy nie zostanie zapisany.",
+          "abortTravelConfirmLabel": "Przerwij jazdę",
+          "abortWork": "Przerwij kontrolę czasu",
+          "abortWorkConfirm": "Przerwać kontrolę czasu? Częściowy czas pracy zostanie zapisany jako zakończona sesja. Następnie możesz wznowić pracę lub rozpocząć nową sesję.",
+          "abortWorkConfirmLabel": "Przerwij kontrolę czasu",
+          "resumeWork": "Wznów pracę",
+          "startNewSession": "Rozpocznij nową sesję",
+          "errors": {
+            "alreadyPaused": "Wizyta jest już wstrzymana.",
+            "notPaused": "Wizyta nie jest wstrzymana.",
+            "noActiveWorkSession": "Brak aktywnej sesji pracy do przerwania.",
+            "invalidState": "Nie można wykonać tej czynności w bieżącym stanie."
+          }
+        }
+      }
+    }
+  },
+  "auditActions": {
+    "timeTracking": {
+      "travelPaused": "Wstrzymano podróż: „{title}”",
+      "workPaused": "Wstrzymano pracę: „{title}”",
+      "travelResumed": "Wznowiono podróż: „{title}”",
+      "workResumed": "Wznowiono pracę: „{title}”",
+      "travelAborted": "Przerwano podróż: „{title}”",
+      "workAborted": "Przerwano pomiar czasu: „{title}”",
+      "workSessionStarted": "Rozpoczęto nową sesję pracy: „{title}”",
+      "slaResponseReset": "SLA: zresetowano pierwszą odpowiedź"
+    }
+  }
+}
