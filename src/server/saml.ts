@@ -1,6 +1,6 @@
 // i18n-ignore-file: SAML-feil og loggertekst er protokoll-/driftsdata.
 import { randomBytes } from "node:crypto";
-import { DOMParser } from "@xmldom/xmldom";
+import { DOMParser, type Element as XmlElement } from "@xmldom/xmldom";
 import {
   SAML,
   ValidateInResponseTo,
@@ -119,7 +119,7 @@ export type SamlMetadata = {
   entityId: string | null;
 };
 
-function textOf(element: Element | null): string {
+function textOf(element: XmlElement | null): string {
   return element?.textContent?.trim() ?? "";
 }
 
