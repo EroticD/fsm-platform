@@ -523,9 +523,10 @@ export default function BulkUploadForm({
         <input
           id="bulk-folder-input"
           type="file"
-          // @ts-expect-error -- ikke-standardattributt som nettleserne støtter
+          // Nettleserne krever webkitdirectory for mappevalg. `directory` er en
+          // eldre ikke-standardattributt og sendes derfor som ukjent prop via spread.
           webkitdirectory=""
-          directory=""
+          {...({ directory: "" } as Record<string, string>)}
           multiple
           disabled={busy}
           onChange={handleFolderSelect}
