@@ -7,6 +7,10 @@ import { getCurrentUser } from "@/lib/session";
 import { parsePage } from "@/lib/pagination";
 import { listNotifications } from "@/server/notifications";
 import PageHeader from "@/components/PageHeader";
+import PageShell from "@/components/PageShell";
+import EmptyState from "@/components/EmptyState";
+import SubmitButton from "@/components/SubmitButton";
+import { buttonClassName } from "@/components/ui/Button";
 import NotificationCard from "./NotificationCard";
 import { markAllReadFormAction } from "./actions";
 
@@ -21,11 +25,6 @@ type NotificationItem = {
 };
 
 const CARD = "office-card";
-const INK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]";
-const SIGNAL_BUTTON =
-  "signal-button text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]";
-const MUTED = "text-[var(--muted,#62685f)]";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("common");
@@ -69,8 +68,9 @@ export default async function NotificationsPage({
   };
 
   return (
-    <div className="mx-auto min-h-screen max-w-3xl space-y-5 p-4 sm:p-6">
-      <PageHeader
+    <PageShell size="narrow">
+      <div className="space-y-4">
+        <PageHeader
         title={t("p3.notifications.title")}
         subtitle={t("p3.notifications.unreadOf", {
           unread: data.unread,
@@ -79,13 +79,13 @@ export default async function NotificationsPage({
         icon={<Icon name="bell" className="h-5 w-5" />}
         actions={
           <>
-            <Link href="/varsler/innstillinger" className={INK_BUTTON}>
+            <Link href="/varsler/innstillinger" className={buttonClassName({ variant: "secondary" })}>
               <Icon name="settings" className="h-4 w-4 shrink-0" />
               {t("p3.notifications.settings")}
             </Link>
             <Link
               href={unreadOnly ? "/varsler" : "/varsler?u=1"}
-              className={INK_BUTTON}
+              className={buttonClassName({ variant: "secondary" })}
             >
               <Icon name="filter" className="h-4 w-4 shrink-0" />
               {unreadOnly
@@ -94,9 +94,9 @@ export default async function NotificationsPage({
             </Link>
             {data.unread > 0 && (
               <form action={markAllReadFormAction}>
-                <button type="submit" className={SIGNAL_BUTTON}>
+                <SubmitButton className={buttonClassName({ variant: "primary" })}>
                   {t("p3.notifications.markAllRead")}
-                </button>
+                </SubmitButton>
               </form>
             )}
           </>
@@ -104,13 +104,11 @@ export default async function NotificationsPage({
       />
 
       {data.items.length === 0 ? (
-        <div className="rounded-card border border-dashed border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-10 text-center">
-          <p className="flex justify-center text-[var(--muted,#62685f)]" aria-hidden="true">
-            <Icon name="bell" className="h-8 w-8" />
-          </p>
-          <p className="mt-2 font-extrabold text-[var(--ink,#101310)]">{t("p3.notifications.emptyTitle")}</p>
-          <p className={`text-sm ${MUTED}`}>{t("p3.notifications.emptyDescription")}</p>
-        </div>
+        <EmptyState
+          icon={<Icon name="bell" className="h-6 w-6" />}
+          title={t("p3.notifications.emptyTitle")}
+          description={t("p3.notifications.emptyDescription")}
+        />
       ) : (
         <ul className="space-y-3">
           {data.items.map((notification) => (
@@ -131,7 +129,7 @@ export default async function NotificationsPage({
             <Link
               href={pageLink(data.page - 1)}
               aria-label={t("p3.notifications.previousAria")}
-              className={INK_BUTTON}
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
             >
               {t("p3.notifications.previous")}
             </Link>
@@ -150,7 +148,7 @@ export default async function NotificationsPage({
             <Link
               href={pageLink(data.page + 1)}
               aria-label={t("p3.notifications.nextAria")}
-              className={INK_BUTTON}
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
             >
               {t("p3.notifications.next")}
             </Link>
@@ -164,6 +162,7 @@ export default async function NotificationsPage({
           )}
         </nav>
       )}
-    </div>
+      </div>
+    </PageShell>
   );
 }

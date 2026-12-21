@@ -12,6 +12,10 @@ import type {
 import ConfirmDialog from "@/components/ConfirmDialog";
 import ConfirmSubmitForm from "@/components/ConfirmSubmitForm";
 import Icon from "@/components/icons";
+import Card from "@/components/ui/Card";
+import { Field, Input, Select } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
+import EmptyState from "@/components/EmptyState";
 import Pagination, {
   clampPage,
   paginationLabels,
@@ -79,22 +83,13 @@ const ACTION_ERROR_KEYS: Record<string, string> = {
   error: "documents.errors.generic",
 };
 
-// Command Center-verdier. Fallbackene matcher office-card/signal-button/
-// ink-button-tokenene, slik at biblioteket står riktig også før de er lastet.
-const CARD = "office-card";
-const SIGNAL_BUTTON =
-  "signal-button text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]";
-const INK_BUTTON =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)] disabled:cursor-not-allowed disabled:opacity-50";
-const QUIET_BUTTON =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] disabled:cursor-not-allowed disabled:opacity-50";
-const FIELD =
-  "min-h-10 w-full rounded-lg border border-[var(--line,#dedcd1)] bg-surface px-3 text-sm font-medium text-[var(--ink,#101310)] outline-none transition focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]";
-const EYEBROW =
-  "text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]";
+// Command Center-verdier fra felles knappe- og kontrollprimitiver.
+const SIGNAL_BUTTON = buttonClassName({ variant: "primary" });
+const INK_BUTTON = buttonClassName({ variant: "secondary" });
+const QUIET_BUTTON = buttonClassName({ variant: "secondary" });
 const MUTED = "text-[var(--muted,#62685f)]";
 const SELECTED_ROW =
-  "bg-[#f8fce4] shadow-[inset_3px_0_0_var(--signal,#d8ff3e)]";
+  "bg-[color-mix(in_srgb,var(--signal,#d8ff3e)_18%,var(--surface,#fffdf8))] shadow-[inset_3px_0_0_var(--signal,#d8ff3e)]";
 
 function errorKey(reason: string): string {
   return ACTION_ERROR_KEYS[reason] ?? "documents.errors.generic";
@@ -142,10 +137,12 @@ function FolderMenu({
   >("closed");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const renameInputRef = useRef<HTMLInputElement>(null);
+  const renameInputRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (mode === "rename") renameInputRef.current?.focus();
+    if (mode === "rename") {
+      renameInputRef.current?.querySelector("input")?.focus();
+    }
   }, [mode]);
 
   if (!office && !isAdmin) return null;
@@ -212,13 +209,13 @@ function FolderMenu({
         }}
         aria-label={t("documents.folders.menu", { name: folder.name })}
         title={t("documents.folders.menu", { name: folder.name })}
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line,#dedcd1)] bg-surface text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)]"
+        className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)]"
       >
         <Icon name="more" className="h-4 w-4" />
       </button>
 
       {mode !== "closed" && (
-        <div className={`${CARD} absolute right-0 z-40 mt-1 w-72 p-2 shadow-xl`}>
+        <Card className="absolute right-0 z-40 mt-1 w-72 p-2 shadow-xl">
           {mode === "menu" && (
             <div className="space-y-0.5">
               {office && (
@@ -272,18 +269,17 @@ function FolderMenu({
 
           {mode === "rename" && (
             <form onSubmit={handleRename} className="space-y-2 p-1">
-              <label className="block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
-                {t("documents.folders.renameTitle")}
-                <input
-                  type="text"
-                  name="name"
-                  required
-                  maxLength={200}
-                  defaultValue={folder.name}
-                  ref={renameInputRef}
-                  className={`${FIELD} mt-1`}
-                />
-              </label>
+              <div ref={renameInputRef}>
+                <Field label={t("documents.folders.renameTitle")}>
+                  <Input
+                    type="text"
+                    name="name"
+                    required
+                    maxLength={200}
+                    defaultValue={folder.name}
+                  />
+                </Field>
+              </div>
               <MenuButtons
                 busy={busy}
                 onCancel={() => setMode("menu")}
@@ -295,12 +291,10 @@ function FolderMenu({
 
           {mode === "move" && (
             <form onSubmit={handleMove} className="space-y-2 p-1">
-              <label className="block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
-                {t("documents.folders.moveTitle")}
-                <select
+              <Field label={t("documents.folders.moveTitle")}>
+                <Select
                   name="parentId"
                   defaultValue={folder.parentId ?? ""}
-                  className={`${FIELD} mt-1`}
                 >
                   <option value="">{t("documents.folders.root")}</option>
                   {allFolders
@@ -310,8 +304,8 @@ function FolderMenu({
                         {option.name}
                       </option>
                     ))}
-                </select>
-              </label>
+                </Select>
+              </Field>
               <MenuButtons
                 busy={busy}
                 onCancel={() => setMode("menu")}
@@ -332,7 +326,7 @@ function FolderMenu({
               {error}
             </p>
           )}
-        </div>
+        </Card>
       )}
 
       {mode === "delete" && (
@@ -744,13 +738,13 @@ export default function DocumentBrowser({
   return (
     <>
       {showDeleted && (
-        <div className="rounded-xl border border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]">
+        <div className="rounded-xl border border-[color-mix(in_srgb,var(--risk-text,#b42318)_25%,transparent)] bg-[var(--risk-surface,#fdf4f2)] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]">
           {t("documents.browser.deletedTitle")}
         </div>
       )}
 
       {/* SØK + TAG-FILTER – alltid synlig på desktop, sammenklappet på mobil */}
-      <div className={`${CARD} p-3 sm:p-4`}>
+      <div className="office-card p-3 sm:p-4">
         <button
           type="button"
           onClick={() => setFiltersOpen((open) => !open)}
@@ -789,18 +783,15 @@ export default function DocumentBrowser({
             {folderId && <input type="hidden" name="folder" value={folderId} />}
             {tagFilter && <input type="hidden" name="tag" value={tagFilter} />}
             <div className="flex flex-wrap gap-2">
-              <input
+              <Input
                 type="search"
                 name="q"
                 defaultValue={searchQuery}
                 aria-label={t("documents.browser.searchPlaceholder")}
                 placeholder={t("documents.browser.searchPlaceholder")}
-                className={`${FIELD} min-w-0 flex-1 basis-56`}
+                className="min-w-0 flex-1 basis-56"
               />
-              <button
-                type="submit"
-                className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[var(--ink,#101310)] px-4 text-xs font-bold text-[var(--paper,#f2efe6)] transition hover:opacity-85"
-              >
+              <button type="submit" className={INK_BUTTON}>
                 {t("documents.browser.search")}
               </button>
               {(searchQuery || tagFilter) && (
@@ -814,7 +805,7 @@ export default function DocumentBrowser({
               <legend className="sr-only">
                 {t("documents.browser.scopeLabel")}
               </legend>
-              <span className={EYEBROW}>
+              <span className="type-eyebrow text-[var(--muted,#62685f)]">
                 {t("documents.browser.scopeLabel")}
               </span>
               <div className="inline-flex rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-0.5">
@@ -822,7 +813,7 @@ export default function DocumentBrowser({
                   className={`cursor-pointer rounded-[6px] px-3 py-1.5 text-xs font-bold transition ${
                     scope === "folder"
                       ? "bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)] shadow-sm"
-                      : "text-[var(--ink,#101310)] hover:bg-surface"
+                      : "text-[var(--ink,#101310)] hover:bg-[var(--surface,#fffdf8)]"
                   }`}
                 >
                   <input
@@ -842,7 +833,7 @@ export default function DocumentBrowser({
                   className={`cursor-pointer rounded-[6px] px-3 py-1.5 text-xs font-bold transition ${
                     scope === "library"
                       ? "bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)] shadow-sm"
-                      : "text-[var(--ink,#101310)] hover:bg-surface"
+                      : "text-[var(--ink,#101310)] hover:bg-[var(--surface,#fffdf8)]"
                   }`}
                 >
                   <input
@@ -878,7 +869,7 @@ export default function DocumentBrowser({
           {/* Tag-filter chips */}
           {allTags.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--line,#dedcd1)] pt-3">
-              <span className={`self-center ${EYEBROW}`}>
+              <span className="type-eyebrow self-center text-[var(--muted,#62685f)]">
                 {t("documents.browser.tagFilter")}
               </span>
               {allTags.map((tag) => {
@@ -890,7 +881,7 @@ export default function DocumentBrowser({
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition ${
                       active
                         ? "border-transparent"
-                        : "border-[var(--line,#dedcd1)] bg-surface text-[var(--ink,#101310)] hover:border-[var(--ink,#101310)]"
+                        : "border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] text-[var(--ink,#101310)] hover:border-[var(--ink,#101310)]"
                     }`}
                     style={
                       active
@@ -926,7 +917,7 @@ export default function DocumentBrowser({
                 {t("documents.toolbar.new")}
               </button>
               {newMenuOpen && (
-                <div className={`${CARD} absolute left-0 z-40 mt-1 w-64 p-2 shadow-xl`}>
+                <Card className="absolute left-0 z-40 mt-1 w-64 p-2 shadow-xl">
                   <ToolbarMenuButton onClick={() => openPanel("upload")}>
                     <Icon name="file" className="h-4 w-4 shrink-0" />
                     {t("documents.toolbar.upload")}
@@ -939,7 +930,7 @@ export default function DocumentBrowser({
                     <Icon name="clipboard" className="h-4 w-4 shrink-0" />
                     {t("documents.toolbar.import")}
                   </ToolbarMenuButton>
-                </div>
+                </Card>
               )}
             </div>
           )}
@@ -983,7 +974,7 @@ export default function DocumentBrowser({
         </div>
 
         {panel && (
-          <div className={`${CARD} mt-2 p-3 shadow-xl sm:p-4`}>
+          <Card className="mt-2 p-3 shadow-xl sm:p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink,#101310)]">
                 <span
@@ -1011,14 +1002,14 @@ export default function DocumentBrowser({
 
             {panel === "folder" && (
               <form onSubmit={handleCreateFolder} className="flex flex-wrap gap-2">
-                <input
+                <Input
                   type="text"
                   name="name"
                   required
                   maxLength={200}
                   aria-label={t("documents.folders.namePlaceholder")}
                   placeholder={t("documents.browser.folderNamePlaceholder")}
-                  className={`${FIELD} min-w-[12rem] flex-1`}
+                  className="min-w-[12rem] flex-1"
                 />
                 <button type="submit" className={INK_BUTTON}>
                   <Icon name="plus" className="h-3.5 w-3.5" />
@@ -1069,7 +1060,7 @@ export default function DocumentBrowser({
                 {panelError}
               </p>
             )}
-          </div>
+          </Card>
         )}
       </div>
 
@@ -1107,9 +1098,9 @@ export default function DocumentBrowser({
       </div>
 
       {!folderId && (
-        <div className={`${CARD} border-l-4 border-l-[var(--signal,#d8ff3e)] p-3 sm:p-4`}>
+        <Card className="border-l-4 border-l-[var(--signal,#d8ff3e)] p-3 sm:p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink,#101310)]">
+            <h2 className="type-ui flex items-center gap-2 text-[var(--ink,#101310)]">
               <Icon name="folder" className="h-4 w-4 shrink-0" />
               {t("documents.browser.allDocuments")}
             </h2>
@@ -1127,14 +1118,14 @@ export default function DocumentBrowser({
           <p className={`mt-2 text-sm ${MUTED}`}>
             {t("documents.browser.libraryHint")}
           </p>
-        </div>
+        </Card>
       )}
 
       {/* DOKUMENTDETALJ – versjoner og filbytte */}
       {detailDocument && (
         <div
           ref={detailRef}
-          className={`${CARD} relative scroll-mt-24 space-y-4 overflow-hidden p-4 sm:p-5`}
+          className="office-card relative scroll-mt-24 space-y-4 overflow-hidden p-4 sm:p-5"
         >
           <span
             aria-hidden="true"
@@ -1162,7 +1153,7 @@ export default function DocumentBrowser({
                         t("documents.browser.root"),
                     })}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line,#dedcd1)] bg-surface px-2 py-0.5 text-xs font-bold text-[var(--muted,#62685f)]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 py-0.5 text-xs font-bold text-[var(--muted,#62685f)]">
                     <Icon name="clock" className="h-3 w-3 shrink-0" />
                     {detailDocument.versions.length > 0
                       ? t("documents.browser.versionsCount", {
@@ -1230,7 +1221,7 @@ export default function DocumentBrowser({
                 {detailDocument.versions.map((version) => (
                   <div
                     key={version.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line,#dedcd1)] bg-surface px-3 py-2 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
                       <p className="flex items-center gap-1.5 truncate font-bold text-[var(--ink,#101310)]">
@@ -1284,7 +1275,7 @@ export default function DocumentBrowser({
         {/* UNDERMAPPER */}
         {subFolders.length > 0 && !libraryScope && (
           <div className={folderId ? undefined : "order-2 lg:order-1"}>
-            <h2 className={`mb-2 flex items-center gap-1.5 ${EYEBROW}`}>
+            <h2 className="type-eyebrow mb-2 flex items-center gap-1.5 text-[var(--muted,#62685f)]">
               <Icon name="folder" className="h-3.5 w-3.5 shrink-0" />
               {folderId
                 ? t("documents.browser.subfolders")
@@ -1292,9 +1283,9 @@ export default function DocumentBrowser({
             </h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
               {subFolders.map((folder) => (
-                <div
+                <Card
                   key={folder.id}
-                  className={`${CARD} group relative min-w-0 transition hover:border-[var(--ink,#101310)]`}
+                  className="group relative min-w-0 transition hover:border-[var(--ink,#101310)]"
                 >
                   <Link
                     href={folderLink(folder.id)}
@@ -1329,7 +1320,7 @@ export default function DocumentBrowser({
                       deleteFolderAction={deleteFolderAction}
                     />
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           </div>
@@ -1338,7 +1329,7 @@ export default function DocumentBrowser({
         {/* DOKUMENTER */}
         <div className={folderId ? undefined : "order-1 lg:order-2"}>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className={`flex items-center gap-1.5 ${EYEBROW}`}>
+            <h2 className="type-eyebrow mb-2 flex items-center gap-1.5 text-[var(--muted,#62685f)]">
               <Icon name="file" className="h-3.5 w-3.5 shrink-0" />
               {(!folderId && !onlyFolder) || libraryScope
                 ? t("documents.browser.allDocumentsHeading", {
@@ -1365,17 +1356,13 @@ export default function DocumentBrowser({
           </div>
 
           {documents.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-8 text-center">
-              <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--ink,#101310)]">
-                <Icon name="file" className="h-4 w-4" />
-              </span>
-              <p className="mt-2 text-sm font-bold text-[var(--ink,#101310)]">
-                {emptyTitle}
-              </p>
-              <p className={`mt-1 text-xs ${MUTED}`}>{emptyHint}</p>
-            </div>
+            <EmptyState
+              icon={<Icon name="file" className="h-5 w-5" />}
+              title={emptyTitle}
+              description={emptyHint}
+            />
           ) : (
-            <div className={`${CARD} overflow-hidden`}>
+            <Card className="overflow-hidden">
               <div className="hidden items-center gap-2 border-b border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)]/60 px-3 py-2 text-2xs font-bold uppercase tracking-[0.06em] text-[var(--muted,#62685f)] md:flex">
                 {canSelect && <span className="w-4 shrink-0" />}
                 <span className="min-w-0 flex-1">
@@ -1526,7 +1513,7 @@ export default function DocumentBrowser({
                               <input type="hidden" name="id" value={doc.id} />
                               <button
                                 type="submit"
-                                className="inline-flex min-h-9 items-center justify-center gap-1 rounded-md border border-transparent px-2 py-1 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:border-[#e7b5ae] hover:bg-[var(--risk-surface,#fdf4f2)]"
+                                className={`${buttonClassName({ variant: "danger-outline", size: "sm" })}`}
                               >
                                 <Icon name="trash" className="h-3.5 w-3.5 shrink-0" />
                                 {t("documents.browser.delete")}
@@ -1539,7 +1526,7 @@ export default function DocumentBrowser({
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
 
           <Pagination
@@ -1561,7 +1548,7 @@ export default function DocumentBrowser({
       {/* STICKY HANDLINGSSTOLPE FOR MERKEDE DOKUMENTER */}
       {(selected.size > 0 || bulkResult) && (
         <div className="sticky bottom-0 z-30 -mx-4 px-4 py-2 sm:-mx-6 sm:px-6 md:-mx-8 md:px-8">
-          <div className={`${CARD} border-t-4 border-t-[var(--signal,#d8ff3e)] px-3 py-2.5 shadow-[0_-8px_28px_-20px_rgba(16,19,16,0.5)] sm:px-4`}>
+          <div className="office-card border-t-4 border-t-[var(--signal,#d8ff3e)] px-3 py-2.5 shadow-[0_-8px_28px_-20px_rgba(16,19,16,0.5)] sm:px-4">
             {selected.size > 0 && (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-2 text-sm font-extrabold text-[var(--ink,#101310)]">
@@ -1585,11 +1572,11 @@ export default function DocumentBrowser({
 
                 {office && (
                   <div className="flex items-center gap-1">
-                    <select
+                    <Select
                       value={bulkMoveTarget}
                       onChange={(event) => setBulkMoveTarget(event.target.value)}
                       aria-label={t("documents.bulkActions.moveTo")}
-                      className="min-h-9 rounded-md border border-[var(--line,#dedcd1)] bg-surface px-2 text-xs font-medium text-[var(--ink,#101310)] outline-none focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]"
+                      className="text-xs"
                     >
                       <option value="" disabled>
                         {t("documents.bulkActions.moveDestination")}
@@ -1602,7 +1589,7 @@ export default function DocumentBrowser({
                           {folder.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <button
                       type="button"
                       onClick={() => setConfirmBulkMove(true)}
@@ -1616,12 +1603,12 @@ export default function DocumentBrowser({
 
                 {office && allTags.length > 0 && (
                   <form onSubmit={submitBulkTag} className="flex items-center gap-1">
-                    <select
+                    <Select
                       name="tags"
                       defaultValue=""
                       required
                       aria-label={t("documents.bulkActions.tagPlaceholder")}
-                      className="min-h-9 rounded-md border border-[var(--line,#dedcd1)] bg-surface px-2 text-xs font-medium text-[var(--ink,#101310)] outline-none focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]"
+                      className="text-xs"
                     >
                       <option value="" disabled>
                         {t("documents.bulkActions.tagPlaceholder")}
@@ -1631,7 +1618,7 @@ export default function DocumentBrowser({
                           {tag.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <button
                       type="submit"
                       disabled={bulkBusy}
@@ -1647,7 +1634,7 @@ export default function DocumentBrowser({
                     type="button"
                     onClick={() => setConfirmBulkDelete(true)}
                     disabled={bulkBusy}
-                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-[#e7b5ae] bg-transparent px-3 py-1.5 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:bg-[var(--risk-surface,#fdf4f2)] disabled:cursor-not-allowed disabled:opacity-50"
+                    className={`${buttonClassName({ variant: "danger-outline", size: "sm" })}`}
                   >
                     <Icon name="trash" className="h-3.5 w-3.5 shrink-0" />
                     {t("documents.bulkActions.delete")}

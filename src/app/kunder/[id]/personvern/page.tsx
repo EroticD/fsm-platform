@@ -7,7 +7,7 @@ import {
   getCustomerErasurePreview,
   type ErasureBlocker,
 } from "@/server/customer-erasure";
-import Card from "@/components/ui/Card";
+import SectionCard from "@/components/SectionCard";
 import { brandInset } from "@/components/ui/brandStyles";
 import { buttonClassName } from "@/components/ui/Button";
 import Field from "@/components/ui/Field";
@@ -131,12 +131,15 @@ export default async function CustomerPrivacyPage({
       <ErrorBanner message={errorMessage ?? undefined} />
 
       {preview.alreadyAnonymised ? (
-      <Card as="section" className="p-5">
-        <h2 className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
-          <Icon name="shield" className="h-4 w-4" />
-          {t("customers.privacy.alreadyTitle")}
-        </h2>
-        <p className="type-body mt-2 text-[var(--muted,#62685f)]">
+      <SectionCard
+        title={
+          <span className="flex items-center gap-2">
+            <Icon name="shield" className="h-4 w-4" />
+            {t("customers.privacy.alreadyTitle")}
+          </span>
+        }
+      >
+        <p className="type-body text-[var(--muted,#62685f)]">
           {t("customers.privacy.alreadyBody")}
         </p>
         {preview.anonymisedAt && (
@@ -146,29 +149,23 @@ export default async function CustomerPrivacyPage({
             })}
           </p>
         )}
-      </Card>
+      </SectionCard>
       ) : (
-      <Card as="section" className="p-5">
-        <h2 className="type-title-3 text-[var(--ink,#101310)]">
-          {t("customers.privacy.introTitle")}
-        </h2>
-        <p className="type-body mt-2 text-[var(--muted,#62685f)]">
+      <SectionCard title={t("customers.privacy.introTitle")}>
+        <p className="type-body text-[var(--muted,#62685f)]">
           {t("customers.privacy.intro")}
         </p>
         <p className="type-ui mt-3 rounded-xl border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] p-3 text-[var(--risk-text,#b42318)]">
           {t("customers.privacy.irreversible")}
         </p>
-      </Card>
+      </SectionCard>
       )}
 
-      <Card as="section" className="p-5">
-      <h2 className="type-title-3 text-[var(--ink,#101310)]">
-        {t("customers.privacy.previewTitle")}
-      </h2>
-      <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
-        {t("customers.privacy.previewHint")}
-      </p>
-      <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <SectionCard
+        title={t("customers.privacy.previewTitle")}
+        description={t("customers.privacy.previewHint")}
+      >
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {COUNT_KEYS.map((key) => (
           <div key={key} className={`${brandInset} p-3`}>
             <dt className="type-eyebrow mb-1 text-[var(--muted,#62685f)]">
@@ -180,12 +177,9 @@ export default async function CustomerPrivacyPage({
           </div>
         ))}
       </dl>
-      </Card>
+      </SectionCard>
 
-      <Card as="section" className="p-5">
-      <h2 className="type-title-3 text-[var(--ink,#101310)]">
-        {t("customers.privacy.erasedTitle")}
-      </h2>
+      <SectionCard title={t("customers.privacy.erasedTitle")}>
       <ul className="type-ui mt-2 list-disc space-y-1 pl-5 text-[var(--muted,#62685f)]">
         <li>{t("customers.privacy.erasedCustomer")}</li>
         <li>{t("customers.privacy.erasedContacts")}</li>
@@ -206,12 +200,9 @@ export default async function CustomerPrivacyPage({
         <li>{t("customers.privacy.preservedPdfs")}</li>
         <li>{t("customers.privacy.preservedAudit")}</li>
       </ul>
-      </Card>
+      </SectionCard>
 
-      <Card as="section" className="p-5">
-      <h2 className="type-title-3 text-[var(--ink,#101310)]">
-        {t("customers.privacy.blockersTitle")}
-      </h2>
+      <SectionCard title={t("customers.privacy.blockersTitle")}>
       {hasBlockers ? (
         <>
           <p className="type-ui mt-1 text-[var(--muted,#62685f)]">
@@ -243,20 +234,15 @@ export default async function CustomerPrivacyPage({
           {t("customers.privacy.blockers.empty")}
         </p>
       )}
-      </Card>
+      </SectionCard>
 
       {canErase && (
-      <Card
-          as="section"
-          className="border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] p-5"
+      <SectionCard
+        title={t("customers.privacy.formTitle")}
+        description={t("customers.privacy.formHint")}
+        className="border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)]"
       >
-        <h2 className="type-title-3 text-[var(--ink,#101310)]">
-          {t("customers.privacy.formTitle")}
-        </h2>
-        <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
-          {t("customers.privacy.formHint")}
-        </p>
-        <form action={eraseAction} className="mt-4 space-y-4">
+        <form action={eraseAction} className="space-y-4">
           <Field
             id="reason"
             label={t("customers.privacy.reason")}
@@ -304,7 +290,7 @@ export default async function CustomerPrivacyPage({
             </Link>
           </div>
         </form>
-      </Card>
+      </SectionCard>
       )}
     </PageShell>
   );

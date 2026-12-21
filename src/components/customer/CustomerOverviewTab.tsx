@@ -3,14 +3,17 @@ import Icon, { type IconName } from "@/components/icons";
 import { getLocale, getTranslations } from "next-intl/server";
 import GoogleMapsLink from "@/components/GoogleMapsLink";
 import MarkdownView from "@/components/MarkdownView";
+import EmptyState from "@/components/EmptyState";
+import SectionCard from "@/components/SectionCard";
+import StatusBadge from "@/components/StatusBadge";
 import { formatDateLocalized } from "@/lib/dates";
 import type { CustomerDetailData } from "@/server/customers";
-import StatusBadge from "@/components/StatusBadge";
 import CustomerActivityList from "./CustomerActivityList";
 import {
   CUSTOMER_CARD,
   CUSTOMER_EYEBROW,
   CUSTOMER_INSET,
+  CUSTOMER_LINK,
   CUSTOMER_MUTED,
 } from "./customerStyles";
 
@@ -65,9 +68,9 @@ function SummaryStat({
   return (
     <Link
       href={href}
-      className={`flex min-h-16 items-center gap-2.5 rounded-2xl border p-2.5 transition hover:-translate-y-px hover:border-[var(--ink,#101310)] sm:gap-3 sm:p-3 ${
+      className={`flex min-h-16 items-center gap-2.5 rounded-card border p-2.5 transition hover:-translate-y-px hover:border-[var(--ink,#101310)] sm:gap-3 sm:p-3 ${
         danger
-          ? "border-[#e7b5ae] bg-[#fdf4f2] hover:bg-[var(--risk-surface,#fdf4f2)]"
+          ? "border-[color-mix(in_srgb,var(--risk-text,#b42318)_30%,transparent)] bg-[var(--risk-surface,#fdf4f2)]"
           : `${CUSTOMER_CARD}`
       }`}
     >
@@ -75,7 +78,7 @@ function SummaryStat({
         aria-hidden="true"
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${
           danger
-            ? "border-[#e7b5ae] bg-[var(--surface,#fffdf8)] text-[var(--risk-text,#b42318)]"
+            ? "border-[color-mix(in_srgb,var(--risk-text,#b42318)_30%,transparent)] bg-[var(--surface,#fffdf8)] text-[var(--risk-text,#b42318)]"
             : "border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--ink,#101310)]"
         }`}
       >
@@ -83,7 +86,7 @@ function SummaryStat({
       </span>
       <span className="min-w-0">
         <span
-          className={`block truncate text-lg font-black leading-tight tabular-nums ${
+          className={`type-title-2 block truncate type-tabular ${
             danger
               ? "text-[var(--risk-text,#b42318)]"
               : "text-[var(--ink,#101310)]"
@@ -92,7 +95,7 @@ function SummaryStat({
           {value}
         </span>
         <span
-          className={`mt-0.5 block truncate text-xs font-bold uppercase tracking-[0.06em] ${
+          className={`type-eyebrow mt-0.5 block truncate ${
             danger
               ? "text-[var(--risk-text,#b42318)]"
               : "text-[var(--muted,#62685f)]"
@@ -101,45 +104,12 @@ function SummaryStat({
           {label}
         </span>
         {sub ? (
-          <span
-            className={`mt-0.5 block truncate text-xs ${CUSTOMER_MUTED}`}
-          >
+          <span className={`type-meta mt-0.5 block truncate ${CUSTOMER_MUTED}`}>
             {sub}
           </span>
         ) : null}
       </span>
     </Link>
-  );
-}
-
-function PanelHeader({
-  icon,
-  title,
-  description,
-  action,
-}: {
-  icon: IconName;
-  title: string;
-  description?: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--line,#dedcd1)] pb-2">
-      <div className="min-w-0">
-        <h2 className="flex items-center gap-2 text-base font-extrabold tracking-tight text-[var(--ink,#101310)]">
-          <span
-            aria-hidden="true"
-            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
-          />
-          <Icon name={icon} className="h-4 w-4 shrink-0" strokeWidth={2} />
-          <span className="min-w-0">{title}</span>
-        </h2>
-        {description ? (
-          <p className={`mt-0.5 text-xs ${CUSTOMER_MUTED}`}>{description}</p>
-        ) : null}
-      </div>
-      {action}
-    </div>
   );
 }
 
@@ -277,254 +247,260 @@ export default async function CustomerOverviewTab({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         {/* Bedrift, kontaktpersoner og portalstatus */}
-        <section
-          className={`${CUSTOMER_CARD} space-y-4 p-4 lg:col-span-2 sm:p-5`}
-        >
-          <PanelHeader
-            icon="building"
-            title={t("customers.overview.companyInfo")}
+        <div className="min-w-0 lg:col-span-2">
+          <SectionCard
+            title={
+              <span className="flex items-center gap-2">
+                <Icon name="building" className="h-4 w-4 shrink-0" strokeWidth={2} />
+                {t("customers.overview.companyInfo")}
+              </span>
+            }
             action={
               office ? (
                 <Link
                   href={`/kunder/${customerId}/rediger`}
-                  className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[var(--ink,#101310)]"
+                  className={CUSTOMER_LINK}
                 >
                   <Icon name="edit" className="h-3.5 w-3.5" />
                   {t("customers.overview.change")}
                 </Link>
               ) : undefined
             }
-          />
-
-          <dl className="grid grid-cols-1 gap-x-3 gap-y-2.5 text-xs sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <dt className={CUSTOMER_EYEBROW}>
-                {t("customers.overview.address")}
-              </dt>
-              <dd className="mt-0.5 text-[var(--ink,#101310)]">
-                <GoogleMapsLink
-                  address={customer.address}
-                  postalCode={customer.postalCode}
-                  city={customer.city}
-                  label={customer.address || t("customers.overview.notProvided")}
-                  className="text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
-                />
-                <span className={`block ${CUSTOMER_MUTED}`}>
-                  {customer.postalCode || ""} {customer.city || ""}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt className={CUSTOMER_EYEBROW}>
-                {t("customers.overview.phone")}
-              </dt>
-              <dd className="mt-0.5">
-                {customer.phone ? (
-                  <a
-                    href={`tel:${customer.phone}`}
-                    className="inline-flex items-center gap-1 font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
-                  >
-                    <Icon name="phone" className="h-3.5 w-3.5 shrink-0" />
-                    {customer.phone}
-                  </a>
-                ) : (
-                  <span className={CUSTOMER_MUTED}>
-                    {t("customers.overview.notProvided")}
-                  </span>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className={CUSTOMER_EYEBROW}>
-                {t("customers.overview.email")}
-              </dt>
-              <dd className="mt-0.5">
-                {customer.email ? (
-                  <a
-                    href={`mailto:${customer.email}`}
-                    className="inline-flex min-w-0 items-center gap-1 break-all font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
-                  >
-                    <Icon name="mail" className="h-3.5 w-3.5 shrink-0" />
-                    {customer.email}
-                  </a>
-                ) : (
-                  <span className={CUSTOMER_MUTED}>
-                    {t("customers.overview.notProvided")}
-                  </span>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className={CUSTOMER_EYEBROW}>
-                {t("customers.overview.department")}
-              </dt>
-              <dd className="mt-0.5 text-[var(--ink,#101310)]">
-                {customer.department?.name ||
-                  t("customers.overview.noDepartment")}
-              </dd>
-            </div>
-            <div>
-              <dt className={CUSTOMER_EYEBROW}>
-                {t("customers.overview.responsibleTechnician")}
-              </dt>
-              <dd className="mt-0.5 text-[var(--ink,#101310)]">
-                {customer.responsibleTechnician?.name ||
-                  t("customers.overview.noResponsible")}
-              </dd>
-            </div>
-            {customer.notes && (
+          >
+            <dl className="grid grid-cols-1 gap-x-3 gap-y-2.5 type-meta sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <dt className={CUSTOMER_EYEBROW}>
-                  {t("customers.overview.notes")}
+                  {t("customers.overview.address")}
                 </dt>
-                <dd className={`mt-0.5 text-xs ${CUSTOMER_MUTED}`}>
-                  <MarkdownView value={customer.notes} />
+                <dd className="mt-0.5 text-[var(--ink,#101310)]">
+                  <GoogleMapsLink
+                    address={customer.address}
+                    postalCode={customer.postalCode}
+                    city={customer.city}
+                    label={customer.address || t("customers.overview.notProvided")}
+                    className={CUSTOMER_LINK}
+                  />
+                  <span className={`block ${CUSTOMER_MUTED}`}>
+                    {customer.postalCode || ""} {customer.city || ""}
+                  </span>
                 </dd>
               </div>
-            )}
-          </dl>
+              <div>
+                <dt className={CUSTOMER_EYEBROW}>
+                  {t("customers.overview.phone")}
+                </dt>
+                <dd className="mt-0.5">
+                  {customer.phone ? (
+                    <a
+                      href={`tel:${customer.phone}`}
+                      className={`inline-flex items-center gap-1 ${CUSTOMER_LINK}`}
+                    >
+                      <Icon name="phone" className="h-3.5 w-3.5 shrink-0" />
+                      {customer.phone}
+                    </a>
+                  ) : (
+                    <span className={CUSTOMER_MUTED}>
+                      {t("customers.overview.notProvided")}
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className={CUSTOMER_EYEBROW}>
+                  {t("customers.overview.email")}
+                </dt>
+                <dd className="mt-0.5">
+                  {customer.email ? (
+                    <a
+                      href={`mailto:${customer.email}`}
+                      className={`inline-flex min-w-0 items-center gap-1 break-all ${CUSTOMER_LINK}`}
+                    >
+                      <Icon name="mail" className="h-3.5 w-3.5 shrink-0" />
+                      {customer.email}
+                    </a>
+                  ) : (
+                    <span className={CUSTOMER_MUTED}>
+                      {t("customers.overview.notProvided")}
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className={CUSTOMER_EYEBROW}>
+                  {t("customers.overview.department")}
+                </dt>
+                <dd className="mt-0.5 text-[var(--ink,#101310)]">
+                  {customer.department?.name ||
+                    t("customers.overview.noDepartment")}
+                </dd>
+              </div>
+              <div>
+                <dt className={CUSTOMER_EYEBROW}>
+                  {t("customers.overview.responsibleTechnician")}
+                </dt>
+                <dd className="mt-0.5 text-[var(--ink,#101310)]">
+                  {customer.responsibleTechnician?.name ||
+                    t("customers.overview.noResponsible")}
+                </dd>
+              </div>
+              {customer.notes && (
+                <div className="sm:col-span-2">
+                  <dt className={CUSTOMER_EYEBROW}>
+                    {t("customers.overview.notes")}
+                  </dt>
+                  <dd className={`type-meta mt-0.5 ${CUSTOMER_MUTED}`}>
+                    <MarkdownView value={customer.notes} />
+                  </dd>
+                </div>
+              )}
+            </dl>
 
-          <div className="border-t border-[var(--line,#dedcd1)] pt-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
-                <Icon name="user" className="h-3.5 w-3.5 shrink-0" />
-                {t("customers.overview.contactsTitle")}
-              </h3>
-              <Link
-                href="?tab=kontakter"
-                className="inline-flex min-h-11 items-center text-xs font-bold text-[var(--ink,#101310)]"
-              >
-                {t("customers.overview.manageContacts")}
-              </Link>
-            </div>
-            {customer.contacts.length === 0 ? (
-              <p className={`mt-2 text-xs italic ${CUSTOMER_MUTED}`}>
-                {t("customers.overview.noContacts")}
-              </p>
-            ) : (
-              <ul className="mt-2 space-y-1.5">
-                {customer.contacts.slice(0, 3).map((contact) => (
-                  <li
-                    key={contact.id}
-                    className={`${CUSTOMER_INSET} px-2.5 py-1.5`}
-                  >
-                    <p className="text-xs font-bold text-[var(--ink,#101310)]">
-                      {contact.name}
-                      {contact.role ? (
-                        <span className={`font-normal ${CUSTOMER_MUTED}`}>
-                          {" "}
-                          · {contact.role}
-                        </span>
-                      ) : null}
-                    </p>
-                    {(contact.phone || contact.email) && (
-                      <p
-                        className={`mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 truncate text-xs ${CUSTOMER_MUTED}`}
-                      >
-                        {contact.phone && (
-                          <a
-                            href={`tel:${contact.phone}`}
-                            className="inline-flex items-center gap-1 font-bold text-[var(--ink,#101310)]"
-                          >
-                            <Icon
-                              name="phone"
-                              className="h-3 w-3 shrink-0"
-                            />
-                            {contact.phone}
-                          </a>
-                        )}
-                        {contact.email && (
-                          <a
-                            href={`mailto:${contact.email}`}
-                            className="inline-flex min-w-0 items-center gap-1 truncate font-bold text-[var(--ink,#101310)]"
-                          >
-                            <Icon name="mail" className="h-3 w-3 shrink-0" />
-                            {contact.email}
-                          </a>
-                        )}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {office && (
-            <div className={`${CUSTOMER_INSET} p-3`}>
+            <div className="mt-4 border-t border-[var(--line,#dedcd1)] pt-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
-                  <Icon name="shield" className="h-3.5 w-3.5 shrink-0" />
-                  {t("customers.overview.portalStatus")}
+                <h3 className={`flex items-center gap-1.5 ${CUSTOMER_EYEBROW}`}>
+                  <Icon name="user" className="h-3.5 w-3.5 shrink-0" />
+                  {t("customers.overview.contactsTitle")}
                 </h3>
                 <Link
-                  href="?tab=portal"
-                  className="inline-flex min-h-11 items-center text-xs font-bold text-[var(--ink,#101310)]"
+                  href="?tab=kontakter"
+                  className={`inline-flex min-h-11 items-center ${CUSTOMER_LINK}`}
                 >
-                  {t("customers.overview.managePortal")}
+                  {t("customers.overview.manageContacts")}
                 </Link>
               </div>
-              <p className="mt-1 text-xs font-bold text-[var(--ink,#101310)]">
-                {portalUserCount === 0
-                  ? t("customers.overview.portalNone")
-                  : t("customers.overview.portalActive", {
-                      count: portalUserCount,
-                    })}
-              </p>
-              {inactivePortalUsers > 0 && (
-                <p className={`text-xs ${CUSTOMER_MUTED}`}>
-                  {t("customers.overview.portalInactive", {
-                    count: inactivePortalUsers,
-                  })}
-                </p>
+              {customer.contacts.length === 0 ? (
+                <EmptyState
+                  variant="plain"
+                  title={t("customers.overview.noContacts")}
+                />
+              ) : (
+                <ul className="mt-2 space-y-1.5">
+                  {customer.contacts.slice(0, 3).map((contact) => (
+                    <li
+                      key={contact.id}
+                      className={`${CUSTOMER_INSET} px-2.5 py-1.5`}
+                    >
+                      <p className="type-ui text-[var(--ink,#101310)]">
+                        {contact.name}
+                        {contact.role ? (
+                          <span className={`type-meta font-normal ${CUSTOMER_MUTED}`}>
+                            {" "}
+                            · {contact.role}
+                          </span>
+                        ) : null}
+                      </p>
+                      {(contact.phone || contact.email) && (
+                        <p
+                          className={`type-meta mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 truncate ${CUSTOMER_MUTED}`}
+                        >
+                          {contact.phone && (
+                            <a
+                              href={`tel:${contact.phone}`}
+                              className={`inline-flex items-center gap-1 ${CUSTOMER_LINK}`}
+                            >
+                              <Icon
+                                name="phone"
+                                className="h-3 w-3 shrink-0"
+                              />
+                              {contact.phone}
+                            </a>
+                          )}
+                          {contact.email && (
+                            <a
+                              href={`mailto:${contact.email}`}
+                              className={`inline-flex min-w-0 items-center gap-1 truncate ${CUSTOMER_LINK}`}
+                            >
+                              <Icon name="mail" className="h-3 w-3 shrink-0" />
+                              {contact.email}
+                            </a>
+                          )}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
-          )}
-        </section>
+
+            {office && (
+              <div className={`${CUSTOMER_INSET} mt-3 p-3`}>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className={`flex items-center gap-1.5 ${CUSTOMER_EYEBROW}`}>
+                    <Icon name="shield" className="h-3.5 w-3.5 shrink-0" />
+                    {t("customers.overview.portalStatus")}
+                  </h3>
+                  <Link
+                    href="?tab=portal"
+                    className={`inline-flex min-h-11 items-center ${CUSTOMER_LINK}`}
+                  >
+                    {t("customers.overview.managePortal")}
+                  </Link>
+                </div>
+                <p className="type-ui mt-1 text-[var(--ink,#101310)]">
+                  {portalUserCount === 0
+                    ? t("customers.overview.portalNone")
+                    : t("customers.overview.portalActive", {
+                        count: portalUserCount,
+                      })}
+                </p>
+                {inactivePortalUsers > 0 && (
+                  <p className={`type-meta ${CUSTOMER_MUTED}`}>
+                    {t("customers.overview.portalInactive", {
+                      count: inactivePortalUsers,
+                    })}
+                  </p>
+                )}
+              </div>
+            )}
+          </SectionCard>
+        </div>
 
         {/* Forfalt og kommende arbeid */}
-        <div className="space-y-4 lg:col-span-3">
-          <section className={`${CUSTOMER_CARD} space-y-3 p-4 sm:p-5`}>
-            <PanelHeader
-              icon="clock"
-              title={t("customers.overview.overdueWork")}
-              description={
-                overdueCount > 0
-                  ? t("customers.overview.overdueCount", {
-                      count: overdueCount,
-                    })
-                  : t("customers.overview.noOverdue")
-              }
-              action={
-                <Link
-                  href="?tab=oppdrag"
-                  className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[var(--ink,#101310)]"
-                >
-                  {t("customers.overview.seeAll", { count: totalOrders })}
-                  <Icon name="arrowRight" className="h-3.5 w-3.5" />
-                </Link>
-              }
-            />
-
+        <div className="min-w-0 space-y-4 lg:col-span-3">
+          <SectionCard
+            title={
+              <span className="flex items-center gap-2">
+                <Icon name="clock" className="h-4 w-4 shrink-0" strokeWidth={2} />
+                {t("customers.overview.overdueWork")}
+              </span>
+            }
+            description={
+              overdueCount > 0
+                ? t("customers.overview.overdueCount", {
+                    count: overdueCount,
+                  })
+                : t("customers.overview.noOverdue")
+            }
+            action={
+              <Link
+                href="?tab=oppdrag"
+                className={`inline-flex min-h-11 items-center gap-1 ${CUSTOMER_LINK}`}
+              >
+                {t("customers.overview.seeAll", { count: totalOrders })}
+                <Icon name="arrowRight" className="h-3.5 w-3.5" />
+              </Link>
+            }
+          >
             {overdueCount === 0 && !nextOrder ? (
-              <p className={`py-2 text-xs italic ${CUSTOMER_MUTED}`}>
-                {t("customers.overview.noOverdueOrUpcoming")}
-              </p>
+              <EmptyState
+                variant="plain"
+                title={t("customers.overview.noOverdueOrUpcoming")}
+              />
             ) : (
               <div className="space-y-2">
                 {overdueOrders.map((order) => (
                   <Link
                     key={order.id}
                     href={`/oppdrag/${order.id}`}
-                    className="block rounded-xl border border-[#e7b5ae] bg-[#fdf4f2] p-2.5 transition hover:border-[var(--risk-text,#b42318)] hover:bg-[var(--risk-surface,#fdf4f2)]"
+                    className="block rounded-xl border border-[color-mix(in_srgb,var(--risk-text,#b42318)_30%,transparent)] bg-[var(--risk-surface,#fdf4f2)] p-2.5 transition hover:border-[var(--risk-text,#b42318)]"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-bold text-[var(--risk-text,#b42318)]">
+                      <span className="type-ui truncate text-[var(--risk-text,#b42318)]">
                         {order.title}
                       </span>
                       <StatusBadge status={order.status} />
                     </div>
-                    <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-[var(--risk-text,#b42318)]">
+                    <p className="type-meta mt-1 flex items-center gap-1.5 font-bold text-[var(--risk-text,#b42318)]">
                       <Icon name="clock" className="h-3.5 w-3.5 shrink-0" />
                       {t("customers.overview.overdueDate", {
                         date: formatDateLocalized(
@@ -543,16 +519,16 @@ export default async function CustomerOverviewTab({
                     href={`/oppdrag/${nextOrder.id}`}
                     className="block rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--surface,#fffdf8)] p-2.5 transition hover:border-[var(--ink,#101310)] hover:border-l-[var(--signal,#d8ff3e)]"
                   >
-                    <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                    <p className={`type-eyebrow ${CUSTOMER_MUTED}`}>
                       {t("customers.overview.nextVisit")}
                     </p>
                     <div className="mt-0.5 flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-bold text-[var(--ink,#101310)]">
+                      <span className="type-ui truncate text-[var(--ink,#101310)]">
                         {nextOrder.title}
                       </span>
                       <StatusBadge status={nextOrder.status} />
                     </div>
-                    <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-[var(--ink,#101310)]">
+                    <p className="type-meta mt-1 flex items-center gap-1.5 font-bold text-[var(--ink,#101310)]">
                       <Icon name="calendar" className="h-3.5 w-3.5 shrink-0" />
                       {t("customers.overview.nextVisitDate", {
                         date: formatDateLocalized(
@@ -569,7 +545,7 @@ export default async function CustomerOverviewTab({
                 {overdueCount > overdueOrders.length && (
                   <Link
                     href="?tab=oppdrag"
-                    className="flex min-h-11 items-center justify-center gap-1 text-xs font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                    className={`flex min-h-11 items-center justify-center gap-1 ${CUSTOMER_LINK}`}
                   >
                     {t("customers.overview.seeAll", {
                       count: overdueCount,
@@ -579,23 +555,26 @@ export default async function CustomerOverviewTab({
                 )}
               </div>
             )}
-          </section>
+          </SectionCard>
 
           {otherRecentOrders.length > 0 && (
-            <section className={`${CUSTOMER_CARD} space-y-3 p-4 sm:p-5`}>
-              <PanelHeader
-                icon="folder"
-                title={t("customers.overview.recentOrders")}
-                action={
-                  <Link
-                    href="?tab=oppdrag"
-                    className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[var(--ink,#101310)]"
-                  >
-                    {t("customers.overview.seeAll", { count: totalOrders })}
-                    <Icon name="arrowRight" className="h-3.5 w-3.5" />
-                  </Link>
-                }
-              />
+            <SectionCard
+              title={
+                <span className="flex items-center gap-2">
+                  <Icon name="folder" className="h-4 w-4 shrink-0" strokeWidth={2} />
+                  {t("customers.overview.recentOrders")}
+                </span>
+              }
+              action={
+                <Link
+                  href="?tab=oppdrag"
+                  className={`inline-flex min-h-11 items-center gap-1 ${CUSTOMER_LINK}`}
+                >
+                  {t("customers.overview.seeAll", { count: totalOrders })}
+                  <Icon name="arrowRight" className="h-3.5 w-3.5" />
+                </Link>
+              }
+            >
               <div className="space-y-2">
                 {otherRecentOrders.map((order) => (
                   <Link
@@ -604,13 +583,13 @@ export default async function CustomerOverviewTab({
                     className={`${CUSTOMER_INSET} block p-2.5 transition hover:border-[var(--ink,#101310)]`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-bold text-[var(--ink,#101310)]">
+                      <span className="type-ui truncate text-[var(--ink,#101310)]">
                         {order.title}
                       </span>
                       <StatusBadge status={order.status} />
                     </div>
                     <p
-                      className={`mt-1 flex flex-wrap items-center gap-x-2 text-xs ${CUSTOMER_MUTED}`}
+                      className={`type-meta mt-1 flex flex-wrap items-center gap-x-2 ${CUSTOMER_MUTED}`}
                     >
                       {formatDateLocalized(
                         order.scheduledFor,
@@ -633,32 +612,35 @@ export default async function CustomerOverviewTab({
                   </Link>
                 ))}
               </div>
-            </section>
+            </SectionCard>
           )}
         </div>
       </div>
 
       {/* Aktivitetsstrømmen ligger over de sekundære tallene. */}
-      <section className={`${CUSTOMER_CARD} space-y-3 p-4 sm:p-5`}>
-        <PanelHeader
-          icon="clipboard"
-          title={t("customers.overview.recentActivity")}
-          action={
-            <Link
-              href="?tab=aktivitet"
-              className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[var(--ink,#101310)]"
-            >
-              {t("customers.overview.seeAllActivity")}
-              <Icon name="arrowRight" className="h-3.5 w-3.5" />
-            </Link>
-          }
-        />
+      <SectionCard
+        title={
+          <span className="flex items-center gap-2">
+            <Icon name="clipboard" className="h-4 w-4 shrink-0" strokeWidth={2} />
+            {t("customers.overview.recentActivity")}
+          </span>
+        }
+        action={
+          <Link
+            href="?tab=aktivitet"
+            className={`inline-flex min-h-11 items-center gap-1 ${CUSTOMER_LINK}`}
+          >
+            {t("customers.overview.seeAllActivity")}
+            <Icon name="arrowRight" className="h-3.5 w-3.5" />
+          </Link>
+        }
+      >
         <CustomerActivityList
           items={recentActivity}
           emptyLabel={t("customers.overview.noActivity")}
           showKind={false}
         />
-      </section>
+      </SectionCard>
 
       {secondaryNumbers.length > 0 && (
         <section aria-label={t("customers.overview.moreNumbers")}>
@@ -670,7 +652,7 @@ export default async function CustomerOverviewTab({
               <Link
                 key={entry.key}
                 href={entry.href}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)]"
+                className="type-meta inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)]"
               >
                 <Icon
                   name={entry.icon}
@@ -678,7 +660,7 @@ export default async function CustomerOverviewTab({
                   strokeWidth={2}
                 />
                 <span>{entry.label}</span>
-                <span className="font-black tabular-nums">{entry.value}</span>
+                <span className="type-tabular font-bold">{entry.value}</span>
               </Link>
             ))}
           </div>

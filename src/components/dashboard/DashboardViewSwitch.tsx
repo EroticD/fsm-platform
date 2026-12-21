@@ -28,7 +28,7 @@ export default function DashboardViewSwitch({
   return (
     <nav
       aria-label={ariaLabel}
-      className="inline-flex items-center rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-1 shadow-[0_1px_0_rgba(16,19,16,0.04)]"
+      className="inline-flex items-center rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-1 shadow-card"
     >
       {options.map((option) => {
         const active = option.key === view;
@@ -38,7 +38,7 @@ export default function DashboardViewSwitch({
             href={option.href}
             prefetch={false}
             aria-current={active ? "page" : undefined}
-            className={`inline-flex min-h-9 items-center rounded-lg px-3.5 text-xs font-bold transition sm:text-sm ${
+            className={`type-ui inline-flex min-h-9 items-center rounded-lg px-3.5 transition ${
               active
                 ? "bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)]"
                 : "text-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)]"

@@ -1,6 +1,14 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
 import ValidatedForm from "@/components/forms/ValidatedForm";
+import ErrorBanner from "@/components/ErrorBanner";
+import SubmitButton from "@/components/SubmitButton";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
+import { buttonClassName } from "@/components/ui/Button";
 import type { SmsProviderInfo } from "@/lib/sms/provider";
 import { SMS_EVENT_KEYS, SMS_LOCALES } from "@/lib/sms/templates";
 import { formatDateTimeLocalized } from "@/lib/dates";
@@ -74,17 +82,6 @@ type Props = {
   deleteReminder: (formData: FormData) => Promise<void>;
 };
 
-const INPUT =
-  "min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm text-[var(--ink,#101310)]";
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]";
-const CARD = "office-card space-y-4 p-4 sm:p-5";
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]";
-const INK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[#b42318] bg-transparent px-3 py-2 text-xs font-bold text-[#b42318]";
-const MUTED = "text-xs text-[var(--muted,#62685f)]";
-
 export default async function SmsSettingsTab({
   settings,
   templates,
@@ -112,38 +109,31 @@ export default async function SmsSettingsTab({
 
   return (
     <div className="space-y-5">
-      {errorKey && (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t(errorKey)}
-        </p>
-      )}
+      {errorKey && <ErrorBanner message={t(errorKey)} />}
       {ok === "settings" && (
-        <p className="rounded-xl border border-[#b9c99a] bg-[var(--success-surface,#eef7d6)] p-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p className="type-ui rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] p-3 text-[var(--success-text,#283509)]">
           {t("sms.settings.saved")}
         </p>
       )}
       {ok === "template" && (
-        <p className="rounded-xl border border-[#b9c99a] bg-[var(--success-surface,#eef7d6)] p-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p className="type-ui rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] p-3 text-[var(--success-text,#283509)]">
           {t("sms.settings.templateSaved")}
         </p>
       )}
       {(ok === "reminder" || ok === "reminderDeleted") && (
-        <p className="rounded-xl border border-[#b9c99a] bg-[var(--success-surface,#eef7d6)] p-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p className="type-ui rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] p-3 text-[var(--success-text,#283509)]">
           {t("sms.reminders.saved")}
         </p>
       )}
 
-      <section className={CARD}>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
         <div className="flex items-start gap-3">
           <Icon name="mail" className="mt-0.5 h-5 w-5 shrink-0" />
           <div className="min-w-0">
-            <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+            <h2 className="type-title-3 text-[var(--ink,#101310)]">
               {t("sms.settings.title")}
             </h2>
-            <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
               {t("sms.settings.description")}
             </p>
           </div>
@@ -151,17 +141,23 @@ export default async function SmsSettingsTab({
 
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
           <div>
-            <dt className={LABEL}>{t("sms.settings.provider")}</dt>
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
+              {t("sms.settings.provider")}
+            </dt>
             <dd className="font-bold text-[var(--ink,#101310)]">
               {provider.provider}
             </dd>
           </div>
           <div>
-            <dt className={LABEL}>{t("sms.settings.sender")}</dt>
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
+              {t("sms.settings.sender")}
+            </dt>
             <dd className="font-bold text-[var(--ink,#101310)]">{senderId}</dd>
           </div>
           <div>
-            <dt className={LABEL}>{t("sms.settings.signature")}</dt>
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
+              {t("sms.settings.signature")}
+            </dt>
             <dd className="font-bold text-[var(--ink,#101310)]">
               {provider.signatureConfigured
                 ? t("sms.settings.signatureOn")
@@ -169,217 +165,154 @@ export default async function SmsSettingsTab({
             </dd>
           </div>
         </dl>
-        <p className={MUTED}>
+        <p className="type-meta text-[var(--muted,#62685f)]">
           {provider.dryRun
             ? t("sms.settings.dryRunOn")
             : t("sms.settings.dryRunOff")}
         </p>
 
         <ValidatedForm action={saveSettings} className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="sms-default-locale" className={LABEL}>
-              {t("sms.settings.defaultLocale")}
-            </label>
-            <select
-              id="sms-default-locale"
-              name="defaultLocale"
-              defaultValue={settings.defaultLocale}
-              className={INPUT}
-            >
+          <Field label={t("sms.settings.defaultLocale")}>
+            <Select name="defaultLocale" defaultValue={settings.defaultLocale}>
               {SMS_LOCALES.map((locale) => (
                 <option key={locale} value={locale}>
                   {locale}
                 </option>
               ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="sms-monthly-cap" className={LABEL}>
-              {t("sms.settings.monthlyCap")}
-            </label>
-            <input
-              id="sms-monthly-cap"
+            </Select>
+          </Field>
+          <Field
+            label={t("sms.settings.monthlyCap")}
+            hint={t("sms.settings.monthlyCapHint")}
+          >
+            <Input
               name="monthlyCap"
               type="number"
               min={0}
               max={1_000_000}
               defaultValue={settings.monthlyCap ?? 0}
-              className={INPUT}
             />
-            <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
-              {t("sms.settings.monthlyCapHint")}
-            </p>
-          </div>
-          <div>
-            <label htmlFor="sms-opt-out" className={LABEL}>
-              {t("sms.settings.optOutKeywords")}
-            </label>
-            <textarea
-              id="sms-opt-out"
+          </Field>
+          <Field label={t("sms.settings.optOutKeywords")}>
+            <Textarea
               name="optOutKeywords"
               rows={3}
               defaultValue={settings.optOutKeywords.join("\n")}
-              className={INPUT}
             />
-          </div>
-          <div>
-            <label htmlFor="sms-opt-in" className={LABEL}>
-              {t("sms.settings.optInKeywords")}
-            </label>
-            <textarea
-              id="sms-opt-in"
+          </Field>
+          <Field label={t("sms.settings.optInKeywords")}>
+            <Textarea
               name="optInKeywords"
               rows={3}
               defaultValue={settings.optInKeywords.join("\n")}
-              className={INPUT}
             />
-          </div>
-          <p className={`sm:col-span-2 ${MUTED}`}>
+          </Field>
+          <p className="type-meta text-[var(--muted,#62685f)] sm:col-span-2">
             {t("sms.settings.keywordsHint")}
           </p>
           <div className="sm:col-span-2">
-            <button type="submit" className={BUTTON}>
+            <SubmitButton
+              pendingLabel={t("sms.settings.save")}
+              className={buttonClassName({ variant: "primary" })}
+            >
               {t("sms.settings.save")}
-            </button>
+            </SubmitButton>
           </div>
         </ValidatedForm>
-      </section>
+      </Card>
 
       <section className="space-y-4">
-        <div className="office-card p-4 sm:p-5">
-          <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+        <Card className="p-4 sm:p-5">
+          <h2 className="type-title-3 text-[var(--ink,#101310)]">
             {t("sms.reminders.title")}
           </h2>
-          <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
             {t("sms.reminders.description")}
           </p>
-          <p className={`mt-2 ${MUTED}`}>{t("sms.reminders.quietHint")}</p>
-        </div>
+          <p className="type-meta mt-2 text-[var(--muted,#62685f)]">
+            {t("sms.reminders.quietHint")}
+          </p>
+        </Card>
 
         {reminders.departments.length === 0 ? (
-          <p className="office-card p-4 text-sm text-[var(--muted,#62685f)]">
-            {t("sms.reminders.noDepartments")}
-          </p>
+          <Card className="p-4">
+            <p className="type-meta text-[var(--muted,#62685f)]">
+              {t("sms.reminders.noDepartments")}
+            </p>
+          </Card>
         ) : (
-          <ValidatedForm action={saveReminder} className={CARD}>
-            <h3 className="font-extrabold text-[var(--ink,#101310)]">
+          <ValidatedForm action={saveReminder} className="office-card space-y-4 p-4 sm:p-5">
+            <h3 className="type-ui text-[var(--ink,#101310)]">
               {t("sms.reminders.create")}
             </h3>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="reminder-department" className={LABEL}>
-                  {t("sms.reminders.department")}
-                </label>
-                <select
-                  id="reminder-department"
-                  name="departmentId"
-                  required
-                  className={INPUT}
-                >
+              <Field label={t("sms.reminders.department")} required>
+                <Select name="departmentId" required>
                   {reminders.departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {department.name}
                     </option>
                   ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="reminder-channel" className={LABEL}>
-                  {t("sms.reminders.channel")}
-                </label>
-                <select id="reminder-channel" name="channel" className={INPUT}>
+                </Select>
+              </Field>
+              <Field label={t("sms.reminders.channel")}>
+                <Select name="channel">
                   {["SMS", "EMAIL", "BOTH"].map((channel) => (
                     <option key={channel} value={channel}>
                       {t(`sms.reminders.channels.${channel}`)}
                     </option>
                   ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="reminder-offset" className={LABEL}>
-                  {t("sms.reminders.offsetHours")}
-                </label>
-                <input
-                  id="reminder-offset"
+                </Select>
+              </Field>
+              <Field label={t("sms.reminders.offsetHours")} required>
+                <Input
                   name="offsetHours"
                   type="number"
                   min={1}
                   max={336}
                   defaultValue={24}
                   required
-                  className={INPUT}
                 />
-              </div>
-              <div>
-                <label htmlFor="reminder-template" className={LABEL}>
-                  {t("sms.reminders.templateKey")}
-                </label>
-                <select
-                  id="reminder-template"
-                  name="templateKey"
-                  defaultValue="VISIT_REMINDER"
-                  className={INPUT}
-                >
+              </Field>
+              <Field label={t("sms.reminders.templateKey")}>
+                <Select name="templateKey" defaultValue="VISIT_REMINDER">
                   {SMS_EVENT_KEYS.map((eventKey) => (
                     <option key={eventKey} value={eventKey}>
                       {t(`sms.events.${eventKey}`)}
                     </option>
                   ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="reminder-quiet-start" className={LABEL}>
-                  {t("sms.reminders.quietStart")}
-                </label>
-                <input
-                  id="reminder-quiet-start"
+                </Select>
+              </Field>
+              <Field label={t("sms.reminders.quietStart")}>
+                <Input
                   name="quietStartHour"
                   type="number"
                   min={0}
                   max={23}
                   placeholder="22"
-                  className={INPUT}
                 />
-              </div>
-              <div>
-                <label htmlFor="reminder-quiet-end" className={LABEL}>
-                  {t("sms.reminders.quietEnd")}
-                </label>
-                <input
-                  id="reminder-quiet-end"
+              </Field>
+              <Field label={t("sms.reminders.quietEnd")}>
+                <Input
                   name="quietEndHour"
                   type="number"
                   min={0}
                   max={23}
                   placeholder="07"
-                  className={INPUT}
                 />
-              </div>
-              <div>
-                <label htmlFor="reminder-timezone" className={LABEL}>
-                  {t("sms.reminders.timezone")}
-                </label>
-                <input
-                  id="reminder-timezone"
-                  name="timezone"
-                  defaultValue="Europe/Oslo"
-                  className={INPUT}
-                />
-              </div>
-              <div>
-                <label htmlFor="reminder-max" className={LABEL}>
-                  {t("sms.reminders.maxPerVisit")}
-                </label>
-                <input
-                  id="reminder-max"
+              </Field>
+              <Field label={t("sms.reminders.timezone")}>
+                <Input name="timezone" defaultValue="Europe/Oslo" />
+              </Field>
+              <Field label={t("sms.reminders.maxPerVisit")}>
+                <Input
                   name="maxPerVisit"
                   type="number"
                   min={1}
                   max={10}
                   defaultValue={2}
-                  className={INPUT}
                 />
-              </div>
+              </Field>
             </div>
             <label className="flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--ink,#101310)]">
               <input
@@ -390,23 +323,31 @@ export default async function SmsSettingsTab({
               />
               {t("sms.reminders.active")}
             </label>
-            <button type="submit" className={BUTTON}>
+            <SubmitButton
+              pendingLabel={t("sms.reminders.createButton")}
+              className={buttonClassName({ variant: "secondary" })}
+            >
               {t("sms.reminders.createButton")}
-            </button>
+            </SubmitButton>
           </ValidatedForm>
         )}
 
         {reminders.rules.length === 0 ? (
-          <p className="office-card p-4 text-sm text-[var(--muted,#62685f)]">
-            {t("sms.reminders.noRules")}
-          </p>
+          <Card className="p-4">
+            <p className="type-meta text-[var(--muted,#62685f)]">
+              {t("sms.reminders.noRules")}
+            </p>
+          </Card>
         ) : (
           reminders.rules.map((rule) => (
             <div key={rule.id} className="space-y-2">
-              <ValidatedForm action={saveReminder} className={CARD}>
+              <ValidatedForm
+                action={saveReminder}
+                className="office-card space-y-4 p-4 sm:p-5"
+              >
                 <input type="hidden" name="id" value={rule.id} />
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-extrabold text-[var(--ink,#101310)]">
+                  <h3 className="type-ui text-[var(--ink,#101310)]">
                     {rule.department.name} ·{" "}
                     {t("sms.reminders.ruleSummary", {
                       hours: rule.offsetHours,
@@ -424,156 +365,86 @@ export default async function SmsSettingsTab({
                   </label>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor={`reminder-department-${rule.id}`}
-                      className={LABEL}
-                    >
-                      {t("sms.reminders.department")}
-                    </label>
-                    <select
-                      id={`reminder-department-${rule.id}`}
-                      name="departmentId"
-                      defaultValue={rule.departmentId}
-                      className={INPUT}
-                    >
+                  <Field label={t("sms.reminders.department")}>
+                    <Select name="departmentId" defaultValue={rule.departmentId}>
                       {reminders.departments.map((department) => (
                         <option key={department.id} value={department.id}>
                           {department.name}
                         </option>
                       ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`reminder-channel-${rule.id}`}
-                      className={LABEL}
-                    >
-                      {t("sms.reminders.channel")}
-                    </label>
-                    <select
-                      id={`reminder-channel-${rule.id}`}
-                      name="channel"
-                      defaultValue={rule.channel}
-                      className={INPUT}
-                    >
+                    </Select>
+                  </Field>
+                  <Field label={t("sms.reminders.channel")}>
+                    <Select name="channel" defaultValue={rule.channel}>
                       {["SMS", "EMAIL", "BOTH"].map((channel) => (
                         <option key={channel} value={channel}>
                           {t(`sms.reminders.channels.${channel}`)}
                         </option>
                       ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`reminder-offset-${rule.id}`}
-                      className={LABEL}
-                    >
-                      {t("sms.reminders.offsetHours")}
-                    </label>
-                    <input
-                      id={`reminder-offset-${rule.id}`}
+                    </Select>
+                  </Field>
+                  <Field label={t("sms.reminders.offsetHours")}>
+                    <Input
                       name="offsetHours"
                       type="number"
                       min={1}
                       max={336}
                       defaultValue={rule.offsetHours}
-                      className={INPUT}
                     />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`reminder-template-${rule.id}`}
-                      className={LABEL}
-                    >
-                      {t("sms.reminders.templateKey")}
-                    </label>
-                    <select
-                      id={`reminder-template-${rule.id}`}
-                      name="templateKey"
-                      defaultValue={rule.templateKey}
-                      className={INPUT}
-                    >
+                  </Field>
+                  <Field label={t("sms.reminders.templateKey")}>
+                    <Select name="templateKey" defaultValue={rule.templateKey}>
                       {SMS_EVENT_KEYS.map((eventKey) => (
                         <option key={eventKey} value={eventKey}>
                           {t(`sms.events.${eventKey}`)}
                         </option>
                       ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`reminder-quiet-start-${rule.id}`}
-                      className={LABEL}
-                    >
-                      {t("sms.reminders.quietStart")}
-                    </label>
-                    <input
-                      id={`reminder-quiet-start-${rule.id}`}
+                    </Select>
+                  </Field>
+                  <Field label={t("sms.reminders.quietStart")}>
+                    <Input
                       name="quietStartHour"
                       type="number"
                       min={0}
                       max={23}
                       defaultValue={rule.quietStartHour ?? ""}
-                      className={INPUT}
                     />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`reminder-quiet-end-${rule.id}`}
-                      className={LABEL}
-                    >
-                      {t("sms.reminders.quietEnd")}
-                    </label>
-                    <input
-                      id={`reminder-quiet-end-${rule.id}`}
+                  </Field>
+                  <Field label={t("sms.reminders.quietEnd")}>
+                    <Input
                       name="quietEndHour"
                       type="number"
                       min={0}
                       max={23}
                       defaultValue={rule.quietEndHour ?? ""}
-                      className={INPUT}
                     />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`reminder-timezone-${rule.id}`}
-                      className={LABEL}
-                    >
-                      {t("sms.reminders.timezone")}
-                    </label>
-                    <input
-                      id={`reminder-timezone-${rule.id}`}
-                      name="timezone"
-                      defaultValue={rule.timezone}
-                      className={INPUT}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`reminder-max-${rule.id}`}
-                      className={LABEL}
-                    >
-                      {t("sms.reminders.maxPerVisit")}
-                    </label>
-                    <input
-                      id={`reminder-max-${rule.id}`}
+                  </Field>
+                  <Field label={t("sms.reminders.timezone")}>
+                    <Input name="timezone" defaultValue={rule.timezone} />
+                  </Field>
+                  <Field label={t("sms.reminders.maxPerVisit")}>
+                    <Input
                       name="maxPerVisit"
                       type="number"
                       min={1}
                       max={10}
                       defaultValue={rule.maxPerVisit}
-                      className={INPUT}
                     />
-                  </div>
+                  </Field>
                 </div>
-                <button type="submit" className={BUTTON}>
+                <SubmitButton
+                  pendingLabel={t("sms.reminders.save")}
+                  className={buttonClassName({ variant: "secondary" })}
+                >
                   {t("sms.reminders.save")}
-                </button>
+                </SubmitButton>
               </ValidatedForm>
               <form action={deleteReminder} className="px-1">
                 <input type="hidden" name="id" value={rule.id} />
-                <button type="submit" className={INK_BUTTON}>
+                <button
+                  type="submit"
+                  className={buttonClassName({ variant: "danger-outline" })}
+                >
                   {t("sms.reminders.delete")}
                 </button>
               </form>
@@ -581,13 +452,15 @@ export default async function SmsSettingsTab({
           ))
         )}
 
-        <div className="office-card space-y-3 p-4 sm:p-5">
-          <h3 className="font-extrabold text-[var(--ink,#101310)]">
+        <Card className="space-y-3 p-4 sm:p-5">
+          <h3 className="type-ui text-[var(--ink,#101310)]">
             {t("sms.reminders.history")}
           </h3>
-          <p className={MUTED}>{t("sms.reminders.historyHint")}</p>
+          <p className="type-meta text-[var(--muted,#62685f)]">
+            {t("sms.reminders.historyHint")}
+          </p>
           {reminders.dispatches.length === 0 ? (
-            <p className="text-sm text-[var(--muted,#62685f)]">
+            <p className="type-meta text-[var(--muted,#62685f)]">
               {t("sms.reminders.noHistory")}
             </p>
           ) : (
@@ -608,14 +481,14 @@ export default async function SmsSettingsTab({
                       {t(`sms.reminders.status.${dispatch.status}`)}
                     </span>
                   </div>
-                  <p className={MUTED}>
+                  <p className="type-meta text-[var(--muted,#62685f)]">
                     {dispatch.visit.workOrder.title} ·{" "}
                     {formatDateTimeLocalized(
                       dispatch.visit.startsAt,
                       locale,
                     )}
                   </p>
-                  <p className={MUTED}>
+                  <p className="type-meta text-[var(--muted,#62685f)]">
                     {dispatch.sentAt
                       ? t("sms.reminders.sentAt", {
                           time: formatDateTimeLocalized(
@@ -639,22 +512,22 @@ export default async function SmsSettingsTab({
               ))}
             </ul>
           )}
-        </div>
+        </Card>
       </section>
 
       <section className="space-y-3">
-        <div className="office-card p-4 sm:p-5">
-          <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+        <Card className="p-4 sm:p-5">
+          <h2 className="type-title-3 text-[var(--ink,#101310)]">
             {t("sms.settings.templates")}
           </h2>
-          <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
             {t("sms.settings.templatesHint")}
           </p>
-        </div>
+        </Card>
 
         {SMS_EVENT_KEYS.map((eventKey) => (
           <div key={eventKey} className="space-y-3">
-            <h3 className="text-xs font-black uppercase tracking-[0.12em] text-[var(--ink,#101310)]">
+            <h3 className="type-eyebrow text-[var(--ink,#101310)]">
               {t(`sms.events.${eventKey}`)}
             </h3>
             {templates
@@ -663,7 +536,7 @@ export default async function SmsSettingsTab({
                 <ValidatedForm
                   key={template.id}
                   action={saveTemplate}
-                  className={CARD}
+                  className="office-card space-y-4 p-4 sm:p-5"
                 >
                   <input
                     type="hidden"
@@ -690,40 +563,37 @@ export default async function SmsSettingsTab({
                     </label>
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor={`sms-template-${template.id}`}
-                      className={LABEL}
-                    >
-                      {t("sms.settings.body")}
-                    </label>
-                    <textarea
-                      id={`sms-template-${template.id}`}
+                  <Field label={t("sms.settings.body")}>
+                    <Textarea
                       name="body"
                       rows={4}
                       defaultValue={template.body}
-                      className={INPUT}
                     />
-                  </div>
+                  </Field>
 
-                  <p className={MUTED}>
+                  <p className="type-meta text-[var(--muted,#62685f)]">
                     <span className="font-bold">
                       {t("sms.settings.variables")}:
                     </span>{" "}
                     {template.variables.join(", ")}
                   </p>
 
-                  <button type="submit" className={BUTTON}>
+                  <SubmitButton
+                    pendingLabel={t("sms.settings.saveTemplate")}
+                    className={buttonClassName({ variant: "secondary" })}
+                  >
                     {t("sms.settings.saveTemplate")}
-                  </button>
+                  </SubmitButton>
                 </ValidatedForm>
               ))}
           </div>
         ))}
         {templates.length === 0 && (
-          <p className="office-card p-4 text-sm text-[var(--muted,#62685f)]">
-            {t("sms.settings.noTemplates")}
-          </p>
+          <Card className="p-4">
+            <p className="type-meta text-[var(--muted,#62685f)]">
+              {t("sms.settings.noTemplates")}
+            </p>
+          </Card>
         )}
       </section>
     </div>

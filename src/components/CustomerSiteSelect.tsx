@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Field, Select } from "@/components/ui";
 
 export type CustomerSiteOption = {
   id: string;
@@ -98,46 +99,37 @@ export default function CustomerSiteSelect({
     };
   }, [customerId]);
 
-  const describedBy = hint ? `${id}-hint` : undefined;
-
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]">
-        {label}
-      </label>
-      <select
+      <Field
         id={id}
-        name={name}
-        value={siteId}
-        onChange={(event) => setSiteId(event.target.value)}
-        disabled={!customerId || loading}
-        aria-describedby={describedBy}
-        className={className}
+        label={label}
+        hint={!loading && !failed ? hint : undefined}
+        error={failed ? t("orders.sitePicker.loadFailed") : undefined}
       >
-        <option value="">{noSiteLabel}</option>
-        {sites.map((site) => (
-          <option key={site.id} value={site.id}>
-            {site.name}
-            {site.address ? ` — ${site.address}` : ""}
-            {site.postalCode || site.city
-              ? ` · ${[site.postalCode, site.city].filter(Boolean).join(" ")}`
-              : ""}
-          </option>
-        ))}
-      </select>
+        <Select
+          id={id}
+          name={name}
+          value={siteId}
+          onChange={(event) => setSiteId(event.target.value)}
+          disabled={!customerId || loading}
+          className={className}
+        >
+          <option value="">{noSiteLabel}</option>
+          {sites.map((site) => (
+            <option key={site.id} value={site.id}>
+              {site.name}
+              {site.address ? ` — ${site.address}` : ""}
+              {site.postalCode || site.city
+                ? ` · ${[site.postalCode, site.city].filter(Boolean).join(" ")}`
+                : ""}
+            </option>
+          ))}
+        </Select>
+      </Field>
       {loading && (
-        <p className="mt-1 text-xs text-[var(--muted,#62685f)]" role="status">
+        <p className="type-meta mt-1 text-[var(--muted,#62685f)]" role="status">
           {t("orders.sitePicker.loading")}
-        </p>
-      )}
-      {failed && (
-        <p className="mt-1 text-xs font-bold text-[var(--risk-text,#b42318)]" role="alert">
-          {t("orders.sitePicker.loadFailed")}
-        </p>
-      )}
-      {hint && !loading && !failed && (
-        <p id={`${id}-hint`} className="mt-1 text-xs leading-5 text-[var(--muted,#62685f)]">
-          {hint}
         </p>
       )}
     </div>

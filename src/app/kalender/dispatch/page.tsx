@@ -8,6 +8,7 @@ import CalendarShell from "@/app/kalender/CalendarShell";
 import Icon from "@/components/icons";
 import IsoDateInput from "@/components/IsoDateInput";
 import ErrorBanner from "@/components/ErrorBanner";
+import StatusBadge from "@/components/StatusBadge";
 import Button, { buttonClassName } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Field from "@/components/ui/Field";
@@ -439,7 +440,7 @@ export default async function DispatchPage({
             />
           </Field>
           <div className="flex min-w-0 items-end gap-2">
-            <Button type="submit" size="sm" className="flex-1">
+            <Button type="submit" variant="secondary" size="sm" className="flex-1">
               <Icon name="check" className="h-4 w-4" />
               {t("calendar.dispatch.filters.apply")}
             </Button>
@@ -486,7 +487,7 @@ export default async function DispatchPage({
             </div>
             <Link
               href={baseHref}
-              className={`${buttonClassName({ size: "sm" })} shrink-0`}
+              className={`${buttonClassName({ variant: "secondary", size: "sm" })} shrink-0`}
             >
               <Icon name="sync" className="h-4 w-4" />
               {t("calendar.dispatch.refresh")}
@@ -535,9 +536,10 @@ export default async function DispatchPage({
                       {item.title}
                     </span>
                     {item.isOverdue && (
-                      <span className="shrink-0 rounded bg-[var(--warning-surface,#fdf5e4)] px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-[var(--warning-text,#7a4f0c)]">
-                        {t("calendar.dispatch.overdue")}
-                      </span>
+                      <StatusBadge
+                        status="OVERDUE"
+                        label={t("calendar.dispatch.overdue")}
+                      />
                     )}
                   </span>
                   <span className="mt-1 flex items-center gap-1.5 text-xs text-[var(--muted,#62685f)]">

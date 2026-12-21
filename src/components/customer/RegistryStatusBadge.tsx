@@ -45,7 +45,7 @@ export default function RegistryStatusBadge({
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${
+      className={`type-micro inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${
         risky
           ? "border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
           : "border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--muted,#62685f)]"

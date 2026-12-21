@@ -64,19 +64,19 @@ export default function OrderViewTabs({
                 href={tab.href}
                 prefetch={false}
                 aria-current={active ? "page" : undefined}
-                className={`-mb-px flex items-center gap-1.5 whitespace-nowrap rounded-t-md border-b-[3px] px-2.5 py-2 text-xs font-bold transition ${
+                className={`-mb-px flex items-center gap-1.5 whitespace-nowrap rounded-t-md border-b-[3px] px-2.5 py-2 type-meta transition ${
                   active
                     ? "border-[var(--signal,#d8ff3e)] bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)]"
-                    : "border-transparent text-[var(--ink,#101310)] hover:border-[var(--line,#dedcd1)] hover:bg-surface/70"
+                    : "border-transparent text-[var(--ink,#101310)] hover:border-[var(--line,#dedcd1)] hover:bg-[var(--paper,#f2efe6)]"
                 }`}
               >
                 <Icon name={tab.icon} className="h-3.5 w-3.5 shrink-0" />
                 <span>{tab.label}</span>
                 <span
-                  className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums ${
+                  className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 type-meta tabular-nums ${
                     active
                       ? "bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
-                      : "border border-[var(--line,#dedcd1)] bg-surface text-[#62685f]"
+                      : "border border-[var(--line,#dedcd1)] bg-surface text-[var(--muted,#62685f)]"
                   }`}
                 >
                   {tab.count}
@@ -88,7 +88,7 @@ export default function OrderViewTabs({
       </div>
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--canvas,#f2efe6)] via-[var(--canvas,#f2efe6)]/80 to-transparent md:hidden"
+        className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-[var(--canvas,#f4f5f2)] via-[var(--canvas,#f4f5f2)]/80 to-transparent md:hidden"
       />
     </div>
   );

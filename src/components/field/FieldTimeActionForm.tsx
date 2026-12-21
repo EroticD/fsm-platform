@@ -89,7 +89,7 @@ export default function FieldTimeActionForm({
           <p
             role="alert"
             aria-live="assertive"
-            className="basis-full text-xs font-bold text-risk"
+            className="basis-full text-xs font-bold text-alarm"
           >
             {offlineMessage}
           </p>

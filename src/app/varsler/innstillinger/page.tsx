@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { getCurrentUser } from "@/lib/session";
 import PageHeader from "@/components/PageHeader";
+import PageShell from "@/components/PageShell";
+import { buttonClassName } from "@/components/ui/Button";
 import NotificationPreferences from "./NotificationPreferences";
 
 export default async function NotificationSettingsPage() {
@@ -12,7 +14,7 @@ export default async function NotificationSettingsPage() {
   if (!user) redirect("/api/auth/signin");
 
   return (
-    <div className="mx-auto min-h-screen max-w-3xl space-y-5 p-4 sm:p-6">
+    <PageShell size="narrow">
       <PageHeader
         title={t("p3.notificationSettings.title")}
         subtitle={t("p3.notificationSettings.description")}
@@ -20,7 +22,7 @@ export default async function NotificationSettingsPage() {
         actions={
           <Link
             href="/varsler"
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
+            className={buttonClassName({ variant: "secondary" })}
           >
             <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
             {t("p3.notificationSettings.toNotifications")}
@@ -28,6 +30,6 @@ export default async function NotificationSettingsPage() {
         }
       />
       <NotificationPreferences />
-    </div>
+    </PageShell>
   );
 }

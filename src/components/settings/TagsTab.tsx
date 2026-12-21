@@ -1,7 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import ConfirmSubmitForm from "@/components/ConfirmSubmitForm";
 import Icon from "@/components/icons";
-import { controlClassName } from "@/components/ui/controlStyles";
+import SubmitButton from "@/components/SubmitButton";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import { buttonClassName } from "@/components/ui/Button";
 import type { SettingsOverviewData } from "@/server/settings";
 
 type TagsTabProps = {
@@ -15,16 +19,6 @@ type TagsTabProps = {
   updateDocumentTag: (formData: FormData) => Promise<void>;
   deleteDocumentTag: (formData: FormData) => Promise<void>;
 };
-
-const FIELD = controlClassName("min-h-11 min-w-[150px] flex-1 text-sm font-medium");
-const SIGNAL_BUTTON =
-  "signal-button whitespace-nowrap text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]";
-const INK_SMALL =
-  "inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)]";
-const DANGER_SMALL =
-  "inline-flex min-h-9 items-center justify-center rounded-lg border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:bg-[#f6d9cf]";
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]";
 
 export default async function TagsTab({
   tags,
@@ -62,34 +56,33 @@ export default async function TagsTab({
           style={{ backgroundColor: tag.color }}
           suppressHydrationWarning
         />
-        <span className="break-words font-bold text-[var(--ink,#101310)]">{tag.name}</span>
-        <span className="font-mono text-xs text-[var(--muted,#62685f)]">{tag.color}</span>
+        <span className="type-ui break-words text-[var(--ink,#101310)]">
+          {tag.name}
+        </span>
+        <span className="font-mono text-xs text-[var(--muted,#62685f)]">
+          {tag.color}
+        </span>
       </div>
       <div className="flex flex-wrap gap-2">
         <details className="relative">
-          <summary className={`${INK_SMALL} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+          <summary
+            className={`${buttonClassName({ variant: "secondary", size: "sm" })} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+          >
             {t("settings.tags.edit")}
           </summary>
-          <div className="absolute right-0 top-full z-10 mt-2 w-72 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4 shadow-lg">
+          <div className="absolute top-full right-0 z-10 mt-2 w-72 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4 shadow-lg">
             <form action={updateAction} className="space-y-3">
               <input type="hidden" name="id" value={tag.id} />
-              <div>
-                <label htmlFor={`${idPrefix}-${tag.id}-name`} className={LABEL}>
-                  {t("settings.tags.name")}
-                </label>
-                <input
+              <Field label={t("settings.tags.name")} required>
+                <Input
                   id={`${idPrefix}-${tag.id}-name`}
                   type="text"
                   name="name"
                   defaultValue={tag.name}
                   required
-                  className={controlClassName("min-h-10 text-sm font-medium")}
                 />
-              </div>
-              <div>
-                <label htmlFor={`${idPrefix}-${tag.id}-color`} className={LABEL}>
-                  {t("settings.tags.color")}
-                </label>
+              </Field>
+              <Field label={t("settings.tags.color")}>
                 <input
                   id={`${idPrefix}-${tag.id}-color`}
                   type="color"
@@ -97,10 +90,13 @@ export default async function TagsTab({
                   defaultValue={tag.color}
                   className="h-10 w-10 cursor-pointer rounded-lg border border-[var(--line,#dedcd1)] p-1"
                 />
-              </div>
-              <button type="submit" className={`${INK_SMALL} w-full`}>
+              </Field>
+              <SubmitButton
+                pendingLabel={t("settings.tags.save")}
+                className={`${buttonClassName({ variant: "secondary" })} w-full`}
+              >
                 {t("settings.tags.save")}
-              </button>
+              </SubmitButton>
             </form>
           </div>
         </details>
@@ -120,7 +116,13 @@ export default async function TagsTab({
             danger
           >
             <input type="hidden" name="id" value={tag.id} />
-            <button type="submit" className={DANGER_SMALL}>
+            <button
+              type="submit"
+              className={buttonClassName({
+                variant: "danger-outline",
+                size: "sm",
+              })}
+            >
               {t("settings.tags.delete")}
             </button>
           </ConfirmSubmitForm>
@@ -132,40 +134,47 @@ export default async function TagsTab({
   return (
     <div className="space-y-5">
       {/* OPPDRAG-TAGS */}
-      <section className="office-card p-5 sm:p-6">
+      <Card as="section" className="p-5 sm:p-6">
         <div className="mb-4 flex items-center gap-2 border-b border-[var(--line,#dedcd1)] pb-3">
           <Icon name="flag" className="h-4 w-4 shrink-0 text-[var(--ink,#101310)]" />
-          <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+          <h2 className="type-title-3 text-[var(--ink,#101310)]">
             {t("settings.tags.workOrdersTitle")}
           </h2>
         </div>
-        <p className="mb-4 text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta mb-4 text-[var(--muted,#62685f)]">
           {t("settings.tags.workOrdersDesc")}
         </p>
 
-        <form action={createTag} className="mb-5 flex max-w-lg flex-wrap gap-3">
-          <input
-            type="text"
-            name="name"
-            aria-label={t("settings.tags.name")}
-            placeholder={t("settings.tags.namePlaceholder")}
-            required
-            className={FIELD}
-          />
-          <input
-            type="color"
-            name="color"
-            aria-label={t("settings.tags.color")}
-            defaultValue="#3b82f6"
-            className="h-11 w-11 cursor-pointer rounded-lg border border-[var(--line,#dedcd1)] p-1"
-          />
-          <button type="submit" className={SIGNAL_BUTTON}>
+        <form action={createTag} className="mb-5 flex max-w-lg flex-wrap items-end gap-3">
+          <Field label={t("settings.tags.name")} required className="min-w-[150px] flex-1">
+            <Input
+              type="text"
+              name="name"
+              placeholder={t("settings.tags.namePlaceholder")}
+              required
+            />
+          </Field>
+          <Field label={t("settings.tags.color")}>
+            <input
+              type="color"
+              name="color"
+              aria-label={t("settings.tags.color")}
+              defaultValue="#3b82f6"
+              className="h-11 w-11 cursor-pointer rounded-lg border border-[var(--line,#dedcd1)] p-1"
+            />
+          </Field>
+          <SubmitButton
+            pendingLabel={t("settings.tags.createButton")}
+            className={`${buttonClassName({ variant: "primary" })} whitespace-nowrap`}
+          >
             {t("settings.tags.createButton")}
-          </button>
+          </SubmitButton>
         </form>
 
         {tags.length === 0 ? (
-          <p className="text-sm italic text-[var(--muted,#62685f)]">{t("settings.tags.emptyWorkOrders")}</p>
+          <p className="type-meta italic text-[var(--muted,#62685f)]">
+            {t("settings.tags.emptyWorkOrders")}
+          </p>
         ) : (
           <div className="space-y-2">
             {tags.map((tag) =>
@@ -179,43 +188,53 @@ export default async function TagsTab({
             )}
           </div>
         )}
-      </section>
+      </Card>
 
       {/* DOKUMENT-TAGS */}
-      <section className="office-card p-5 sm:p-6">
+      <Card as="section" className="p-5 sm:p-6">
         <div className="mb-4 flex items-center gap-2 border-b border-[var(--line,#dedcd1)] pb-3">
           <Icon name="file" className="h-4 w-4 shrink-0 text-[var(--ink,#101310)]" />
-          <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+          <h2 className="type-title-3 text-[var(--ink,#101310)]">
             {t("settings.tags.documentsTitle")}
           </h2>
         </div>
-        <p className="mb-4 text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta mb-4 text-[var(--muted,#62685f)]">
           {t("settings.tags.documentsDesc")}
         </p>
 
-        <form action={createDocumentTag} className="mb-5 flex max-w-lg flex-wrap gap-3">
-          <input
-            type="text"
-            name="name"
-            aria-label={t("settings.tags.name")}
-            placeholder={t("settings.tags.namePlaceholder")}
-            required
-            className={FIELD}
-          />
-          <input
-            type="color"
-            name="color"
-            aria-label={t("settings.tags.color")}
-            defaultValue="#10b981"
-            className="h-11 w-11 cursor-pointer rounded-lg border border-[var(--line,#dedcd1)] p-1"
-          />
-          <button type="submit" className={SIGNAL_BUTTON}>
+        <form
+          action={createDocumentTag}
+          className="mb-5 flex max-w-lg flex-wrap items-end gap-3"
+        >
+          <Field label={t("settings.tags.name")} required className="min-w-[150px] flex-1">
+            <Input
+              type="text"
+              name="name"
+              placeholder={t("settings.tags.namePlaceholder")}
+              required
+            />
+          </Field>
+          <Field label={t("settings.tags.color")}>
+            <input
+              type="color"
+              name="color"
+              aria-label={t("settings.tags.color")}
+              defaultValue="#10b981"
+              className="h-11 w-11 cursor-pointer rounded-lg border border-[var(--line,#dedcd1)] p-1"
+            />
+          </Field>
+          <SubmitButton
+            pendingLabel={t("settings.tags.createButton")}
+            className={`${buttonClassName({ variant: "primary" })} whitespace-nowrap`}
+          >
             {t("settings.tags.createButton")}
-          </button>
+          </SubmitButton>
         </form>
 
         {documentTags.length === 0 ? (
-          <p className="text-sm italic text-[var(--muted,#62685f)]">{t("settings.tags.emptyDocuments")}</p>
+          <p className="type-meta italic text-[var(--muted,#62685f)]">
+            {t("settings.tags.emptyDocuments")}
+          </p>
         ) : (
           <div className="space-y-2">
             {documentTags.map((tag) =>
@@ -229,7 +248,7 @@ export default async function TagsTab({
             )}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { searchAddressAction } from "@/app/kunder/lookup-actions";
 import type { AddressHit, AddressSearch } from "@/lib/address-search";
 import Icon from "@/components/icons";
+import ErrorBanner from "@/components/ErrorBanner";
 import { buttonClassName } from "@/components/ui/Button";
 
 /**
@@ -144,7 +145,7 @@ export default function AddressLookup({
           />
           {t("customers.address.button")}
         </button>
-        <span className="text-[11px] font-medium text-[var(--muted,#62685f)]">
+        <span className="type-micro text-[var(--muted,#62685f)]">
           {t("customers.address.placeholder")}
         </span>
       </div>
@@ -157,14 +158,14 @@ export default function AddressLookup({
         )}
 
         {state?.status === "unavailable" && (
-          <p className="flex items-start gap-1.5 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]">
-            <Icon name="alert" className="mt-px h-3.5 w-3.5 shrink-0" />
-            {t("customers.address.unavailable")}
-          </p>
+          <ErrorBanner
+            message={t("customers.address.unavailable")}
+            autoFocus={false}
+          />
         )}
 
         {state?.status === "ok" && !hits && (
-          <p className="flex items-start gap-1.5 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-xs font-bold text-[var(--muted,#62685f)]">
+          <p className="type-meta flex items-start gap-1.5 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-[var(--muted,#62685f)]">
             <Icon name="search" className="mt-px h-3.5 w-3.5 shrink-0" />
             {t("customers.address.empty")}
           </p>
@@ -180,10 +181,10 @@ export default function AddressLookup({
                   className="flex items-start justify-between gap-2 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2"
                 >
                   <div className="min-w-0">
-                    <span className="block truncate text-xs font-bold text-[var(--ink,#101310)]">
+                    <span className="type-ui block truncate text-[var(--ink,#101310)]">
                       {hit.text}
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-[var(--muted,#62685f)]">
+                    <span className="type-micro mt-0.5 block text-[var(--muted,#62685f)]">
                       {[place, hit.municipality].filter(Boolean).join(" · ")}
                     </span>
                   </div>

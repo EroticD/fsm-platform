@@ -238,7 +238,7 @@ export default async function AdminCreateWorkOrderPage({
                   ))}
                 </Select>
               ) : (
-                <div className={`${brandInset} flex min-h-11 w-full items-center px-3 py-2 text-sm font-bold text-[var(--ink,#101310)]`}>
+                <div className={`${brandInset} flex min-h-11 w-full items-center px-3 py-2 type-ui text-[var(--ink,#101310)]`}>
                   {user.department?.name || departments.find((d) => d.id === ownDepartmentId)?.name || t("orders.new.noDepartment")}
                 </div>
               )}
@@ -339,7 +339,7 @@ export default async function AdminCreateWorkOrderPage({
               />
             </Field>
           </div>
-          <p className={`${brandInset} mt-3 px-3 py-2 text-xs font-medium leading-5 text-[var(--muted,#62685f)]`}>
+          <p className={`${brandInset} mt-3 px-3 py-2 type-meta font-medium leading-5 text-[var(--muted,#62685f)]`}>
             {t("orders.new.workdayHint")}
           </p>
         </SectionCard>
@@ -351,7 +351,7 @@ export default async function AdminCreateWorkOrderPage({
             <div role="group" aria-labelledby="office-new-technicians">
               <p
                 id="office-new-technicians"
-                className="mb-1 text-sm font-bold text-[var(--ink,#101310)]"
+                className="type-ui mb-1 text-[var(--ink,#101310)]"
               >
                 {t("orders.new.assignTechnicians")}
               </p>
@@ -367,7 +367,7 @@ export default async function AdminCreateWorkOrderPage({
                       value={tech.id}
                       className="h-4 w-4 shrink-0 rounded accent-[var(--ink,#101310)]"
                     />
-                    <span className="min-w-0 break-words text-sm font-medium text-[var(--ink,#101310)]">
+                    <span className="min-w-0 break-words type-body font-medium text-[var(--ink,#101310)]">
                       {tech.name}
                       {tech.department ? ` (${tech.department.name})` : ""}
                     </span>
@@ -383,7 +383,7 @@ export default async function AdminCreateWorkOrderPage({
             >
               <p
                 id="office-new-skills-title"
-                className="mb-1 text-sm font-bold text-[var(--ink,#101310)]"
+                className="type-ui mb-1 text-[var(--ink,#101310)]"
               >
                 {t("orders.skills.title")}
               </p>
@@ -408,12 +408,12 @@ export default async function AdminCreateWorkOrderPage({
                           value={skill.id}
                           className="h-4 w-4 shrink-0 rounded accent-[var(--ink,#101310)]"
                         />
-                        <span className="min-w-0 break-words text-sm font-medium text-[var(--ink,#101310)]">
+                        <span className="min-w-0 break-words type-body font-medium text-[var(--ink,#101310)]">
                           {skill.label}
                           {skill.category ? ` · ${skill.category}` : ""}
                         </span>
                       </label>
-                      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-bold text-[var(--muted,#62685f)]">
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2 type-meta text-[var(--muted,#62685f)]">
                         <input
                           type="checkbox"
                           name="mandatorySkillIds"
@@ -435,7 +435,7 @@ export default async function AdminCreateWorkOrderPage({
             >
               <p
                 id="office-new-templates-title"
-                className="mb-1 text-sm font-bold text-[var(--ink,#101310)]"
+                className="type-ui mb-1 text-[var(--ink,#101310)]"
               >
                 {t("orders.new.templates")}
               </p>
@@ -451,7 +451,7 @@ export default async function AdminCreateWorkOrderPage({
 
                 {serviceTemplates.length > 0 && (
                   <div className="min-w-0 space-y-1">
-                    <p className="flex items-center gap-1.5 px-1 text-xs font-black uppercase tracking-[0.12em] text-[var(--ink,#101310)]">
+                    <p className="type-eyebrow flex items-center gap-1.5 px-1 text-[var(--ink,#101310)]">
                       <Icon name="clipboard" className="h-3.5 w-3.5 shrink-0" />
                       {t("orders.templateGroups.service")}
                     </p>
@@ -466,7 +466,7 @@ export default async function AdminCreateWorkOrderPage({
                           value={template.id}
                           className="h-4 w-4 shrink-0 rounded border-[var(--line,#dedcd1)] accent-[var(--ink,#101310)]"
                         />
-                        <span className="min-w-0 break-words text-sm font-bold text-[var(--ink,#101310)]">
+                        <span className="type-ui min-w-0 break-words text-[var(--ink,#101310)]">
                           {template.title}
                         </span>
                       </label>
@@ -476,7 +476,7 @@ export default async function AdminCreateWorkOrderPage({
 
                 {hmsTemplates.length > 0 && (
                   <div className="min-w-0 space-y-1 border-t border-[var(--line,#dedcd1)] pt-2">
-                    <p className="flex items-center gap-1.5 px-1 text-xs font-black uppercase tracking-[0.12em] text-[var(--ink,#101310)]">
+                    <p className="type-eyebrow flex items-center gap-1.5 px-1 text-[var(--ink,#101310)]">
                       <Icon name="shield" className="h-3.5 w-3.5 shrink-0" />
                       {t("orders.templateGroups.hms")}
                     </p>
@@ -491,10 +491,10 @@ export default async function AdminCreateWorkOrderPage({
                           value={template.id}
                           className="h-4 w-4 shrink-0 rounded border-[var(--line,#dedcd1)] accent-[var(--ink,#101310)]"
                         />
-                        <span className="min-w-0 break-words text-sm font-bold text-[var(--ink,#101310)]">
+                        <span className="type-ui min-w-0 break-words text-[var(--ink,#101310)]">
                           {template.title}
                         </span>
-                        <span className="max-w-full break-words rounded-full border border-[var(--ink,#101310)] bg-[var(--surface,#fffdf8)] px-2 py-0.5 text-xs font-black uppercase text-[var(--ink,#101310)]">
+                        <span className="type-micro max-w-full break-words rounded-full border border-[var(--ink,#101310)] bg-[var(--surface,#fffdf8)] px-2 py-0.5 uppercase text-[var(--ink,#101310)]">
                           {template.hmsType
                             ? t(HMS_TYPE_MESSAGE_KEYS[template.hmsType])
                             : t("orders.templateGroups.hmsBadge")}

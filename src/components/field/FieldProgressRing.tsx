@@ -37,7 +37,7 @@ export default function FieldProgressRing({
         cy={size / 2}
         r={radius}
         fill="none"
-        stroke="#2a3328"
+        stroke="var(--field-line)"
         strokeWidth={stroke}
       />
       <circle

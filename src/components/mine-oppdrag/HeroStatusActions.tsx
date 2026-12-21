@@ -93,7 +93,7 @@ const BUTTON_BASE =
 const BUTTON_TONE: Record<HeroStepState, string> = {
   done: "border border-signal/40 bg-signal/10 text-signal",
   next: "signal-button",
-  locked: "border border-[var(--field-line)] bg-surface/5 text-paper/45",
+  locked: "border border-field-line bg-surface/5 text-paper/45",
 };
 
 /**
@@ -183,7 +183,7 @@ export function HeroStatusActionsView({
       {error && (
         <p
           role="alert"
-          className="rounded-xl border border-risk/40 bg-risk/10 px-3 py-2 text-xs font-bold text-risk"
+          className="rounded-xl border border-alarm/40 bg-alarm/10 px-3 py-2 text-xs font-bold text-alarm"
         >
           {error}
         </p>

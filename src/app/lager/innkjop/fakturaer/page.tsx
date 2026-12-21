@@ -16,11 +16,18 @@ import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import Icon from "@/components/icons";
 import InvoiceLinesEditor from "@/components/purchasing/InvoiceLinesEditor";
+import {
+  SUPPLIER_INVOICE_BADGE_STATUS,
+  sectionTitle,
+  successNotice,
+} from "../../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -84,7 +91,7 @@ export default async function SupplierInvoicesPage({
       />
 
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("purchasing.common.saved")}
         </p>
       )}
@@ -92,7 +99,7 @@ export default async function SupplierInvoicesPage({
 
       {canManage && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("purchasing.invoices.create.title")}
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -145,7 +152,7 @@ export default async function SupplierInvoicesPage({
                 </Field>
               </div>
               <fieldset className="rounded-xl border border-line p-3">
-                <legend className="type-eyebrow px-1 text-ink">
+                <legend className={`${sectionTitle} px-1`}>
                   {t("purchasing.invoices.create.lines")}
                 </legend>
                 <div className="mt-2">
@@ -164,9 +171,9 @@ export default async function SupplierInvoicesPage({
                   />
                 </div>
               </fieldset>
-              <button className={`${buttonClassName({ variant: "primary" })} justify-self-start`} type="submit">
+              <SubmitButton className={`${buttonClassName({ variant: "primary" })} justify-self-start`}>
                 {t("purchasing.invoices.create.createButton")}
-              </button>
+              </SubmitButton>
             </form>
           )}
         </Card>
@@ -174,7 +181,7 @@ export default async function SupplierInvoicesPage({
 
       <Card as="section" className="p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("purchasing.invoices.listTitle")}
           </h2>
           <form className="flex flex-wrap items-end gap-2" action="/lager/innkjop/fakturaer">
@@ -198,9 +205,9 @@ export default async function SupplierInvoicesPage({
                 </option>
               ))}
             </Select>
-            <button className={buttonClassName({ variant: "secondary", size: "sm" })} type="submit">
+            <SubmitButton className={buttonClassName({ variant: "secondary", size: "sm" })}>
               {t("purchasing.common.search")}
-            </button>
+            </SubmitButton>
           </form>
         </div>
         {invoices.length === 0 ? (
@@ -243,8 +250,11 @@ export default async function SupplierInvoicesPage({
                     <td className="text-xs">
                       {formatDateLocalized(invoice.invoiceDate, locale, undefined, "—")}
                     </td>
-                    <td className="text-xs font-bold">
-                      {t(`purchasing.status.${invoice.status.toLowerCase()}`)}
+                    <td>
+                      <StatusBadge
+                        status={SUPPLIER_INVOICE_BADGE_STATUS[invoice.status] ?? invoice.status}
+                        label={t(`purchasing.status.${invoice.status.toLowerCase()}`)}
+                      />
                     </td>
                     <td className="text-right tabular-nums">
                       {formatAmount(invoice.total)} {invoice.currency}

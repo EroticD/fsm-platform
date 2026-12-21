@@ -80,7 +80,7 @@ export default async function PriceBooksPage({
 
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
       {params.deleted ? (
-        <p className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3 text-sm font-bold">
+        <p role="status" className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-5 py-4 text-sm font-bold">
           {t("priceBook.list.deleted")}
         </p>
       ) : null}

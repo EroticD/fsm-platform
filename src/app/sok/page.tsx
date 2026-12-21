@@ -13,7 +13,13 @@ import { formatDateLocalized } from "@/lib/dates";
 import { listSavedSearches, type SavedSearch } from "@/server/saved-searches";
 import Icon from "@/components/icons";
 import PageHeader from "@/components/PageHeader";
+import PageShell from "@/components/PageShell";
 import SectionCard from "@/components/SectionCard";
+import Card from "@/components/ui/Card";
+import Input from "@/components/ui/Input";
+import { buttonClassName } from "@/components/ui/Button";
+import ErrorBanner from "@/components/ErrorBanner";
+import SubmitButton from "@/components/SubmitButton";
 import HighlightedText from "@/components/search/HighlightedText";
 import RecentSearches from "@/components/search/RecentSearches";
 import { formatSearchSubtitle } from "@/components/search/search-subtitle";
@@ -33,11 +39,8 @@ import {
 
 type SearchPageSearchParams = Record<string, string | string[] | undefined>;
 
-const CARD = "office-card";
-const INK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]";
-const SIGNAL_BUTTON =
-  "signal-button text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]";
+const INK_BUTTON = buttonClassName({ variant: "secondary" });
+const SIGNAL_BUTTON = buttonClassName({ variant: "primary" });
 const SAVED_MESSAGES: Record<
   string,
   { key: string; tone: "ok" | "error" }
@@ -65,11 +68,11 @@ function ResultLink({
         href={item.href}
         className="block min-w-0 flex-1 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3 transition hover:border-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)]"
       >
-        <p className="break-words text-sm font-bold text-[var(--ink,#101310)]">
+        <p className="type-ui break-words text-[var(--ink,#101310)]">
           <HighlightedText text={item.title} query={query} />
         </p>
         {subtitle && (
-          <p className="mt-1 break-words text-xs text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-1 break-words text-[var(--muted,#62685f)]">
             <HighlightedText text={subtitle} query={query} />
           </p>
         )}
@@ -367,9 +370,9 @@ export default async function SearchResultsPage({
     return (
       <nav
         aria-label={t("components.search.paginationLabel")}
-        className={`${CARD} flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between`}
+        className="office-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
       >
-        <p className="text-xs text-[var(--muted,#62685f)]">
+        <p className="type-meta text-[var(--muted,#62685f)]">
           {singleType
             ? t("components.search.pageInfoSingle", {
                 page,
@@ -395,7 +398,7 @@ export default async function SearchResultsPage({
               ← {t("components.search.previous")}
             </Link>
           ) : (
-            <span className="inline-flex min-h-11 items-center rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold text-[var(--muted,#62685f)]">
+            <span className={`${buttonClassName({ variant: "secondary" })} cursor-not-allowed opacity-50`}>
               ← {t("components.search.previous")}
             </span>
           )}
@@ -407,7 +410,7 @@ export default async function SearchResultsPage({
               {t("components.search.next")} →
             </Link>
           ) : (
-            <span className="inline-flex min-h-11 items-center rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold text-[var(--muted,#62685f)]">
+            <span className={`${buttonClassName({ variant: "secondary" })} cursor-not-allowed opacity-50`}>
               {t("components.search.next")} →
             </span>
           )}
@@ -417,8 +420,8 @@ export default async function SearchResultsPage({
   };
 
   return (
-    <div className="min-h-screen bg-[var(--canvas,#f4f5f2)] px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
-      <div className="mx-auto max-w-6xl space-y-5">
+    <PageShell>
+      <div className="space-y-5">
         <PageHeader
           title={t("components.search.title")}
           icon={<Icon name="search" className="h-5 w-5" />}
@@ -441,21 +444,18 @@ export default async function SearchResultsPage({
           <label htmlFor="search-results-q" className="sr-only">
             {t("components.search.title")}
           </label>
-          <input
+          <Input
             id="search-results-q"
             type="search"
             name="q"
             defaultValue={query}
             maxLength={100}
             placeholder={t("components.search.placeholder")}
-            className="min-h-12 min-w-0 flex-1 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-4 py-3 text-base text-[var(--ink,#101310)] shadow-[inset_0_1px_0_rgba(20,17,11,0.03)] outline-none placeholder:text-[#6b6559] focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]"
+            className="min-h-12 min-w-0 flex-1 text-base"
           />
-          <button
-            type="submit"
-            className={`${SIGNAL_BUTTON} shrink-0 sm:px-6`}
-          >
+          <SubmitButton className={`${SIGNAL_BUTTON} shrink-0 sm:px-6`}>
             {t("components.search.title")}
-          </button>
+          </SubmitButton>
         </form>
 
         <SearchFiltersForm
@@ -511,7 +511,7 @@ export default async function SearchResultsPage({
             {hasPermission(user, "audit.view") && (
               <Link
                 href="/sok/analyse"
-                className={`${CARD} flex items-center gap-2 p-4 text-sm font-bold text-[var(--ink,#101310)] transition hover:border-[#bdb3a0]`}
+                className="office-card flex items-center gap-2 p-4 text-sm font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)]"
               >
                 <Icon name="chart" className="h-4 w-4 shrink-0" />
                 {t("components.search.analyse")}
@@ -533,7 +533,7 @@ export default async function SearchResultsPage({
                 </p>
 
                 <div className="mt-6">
-                  <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                  <h2 className="type-eyebrow text-[var(--muted,#62685f)]">
                     {t("components.search.suggestionsTitle")}
                   </h2>
                   <ul className="mt-2 flex flex-wrap gap-2">
@@ -555,7 +555,7 @@ export default async function SearchResultsPage({
                 </div>
               </SectionCard>
             ) : rateLimited ? (
-              <div className="rounded-card border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] p-6 text-center">
+              <div className="rounded-card border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_25%,transparent)] bg-[var(--warning-surface,#fdf5e4)] p-6 text-center">
                 <p className="font-bold text-[var(--warning-text,#7a4f0c)]">
                   {t("components.search.tooMany")}
                 </p>
@@ -566,48 +566,43 @@ export default async function SearchResultsPage({
                 </p>
               </div>
             ) : backendError ? (
-              <div
-                role="alert"
-                className="rounded-card border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] p-6 text-center"
-              >
-                <p className="font-bold text-[var(--risk-text,#b42318)]">
-                  {t("components.search.errorTitle")}
-                </p>
-                <p className="mt-1 text-sm text-[var(--risk-text,#b42318)]">
-                  {t("components.search.errorBody")}
-                </p>
+              <div className="space-y-3">
+                <ErrorBanner
+                  message={`${t("components.search.errorTitle")} ${t("components.search.errorBody")}`}
+                />
                 <Link
                   href={buildSearchHref({ q: query, page, filters })}
-                  className={`${INK_BUTTON} mt-4`}
+                  className={INK_BUTTON}
                 >
                   {t("components.search.retryAction")}
                 </Link>
               </div>
             ) : (
               <>
-                <div className={`${CARD} flex flex-wrap items-baseline justify-between gap-2 p-4`}>
+                <Card className="flex flex-wrap items-baseline justify-between gap-2 p-4">
                   <h2 className="flex flex-wrap items-baseline gap-2 text-base font-extrabold text-[var(--ink,#101310)]">
                     <span>
                       {t("components.search.resultsFor", { query })}{" "}
                     </span>
-                    <span className="text-xs font-bold text-[var(--muted,#62685f)]">
+                    <span className="type-meta text-[var(--muted,#62685f)]">
                       ({t("components.search.hits", { count: results.total })}
                       {results.capped ? "+" : ""})
                     </span>
                   </h2>
                   {canUseFilters && (
-                    <p className="text-xs text-[var(--muted,#62685f)]">
+                    <p className="type-meta text-[var(--muted,#62685f)]">
                       {t("components.search.filtersActive")}
                     </p>
                   )}
-                </div>
+                </Card>
 
                 {canUseFilters && (
-                  <section
+                  <Card
+                    as="section"
                     aria-label={t("components.search.filtersActive")}
-                    className={`${CARD} flex flex-wrap items-center gap-2 p-3 sm:p-4`}
+                    className="flex flex-wrap items-center gap-2 p-3 sm:p-4"
                   >
-                    <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                    <span className="type-eyebrow text-[var(--muted,#62685f)]">
                       {t("components.search.filters.title")}
                     </span>
                     {activeFilterChips.map((chip) => (
@@ -625,11 +620,11 @@ export default async function SearchResultsPage({
                     ))}
                     <Link
                       href={buildSearchHref({ q: query })}
-                      className="ml-auto text-xs font-bold text-[var(--ink,#101310)] underline-offset-2 hover:underline"
+                      className="type-meta ml-auto text-[var(--ink,#101310)] underline-offset-2 hover:underline"
                     >
                       {t("components.search.filters.clear")}
                     </Link>
-                  </section>
+                  </Card>
                 )}
 
                 {results.groups.length > 0 && (
@@ -637,7 +632,7 @@ export default async function SearchResultsPage({
                     aria-label={t("components.search.filters.types")}
                     className="flex flex-wrap items-center gap-2"
                   >
-                    <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                    <span className="type-eyebrow text-[var(--muted,#62685f)]">
                       {t("components.search.filters.types")}
                     </span>
                     {results.groups.map((group) => {
@@ -658,7 +653,7 @@ export default async function SearchResultsPage({
                             className="h-3.5 w-3.5 shrink-0"
                           />
                           {groupLabel(group.kind)}
-                          <span className={active ? "text-[#c9cdc3]" : "text-[var(--muted,#62685f)]"}>
+                          <span className={active ? "text-[var(--paper,#f2efe6)]/70" : "text-[var(--muted,#62685f)]"}>
                             ({group.total}
                             {group.capped ? "+" : ""})
                           </span>
@@ -671,7 +666,7 @@ export default async function SearchResultsPage({
                 {paginationBar()}
 
                 {results.total === 0 ? (
-                  <div className="rounded-card border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] p-6 text-center">
+                  <div className="rounded-card border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_25%,transparent)] bg-[var(--warning-surface,#fdf5e4)] p-6 text-center">
                     <p className="font-bold text-[var(--warning-text,#7a4f0c)]">
                       {t("components.search.noHits")}
                     </p>
@@ -682,9 +677,10 @@ export default async function SearchResultsPage({
                 ) : (
                   <>
                     {topHits.length > 0 && (
-                      <section
+                      <Card
+                        as="section"
                         aria-labelledby="best-hits-title"
-                        className={`${CARD} relative overflow-hidden p-4 sm:p-5`}
+                        className="relative overflow-hidden p-4 sm:p-5"
                       >
                         <span
                           aria-hidden="true"
@@ -698,14 +694,14 @@ export default async function SearchResultsPage({
                             <Icon name="flag" className="h-4 w-4 shrink-0" />
                             {t("components.search.bestHits")}
                           </h2>
-                          <p className="text-xs text-[var(--muted,#62685f)]">
+                          <p className="type-meta text-[var(--muted,#62685f)]">
                             {t("components.search.bestHitsHint")}
                           </p>
                         </div>
                         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                           {topHits.map((hit) => (
                             <div key={`${hit.kind}-${hit.id}`} className="min-w-0">
-                              <p className="mb-1 flex items-center gap-1.5 truncate text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                              <p className="type-eyebrow mb-1 flex items-center gap-1.5 truncate text-[var(--muted,#62685f)]">
                                 <Icon
                                   name={GROUP_ICONS[hit.kind] ?? "search"}
                                   className="h-3.5 w-3.5 shrink-0"
@@ -721,7 +717,7 @@ export default async function SearchResultsPage({
                             </div>
                           ))}
                         </div>
-                      </section>
+                      </Card>
                     )}
 
                     {visibleGroups.map(({ group, items, hidden }) => {
@@ -729,10 +725,11 @@ export default async function SearchResultsPage({
                       const headingId = `search-group-${group.kind}`;
 
                       return (
-                        <section
+                        <Card
+                          as="section"
                           key={group.kind}
                           aria-labelledby={headingId}
-                          className={`${CARD} p-4 sm:p-5`}
+                          className="p-4 sm:p-5"
                         >
                           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-[var(--line,#dedcd1)] pb-2">
                             <h2
@@ -788,7 +785,7 @@ export default async function SearchResultsPage({
                               ))}
                             </div>
                           )}
-                        </section>
+                        </Card>
                       );
                     })}
 
@@ -800,6 +797,6 @@ export default async function SearchResultsPage({
           </div>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

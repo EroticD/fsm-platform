@@ -3,7 +3,13 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
-import { controlClassName } from "@/components/ui/controlStyles";
+import Button, { buttonClassName } from "@/components/ui/Button";
+import EmptyState from "@/components/EmptyState";
+import SubmitButton from "@/components/SubmitButton";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 import { STATUS_DEFAULT_COMMENT_OPTIONS, STATUS_DEFAULT_OPTIONS } from "@/lib/report-answers";
 
 export type FieldType =
@@ -34,13 +40,6 @@ export interface FormField {
   conditionalFieldId?: string; // Hvilket felt må trigge dette?
   conditionalValue?: string;   // Hvilken verdi må det feltet ha for at dette skal vises?
 }
-
-const FIELD = controlClassName("min-h-11 text-sm font-bold");
-const SMALL_FIELD = controlClassName("min-h-10 text-xs font-medium");
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]";
-const INK_SMALL =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-1 text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)] disabled:cursor-not-allowed disabled:opacity-30";
 
 const FIELD_TYPES: FieldType[] = [
   "CHECKBOX",
@@ -149,44 +148,35 @@ export default function TemplateBuilder({
       <input type="hidden" name="id" value={templateId} />
       <input type="hidden" name="requiresUnits" value={requiresUnits ? "true" : "false"} />
       
-      <div>
-        <label htmlFor="template-builder-name" className={LABEL}>{t("settings.templateBuilder.name")}</label>
-        <input 
+      <Field id="template-builder-name" label={t("settings.templateBuilder.name")} required>
+        <Input
           id="template-builder-name"
-          type="text" 
-          name="title" 
+          type="text"
+          name="title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          required 
-          className={controlClassName("min-h-11 text-base font-bold")}
+          required
         />
-      </div>
+      </Field>
 
-      <div>
-        <label htmlFor="template-builder-description" className={LABEL}>
-          {t("settings.templateBuilder.description")}
-        </label>
-        <textarea
+      <Field
+        id="template-builder-description"
+        label={t("settings.templateBuilder.description")}
+        hint={t("settings.templateBuilder.descriptionHint")}
+      >
+        <Textarea
           id="template-builder-description"
           name="description"
-          aria-describedby="template-builder-description-hint"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
           placeholder={t("settings.templates.descriptionPlaceholder")}
-          className={controlClassName("text-sm font-medium")}
         />
-        <p id="template-builder-description-hint" className="mt-1 text-xs text-[var(--muted,#62685f)]">
-          {t("settings.templateBuilder.descriptionHint")}
-        </p>
-      </div>
+      </Field>
 
       <div className="grid gap-5 md:grid-cols-2">
-        <div>
-          <label htmlFor="template-builder-category" className={LABEL}>
-            {t("settings.templateBuilder.category")}
-          </label>
-          <select
+        <Field id="template-builder-category" label={t("settings.templateBuilder.category")}>
+          <Select
             id="template-builder-category"
             name="category"
             value={category}
@@ -195,26 +185,25 @@ export default function TemplateBuilder({
               setCategory(next);
               if (next === "SERVICE") setHmsType("");
             }}
-            className={FIELD}
           >
             <option value="SERVICE">{t("settings.templates.categories.SERVICE")}</option>
             <option value="HMS">{t("settings.templates.categories.HMS")}</option>
-          </select>
-        </div>
+          </Select>
+        </Field>
 
         {category === "HMS" && (
-          <div>
-            <label htmlFor="template-builder-hms-type" className={LABEL}>
-              {t("settings.templateBuilder.hmsType")}
-            </label>
-            <select
+          <Field
+            id="template-builder-hms-type"
+            label={t("settings.templateBuilder.hmsType")}
+            hint={t("settings.templateBuilder.hmsTypeHint")}
+            required
+          >
+            <Select
               id="template-builder-hms-type"
               name="hmsType"
-              aria-describedby="template-builder-hms-type-hint"
               value={hmsType}
               onChange={(e) => setHmsType(e.target.value)}
               required
-              className={FIELD}
             >
               <option value="" disabled>
                 {t("settings.templates.hmsTypePlaceholder")}
@@ -224,31 +213,26 @@ export default function TemplateBuilder({
                   {option.label}
                 </option>
               ))}
-            </select>
-            <p id="template-builder-hms-type-hint" className="mt-1 text-xs text-[var(--muted,#62685f)]">
-              {t("settings.templateBuilder.hmsTypeHint")}
-            </p>
-          </div>
+            </Select>
+          </Field>
         )}
       </div>
 
       <div className="grid gap-5 md:grid-cols-2">
-        <div>
-          <label htmlFor="template-builder-report-name" className={LABEL}>
-            {t("settings.templateBuilder.reportName")}
-          </label>
-          <input
+        <Field
+          id="template-builder-report-name"
+          label={t("settings.templateBuilder.reportName")}
+          hint={t("settings.templateBuilder.reportNameHint")}
+        >
+          <Input
             id="template-builder-report-name"
             type="text"
             name="reportName"
-            aria-describedby="template-builder-report-name-hint"
             value={reportName}
             onChange={(e) => setReportName(e.target.value)}
             placeholder={t("settings.templates.reportNamePlaceholder")}
-            className={FIELD}
           />
-          <p id="template-builder-report-name-hint" className="mt-1 text-xs text-[var(--muted,#62685f)]">{t("settings.templateBuilder.reportNameHint")}</p>
-        </div>
+        </Field>
 
         <div>
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-[var(--ink,#101310)]">
@@ -269,10 +253,11 @@ export default function TemplateBuilder({
         <h2 className="mb-4 text-base font-extrabold text-[var(--ink,#101310)]">{t("settings.templateBuilder.sectionTitle")}</h2>
         
         {fields.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-8 text-center">
-            <p className="mb-1 font-bold text-[var(--ink,#101310)]">{t("settings.templateBuilder.emptyTitle")}</p>
-            <p className="text-sm font-medium text-[var(--muted,#62685f)]">{t("settings.templateBuilder.emptyDesc")}</p>
-          </div>
+          <EmptyState
+            variant="plain"
+            title={t("settings.templateBuilder.emptyTitle")}
+            description={t("settings.templateBuilder.emptyDesc")}
+          />
         ) : (
           <div className="space-y-6">
             {fields.map((field, index) => (
@@ -281,26 +266,28 @@ export default function TemplateBuilder({
                 <div className="flex gap-4 items-start">
                   {/* Pil opp/ned */}
                   <div className="flex flex-col gap-1 mt-1">
-                    <button 
-                      type="button" 
-                      onClick={() => moveField(index, "UP")} 
-                      disabled={index === 0} 
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => moveField(index, "UP")}
+                      disabled={index === 0}
                       aria-label={t("settings.templateBuilder.moveUp")}
-                      className={INK_SMALL}
+                      className="min-w-11 p-1"
                       title={t("settings.templateBuilder.moveUp")}
                     >
                       <Icon name="chevronDown" className="h-4 w-4 rotate-180" />
-                    </button>
-                    <button 
-                      type="button" 
-                      onClick={() => moveField(index, "DOWN")} 
-                      disabled={index === fields.length - 1} 
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => moveField(index, "DOWN")}
+                      disabled={index === fields.length - 1}
                       aria-label={t("settings.templateBuilder.moveDown")}
-                      className={INK_SMALL}
+                      className="min-w-11 p-1"
                       title={t("settings.templateBuilder.moveDown")}
                     >
                       <Icon name="chevronDown" className="h-4 w-4" />
-                    </button>
+                    </Button>
                   </div>
 
                   <div className="flex-1 space-y-3">
@@ -336,66 +323,66 @@ export default function TemplateBuilder({
                       </label>
                     )}
 
-                    <input 
-                      type="text" 
-                      value={field.label}
-                      onChange={(e) => updateField(field.id, { label: e.target.value })}
-                      aria-label={t("settings.templateBuilder.fieldPlaceholder")}
-                      placeholder={t("settings.templateBuilder.fieldPlaceholder")}
-                      className={FIELD}
-                    />
+                    <Field label={t("settings.templateBuilder.fieldPlaceholder")}>
+                      <Input
+                        type="text"
+                        value={field.label}
+                        onChange={(e) => updateField(field.id, { label: e.target.value })}
+                        placeholder={t("settings.templateBuilder.fieldPlaceholder")}
+                      />
+                    </Field>
 
                     {(field.type === "SELECT" || field.type === "STATUS") && (
-                      <div>
-                        <label htmlFor={`${idPrefix}-${field.id}-options`} className={LABEL}>{t("settings.templateBuilder.optionsLabel")}</label>
-                        <input 
+                      <Field label={t("settings.templateBuilder.optionsLabel")}>
+                        <Input
                           id={`${idPrefix}-${field.id}-options`}
-                          type="text" 
+                          type="text"
                           value={field.options?.join(", ") || ""}
                           onChange={(e) => updateOptions(field.id, e.target.value)}
                           placeholder={field.type === "STATUS" ? t("settings.templateBuilder.optionsStatusPlaceholder") : t("settings.templateBuilder.optionsPlaceholder")}
-                          className={SMALL_FIELD}
                         />
-                      </div>
+                      </Field>
                     )}
 
                     {field.type === "STATUS" && (
-                      <div className="rounded-xl border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] p-3">
-                        <label htmlFor={`${idPrefix}-${field.id}-comment-options`} className={LABEL}>
-                          {t("settings.templateBuilder.commentOptionsLabel")}
-                        </label>
-                        <input
-                          id={`${idPrefix}-${field.id}-comment-options`}
-                          type="text"
-                          aria-describedby={`${idPrefix}-${field.id}-comment-options-help`}
-                          value={(field.commentOptions ?? []).join(", ")}
-                          onChange={(e) =>
-                            updateField(field.id, {
-                              commentOptions: e.target.value
-                                .split(",")
-                                .map((o) => o.trim())
-                                .filter(Boolean),
-                            })
+                      <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] p-3">
+                        <Field
+                          label={t("settings.templateBuilder.commentOptionsLabel")}
+                          hint={
+                            <span className="text-[var(--warning-text,#7a4f0c)]">
+                              {t("settings.templateBuilder.commentOptionsHelp")}
+                            </span>
                           }
-                          placeholder={t("settings.templateBuilder.commentOptionsPlaceholder")}
-                          className={SMALL_FIELD}
-                        />
-                        <p id={`${idPrefix}-${field.id}-comment-options-help`} className="mt-1 text-xs text-[var(--warning-text,#7a4f0c)]">
-                          {t("settings.templateBuilder.commentOptionsHelp")}
-                        </p>
+                        >
+                          <Input
+                            id={`${idPrefix}-${field.id}-comment-options`}
+                            type="text"
+                            value={(field.commentOptions ?? []).join(", ")}
+                            onChange={(e) =>
+                              updateField(field.id, {
+                                commentOptions: e.target.value
+                                  .split(",")
+                                  .map((o) => o.trim())
+                                  .filter(Boolean),
+                              })
+                            }
+                            placeholder={t("settings.templateBuilder.commentOptionsPlaceholder")}
+                          />
+                        </Field>
                       </div>
                     )}
                   </div>
 
-                  <button 
-                    type="button" 
-                    onClick={() => removeField(field.id)} 
-                    className="mt-1 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] p-2.5 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:bg-[#f6d9cf]"
+                  <Button
+                    type="button"
+                    variant="danger-outline"
+                    onClick={() => removeField(field.id)}
+                    className="mt-1"
                     title={t("settings.templateBuilder.deleteField")}
                   >
                     <Icon name="trash" className="h-4 w-4" />
                     {t("settings.templateBuilder.delete")}
-                  </button>
+                  </Button>
                 </div>
 
                 {/* IFTTT (Conditional Logic) Inndeling */}
@@ -405,11 +392,11 @@ export default function TemplateBuilder({
                     {t("settings.templateBuilder.condition")}
                   </span>
                   
-                  <select 
+                  <select
                     aria-label={t("settings.templateBuilder.condition")}
                     value={field.conditionalFieldId || ""}
                     onChange={(e) => updateField(field.id, { conditionalFieldId: e.target.value || undefined })}
-                    className={`${SMALL_FIELD} flex-1`}
+                    className="min-h-11 flex-1 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-xs text-[var(--ink,#101310)]"
                   >
                     <option value="">{t("settings.templateBuilder.alwaysVisible")}</option>
                     {fields.filter(f => f.id !== field.id).map(f => (
@@ -422,13 +409,13 @@ export default function TemplateBuilder({
                   </select>
 
                   {field.conditionalFieldId && (
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       aria-label={t("settings.templateBuilder.conditionPlaceholder")}
                       value={field.conditionalValue || ""}
                       onChange={(e) => updateField(field.id, { conditionalValue: e.target.value })}
                       placeholder={t("settings.templateBuilder.conditionPlaceholder")}
-                      className={`${SMALL_FIELD} w-full md:w-48`}
+                      className="min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-xs text-[var(--ink,#101310)] md:w-48"
                     />
                   )}
                 </div>
@@ -441,18 +428,14 @@ export default function TemplateBuilder({
 
       {/* Velg felttype */}
       <div className="space-y-2 pt-2">
-        <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">{t("settings.templateBuilder.addField")}</p>
+        <p className="type-eyebrow text-[var(--muted,#62685f)]">{t("settings.templateBuilder.addField")}</p>
         <div className="flex flex-wrap gap-2">
           {FIELD_TYPES.map((type) => (
             <button
               key={type}
               type="button"
               onClick={() => addField(type)}
-              className={`inline-flex min-h-11 items-center rounded-[10px] border px-3.5 py-2 text-xs font-bold text-[var(--ink,#101310)] transition ${
-                type === "STATUS"
-                  ? "border-[#c7d98e] bg-[var(--success-surface,#eef7d6)] hover:bg-[var(--signal,#d8ff3e)]"
-                  : "border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] hover:border-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)]"
-              }`}
+              className={buttonClassName({ variant: "secondary" })}
             >
               {t(`settings.templateBuilder.add.${type}`)}
             </button>
@@ -461,9 +444,12 @@ export default function TemplateBuilder({
       </div>
 
       <div className="border-t border-[var(--line,#dedcd1)] pt-6">
-        <button type="submit" className="signal-button w-full text-sm shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]">
+        <SubmitButton
+          pendingLabel={t("settings.templateBuilder.save")}
+          className={`${buttonClassName({ variant: "primary" })} w-full`}
+        >
           {t("settings.templateBuilder.save")}
-        </button>
+        </SubmitButton>
       </div>
     </form>
   );

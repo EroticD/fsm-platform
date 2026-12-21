@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Icon from "@/components/icons";
+import Card from "@/components/ui/Card";
 import DraggableWorkOrder from "@/components/dnd/DraggableWorkOrder";
 import { formatDateLocalized, toDateOnly } from "@/lib/dates";
 import {
@@ -36,21 +37,21 @@ const COLUMN_META: Record<
     labelKey: "dashboard.kpi.overdue",
     dotClass: "bg-[var(--risk,#f04427)]",
     cardClass:
-      "border-l-4 border-l-[var(--risk,#f04427)] bg-[#fdf1ef] hover:bg-[#fbe7e3]",
+      "border-l-4 border-l-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] hover:bg-[color-mix(in_srgb,var(--risk-surface,#fdf4f2)_70%,var(--paper,#f2efe6))]",
   },
   today: {
     labelKey: "dashboard.kpi.today",
     dotClass: "bg-[var(--ink,#101310)]",
-    cardClass: "bg-[var(--surface,#fffdf8)] hover:bg-[#f4f7e8]",
+    cardClass: "bg-[var(--surface,#fffdf8)] hover:bg-[var(--paper,#f2efe6)]",
   },
   inProgress: {
     labelKey: "dashboard.kpi.inProgress",
     dotClass: "bg-[var(--signal,#d8ff3e)] ring-1 ring-[var(--ink,#101310)]",
-    cardClass: "bg-[var(--surface,#fffdf8)] hover:bg-[#f4f7e8]",
+    cardClass: "bg-[var(--surface,#fffdf8)] hover:bg-[var(--paper,#f2efe6)]",
   },
   unassigned: {
     labelKey: "dashboard.kpi.unassigned",
-    dotClass: "bg-[#c78b16]",
+    dotClass: "bg-[var(--warning-text,#7a4f0c)]",
     cardClass: "bg-[var(--surface,#fffdf8)] hover:bg-[var(--warning-surface,#fdf5e4)]",
   },
 };
@@ -77,15 +78,16 @@ export default function DashboardBoard({
         {columns.map((column) => {
           const meta = COLUMN_META[column.key];
           return (
-            <section
+            <Card
+              as="section"
               key={column.key}
               aria-labelledby={`board-column-${column.key}`}
-              className="office-card flex min-w-[17rem] max-w-[85vw] snap-start flex-col overflow-hidden lg:min-w-0 lg:max-w-none"
+              className="flex min-w-[17rem] max-w-[85vw] snap-start flex-col overflow-hidden lg:min-w-0 lg:max-w-none"
             >
               <div className="flex items-center justify-between gap-2 border-b border-[var(--line,#dedcd1)] px-3 py-2.5">
                 <h3
                   id={`board-column-${column.key}`}
-                  className="flex min-w-0 items-center gap-2 text-sm font-black tracking-tight text-[var(--ink,#101310)]"
+                  className="type-ui flex min-w-0 items-center gap-2 text-[var(--ink,#101310)]"
                 >
                   <span
                     aria-hidden
@@ -99,14 +101,14 @@ export default function DashboardBoard({
                     {t(meta.labelKey)}
                   </Link>
                 </h3>
-                <span className="inline-flex min-w-6 items-center justify-center rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-1.5 py-0.5 text-xs font-black tabular-nums text-[var(--ink,#101310)]">
+                <span className="type-micro type-tabular inline-flex min-w-6 items-center justify-center rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-1.5 py-0.5 text-[var(--ink,#101310)]">
                   {column.total}
                 </span>
               </div>
 
               <div className="flex-1 space-y-2 p-2.5">
                 {column.orders.length === 0 ? (
-                  <p className="flex items-center gap-2 rounded-xl border border-dashed border-[var(--line,#dedcd1)] px-3 py-5 text-xs font-bold text-[var(--muted,#62685f)]">
+                  <p className="type-meta flex items-center gap-2 rounded-xl border border-dashed border-[var(--line,#dedcd1)] px-3 py-5 text-[var(--muted,#62685f)]">
                     <Icon name="check" className="h-4 w-4 shrink-0" />
                     {t("dashboard.board.empty")}
                   </p>
@@ -138,7 +140,7 @@ export default function DashboardBoard({
                         >
                           <div className="flex items-start justify-between gap-2">
                             <span
-                              className={`text-2xs font-black tabular-nums ${
+                              className={`type-micro type-tabular ${
                                 column.key === "overdue"
                                   ? "text-[var(--risk-text,#b42318)]"
                                   : "text-[var(--muted,#62685f)]"
@@ -163,21 +165,21 @@ export default function DashboardBoard({
                               />
                             </div>
                           </div>
-                          <p className="mt-1.5 line-clamp-2 text-sm font-black leading-5 text-[var(--ink,#101310)]">
+                          <p className="type-ui mt-1.5 line-clamp-2 text-[var(--ink,#101310)]">
                             {order.title}
                           </p>
-                          <p className="mt-1 truncate text-xs font-medium text-[var(--muted,#62685f)]">
+                          <p className="type-meta mt-1 truncate text-[var(--muted,#62685f)]">
                             {order.customer?.name ||
                               t("dashboard.orderList.noCustomer")}
                           </p>
                           {address ? (
-                            <p className="mt-0.5 truncate text-xs text-[var(--muted,#62685f)]">
+                            <p className="type-meta mt-0.5 truncate text-[var(--muted,#62685f)]">
                               {address}
                             </p>
                           ) : null}
-                          <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+                          <div className="mt-2 flex items-center justify-between gap-2">
                             <span
-                              className={`truncate font-bold ${
+                              className={`type-meta truncate ${
                                 technicianNames
                                   ? "text-[var(--ink,#101310)]"
                                   : "text-[var(--risk-text,#b42318)]"
@@ -203,7 +205,7 @@ export default function DashboardBoard({
                   <Link
                     href={hrefs[column.key]}
                     prefetch={false}
-                    className="flex items-center justify-between gap-2 text-2xs font-black uppercase tracking-[0.08em] text-[var(--ink,#101310)] hover:underline"
+                    className="type-eyebrow flex items-center justify-between gap-2 text-[var(--ink,#101310)] hover:underline"
                   >
                     <span>
                       {t("dashboard.board.viewAll", { count: column.total })}
@@ -212,7 +214,7 @@ export default function DashboardBoard({
                   </Link>
                 </div>
               ) : null}
-            </section>
+            </Card>
           );
         })}
       </div>

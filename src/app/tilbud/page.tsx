@@ -7,6 +7,9 @@ import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import Card from "@/components/ui/Card";
 import { buttonClassName } from "@/components/ui/Button";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 import EmptyState from "@/components/EmptyState";
 import StatusBadge from "@/components/StatusBadge";
 import Pagination, { clampPage, paginationLabels } from "@/components/Pagination";
@@ -134,25 +137,17 @@ export default async function QuotesPage({
 
       <Card className="p-3 sm:p-4">
         <form method="get" className="flex flex-wrap items-end gap-2">
-          <label className="min-w-56 flex-1">
-            <span className="type-eyebrow mb-1 block text-[var(--muted,#62685f)]">
-              {t("quotes.list.search")}
-            </span>
-            <input
+          <Field label={t("quotes.list.search")} className="min-w-56 flex-1">
+            <Input
               name="q"
               defaultValue={query}
               placeholder={t("quotes.list.searchPlaceholder")}
-              className="min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
             />
-          </label>
-          <label>
-            <span className="type-eyebrow mb-1 block text-[var(--muted,#62685f)]">
-              {t("quotes.list.status")}
-            </span>
-            <select
+          </Field>
+          <Field label={t("quotes.list.status")}>
+            <Select
               name="status"
               defaultValue={status ?? ""}
-              className="min-h-11 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
             >
               <option value="">{t("quotes.list.allStatuses")}</option>
               {QUOTE_STATUSES.map((value) => (
@@ -160,8 +155,8 @@ export default async function QuotesPage({
                   {statusLabel(value)}
                 </option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </Field>
           <button
             type="submit"
             className={buttonClassName({ variant: "secondary" })}

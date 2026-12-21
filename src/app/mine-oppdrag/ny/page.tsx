@@ -23,7 +23,7 @@ export default async function TechnicianCreateWorkOrderPage({
     return (
       <div className="field-app flex min-h-screen items-center justify-center p-4 sm:p-6">
         <div className="field-card w-full max-w-md p-5 sm:p-6">
-          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-risk/40 bg-risk/10 text-signal">
+          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-alarm/40 bg-alarm/10 text-alarm">
             <Icon name="alert" className="h-5 w-5" />
           </span>
           <h1 className="text-xl font-black text-paper">

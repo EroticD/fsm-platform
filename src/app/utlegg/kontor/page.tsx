@@ -21,11 +21,14 @@ import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import { brandInset } from "@/components/ui/brandStyles";
 import Icon from "@/components/icons";
+import { EXPENSE_BADGE_STATUS, sectionTitle, successNotice } from "../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -105,7 +108,7 @@ export default async function ExpenseOfficePage({
       />
 
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("expenses.feedback.saved")}
         </p>
       )}
@@ -137,7 +140,7 @@ export default async function ExpenseOfficePage({
 
       <div data-expense-approval className="space-y-4">
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("expenses.trip.approvalTitle")}
           </h2>
           {trips.length === 0 ? (
@@ -161,21 +164,21 @@ export default async function ExpenseOfficePage({
                         {trip.purpose ? ` · ${trip.purpose}` : ""}
                       </p>
                     </div>
-                    <span className="rounded-full border border-line px-2.5 py-1 text-xs font-bold">
-                      {t(`expenses.status.${trip.status.toLowerCase()}`)}
-                    </span>
+                    <StatusBadge
+                      status={EXPENSE_BADGE_STATUS[trip.status] ?? trip.status}
+                      label={t(`expenses.status.${trip.status.toLowerCase()}`)}
+                    />
                   </div>
                   {trip.status === "PENDING" && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <form action={approveMileageTripAction}>
                         <input type="hidden" name="returnTo" value={`/utlegg/kontor?status=${status}`} />
                         <input type="hidden" name="id" value={trip.id} />
-                        <button
+                        <SubmitButton
                           className={buttonClassName({ variant: "primary", size: "sm" })}
-                          type="submit"
                         >
                           {t("expenses.approve")}
-                        </button>
+                        </SubmitButton>
                       </form>
                       <form action={rejectMileageTripAction} className="flex flex-1 flex-wrap items-center gap-2">
                         <input type="hidden" name="returnTo" value={`/utlegg/kontor?status=${status}`} />
@@ -187,12 +190,11 @@ export default async function ExpenseOfficePage({
                           required
                           className="min-w-40 flex-1"
                         />
-                        <button
+                        <SubmitButton
                           className={buttonClassName({ variant: "danger-outline", size: "sm" })}
-                          type="submit"
                         >
                           {t("expenses.reject")}
-                        </button>
+                        </SubmitButton>
                       </form>
                     </div>
                   )}
@@ -203,7 +205,7 @@ export default async function ExpenseOfficePage({
         </Card>
 
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("expenses.expense.approvalTitle")}
           </h2>
           {expenses.length === 0 ? (
@@ -242,21 +244,21 @@ export default async function ExpenseOfficePage({
                         )}
                       </p>
                     </div>
-                    <span className="rounded-full border border-line px-2.5 py-1 text-xs font-bold">
-                      {t(`expenses.status.${expense.status.toLowerCase()}`)}
-                    </span>
+                    <StatusBadge
+                      status={EXPENSE_BADGE_STATUS[expense.status] ?? expense.status}
+                      label={t(`expenses.status.${expense.status.toLowerCase()}`)}
+                    />
                   </div>
                   {expense.status === "PENDING" && (
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <form action={approveExpenseAction}>
                         <input type="hidden" name="returnTo" value={`/utlegg/kontor?status=${status}`} />
                         <input type="hidden" name="id" value={expense.id} />
-                        <button
+                        <SubmitButton
                           className={buttonClassName({ variant: "primary", size: "sm" })}
-                          type="submit"
                         >
                           {t("expenses.approve")}
-                        </button>
+                        </SubmitButton>
                       </form>
                       <form action={rejectExpenseAction} className="flex flex-1 flex-wrap items-center gap-2">
                         <input type="hidden" name="returnTo" value={`/utlegg/kontor?status=${status}`} />
@@ -268,12 +270,11 @@ export default async function ExpenseOfficePage({
                           required
                           className="min-w-40 flex-1"
                         />
-                        <button
+                        <SubmitButton
                           className={buttonClassName({ variant: "danger-outline", size: "sm" })}
-                          type="submit"
                         >
                           {t("expenses.reject")}
-                        </button>
+                        </SubmitButton>
                       </form>
                     </div>
                   )}
@@ -285,7 +286,7 @@ export default async function ExpenseOfficePage({
       </div>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">{t("expenses.payroll.title")}</h2>
+        <h2 className={sectionTitle}>{t("expenses.payroll.title")}</h2>
         <p className="mt-1 text-sm text-muted">
           {t("expenses.payroll.description")}
         </p>
@@ -296,12 +297,11 @@ export default async function ExpenseOfficePage({
           <Field id="payroll-end" label={t("expenses.payroll.to")}>
             <Input id="payroll-end" type="date" name="end" defaultValue={end} />
           </Field>
-          <button
+          <SubmitButton
             className={buttonClassName({ variant: "secondary", size: "sm" })}
-            type="submit"
           >
             {t("expenses.payroll.preview")}
-          </button>
+          </SubmitButton>
           <button
             className={buttonClassName({ variant: "primary", size: "sm" })}
             type="submit"
@@ -324,7 +324,7 @@ export default async function ExpenseOfficePage({
             ].map((stat) => (
               <p key={stat.label} className={`${brandInset} px-3 py-2 text-xs`}>
                 <span className="type-eyebrow block text-muted">{stat.label}</span>
-                <span className="text-base font-black tabular-nums">{stat.value}</span>
+                <span className="type-title-3 tabular-nums">{stat.value}</span>
               </p>
             ))}
           </div>

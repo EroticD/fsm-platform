@@ -190,16 +190,16 @@ export default async function CalendarViewPage({
       {visits.length === 0 && (
         <div
           role="status"
-          className="office-card px-4 py-3 text-sm font-medium text-[var(--muted,#62685f)]"
+          className="type-ui office-card px-4 py-3 text-[var(--muted,#62685f)]"
         >
           {t("calendar.visit.empty")}
         </div>
       )}
 
       <div
-        className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-xs sm:px-4 ${
+        className={`type-meta flex items-start gap-2 rounded-xl border px-3 py-2 sm:px-4 ${
           truncated
-            ? "border-[#e4c98f] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)]"
+            ? "border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_22%,transparent)] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)]"
             : "border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] text-[var(--muted,#62685f)]"
         }`}
         role="note"

@@ -20,6 +20,8 @@ import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import Icon from "@/components/icons";
+import { STOCK_COUNT_BADGE_STATUS, sectionTitle, successNotice } from "../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -77,7 +79,7 @@ export default async function StockCountsPage({
       />
 
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("inventory.feedback.saved")}
         </p>
       )}
@@ -85,7 +87,7 @@ export default async function StockCountsPage({
 
       {canManage && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("stockCountUi.new.title")}
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -127,12 +129,11 @@ export default async function StockCountsPage({
                 />
               </Field>
               <div className="sm:col-span-2">
-                <button
+                <SubmitButton
                   className={buttonClassName({ variant: "primary" })}
-                  type="submit"
                 >
                   {t("stockCountUi.new.createButton")}
-                </button>
+                </SubmitButton>
               </div>
             </form>
           )}
@@ -141,7 +142,7 @@ export default async function StockCountsPage({
 
       <Card as="section" className="p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("stockCountUi.list.title")}
           </h2>
           <form className="flex flex-wrap items-end gap-2" action="/lager/varetelling">
@@ -165,12 +166,11 @@ export default async function StockCountsPage({
                 </option>
               ))}
             </Select>
-            <button
+            <SubmitButton
               className={buttonClassName({ variant: "secondary" })}
-              type="submit"
             >
               {t("stockCountUi.list.apply")}
-            </button>
+            </SubmitButton>
           </form>
         </div>
 
@@ -217,7 +217,7 @@ export default async function StockCountsPage({
                     <td>{count.locationName ?? "—"}</td>
                     <td>
                       <StatusBadge
-                        status={count.status === "COUNTING" ? "IN_PROGRESS" : count.status}
+                        status={STOCK_COUNT_BADGE_STATUS[count.status] ?? count.status}
                         label={t(`stockCountUi.status.${count.status.toLowerCase()}`)}
                       />
                     </td>

@@ -6,6 +6,8 @@ import {
   resolvePortalAccess,
   type PortalAccess,
 } from "@/server/portal-access";
+import PageShell from "@/components/PageShell";
+import Card from "@/components/ui/Card";
 
 export type PortalPageContext = {
   user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
@@ -56,19 +58,17 @@ export async function PortalNoAccess() {
   const { getTranslations } = await import("next-intl/server");
   const t = await getTranslations("common");
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--canvas,#f4f5f2)] p-4 text-[var(--ink,#101310)]">
-      <div className="w-full max-w-md rounded-card border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-8 text-center shadow-[0_1px_2px_rgba(20,17,11,0.05)]">
+    <PageShell className="flex min-h-screen items-center justify-center">
+      <Card className="w-full max-w-md p-8 text-center">
         <span
           aria-hidden="true"
-          className="mx-auto mb-4 block h-1 w-10 rounded-full bg-[var(--risk,#f04427)]"
+          className="mx-auto mb-4 block h-1 w-10 rounded-full bg-alarm"
         />
-        <h1 className="mb-2 text-2xl font-extrabold tracking-tight text-[var(--risk-text,#b42318)]">
+        <h1 className="type-title-2 mb-2 break-words text-[var(--risk-text,#b42318)]">
           {t("portal.noAccessTitle")}
         </h1>
-        <p className="text-sm leading-6 text-[var(--muted,#62685f)]">
-          {t("portal.noAccessDesc")}
-        </p>
-      </div>
-    </div>
+        <p className="type-meta text-muted">{t("portal.noAccessDesc")}</p>
+      </Card>
+    </PageShell>
   );
 }

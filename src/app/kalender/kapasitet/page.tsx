@@ -7,6 +7,7 @@ import CalendarShell from "@/app/kalender/CalendarShell";
 import IsoDateInput from "@/components/IsoDateInput";
 import Icon from "@/components/icons";
 import ErrorBanner from "@/components/ErrorBanner";
+import EmptyState from "@/components/EmptyState";
 import Button, { buttonClassName } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Field from "@/components/ui/Field";
@@ -136,7 +137,7 @@ export default async function CapacityPage({
             />
           </Field>
           <div className="flex items-end">
-            <Button type="submit" className="w-full">
+            <Button type="submit" variant="secondary" className="w-full">
               <Icon name="check" className="h-4 w-4" />
               {t("dispatch.capacity.apply")}
             </Button>
@@ -193,9 +194,10 @@ export default async function CapacityPage({
           </section>
 
           {departments.length === 0 ? (
-            <Card className="p-6 text-sm italic text-[var(--muted,#62685f)]">
-              {t("dispatch.capacity.empty")}
-            </Card>
+            <EmptyState
+              icon={<Icon name="building" className="h-6 w-6" />}
+              title={t("dispatch.capacity.empty")}
+            />
           ) : (
             departments.map((department) => {
               const days = data.days.filter(
@@ -224,14 +226,14 @@ export default async function CapacityPage({
                     tabIndex={0}
                     aria-label={t("dispatch.capacity.tableCaption", { name: department.name })}
                   >
-                    <table className="w-full min-w-[38rem] border-collapse text-left text-xs">
+                    <table className="office-table min-w-[38rem]">
                       <caption className="sr-only">
                         {t("dispatch.capacity.tableCaption", {
                           name: department.name,
                         })}
                       </caption>
                       <thead>
-                        <tr className="border-b border-[var(--line,#dedcd1)] text-2xs uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                        <tr>
                           <th scope="col" className="px-2 py-2">
                             {t("dispatch.capacity.date")}
                           </th>
@@ -255,7 +257,6 @@ export default async function CapacityPage({
                             ? [
                                 <tr
                                   key={`${day.date}-empty`}
-                                  className="border-b border-[var(--line,#dedcd1)]"
                                 >
                                   <td className="px-2 py-2 font-bold">
                                     {formatDay(day.date)}
@@ -271,7 +272,6 @@ export default async function CapacityPage({
                             : day.technicians.map((person) => (
                                 <tr
                                   key={`${day.date}-${person.id}`}
-                                  className="border-b border-[var(--line,#dedcd1)] last:border-0"
                                 >
                                   <td className="px-2 py-2 font-bold">
                                     {formatDay(day.date)}

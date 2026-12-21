@@ -7,7 +7,11 @@ import {
 import { PERMISSIONS, roleLabel } from "@/lib/permissions";
 import ConfirmSubmitForm from "@/components/ConfirmSubmitForm";
 import Icon from "@/components/icons";
-import { controlClassName } from "@/components/ui/controlStyles";
+import ErrorBanner from "@/components/ErrorBanner";
+import SubmitButton from "@/components/SubmitButton";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import { buttonClassName } from "@/components/ui/Button";
 
 type RoleRow = {
   key: string;
@@ -68,16 +72,11 @@ export default async function RolesAdmin({
     "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--muted,#62685f)] transition-transform group-open:rotate-180";
   const permissionChipClass =
     "rounded border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-1.5 py-0.5 font-medium text-[var(--ink,#101310)]";
-  const fieldClass = controlClassName("min-h-10 text-sm font-medium");
-  const LABEL =
-    "mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]";
   const infoBoxClass =
     "rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 text-xs text-[var(--muted,#62685f)]";
-  const SIGNAL_BUTTON =
-    "signal-button w-full text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)] focus-visible:ring-offset-2";
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
       <div className="lg:col-span-1">
         <details className="group office-card sticky top-8">
           <summary className={summaryClass}>
@@ -87,7 +86,7 @@ export default async function RolesAdmin({
             >
               <Icon name="plus" className="h-5 w-5" />
             </span>
-            <span className="min-w-0 flex-1 font-bold text-[var(--ink,#101310)]">
+            <span className="type-ui min-w-0 flex-1 text-[var(--ink,#101310)]">
               {t("settings.roles.newRole")}
             </span>
             <span aria-hidden="true" className={summaryChevronClass}>
@@ -96,41 +95,43 @@ export default async function RolesAdmin({
           </summary>
           <div className="border-t border-[var(--line,#dedcd1)] p-4 sm:p-6">
             <form action={createRole} className="space-y-4">
-              <div>
-                <label htmlFor="role-new-label" className={LABEL}>
-                  {t("settings.roles.name")}
-                </label>
-                <input
+              <Field label={t("settings.roles.name")} required>
+                <Input
                   id="role-new-label"
                   type="text"
                   name="label"
                   required
                   placeholder={t("settings.roles.namePlaceholder")}
-                  className={fieldClass}
                 />
-              </div>
-              <div>
-                <label htmlFor="role-new-description" className={LABEL}>
-                  {t("settings.roles.descriptionLabel")}{" "}
-                  <span className="font-normal normal-case tracking-normal text-[var(--muted,#62685f)]">{t("settings.roles.optional")}</span>
-                </label>
-                <input
+              </Field>
+              <Field
+                label={
+                  <>
+                    {t("settings.roles.descriptionLabel")}{" "}
+                    <span className="font-normal normal-case tracking-normal text-[var(--muted,#62685f)]">
+                      {t("settings.roles.optional")}
+                    </span>
+                  </>
+                }
+              >
+                <Input
                   id="role-new-description"
                   type="text"
                   name="description"
                   placeholder={t("settings.roles.descriptionPlaceholder")}
-                  className={fieldClass}
                 />
-              </div>
-  
+              </Field>
+
               <div className="space-y-3">
-                <p className="text-xs font-bold text-[var(--ink,#101310)]">{t("settings.roles.permissions")}</p>
+                <p className="type-eyebrow text-[var(--ink,#101310)]">
+                  {t("settings.roles.permissions")}
+                </p>
                 {permissionGroups.map((group) => (
                   <fieldset
                     key={group.group}
                     className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3"
                   >
-                    <legend className="px-1 text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                    <legend className="type-eyebrow px-1 text-[var(--muted,#62685f)]">
                       {t(group.groupKey)}
                     </legend>
                     <div className="space-y-2">
@@ -165,31 +166,31 @@ export default async function RolesAdmin({
                   </fieldset>
                 ))}
               </div>
-  
+
               <div className={infoBoxClass}>
                 {t("settings.roles.keyInfo")}
               </div>
-  
-              <button
-                type="submit"
-                className={SIGNAL_BUTTON}
+
+              <SubmitButton
+                pendingLabel={t("settings.roles.create")}
+                className={`${buttonClassName({ variant: "primary" })} w-full`}
               >
                 {t("settings.roles.create")}
-              </button>
+              </SubmitButton>
             </form>
           </div>
         </details>
       </div>
 
-      <div className="lg:col-span-2 space-y-4">
+      <div className="space-y-4 lg:col-span-2">
         {error && ROLE_ERROR_CODES.has(error) && (
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-4 py-3 text-sm font-bold text-[var(--risk-text,#b42318)]">
-            <Icon name="alert" className="h-4 w-4 shrink-0" />
-            {t(`settings.roles.errors.${error}`)}
-          </div>
+          <ErrorBanner
+            autoFocus={false}
+            message={t(`settings.roles.errors.${error}`)}
+          />
         )}
         {messageText && (
-          <div className="flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--paper,#f2efe6)] px-4 py-3 text-sm font-bold text-[var(--ink,#101310)]">
+          <div className="type-ui flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--paper,#f2efe6)] px-4 py-3 text-[var(--ink,#101310)]">
             <Icon name="check" className="h-4 w-4 shrink-0" />
             {messageText}
           </div>
@@ -212,7 +213,7 @@ export default async function RolesAdmin({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="min-w-0 truncate font-bold text-[var(--ink,#101310)]">
+                    <span className="type-ui min-w-0 truncate text-[var(--ink,#101310)]">
                       {role.isSystem ? roleLabel(role.key, t) : role.label}
                     </span>
                     {role.isSystem && (
@@ -221,7 +222,7 @@ export default async function RolesAdmin({
                       </span>
                     )}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-[var(--muted,#62685f)]">
+                  <span className="type-meta mt-0.5 block truncate text-[var(--muted,#62685f)]">
                     {t("settings.roles.stats", {
                       users: role.users,
                       permissions: role.permissions.length,
@@ -238,7 +239,7 @@ export default async function RolesAdmin({
                   <div className="min-w-0">
                     <p className="font-mono text-xs text-[var(--muted,#62685f)]">{role.key}</p>
                     {role.description && (
-                      <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
+                      <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
                         {role.description}
                       </p>
                     )}
@@ -278,7 +279,10 @@ export default async function RolesAdmin({
                       <button
                         type="submit"
                         disabled={role.users > 0}
-                        className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 py-1.5 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:bg-[#f6d9cf] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--risk,#f04427)] focus-visible:ring-offset-1"
+                        className={buttonClassName({
+                          variant: "danger-outline",
+                          size: "sm",
+                        })}
                         title={
                           role.users > 0
                             ? t("settings.roles.deleteBlocked")
@@ -293,51 +297,43 @@ export default async function RolesAdmin({
 
                 <form action={updateRole} className="mt-4 space-y-4 border-t border-[var(--line,#dedcd1)] pt-4">
                   <input type="hidden" name="key" value={role.key} />
-                  <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                  <p className="type-eyebrow text-[var(--muted,#62685f)]">
                     {t("settings.roles.edit")}
                   </p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div>
-                      <label htmlFor={`role-${role.key}-label`} className={LABEL}>
-                        {t("settings.roles.displayName")}
-                      </label>
-                      <input
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <Field label={t("settings.roles.displayName")} required>
+                      <Input
                         id={`role-${role.key}-label`}
                         type="text"
                         name="label"
                         required
                         defaultValue={role.label}
-                        className={fieldClass}
                       />
-                    </div>
-                    <div>
-                      <label htmlFor={`role-${role.key}-description`} className={LABEL}>
-                        {t("settings.roles.descriptionLabel")}
-                      </label>
-                      <input
+                    </Field>
+                    <Field label={t("settings.roles.descriptionLabel")}>
+                      <Input
                         id={`role-${role.key}-description`}
                         type="text"
                         name="description"
                         defaultValue={role.description ?? ""}
-                        className={fieldClass}
                       />
-                    </div>
+                    </Field>
                   </div>
 
                   {locked ? (
-                    <div className="rounded-xl border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] p-3 text-xs text-[var(--warning-text,#7a4f0c)]">
+                    <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] p-3 text-xs text-[var(--warning-text,#7a4f0c)]">
                       {role.key === "ADMIN"
                         ? t("settings.roles.adminLocked")
                         : t("settings.roles.customerLocked")}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       {permissionGroups.map((group) => (
                         <fieldset
                           key={group.group}
                           className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3"
                         >
-                          <legend className="px-1 text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                          <legend className="type-eyebrow px-1 text-[var(--muted,#62685f)]">
                             {t(group.groupKey)}
                           </legend>
                           <div className="space-y-2">
@@ -379,12 +375,12 @@ export default async function RolesAdmin({
                     </div>
                   )}
 
-                  <button
-                    type="submit"
-                    className="inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-4 py-2 text-xs font-bold text-[var(--ink,#101310)] shadow-[2px_2px_0_var(--ink,#101310)] transition hover:shadow-[1px_1px_0_var(--ink,#101310)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)] focus-visible:ring-offset-1"
+                  <SubmitButton
+                    pendingLabel={t("settings.roles.save")}
+                    className={buttonClassName({ variant: "secondary" })}
                   >
                     {t("settings.roles.save")}
-                  </button>
+                  </SubmitButton>
                 </form>
               </div>
             </details>

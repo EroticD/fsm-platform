@@ -3,6 +3,9 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import ErrorBanner from "@/components/ErrorBanner";
 import NotificationSoundToggle from "@/components/NotificationSoundToggle";
 import {
   saveNotificationPreferencesAction,
@@ -12,8 +15,6 @@ import {
 type Preference = { type: string; inApp: boolean; email: boolean };
 
 const INITIAL_STATE: NotificationPreferencesState = { status: "idle" };
-const SIGNAL_BUTTON =
-  "signal-button text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)] disabled:cursor-wait";
 
 /**
  * Skjemaet eier innsendingsstatusen, slik at brukeren får en tydelig kvittering
@@ -42,35 +43,29 @@ export default function NotificationPreferencesForm({
       {state.status === "success" && (
         <p
           role="status"
-          className="flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm font-bold text-[var(--ink,#101310)]"
+          className="type-ui flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-[var(--ink,#101310)]"
         >
           <Icon name="check" className="h-4 w-4 shrink-0" />
           {t("p3.notificationSettings.saved")}
         </p>
       )}
       {state.status === "error" && (
-        <p
-          role="alert"
-          className="flex items-center gap-2 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          <Icon name="alert" className="h-4 w-4 shrink-0" />
-          {t("p3.notificationSettings.saveError")}
-        </p>
+        <ErrorBanner message={t("p3.notificationSettings.saveError")} />
       )}
 
-      <div className="office-card flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-bold text-[var(--ink,#101310)]">
+          <p className="type-ui text-[var(--ink,#101310)]">
             {t("p3.notificationSettings.soundTitle")}
           </p>
-          <p className="text-xs text-[var(--muted,#62685f)]">
+          <p className="type-meta text-[var(--muted,#62685f)]">
             {t("p3.notificationSettings.soundDescription")}
           </p>
         </div>
         <NotificationSoundToggle />
-      </div>
-      <div
-        className="office-card overflow-x-auto"
+      </Card>
+      <Card
+        className="overflow-x-auto"
         role="region"
         aria-label={t("components.notificationPreferences.caption")}
         tabIndex={0}
@@ -126,12 +121,12 @@ export default function NotificationPreferencesForm({
             })}
           </tbody>
         </table>
-      </div>
-      <button type="submit" disabled={pending} className={SIGNAL_BUTTON}>
+      </Card>
+      <Button type="submit" pending={pending}>
         {pending
           ? t("p3.notificationSettings.saving")
           : t("p3.notificationSettings.save")}
-      </button>
+      </Button>
     </form>
   );
 }

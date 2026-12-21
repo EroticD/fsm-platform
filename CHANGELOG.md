@@ -5,6 +5,24 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.1 — 2026-12-21
+
+- **Plattformdekkende UI-samsvar:** alle hovedflater bruker nå samme
+  komponenter og tokens etter `docs/DESIGN.md`: `PageShell`, `PageHeader`,
+  `Card`/`SectionCard`, `Field` + `Input`/`Select`/`Textarea`,
+  `Button`/`SubmitButton`/`buttonClassName`, `ErrorBanner`, `EmptyState`,
+  `StatusBadge`, `.office-table` og `.type-*`-klassene.
+- Gjennomgått: innstillinger og admin, faktura/tilbud/prisbok, lager/innkjøp/
+  utlegg, oppdrag og dashbord, feltappen (Field Pulse), kunder/utstyr/kalender,
+  rapporter/rapportbygger/bookinger, kundeportal/sporing/PDF-viser, søk/
+  dokumenter/meldinger, HMS, varsler, 404, lasting og feilsider.
+- Fjernet lokale `INPUT`/`LABEL`-konstanter, rå Tailwind-palettfarger og
+  vilkårlige knappevarianter; ett tydelig primærvalg per flate og destruktive
+  handlinger som `danger-outline`. Rå hex er byttet til tokens der token finnes.
+- Delte komponenter ryddet: `SectionCard` uten dekorativ signalfarge og med
+  `type-title-3`, `ConfirmDialog` med felles knappestiler, `RouteError` og
+  `NotFound` med felles ramme og tokens.
+
 ## 0.11.0 — 2026-12-21
 
 - **Tilbud → ordre + arbeidsordre i én operasjon:** aksepterte tilbud har én

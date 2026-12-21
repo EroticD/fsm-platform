@@ -6,6 +6,9 @@ import Icon from "@/components/icons";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import { buttonClassName } from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Select from "@/components/ui/Select";
 import ErrorBanner from "@/components/ErrorBanner";
 import { requireModulePage } from "@/lib/module-guards";
 import { getCurrentUser } from "@/lib/session";
@@ -138,22 +141,18 @@ export default async function NewInvoicePage({
         <ErrorBanner message={t(invoiceErrorKey(params.error) ?? "invoicing.errors.generic")} />
       ) : null}
 
-      <section className="office-card p-4 sm:p-5">
-        <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
+      <Card as="section" className="p-4 sm:p-5">
+        <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
           {t("invoicing.form.suggestionsTitle")}
         </h2>
         <p className="mt-2 text-xs leading-5 text-[var(--muted,#62685f)]">
           {t("invoicing.form.suggestionsHint")}
         </p>
         <form method="get" className="mt-3 grid gap-2 sm:grid-cols-3 sm:items-end">
-          <label className="sm:col-span-2">
-            <span className="mb-1 block text-xs font-bold uppercase tracking-[0.12em]">
-              {t("invoicing.form.workOrder")}
-            </span>
-            <select
+          <Field label={t("invoicing.form.workOrder")} className="sm:col-span-2">
+            <Select
               name="workOrderId"
               defaultValue={params.workOrderId ?? ""}
-              className="min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
             >
               <option value="">{t("invoicing.form.noWorkOrder")}</option>
               {workOrders.map((workOrder) => (
@@ -161,16 +160,12 @@ export default async function NewInvoicePage({
                   {workOrder.reference} · {workOrder.title}
                 </option>
               ))}
-            </select>
-          </label>
-          <label>
-            <span className="mb-1 block text-xs font-bold uppercase tracking-[0.12em]">
-              {t("invoicing.print.report")}
-            </span>
-            <select
+            </Select>
+          </Field>
+          <Field label={t("invoicing.print.report")}>
+            <Select
               name="reportId"
               defaultValue={params.reportId ?? ""}
-              className="min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
             >
               <option value="">{t("invoicing.form.noReport")}</option>
               {reports.map((report) => (
@@ -178,11 +173,11 @@ export default async function NewInvoicePage({
                   {report.reportNumber ?? report.name ?? report.id} · {report.workOrder.title}
                 </option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </Field>
           <button
             type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[var(--ink,#101310)] px-4 py-2 text-xs font-bold"
+            className={buttonClassName({ variant: "secondary" })}
           >
             {t("invoicing.form.loadSuggestions")}
           </button>
@@ -199,7 +194,7 @@ export default async function NewInvoicePage({
         ) : params.workOrderId ? (
           <ErrorBanner message={t("invoicing.form.suggestionsEmpty")} />
         ) : null}
-      </section>
+      </Card>
 
       <InvoiceForm
         action={createInvoiceAction}

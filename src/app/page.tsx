@@ -48,6 +48,9 @@ import ExceptionCards from "@/components/dashboard/ExceptionCards";
 import PriorityQueue from "@/components/dashboard/PriorityQueue";
 import DashboardRail from "@/components/dashboard/DashboardRail";
 import DashboardFieldPanel from "@/components/dashboard/DashboardFieldPanel";
+import PageShell from "@/components/PageShell";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
 import {
   QUEUE_SORT_KEYS,
   buildBoardColumns,
@@ -66,9 +69,8 @@ import {
 // Fallbackene holder flaten riktig også før tokenlaget er lastet.
 // ------------------------------------------------------------------
 const CARD = "office-card";
-const EYEBROW =
-  "text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]";
-const MUTED = "text-[var(--muted,#62685f)]";
+const EYEBROW = "type-eyebrow text-[var(--muted,#62685f)]";
+const MUTED = "type-meta text-[var(--muted,#62685f)]";
 
 // ------------------------------------------------------------------
 // Hjelpere (definert utenfor komponenten slik at render forblir ren)
@@ -733,19 +735,17 @@ async function DashboardKeyFigures({
       <h2 id="dashboard-key-figures-title" className="sr-only">
         {t("dashboard.keyFigures")}
       </h2>
-      <div
-        className={`${CARD} grid grid-cols-3 divide-x divide-[var(--line,#dedcd1)] overflow-hidden`}
-      >
+      <Card className="grid grid-cols-3 divide-x divide-[var(--line,#dedcd1)] overflow-hidden">
         {figures.map((figure) => {
           const content = (
             <>
-              <span className="text-xs font-bold uppercase tracking-[0.12em] text-[#62685f]">
+              <span className={EYEBROW}>
                 {figure.label}
               </span>
-              <span className="mt-0.5 block text-2xl font-black tabular-nums leading-none">
+              <span className="type-title-2 type-tabular mt-0.5 block leading-none">
                 {figure.value}
               </span>
-              <span className={`mt-1 block truncate text-xs ${MUTED}`}>
+              <span className={`mt-1 block truncate ${MUTED}`}>
                 {figure.sub}
               </span>
             </>
@@ -764,7 +764,7 @@ async function DashboardKeyFigures({
             </div>
           );
         })}
-      </div>
+      </Card>
     </section>
   );
 }
@@ -788,25 +788,25 @@ async function DashboardActivity({ locale }: { locale: string }) {
   return (
     <CollapsibleSection title={t("dashboard.activityTitle")}>
       {recentLogs.length === 0 ? (
-        <p className={`px-1 py-2 text-sm ${MUTED}`}>
+        <p className={`type-body px-1 py-2 ${MUTED}`}>
           {t("dashboard.noActivity")}
         </p>
       ) : (
         <ol className="divide-y divide-[var(--line,#dedcd1)]">
           {recentLogs.map((log) => (
-            <li key={log.id} className="flex items-start gap-3 py-2 text-sm">
+            <li key={log.id} className="flex items-start gap-3 py-2">
               <span
                 className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)] ring-1 ring-[var(--ink,#101310)]"
                 aria-hidden
               />
               <div className="min-w-0">
-                <p className="font-medium text-[var(--ink,#101310)]">
+                <p className="type-ui font-medium text-[var(--ink,#101310)]">
                   {describeAuditAction(
                     log.action,
                     t as unknown as AuditTranslator,
                   ) ?? log.action}
                 </p>
-                <p className="text-xs text-[#62685f]">
+                <p className="type-meta text-[var(--muted,#62685f)]">
                   {log.userName || t("dashboard.unknownUser")} ·{" "}
                   {formatDateTimeLocalized(log.createdAt, locale)}
                 </p>
@@ -818,7 +818,7 @@ async function DashboardActivity({ locale }: { locale: string }) {
       <div className="mt-2 border-t border-[var(--line,#dedcd1)] pt-2">
         <Link
           href="/innstillinger?tab=auditlog"
-          className="text-xs font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+          className="type-meta text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
         >
           {t("dashboard.viewAllActivity")}
         </Link>
@@ -844,12 +844,12 @@ function CollapsibleSection({
   return (
     <details className={`group ${CARD} ${className}`}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
-        <h2 className="text-xs font-black uppercase tracking-[0.14em]">
+        <h2 className="type-eyebrow">
           {title}
         </h2>
         <span
           aria-hidden="true"
-          className="text-xs text-[#62685f] transition group-open:rotate-180"
+          className="text-xs text-[var(--muted,#62685f)] transition group-open:rotate-180"
         >
           <Icon name="chevronDown" className="h-4 w-4" />
         </span>
@@ -871,11 +871,7 @@ function QuickActionButton({
   return (
     <Link
       href={action.href}
-      className={`flex items-center justify-center gap-2 rounded-lg border px-2.5 py-2 text-xs font-bold transition ${
-        action.emphasis
-          ? "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)] shadow-[1px_1px_0_var(--ink,#101310)] hover:translate-x-px hover:translate-y-px hover:shadow-none"
-          : "border-[var(--line,#dedcd1)] bg-surface text-[var(--ink,#101310)] hover:border-[var(--ink,#101310)]"
-      } ${compact ? "min-h-9" : "min-h-10"}`}
+      className={`${buttonClassName({ variant: "secondary", size: "sm" })} ${compact ? "" : "min-h-11"}`}
     >
       <Icon name={action.icon} className="h-4 w-4 shrink-0" />
       <span className="truncate">{action.label}</span>
@@ -901,11 +897,11 @@ function QuickActionsContent({
       </div>
       {secondary.length > 0 && (
         <details className="group rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)]">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-bold [&::-webkit-details-marker]:hidden">
+          <summary className="type-ui flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 [&::-webkit-details-marker]:hidden">
             <span>{moreLabel}</span>
             <span
               aria-hidden="true"
-              className="text-[#62685f] transition group-open:rotate-180"
+              className="text-[var(--muted,#62685f)] transition group-open:rotate-180"
             >
               <Icon name="chevronDown" className="h-4 w-4" />
             </span>
@@ -938,32 +934,32 @@ function OverviewFallback({ label }: { label: string }) {
           {Array.from({ length: 4 }).map((_, index) => (
             <Skeleton
               key={index}
-              className="h-[8.75rem] rounded-2xl"
+              className="h-[8.75rem] rounded-card"
             />
           ))}
         </div>
       </section>
       <section role="status" aria-label={label}>
-        <Skeleton className="h-[18rem] rounded-2xl" />
+        <Skeleton className="h-[18rem] rounded-card" />
       </section>
       <section
         role="status"
         aria-label={label}
         className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]"
       >
-        <div className={`${CARD} p-4`}>
+        <Card className="p-4">
           <Skeleton className="h-5 w-40" />
           <div className="mt-3 space-y-2">
             {Array.from({ length: 5 }).map((_, index) => (
               <Skeleton key={index} className="h-14" />
             ))}
           </div>
-        </div>
-        <div className={`${CARD} p-4`}>
+        </Card>
+        <Card className="p-4">
           <Skeleton className="h-4 w-28" />
           <Skeleton className="mt-3 h-16" />
           <Skeleton className="mt-3 h-24" />
-        </div>
+        </Card>
       </section>
     </>
   );
@@ -1158,8 +1154,7 @@ export default async function AdminDashboard({
   const newOrderHref = office ? "/oppdrag/ny" : "/mine-oppdrag/ny";
 
   return (
-    <div className="office-app office-dashboard office-page">
-      <div className="mx-auto max-w-7xl space-y-4">
+    <PageShell className="office-dashboard">
         <DashboardHeader
           view={view}
           week={week}
@@ -1192,14 +1187,14 @@ export default async function AdminDashboard({
             sort={sort}
             footer={
               <>
-                <section className={`${CARD} px-4 py-3`}>
+                <Card as="section" className="px-4 py-3">
                   <div className="mb-2 flex items-center justify-between gap-3">
                     <h2 className={EYEBROW}>
                       {t("dashboard.quickActionsTitle")}
                     </h2>
                     <Link
                       href="/oppdrag"
-                      className="text-xs font-bold underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                      className="type-meta text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
                     >
                       {t("dashboard.allOrders")}
                       <Icon name="arrowRight" className="h-3.5 w-3.5" />
@@ -1210,7 +1205,7 @@ export default async function AdminDashboard({
                     secondary={secondaryActions}
                     moreLabel={t("dashboard.moreTools")}
                   />
-                </section>
+                </Card>
 
                 <Suspense
                   fallback={<KeyFiguresFallback label={loadingLabel} />}
@@ -1232,7 +1227,6 @@ export default async function AdminDashboard({
             <DashboardActivity locale={locale} />
           </Suspense>
         )}
-      </div>
-    </div>
+    </PageShell>
   );
 }

@@ -1,14 +1,14 @@
 import { getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
 import ValidatedForm from "@/components/forms/ValidatedForm";
-import { controlClassName } from "@/components/ui/controlStyles";
+import ErrorBanner from "@/components/ErrorBanner";
+import SubmitButton from "@/components/SubmitButton";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import { buttonClassName } from "@/components/ui/Button";
 import type { MapLayer, MapProvider, MapSettingsView } from "@/server/map-settings";
-
-const FIELD = controlClassName("min-h-11 text-sm font-medium");
-const SIGNAL_BUTTON =
-  "signal-button text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]";
-const LABEL =
-  "block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]";
 
 /**
  * Globale kartinnstillinger. API-nøkkelen sendes aldri tilbake til nettleseren
@@ -39,118 +39,119 @@ export default async function MapSettingsTab({
   ];
 
   return (
-    <section className="office-card p-5 sm:p-6">
+    <Card as="section" className="p-5 sm:p-6">
       <div className="mb-4 flex items-center gap-2 border-b border-[var(--line,#dedcd1)] pb-3">
         <Icon name="map" className="h-4 w-4 shrink-0 text-[var(--ink,#101310)]" />
-        <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+        <h2 className="type-title-3 text-[var(--ink,#101310)]">
           {t("settings.map.title")}
         </h2>
       </div>
-      <p className="text-sm text-[var(--muted,#62685f)]">
+      <p className="type-body text-[var(--muted,#62685f)]">
         {t("settings.map.description")}
       </p>
 
       {saved && (
-        <p role="status" className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--paper,#f2efe6)] px-4 py-3 text-sm font-bold text-[var(--ink,#101310)]">
+        <p role="status" className="type-ui mt-4 flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--paper,#f2efe6)] px-4 py-3 text-[var(--ink,#101310)]">
           <Icon name="check" className="h-4 w-4 shrink-0" />
           {t("settings.map.saved")}
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-4 py-3 text-sm font-bold text-[var(--risk-text,#b42318)]">
-          <Icon name="alert" className="h-4 w-4 shrink-0" />
-          {error === "map-key" ? t("settings.map.missingKey") : t("settings.map.invalid")}
-        </p>
+        <ErrorBanner
+          className="mt-4"
+          message={
+            error === "map-key"
+              ? t("settings.map.missingKey")
+              : t("settings.map.invalid")
+          }
+        />
       )}
 
       <ValidatedForm action={action} className="mt-6 max-w-2xl space-y-5">
-        <label className="block">
-          <span className={LABEL}>{t("settings.map.provider")}</span>
-          <select
-            name="provider"
-            defaultValue={settings.provider}
-            className={`${FIELD} mt-1`}
-          >
+        <Field label={t("settings.map.provider")}>
+          <Select name="provider" defaultValue={settings.provider}>
             {providers.map((provider) => (
-              <option key={provider.value} value={provider.value}>{provider.label}</option>
+              <option key={provider.value} value={provider.value}>
+                {provider.label}
+              </option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </Field>
 
-        <div>
-          <label htmlFor="map-api-key" className={LABEL}>
-            {t("settings.map.apiKey")}
-          </label>
-          <input
+        <Field
+          id="map-api-key"
+          label={t("settings.map.apiKey")}
+          hint={t("settings.map.keyHint")}
+        >
+          <Input
             id="map-api-key"
             name="apiKey"
             type="password"
             autoComplete="off"
-            placeholder={settings.hasApiKey ? t("settings.map.keyStored") : t("settings.map.keyPlaceholder")}
-            className={`${FIELD} mt-1`}
+            placeholder={
+              settings.hasApiKey
+                ? t("settings.map.keyStored")
+                : t("settings.map.keyPlaceholder")
+            }
           />
-          <p className="mt-1 text-xs text-[var(--muted,#62685f)]">{t("settings.map.keyHint")}</p>
-          {settings.hasApiKey && (
-            <label className="mt-2 flex min-h-11 items-center gap-2 text-xs font-bold text-[var(--ink,#101310)]">
-              <input type="checkbox" name="clearApiKey" className="h-4 w-4 accent-[var(--ink,#101310)]" />
-              {t("settings.map.clearKey")}
-            </label>
-          )}
-        </div>
+        </Field>
+        {settings.hasApiKey && (
+          <label className="flex min-h-11 items-center gap-2 text-xs font-bold text-[var(--ink,#101310)]">
+            <input
+              type="checkbox"
+              name="clearApiKey"
+              className="h-4 w-4 accent-[var(--ink,#101310)]"
+            />
+            {t("settings.map.clearKey")}
+          </label>
+        )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className={LABEL}>{t("settings.map.defaultLayer")}</span>
-            <select
-              name="defaultLayer"
-              defaultValue={settings.defaultLayer}
-              className={`${FIELD} mt-1`}
-            >
+          <Field label={t("settings.map.defaultLayer")}>
+            <Select name="defaultLayer" defaultValue={settings.defaultLayer}>
               {layers.map((layer) => (
-                <option key={layer.value} value={layer.value}>{layer.label}</option>
+                <option key={layer.value} value={layer.value}>
+                  {layer.label}
+                </option>
               ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className={LABEL}>{t("settings.map.defaultZoom")}</span>
-            <input
+            </Select>
+          </Field>
+          <Field label={t("settings.map.defaultZoom")}>
+            <Input
               name="defaultZoom"
               type="number"
               min={2}
               max={19}
               defaultValue={settings.defaultZoom}
-              className={`${FIELD} mt-1`}
             />
-          </label>
+          </Field>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className={LABEL}>{t("settings.map.centerLat")}</span>
-            <input
+          <Field label={t("settings.map.centerLat")}>
+            <Input
               name="centerLat"
               type="number"
               step="any"
               min={-90}
               max={90}
               defaultValue={settings.centerLat ?? ""}
-              className={`${FIELD} mt-1`}
             />
-          </label>
-          <label className="block">
-            <span className={LABEL}>{t("settings.map.centerLng")}</span>
-            <input
+          </Field>
+          <Field label={t("settings.map.centerLng")}>
+            <Input
               name="centerLng"
               type="number"
               step="any"
               min={-180}
               max={180}
               defaultValue={settings.centerLng ?? ""}
-              className={`${FIELD} mt-1`}
             />
-          </label>
+          </Field>
         </div>
-        <p className="-mt-3 text-xs text-[var(--muted,#62685f)]">{t("settings.map.centerHint")}</p>
+        <p className="type-meta -mt-3 text-[var(--muted,#62685f)]">
+          {t("settings.map.centerHint")}
+        </p>
 
         <label className="flex min-h-11 items-center gap-3 text-sm font-bold text-[var(--ink,#101310)]">
           <input
@@ -162,10 +163,13 @@ export default async function MapSettingsTab({
           {t("settings.map.scrollWheel")}
         </label>
 
-        <button type="submit" className={SIGNAL_BUTTON}>
+        <SubmitButton
+          pendingLabel={t("settings.map.save")}
+          className={buttonClassName({ variant: "primary" })}
+        >
           {t("settings.map.save")}
-        </button>
+        </SubmitButton>
       </ValidatedForm>
-    </section>
+    </Card>
   );
 }

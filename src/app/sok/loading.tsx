@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Skeleton } from "@/components/Skeleton";
+import PageShell from "@/components/PageShell";
 
 function LoadingCard({ lines = 3 }: { lines?: number }) {
   return (
@@ -21,12 +22,8 @@ export default async function Loading() {
   const t = await getTranslations("common");
 
   return (
-    <div
-      className="min-h-screen bg-[var(--canvas,#f4f5f2)] px-3 py-4 sm:px-6 sm:py-6 lg:px-8"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="mx-auto max-w-6xl space-y-5">
+    <PageShell>
+      <div className="space-y-5" role="status" aria-live="polite">
         <div className="office-card flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
           <Skeleton className="h-12 w-32 shrink-0" />
           <div className="flex min-w-0 flex-1 gap-2">
@@ -56,6 +53,6 @@ export default async function Loading() {
 
         <span className="sr-only">{t("components.loading")}</span>
       </div>
-    </div>
+    </PageShell>
   );
 }

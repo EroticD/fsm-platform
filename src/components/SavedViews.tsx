@@ -16,7 +16,6 @@ import {
   useEffect,
   useId,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
   type FormEvent,
@@ -24,6 +23,8 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/icons";
+import Input from "@/components/ui/Input";
+import { buttonClassName } from "@/components/ui/Button";
 
 /** Flere enn åtte chips gjør filterraden uleselig på mobil. */
 export const SAVED_VIEWS_LIMIT = 8;
@@ -289,7 +290,6 @@ export default function SavedViews({
   const [open, setOpen] = useState(false);
   const [navn, setNavn] = useState("");
   const [error, setError] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
   const baseId = useId();
   const titleId = `${baseId}-title`;
   const inputId = `${baseId}-name`;
@@ -299,10 +299,10 @@ export default function SavedViews({
   useEffect(() => {
     if (!open) return;
     const frame = window.requestAnimationFrame(() => {
-      inputRef.current?.focus();
+      document.getElementById(inputId)?.focus();
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [open]);
+  }, [open, inputId]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -371,9 +371,8 @@ export default function SavedViews({
           <label htmlFor={inputId} className="sr-only">
             {labels.nameLabel}
           </label>
-          <input
+          <Input
             id={inputId}
-            ref={inputRef}
             type="text"
             value={navn}
             maxLength={SAVED_VIEW_NAME_LIMIT}
@@ -390,18 +389,18 @@ export default function SavedViews({
             aria-invalid={error || undefined}
             aria-describedby={error ? `${baseId}-error` : undefined}
             placeholder={labels.namePlaceholder}
-            className="min-h-9 w-[15rem] rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-1.5 text-xs font-medium text-[var(--ink,#101310)] outline-none transition placeholder:text-[#6b6559] focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]"
+            className="w-[15rem] text-xs"
           />
           <button
             type="submit"
-            className="type-ui inline-flex min-h-9 items-center rounded-full border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-3 py-1.5 font-bold text-[var(--ink,#101310)]"
+            className={buttonClassName({ variant: "primary", size: "sm" })}
           >
             {labels.save}
           </button>
           <button
             type="button"
             onClick={close}
-            className="type-ui inline-flex min-h-9 items-center rounded-full border border-transparent px-2 py-1.5 text-[var(--muted,#62685f)] hover:bg-[var(--paper,#f2efe6)] hover:text-[var(--ink,#101310)]"
+            className={buttonClassName({ variant: "ghost", size: "sm" })}
           >
             {labels.cancel}
           </button>
@@ -419,7 +418,7 @@ export default function SavedViews({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="type-ui inline-flex min-h-9 items-center gap-1 rounded-full border border-dashed border-[var(--ink,#101310)] px-3 py-1.5 text-[var(--ink,#101310)] transition hover:bg-[var(--signal,#d8ff3e)]"
+          className={buttonClassName({ variant: "secondary", size: "sm" })}
         >
           <Icon name="plus" className="h-3.5 w-3.5" />
           {labels.save}

@@ -7,6 +7,11 @@ import { useRouter } from "next/navigation";
 import MarkdownEditor from "@/components/MarkdownEditor";
 import MarkdownView from "@/components/MarkdownView";
 import Icon from "@/components/icons";
+import Card from "@/components/ui/Card";
+import ErrorBanner from "@/components/ErrorBanner";
+import EmptyState from "@/components/EmptyState";
+import SubmitButton from "@/components/SubmitButton";
+import { buttonClassName } from "@/components/ui/Button";
 import { formatDateTimeLocalized } from "@/lib/dates";
 
 type CommentType = {
@@ -53,7 +58,7 @@ export default function CommentSection({
           entityType,
           entityId,
           content: content.trim(),
-          authorName: currentUserName || "Ukjent",
+          authorName: currentUserName || t("components.comment.unknown"),
         }),
       });
 
@@ -86,9 +91,9 @@ export default function CommentSection({
   };
 
   return (
-    <div className="space-y-4 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4 [--focus-ring:var(--ink,#101310)] sm:p-6">
+    <Card className="space-y-4 p-4 [--focus-ring:var(--ink,#101310)] sm:p-6">
       <div className="flex items-center justify-between gap-2 border-b border-[var(--line,#dedcd1)] pb-2">
-        <h2 className="mb-0 flex items-center gap-2 text-lg font-black text-[var(--ink,#101310)]">
+        <h2 className="type-title-3 mb-0 flex items-center gap-2 text-[var(--ink,#101310)]">
           <Icon
             name={
               entityType === "workOrder"
@@ -106,7 +111,7 @@ export default function CommentSection({
               ? t("components.comment.titleCustomer")
               : t("components.comment.titleContact")}
         </h2>
-        <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted,#62685f)]">
+        <span className="type-eyebrow text-[var(--muted,#62685f)]">
           {t("components.comment.count", { count: existingComments.length })}
         </span>
       </div>
@@ -129,38 +134,32 @@ export default function CommentSection({
               </div>
             )}
           </div>
-          {error && (
-            <p
-              role="alert"
-              className="rounded-xl border border-[#e7b5ae] bg-[#fdf4f2] px-3 py-2 text-sm font-bold text-[var(--risk-text,#b42318)]"
-            >
-              {error}
-            </p>
-          )}
-          <button
-            type="submit"
+          {error && <ErrorBanner message={error} />}
+          <SubmitButton
             disabled={!content.trim() || submitting}
-            className="signal-button w-full whitespace-nowrap text-sm"
+            className={`${buttonClassName({ variant: "primary" })} w-full whitespace-nowrap`}
           >
             {submitting
               ? t("components.comment.saving")
               : t("components.comment.submit")}
-          </button>
+          </SubmitButton>
         </form>
       )}
 
       {/* Kommentarer liste */}
       <div className="space-y-3">
         {existingComments.length === 0 ? (
-          <div className="py-6 text-center">
-            <p className="italic text-[var(--muted,#62685f)]">{t("components.comment.empty")}</p>
-          </div>
+          <EmptyState
+            variant="plain"
+            icon={<Icon name="note" className="h-5 w-5" />}
+            title={t("components.comment.empty")}
+          />
         ) : (
           existingComments.map((comment) => (
             <div key={comment.id} className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3">
-              <div className="mb-1 flex items-center justify-between gap-2 text-xs font-bold text-[var(--muted,#62685f)]">
+              <div className="type-meta mb-1 flex items-center justify-between gap-2 text-[var(--muted,#62685f)]">
                 <span>{comment.authorName || t("components.comment.unknown")}</span>
-                <span>{formatDateTimeLocalized(comment.createdAt, locale)}</span>
+                <span className="type-tabular">{formatDateTimeLocalized(comment.createdAt, locale)}</span>
               </div>
               <div className="text-sm font-medium text-[var(--ink,#101310)]">
                 <MarkdownView value={comment.content} />
@@ -169,6 +168,6 @@ export default function CommentSection({
           ))
         )}
       </div>
-    </div>
+    </Card>
   );
 }

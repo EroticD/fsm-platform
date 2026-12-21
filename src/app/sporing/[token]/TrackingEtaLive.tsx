@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { formatDateTimeLocalized } from "@/lib/dates";
 import type { TrackingEtaSource } from "@/server/tracking";
+import { errorNotice, portalEyebrow } from "@/components/portal/portalStyles";
 
 const POLL_INTERVAL_MS = 30_000;
 /** Samme grense som `LOCATION_PING_FRESH_MS` på serveren. */
@@ -95,46 +96,39 @@ export default function TrackingEtaLive({
 
   if (snapshot.status === "ON_SITE") {
     return (
-      <p className="mt-3 border-t border-[var(--line,#dedcd1)] pt-3 text-sm font-bold text-[var(--ink,#101310)]">
+      <p className="type-ui mt-3 border-t border-line pt-3 text-ink">
         {t("tracking.public.onSite")}
       </p>
     );
   }
 
   return (
-    <div className="mt-3 space-y-3 border-t border-[var(--line,#dedcd1)] pt-3">
+    <div className="mt-3 space-y-3 border-t border-line pt-3">
       {liveEta !== null ? (
         <div aria-live="polite">
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-[var(--muted,#62685f)]">
-            {t("tracking.public.etaLabel")}
-          </p>
-          <p className="mt-1 text-2xl font-black tabular-nums text-[var(--ink,#101310)]">
+          <p className={portalEyebrow}>{t("tracking.public.etaLabel")}</p>
+          <p className="type-title-2 mt-1 tabular-nums text-ink">
             {t("tracking.public.etaMinutes", {
               count: liveEta,
             })}
           </p>
           {arrival && (
-            <p className="mt-1 text-sm font-medium text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-muted">
               {t("tracking.public.etaArrival", { time: arrival })}
             </p>
           )}
         </div>
       ) : (
         <div aria-live="polite">
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-[var(--muted,#62685f)]">
-            {t("tracking.public.plannedLabel")}
-          </p>
-          <p className="mt-1 text-lg font-black tabular-nums text-[var(--ink,#101310)]">
+          <p className={portalEyebrow}>{t("tracking.public.plannedLabel")}</p>
+          <p className="type-title-3 mt-1 tabular-nums text-ink">
             {t("tracking.public.plannedTime", { time: planned })}
           </p>
         </div>
       )}
 
       {stale && (
-        <p
-          role="status"
-          className="rounded-lg border border-[#e7b5ae] bg-[#fdf4f2] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
+        <p role="status" className={errorNotice}>
           {t("tracking.public.stalePosition", {
             minutes: pingAgeMinutes,
           })}
@@ -144,25 +138,25 @@ export default function TrackingEtaLive({
       {snapshot.etaSource === "planned" &&
         snapshot.hasLivePosition &&
         !stale && (
-          <p className="text-sm font-medium text-[var(--muted,#62685f)]">
+          <p className="type-meta text-muted">
             {t("tracking.public.livePositionNoRoute")}
           </p>
         )}
 
       {snapshot.etaSource === "planned" && !snapshot.hasLivePosition && (
-        <p className="text-sm font-medium text-[var(--muted,#62685f)]">
+        <p className="type-meta text-muted">
           {t("tracking.public.etaUnavailable")}
         </p>
       )}
 
-      <p className="text-sm font-medium text-[var(--muted,#62685f)]">
+      <p className="type-meta text-muted">
         {lastUpdated
           ? stale
             ? t("tracking.public.lastKnownPosition", { time: lastUpdated })
             : t("tracking.public.lastUpdated", { time: lastUpdated })
           : t("tracking.public.noPosition")}
       </p>
-      <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+      <p className="type-micro text-muted">
         {t("tracking.public.refreshHint")}
       </p>
     </div>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
+import { buttonClassName } from "@/components/ui/Button";
 import { pdfViewerErrorKey } from "@/lib/pdf-viewer";
 
 type PdfViewerError = {
@@ -14,11 +15,6 @@ type LoadState =
   | { kind: "loading" }
   | { kind: "ready"; url: string }
   | { kind: "error"; error: PdfViewerError };
-
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--ink,#101310)]";
-const SIGNAL_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--ink,#101310)]";
 
 export function PdfViewerErrorPanel({
   status,
@@ -45,39 +41,45 @@ export function PdfViewerErrorPanel({
       aria-live="assertive"
       className="flex min-h-0 flex-1 items-center justify-center p-4"
     >
-      <div className="w-full max-w-lg rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-5 text-center shadow-[0_18px_50px_-38px_rgba(16,19,16,0.6)]">
-        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]">
+      <div className="w-full max-w-lg rounded-card border border-line bg-surface p-5 text-center shadow-card">
+        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-alarm/30 bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]">
           <Icon name="alert" className="h-5 w-5" />
         </span>
-        <p className="mt-3 text-sm font-bold text-[var(--ink,#101310)]">
-          {t(messageKey)}
-        </p>
+        <p className="type-title-3 mt-3 text-ink">{t(messageKey)}</p>
         {showRateLimitHint &&
           (retryAfterSeconds ? (
-            <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-muted">
               {t("orders.pdfViewer.errors.rateLimitedHint", {
                 seconds: retryAfterSeconds,
               })}
             </p>
           ) : (
-            <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-muted">
               {t("orders.pdfViewer.errors.rateLimitedUnknown")}
             </p>
           ))}
         {showSanitizeHint && (
-          <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-1 text-muted">
             {t("orders.pdfViewer.errors.activeContentHint")}
           </p>
         )}
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {onRetry && (
-            <button type="button" onClick={onRetry} className={SIGNAL_BUTTON}>
+            <button
+              type="button"
+              onClick={onRetry}
+              className={buttonClassName({ variant: "primary", size: "sm" })}
+            >
               <Icon name="sync" className="h-4 w-4 shrink-0" />
               {t("orders.pdfViewer.retry")}
             </button>
           )}
           {canDownload && downloadHref && (
-            <a href={downloadHref} download className={BUTTON}>
+            <a
+              href={downloadHref}
+              download
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
+            >
               <Icon name="arrowRight" className="h-4 w-4 shrink-0 rotate-90" />
               {t("orders.pdfViewer.download")}
             </a>
@@ -87,7 +89,7 @@ export function PdfViewerErrorPanel({
               href={openHref}
               target="_blank"
               rel="noopener noreferrer"
-              className={BUTTON}
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
             >
               <Icon name="file" className="h-4 w-4 shrink-0" />
               {t("orders.pdfViewer.openInNewTab")}
@@ -219,10 +221,10 @@ export default function PdfViewer({
         aria-live="polite"
         className={`flex min-h-0 flex-1 items-center justify-center p-4 ${className}`}
       >
-        <div className="flex items-center gap-2 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-4 py-2 text-sm font-bold text-[var(--muted,#62685f)]">
+        <div className="type-ui flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-muted">
           <span
             aria-hidden="true"
-            className="h-3 w-3 animate-spin rounded-full border-2 border-[var(--line,#dedcd1)] border-t-[var(--ink,#101310)]"
+            className="h-3 w-3 animate-spin rounded-full border-2 border-line border-t-ink"
           />
           {t("orders.pdfViewer.loading")}
         </div>
@@ -232,13 +234,13 @@ export default function PdfViewer({
 
   return (
     <div className={`flex min-h-0 flex-1 flex-col gap-1.5 ${className}`}>
-      <p className="rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-1.5 text-2xs text-[var(--muted,#62685f)]">
+      <p className="type-micro rounded-lg border border-line bg-surface px-3 py-1.5 text-muted">
         {t("orders.pdfViewer.previewHint")}
       </p>
       <iframe
         src={state.url}
         title={t("orders.pdfViewer.iframeTitle", { title })}
-        className="h-full w-full min-w-0 rounded-lg border border-[var(--line,#dedcd1)] bg-surface shadow-[0_10px_30px_-24px_rgba(16,19,16,0.5)]"
+        className="h-full w-full min-w-0 rounded-lg border border-line bg-surface shadow-card"
       />
     </div>
   );

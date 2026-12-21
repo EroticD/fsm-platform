@@ -4,6 +4,12 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import NavigateLink from "@/components/NavigateLink";
 import Icon from "@/components/icons";
+import {
+  FIELD_DARK_CONTROL,
+  FIELD_HEADER_BUTTON,
+  FIELD_PRIMARY_BUTTON,
+  FIELD_SECONDARY_BUTTON,
+} from "@/components/field/fieldStyles";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { searchNormalizedIds } from "@/lib/search-sql";
@@ -52,20 +58,17 @@ export default async function TechnicianCustomerLookupPage({ searchParams }: { s
     <div className="field-app min-h-screen p-4 pb-32 sm:p-6 sm:pb-12">
       <div className="mx-auto max-w-3xl space-y-5">
         {/* TOPPTEKST OG TILBAKE */}
-        <div className="flex flex-col justify-between gap-3 border-b border-[var(--field-line)] pb-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-3 border-b border-field-line pb-4 sm:flex-row sm:items-center">
           <div>
-            <h1 className="flex items-center gap-2 text-2xl font-black text-[var(--paper,#f2efe6)]">
+            <h1 className="flex items-center gap-2 text-2xl font-black text-paper">
               <Icon name="users" className="h-6 w-6 shrink-0" strokeWidth={2} />
               {t("orders.fieldCustomers.title")}
             </h1>
-            <p className="mt-1 text-sm text-[var(--paper,#f2efe6)]/70">
+            <p className="mt-1 text-sm text-paper/70">
               {t("orders.fieldCustomers.subtitle")}
             </p>
           </div>
-          <Link
-            href="/mine-oppdrag"
-            className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--field-line)] bg-[var(--field-card,#151a14)] px-4 py-2 text-sm font-bold text-[var(--paper,#f2efe6)]/85 transition hover:bg-[var(--paper,#f2efe6)]/10"
-          >
+          <Link href="/mine-oppdrag" className={FIELD_SECONDARY_BUTTON}>
             {t("orders.fieldCustomers.backToMyWorkOrders")}
           </Link>
         </div>
@@ -78,9 +81,12 @@ export default async function TechnicianCustomerLookupPage({ searchParams }: { s
             aria-label={t("orders.fieldCustomers.search")}
             defaultValue={searchQuery}
             placeholder={t("orders.fieldCustomers.searchPlaceholder")}
-            className="min-h-11 w-full rounded-xl border border-[var(--field-line)] bg-[var(--field-card,#151a14)] px-4 py-3 text-sm font-medium text-[var(--paper,#f2efe6)] outline-none transition focus:border-[var(--signal,#d8ff3e)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)] [--focus-ring:var(--signal,#d8ff3e)]"
+            className={`${FIELD_DARK_CONTROL} w-full`}
           />
-          <button type="submit" className="signal-button shrink-0 px-5 text-sm">
+          <button
+            type="submit"
+            className={`${FIELD_PRIMARY_BUTTON} shrink-0 px-5`}
+          >
             {t("orders.fieldCustomers.search")}
           </button>
           {searchQuery && (
@@ -88,7 +94,7 @@ export default async function TechnicianCustomerLookupPage({ searchParams }: { s
               href="/mine-oppdrag/kunder"
               aria-label={t("orders.fieldCustomers.clear")}
               title={t("orders.fieldCustomers.clear")}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--field-line)] bg-[var(--field-card,#151a14)] text-[var(--paper,#f2efe6)] transition hover:bg-[var(--paper,#f2efe6)]/10"
+              className={`${FIELD_HEADER_BUTTON} min-w-11 shrink-0`}
             >
               <Icon name="close" className="h-4 w-4" />
             </Link>
@@ -99,18 +105,18 @@ export default async function TechnicianCustomerLookupPage({ searchParams }: { s
         <div className="space-y-3">
           {customers.length === 0 ? (
             <div className="field-sheet p-8 text-center">
-              <Icon name="search" className="mx-auto h-6 w-6 text-[var(--muted,#62685f)]" />
-              <p className="mt-2 text-sm text-[var(--muted,#62685f)]">
+              <Icon name="search" className="mx-auto h-6 w-6 text-muted" />
+              <p className="mt-2 text-sm text-muted">
                 {t("orders.fieldCustomers.noCustomers")}
               </p>
             </div>
           ) : (
             customers.map((c: any) => (
               <div key={c.id} className="field-sheet space-y-3 p-4">
-                <div className="flex flex-col justify-between gap-2 border-b border-[var(--line,#dedcd1)] pb-3 sm:flex-row sm:items-start">
+                <div className="flex flex-col justify-between gap-2 border-b border-line pb-3 sm:flex-row sm:items-start">
                   <div className="min-w-0">
-                    <h2 className="text-lg font-bold text-[var(--ink,#101310)]">{c.name}</h2>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[var(--muted,#62685f)]">
+                    <h2 className="text-lg font-bold text-ink">{c.name}</h2>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
                       <NavigateLink
                         latitude={c.latitude}
                         longitude={c.longitude}
@@ -123,7 +129,7 @@ export default async function TechnicianCustomerLookupPage({ searchParams }: { s
                             c.address || t("orders.fieldCustomers.noAddress"),
                         })}
                         newTabLabel={t("fieldTools.newTab")}
-                        className="font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                        className="font-bold text-ink underline decoration-signal decoration-2 underline-offset-4"
                       />
                       {c.customerNumber ? ` • ${t("orders.fieldCustomers.customerNumber", { number: c.customerNumber })}` : ""}
                     </p>
@@ -131,7 +137,7 @@ export default async function TechnicianCustomerLookupPage({ searchParams }: { s
                   {c.phone && (
                     <a
                       href={`tel:${c.phone}`}
-                      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-3 py-1.5 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+                      className="signal-button min-h-11 shrink-0 gap-1.5 text-xs"
                     >
                       <Icon name="phone" className="h-4 w-4 shrink-0" />
                       {t("orders.fieldCustomers.call", { phone: c.phone })}
@@ -141,30 +147,30 @@ export default async function TechnicianCustomerLookupPage({ searchParams }: { s
 
                 <div className="grid grid-cols-1 gap-3 text-sm md:grid-cols-2">
                   {/* Kontaktpersoner */}
-                  <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3">
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--muted,#62685f)]">
+                  <div className="rounded-xl border border-line bg-surface p-3">
+                    <p className="mb-2 type-eyebrow text-muted">
                       {t("orders.fieldCustomers.contacts")}
                     </p>
                     {c.contacts.length === 0 ? (
-                      <p className="text-xs italic text-[var(--muted,#62685f)]">
+                      <p className="text-xs text-muted">
                         {t("orders.fieldCustomers.noContacts")}
                       </p>
                     ) : (
                       c.contacts.map((contact: any) => (
                         <div
                           key={contact.id}
-                          className="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--line,#dedcd1)] py-1 text-xs last:border-b-0"
+                          className="flex flex-wrap items-center justify-between gap-1 border-b border-line py-1 text-xs last:border-b-0"
                         >
                           <span>
-                            <span className="font-bold text-[var(--ink,#101310)]">{contact.name}</span>{" "}
-                            <span className="text-[var(--muted,#62685f)]">
+                            <span className="font-bold text-ink">{contact.name}</span>{" "}
+                            <span className="text-muted">
                               ({contact.role || t("orders.fieldCustomers.contactFallback")})
                             </span>
                           </span>
                           {contact.phone && (
                             <a
                               href={`tel:${contact.phone}`}
-                              className="inline-flex min-h-11 items-center gap-1.5 font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                              className="inline-flex min-h-11 items-center gap-1.5 font-bold text-ink underline decoration-signal decoration-2 underline-offset-4"
                             >
                               <Icon name="phone" className="h-3.5 w-3.5 shrink-0" />
                               {contact.phone}
@@ -176,22 +182,22 @@ export default async function TechnicianCustomerLookupPage({ searchParams }: { s
                   </div>
 
                   {/* Utstyr / Maskiner */}
-                  <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3">
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--muted,#62685f)]">
+                  <div className="rounded-xl border border-line bg-surface p-3">
+                    <p className="mb-2 type-eyebrow text-muted">
                       {t("orders.fieldCustomers.equipment")}
                     </p>
                     {c.products.length === 0 ? (
-                      <p className="text-xs italic text-[var(--muted,#62685f)]">
+                      <p className="text-xs text-muted">
                         {t("orders.fieldCustomers.noEquipment")}
                       </p>
                     ) : (
                       c.products.map((prod: any) => (
                         <div
                           key={prod.id}
-                          className="flex flex-wrap items-baseline gap-1 border-b border-[var(--line,#dedcd1)] py-1 text-xs last:border-b-0"
+                          className="flex flex-wrap items-baseline gap-1 border-b border-line py-1 text-xs last:border-b-0"
                         >
-                          <span className="font-bold text-[var(--ink,#101310)]">{prod.model}</span>
-                          <span className="font-mono text-[var(--muted,#62685f)]">
+                          <span className="font-bold text-ink">{prod.model}</span>
+                          <span className="font-mono text-muted">
                             (SN: {prod.serialNumber || "-"})
                           </span>
                         </div>

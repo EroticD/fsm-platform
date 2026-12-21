@@ -24,14 +24,14 @@ export default function WorkOrderStatusLegend({
       aria-label={title}
       className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2"
     >
-      <h2 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+      <h2 className="mb-1.5 type-meta uppercase tracking-wide text-[var(--muted,#62685f)]">
         {title}
       </h2>
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
         {items.map((item) => (
           <li
             key={item.status}
-            className="flex items-center gap-1.5 text-xs font-medium text-[var(--ink,#101310)]"
+            className="flex items-center gap-1.5 type-meta font-medium text-[var(--ink,#101310)]"
           >
             <span
               aria-hidden="true"

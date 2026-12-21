@@ -30,7 +30,7 @@ import CustomerTabs from "@/components/customer/CustomerTabs";
 import CustomerOrdersReportsSwitch from "@/components/customer/CustomerOrdersReportsSwitch";
 import CustomerToast from "@/components/customer/CustomerToast";
 import ConfirmSubmitForm from "@/components/ConfirmSubmitForm";
-import Card from "@/components/ui/Card";
+import SectionCard from "@/components/SectionCard";
 import { buttonClassName } from "@/components/ui/Button";
 import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
@@ -312,8 +312,7 @@ export default async function CustomerDetailPage({
 
   return (
     <PageShell className={LEGACY_SURFACE}>
-      <div className="mx-auto max-w-6xl space-y-4">
-        <PageHeader
+      <PageHeader
           title={customer.name}
           icon={<Icon name="building" className="h-5 w-5" />}
           subtitle={
@@ -567,30 +566,29 @@ export default async function CustomerDetailPage({
               />
             </div>
             {isAdmin && (
-              <Card
-                as="section"
-                id="personvern"
-                className="scroll-mt-24 border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] p-4"
-              >
-                <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--ink,#101310)]">
-                  <Icon name="shield" className="h-4 w-4" />
-                  {t("customers.privacy.sectionTitle")}
-                </h2>
-                <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
-                  {t("customers.privacy.sectionHint")}
-                </p>
-                <Link
-                  href={`/kunder/${customerId}/personvern`}
-                  className={`${buttonClassName({ variant: "danger-outline" })} mt-3`}
+              <div id="personvern" className="scroll-mt-24">
+                <SectionCard
+                  title={
+                    <span className="flex items-center gap-2">
+                      <Icon name="shield" className="h-4 w-4" />
+                      {t("customers.privacy.sectionTitle")}
+                    </span>
+                  }
+                  description={t("customers.privacy.sectionHint")}
+                  className="border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)]"
                 >
-                  <Icon name="shield" className="h-4 w-4" />
-                  {t("customers.privacy.link")}
-                </Link>
-              </Card>
+                  <Link
+                    href={`/kunder/${customerId}/personvern`}
+                    className={buttonClassName({ variant: "danger-outline" })}
+                  >
+                    <Icon name="shield" className="h-4 w-4" />
+                    {t("customers.privacy.link")}
+                  </Link>
+                </SectionCard>
+              </div>
             )}
           </div>
         )}
-      </div>
-    </PageShell>
+      </PageShell>
   );
 }

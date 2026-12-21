@@ -4,6 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { uploadErrorMessage } from "@/lib/upload-error";
 import Icon from "@/components/icons";
+import { Field, Input } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
+import ErrorBanner from "@/components/ErrorBanner";
 import { appendDocumentContext } from "./DocumentContextFields";
 import type {
   DocumentBulkActionResult,
@@ -59,14 +62,8 @@ const ACTION_ERROR_KEYS: Record<string, string> = {
   error: "documents.errors.generic",
 };
 
-const FIELD =
-  "min-h-10 w-full rounded-lg border border-[var(--line,#dedcd1)] bg-surface px-3 text-sm font-medium text-[var(--ink,#101310)] outline-none transition focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]";
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]";
-const QUIET_BUTTON =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)]";
-const SIGNAL_BUTTON =
-  "signal-button min-h-10 rounded-[10px] text-xs font-bold shadow-[2px_2px_0_var(--ink,#101310)] transition hover:shadow-[1px_1px_0_var(--ink,#101310)] disabled:cursor-not-allowed disabled:opacity-50";
+const QUIET_BUTTON = buttonClassName({ variant: "secondary" });
+const SIGNAL_BUTTON = buttonClassName({ variant: "primary" });
 
 function normalizePath(value: string): string {
   return value.replace(/\\/g, "/").replace(/^\/+/, "");
@@ -513,14 +510,12 @@ export default function BulkUploadForm({
 
   return (
     <div className="space-y-3">
-      <div>
-        <label
-          htmlFor="bulk-folder-input"
-          className={LABEL}
-        >
-          {t("documents.bulk.chooseFolder")}
-        </label>
-        <input
+      <Field
+        id="bulk-folder-input"
+        label={t("documents.bulk.chooseFolder")}
+        hint={t("documents.bulk.chooseFolderHint")}
+      >
+        <Input
           id="bulk-folder-input"
           type="file"
           // Nettleserne krever webkitdirectory for mappevalg. `directory` er en
@@ -530,23 +525,19 @@ export default function BulkUploadForm({
           multiple
           disabled={busy}
           onChange={handleFolderSelect}
-          className={FIELD}
         />
-        <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
-          {t("documents.bulk.chooseFolderHint")}
-        </p>
-      </div>
+      </Field>
 
       {rows.length > 0 && (
         <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 text-sm">
-          <p className="mb-2 flex items-center gap-1.5 font-bold text-[var(--ink,#101310)]">
+          <p className="type-ui mb-2 flex items-center gap-1.5 text-[var(--ink,#101310)]">
             <Icon name="folder" className="h-3.5 w-3.5 shrink-0" />
             {t("documents.bulk.summary", {
               files: rows.filter((row) => row.isPdf).length,
               folders: folders.length,
             })}
           </p>
-          <div className="max-h-48 space-y-0.5 overflow-y-auto text-xs text-[var(--muted,#62685f)]">
+          <div className="type-meta max-h-48 space-y-0.5 overflow-y-auto text-[var(--muted,#62685f)]">
             {folders.map((folder) => (
               <div key={folder} className="flex items-center gap-1.5">
                 <Icon name="folder" className="h-3.5 w-3.5 shrink-0" />
@@ -590,7 +581,7 @@ export default function BulkUploadForm({
             ))}
           </div>
           {hasResult && (
-            <p className="mt-2 text-xs font-bold text-[var(--ink,#101310)]">
+            <p className="type-meta mt-2 text-[var(--ink,#101310)]">
               {t("documents.bulk.resultCounts", counts)}
             </p>
           )}
@@ -598,20 +589,16 @@ export default function BulkUploadForm({
       )}
 
       {progress && !error && (
-        <p role="status" className="text-xs font-bold text-[var(--muted,#62685f)]">
+        <p role="status" className="type-meta text-[var(--muted,#62685f)]">
           {progress}
         </p>
       )}
       {notice && !error && (
-        <p role="status" className="text-xs font-bold text-[var(--ink,#101310)]">
+        <p role="status" className="type-meta text-[var(--ink,#101310)]">
           {notice}
         </p>
       )}
-      {error && (
-        <p role="alert" className="text-xs font-bold text-[var(--risk-text,#b42318)]">
-          {error}
-        </p>
-      )}
+      {error && <ErrorBanner message={error} />}
 
       <div className="flex flex-wrap gap-2">
         <button

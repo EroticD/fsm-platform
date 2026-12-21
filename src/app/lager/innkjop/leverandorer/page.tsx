@@ -15,6 +15,8 @@ import Card from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import Icon from "@/components/icons";
+import { sectionTitle, successNotice } from "../../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -64,14 +66,14 @@ export default async function SuppliersPage({
       />
 
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("inventory.purchasing.suppliers.created")}
         </p>
       )}
       <ErrorBanner message={feil ? t("inventory.feedback.error") : undefined} />
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">
+        <h2 className={sectionTitle}>
           {t("inventory.purchasing.suppliers.title")}
         </h2>
         {suppliers.length === 0 ? (
@@ -115,7 +117,7 @@ export default async function SuppliersPage({
 
       {canManage && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("inventory.purchasing.suppliers.create")}
           </h2>
           <form action={createSupplierAction} className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -154,12 +156,11 @@ export default async function SuppliersPage({
                 aria-label={t("inventory.purchasing.suppliers.phone")}
               />
             </Field>
-            <button
+            <SubmitButton
               className={`${buttonClassName({ variant: "primary" })} sm:col-span-2`}
-              type="submit"
             >
               {t("inventory.purchasing.suppliers.createButton")}
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       )}

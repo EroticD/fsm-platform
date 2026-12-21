@@ -31,6 +31,9 @@ import ModulesTab from "@/components/settings/ModulesTab";
 import MaintenanceTab from "@/components/settings/MaintenanceTab";
 import EquipmentCategoriesTab from "@/components/settings/EquipmentCategoriesTab";
 import PageHeader from "@/components/PageHeader";
+import PageShell from "@/components/PageShell";
+import { buttonClassName } from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import Icon from "@/components/icons";
 import { parseTemplateCategoryFilter } from "@/lib/template-category";
 import { chooseSettingsTab } from "@/lib/settings-tabs";
@@ -391,26 +394,25 @@ export default async function SettingsPage({
       : null;
 
   return (
-    <div className="min-h-screen bg-[var(--canvas,#f4f5f2)] p-4 sm:p-6 md:p-8">
-      <div className="mx-auto max-w-5xl space-y-5">
-        <PageHeader
-          title={t("settings.title")}
-          subtitle={
-            canManageSettings
-              ? t("settings.subtitle")
-              : t("settings.subtitleReadOnly")
-          }
-          icon={<Icon name="settings" className="h-5 w-5" />}
-          actions={
-            <Link
-              href="/"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
-            >
-              <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
-              {t("settings.backToDashboard")}
-            </Link>
-          }
-        />
+    <PageShell>
+      <PageHeader
+        title={t("settings.title")}
+        subtitle={
+          canManageSettings
+            ? t("settings.subtitle")
+            : t("settings.subtitleReadOnly")
+        }
+        icon={<Icon name="settings" className="h-5 w-5" />}
+        actions={
+          <Link
+            href="/"
+            className={buttonClassName({ variant: "secondary" })}
+          >
+            <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
+            {t("settings.backToDashboard")}
+          </Link>
+        }
+      />
 
         <SettingsTabs
           currentTab={currentTab}
@@ -682,21 +684,21 @@ export default async function SettingsPage({
 
         {currentTab === "roller" && isAdmin && (
           <div className="space-y-4">
-            <div className="office-card flex items-start gap-3 p-4 sm:p-5">
+            <Card className="flex items-start gap-3 p-4 sm:p-5">
               <span
                 aria-hidden="true"
                 className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
               />
               <div className="min-w-0">
-                <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--ink,#101310)]">
+                <h2 className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
                   <Icon name="shield" className="h-4 w-4 shrink-0" />
                   {t("settings.roles.title")}
                 </h2>
-                <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
+                <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
                   {t("settings.roles.description")}
                 </p>
               </div>
-            </div>
+            </Card>
             <RolesAdmin
               roles={roleRows}
               error={resolvedParams.error}
@@ -708,21 +710,21 @@ export default async function SettingsPage({
 
         {currentTab === "avdelinger" && isAdmin && (
           <div className="space-y-4">
-            <div className="office-card flex items-start gap-3 p-4 sm:p-5">
+            <Card className="flex items-start gap-3 p-4 sm:p-5">
               <span
                 aria-hidden="true"
                 className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
               />
               <div className="min-w-0">
-                <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--ink,#101310)]">
+                <h2 className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
                   <Icon name="building" className="h-4 w-4 shrink-0" />
                   {t("settings.departments.title")}
                 </h2>
-                <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
+                <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
                   {t("settings.departments.description")}
                 </p>
               </div>
-            </div>
+            </Card>
             <DepartmentsAdmin departments={departmentRows} />
           </div>
         )}
@@ -802,7 +804,6 @@ export default async function SettingsPage({
             ok={resolvedParams.ok}
           />
         )}
-      </div>
-    </div>
+    </PageShell>
   );
 }

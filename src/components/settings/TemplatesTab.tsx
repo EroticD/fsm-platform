@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import type { SettingsOverviewData } from "@/server/settings";
 import ConfirmSubmitForm from "@/components/ConfirmSubmitForm";
 import Icon from "@/components/icons";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
 import TemplateCreateForm from "@/components/settings/TemplateCreateForm";
 import { HMS_FORM_GROUPS } from "@/lib/hms";
 
@@ -29,10 +31,6 @@ const filterClass = (active: boolean) =>
 
 const CHIP =
   "inline-flex items-center gap-1 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-0.5 text-xs font-bold text-[var(--ink,#101310)]";
-const INK_SMALL =
-  "inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)]";
-const DANGER_SMALL =
-  "inline-flex min-h-9 items-center justify-center rounded-lg border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:bg-[#f6d9cf]";
 
 export default async function TemplatesTab({
   templates,
@@ -64,29 +62,29 @@ export default async function TemplatesTab({
   return (
     <div className="space-y-5">
       {/* Opprett ny mal */}
-      <section className="office-card p-5 sm:p-6">
+      <Card as="section" className="p-5 sm:p-6">
         <div className="mb-4 flex items-center gap-2 border-b border-[var(--line,#dedcd1)] pb-3">
           <Icon name="plus" className="h-4 w-4 shrink-0 text-[var(--ink,#101310)]" />
-          <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+          <h2 className="type-title-3 text-[var(--ink,#101310)]">
             {t("settings.templates.createTitle")}
           </h2>
         </div>
-        <p className="mb-4 text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta mb-4 text-[var(--muted,#62685f)]">
           {t("settings.templates.createDesc")}
         </p>
 
         <TemplateCreateForm createTemplate={createTemplate} hmsTypes={hmsTypes} />
-      </section>
+      </Card>
 
       {/* Eksisterende maler */}
-      <section className="office-card p-5 sm:p-6">
+      <Card as="section" className="p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line,#dedcd1)] pb-3">
-          <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+          <h2 className="type-title-3 text-[var(--ink,#101310)]">
             {t("settings.templates.available", { count: visibleTemplates.length })}
           </h2>
           <Link
             href="/innstillinger?tab=maler&category=HMS"
-            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-[var(--ink,#101310)] underline-offset-2 hover:underline"
+            className={buttonClassName({ variant: "ghost", size: "sm" })}
           >
             <Icon name="shield" className="h-4 w-4 shrink-0" />
             {t("settings.templates.hmsTemplatesLink")}
@@ -94,7 +92,7 @@ export default async function TemplatesTab({
         </div>
 
         <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+          <span className="type-eyebrow text-[var(--muted,#62685f)]">
             {t("settings.templates.filterLabel")}
           </span>
           <Link href={filterHref(null)} className={filterClass(categoryFilter === null)}>
@@ -115,7 +113,9 @@ export default async function TemplatesTab({
         </div>
 
         {visibleTemplates.length === 0 ? (
-          <p className="text-sm italic text-[var(--muted,#62685f)]">{t("settings.templates.empty")}</p>
+          <p className="type-meta italic text-[var(--muted,#62685f)]">
+            {t("settings.templates.empty")}
+          </p>
         ) : (
           <div className="space-y-2">
             {visibleTemplates.map((template) => {
@@ -139,75 +139,84 @@ export default async function TemplatesTab({
                   ? hmsTypeLabels.get(template.hmsType) ?? template.hmsType
                   : null;
               return (
-              <div
-                key={template.id}
-                className="flex flex-col gap-3 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <span className="break-words font-bold text-[var(--ink,#101310)]">{template.title}</span>
-                  {template.description && (
-                    <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
-                      {template.description}
-                    </p>
-                  )}
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {template.category === "HMS" ? (
-                      <span className={CHIP}>
-                        <Icon name="shield" className="h-3 w-3 shrink-0" />
-                        HMS{hmsLabel ? ` · ${hmsLabel}` : ""}
-                      </span>
-                    ) : (
-                      <span className={CHIP}>
-                        {t("settings.templates.categories.SERVICE")}
-                      </span>
+                <div
+                  key={template.id}
+                  className="flex flex-col gap-3 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <span className="type-ui break-words text-[var(--ink,#101310)]">
+                      {template.title}
+                    </span>
+                    {template.description && (
+                      <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
+                        {template.description}
+                      </p>
                     )}
-                    <span className={CHIP}>
-                      {t("settings.templateBuilder.reportName")}: {template.reportName || template.title}
-                    </span>
-                    <span className={CHIP}>
-                      <Icon
-                        name={template.requiresUnits ? "check" : "close"}
-                        className="h-3 w-3 shrink-0"
-                      />
-                      {t("settings.templateBuilder.requiresUnits")}
-                    </span>
-                    {usage > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] px-2 py-0.5 text-xs font-bold text-[var(--warning-text,#7a4f0c)]">
-                        <Icon name="alert" className="h-3 w-3 shrink-0" />
-                        {t("settings.templates.inUse", { count: usage })}
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {template.category === "HMS" ? (
+                        <span className={CHIP}>
+                          <Icon name="shield" className="h-3 w-3 shrink-0" />
+                          HMS{hmsLabel ? ` · ${hmsLabel}` : ""}
+                        </span>
+                      ) : (
+                        <span className={CHIP}>
+                          {t("settings.templates.categories.SERVICE")}
+                        </span>
+                      )}
+                      <span className={CHIP}>
+                        {t("settings.templateBuilder.reportName")}:{" "}
+                        {template.reportName || template.title}
                       </span>
+                      <span className={CHIP}>
+                        <Icon
+                          name={template.requiresUnits ? "check" : "close"}
+                          className="h-3 w-3 shrink-0"
+                        />
+                        {t("settings.templateBuilder.requiresUnits")}
+                      </span>
+                      {usage > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] px-2 py-0.5 text-xs font-bold text-[var(--warning-text,#7a4f0c)]">
+                          <Icon name="alert" className="h-3 w-3 shrink-0" />
+                          {t("settings.templates.inUse", { count: usage })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <Link
+                      href={`/innstillinger/maler/${template.id}`}
+                      className={buttonClassName({ variant: "secondary", size: "sm" })}
+                    >
+                      {t("settings.templates.edit")}
+                    </Link>
+
+                    {isAdmin && (
+                      <ConfirmSubmitForm
+                        action={deleteTemplate}
+                        confirmMessage={deleteMessage}
+                        confirmLabel={t("delete")}
+                        danger
+                      >
+                        <input type="hidden" name="id" value={template.id} />
+                        <button
+                          type="submit"
+                          className={buttonClassName({
+                            variant: "danger-outline",
+                            size: "sm",
+                          })}
+                        >
+                          {t("settings.templates.delete")}
+                        </button>
+                      </ConfirmSubmitForm>
                     )}
                   </div>
                 </div>
-
-                <div className="flex shrink-0 flex-wrap gap-2">
-                  <Link
-                    href={`/innstillinger/maler/${template.id}`}
-                    className={INK_SMALL}
-                  >
-                    {t("settings.templates.edit")}
-                  </Link>
-
-                  {isAdmin && (
-                    <ConfirmSubmitForm
-                      action={deleteTemplate}
-                      confirmMessage={deleteMessage}
-                      confirmLabel={t("delete")}
-                      danger
-                    >
-                      <input type="hidden" name="id" value={template.id} />
-                      <button type="submit" className={DANGER_SMALL}>
-                        {t("settings.templates.delete")}
-                      </button>
-                    </ConfirmSubmitForm>
-                  )}
-                </div>
-              </div>
               );
             })}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

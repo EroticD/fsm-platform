@@ -6,7 +6,9 @@ import { formatDateLocalized } from "@/lib/dates";
 import ValidatedForm from "@/components/forms/ValidatedForm";
 import MarkdownEditor from "@/components/MarkdownEditor";
 import Button from "@/components/ui/Button";
-import { controlClassName } from "@/components/ui/controlStyles";
+import { Field, Input, Select } from "@/components/ui";
+import ErrorBanner from "@/components/ErrorBanner";
+import { portalLink, successNotice } from "@/components/portal/portalStyles";
 import {
   bookWorkOrderAction,
   type BookingActionState,
@@ -125,18 +127,15 @@ export default function BookingForm({
       className="scroll-mt-24 space-y-5"
     >
       {state.status === "success" && (
-        <div
-          role="status"
-          className="space-y-2 rounded-2xl border border-[#b9cdb4] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-[var(--success-text,#283509)]"
-        >
-          <p className="text-base font-black">
+        <div role="status" className={`${successNotice} space-y-2`}>
+          <p className="type-title-3">
             {state.duplicate
               ? t("portal.booking.successDuplicateTitle")
               : state.bookingStatus === "CONFIRMED"
                 ? t("portal.bookingWizard.successConfirmedTitle")
                 : t("portal.booking.successTitle")}
           </p>
-          <p className="text-sm font-bold">
+          <p className="type-ui">
             {t("portal.booking.reference", { reference: state.reference })}
           </p>
           <div className="text-sm">
@@ -157,41 +156,28 @@ export default function BookingForm({
               </ol>
             )}
           </div>
-          <a
-            href="#bestillinger"
-            className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--success-text,#283509)] underline decoration-[var(--success-text,#283509)] decoration-2 underline-offset-4"
-          >
+          <a href="#bestillinger" className={portalLink}>
             {t("portal.booking.seeRequests")}
           </a>
         </div>
       )}
 
       {state.status === "error" && (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t(ERROR_KEYS[state.reason] ?? "portal.booking.errors.generic")}
-        </p>
+        <ErrorBanner
+          message={t(ERROR_KEYS[state.reason] ?? "portal.booking.errors.generic")}
+        />
       )}
 
       {/* STEG 1: STED */}
-      <fieldset className="space-y-3 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-4">
-        <legend className="px-1 text-sm font-bold text-[var(--ink,#101310)]">
+      <fieldset className="space-y-3 rounded-2xl border border-line bg-paper p-4">
+        <legend className="type-ui px-1 text-ink">
           {t("portal.bookingWizard.siteStep")}
         </legend>
-        <div>
-          <label
-            htmlFor="booking-site"
-            className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-          >
-            {t("portal.bookingWizard.siteLabel")}
-          </label>
-          <select
+        <Field id="booking-site" label={t("portal.bookingWizard.siteLabel")}>
+          <Select
             id="booking-site"
             value={siteId}
             onChange={(event) => changeSite(event.target.value)}
-            className={controlClassName("min-h-11")}
           >
             {sites.map((site) => (
               <option key={site.id} value={site.id}>
@@ -200,19 +186,18 @@ export default function BookingForm({
               </option>
             ))}
             <option value={NEW_SITE}>{t("portal.bookingWizard.newSiteOption")}</option>
-          </select>
-        </div>
+          </Select>
+        </Field>
 
         {newSiteSelected && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="booking-new-site-name"
-                className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-              >
-                {t("portal.bookingWizard.newSiteName")}
-              </label>
-              <input
+            <Field
+              id="booking-new-site-name"
+              label={t("portal.bookingWizard.newSiteName")}
+              required
+              className="sm:col-span-2"
+            >
+              <Input
                 id="booking-new-site-name"
                 type="text"
                 name="newSiteName"
@@ -220,60 +205,48 @@ export default function BookingForm({
                 maxLength={200}
                 value={newSiteName}
                 onChange={(event) => setNewSiteName(event.target.value)}
-                className={controlClassName("min-h-11")}
               />
-            </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="booking-new-site-address"
-                className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-              >
-                {t("portal.bookingWizard.newSiteAddress")}
-              </label>
-              <input
+            </Field>
+            <Field
+              id="booking-new-site-address"
+              label={t("portal.bookingWizard.newSiteAddress")}
+              className="sm:col-span-2"
+            >
+              <Input
                 id="booking-new-site-address"
                 type="text"
                 name="newSiteAddress"
                 maxLength={500}
                 value={newSiteAddress}
                 onChange={(event) => setNewSiteAddress(event.target.value)}
-                className={controlClassName("min-h-11")}
               />
-            </div>
-            <div>
-              <label
-                htmlFor="booking-new-site-postal"
-                className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-              >
-                {t("portal.bookingWizard.newSitePostalCode")}
-              </label>
-              <input
+            </Field>
+            <Field
+              id="booking-new-site-postal"
+              label={t("portal.bookingWizard.newSitePostalCode")}
+            >
+              <Input
                 id="booking-new-site-postal"
                 type="text"
                 name="newSitePostalCode"
                 maxLength={120}
                 value={newSitePostalCode}
                 onChange={(event) => setNewSitePostalCode(event.target.value)}
-                className={controlClassName("min-h-11")}
               />
-            </div>
-            <div>
-              <label
-                htmlFor="booking-new-site-city"
-                className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-              >
-                {t("portal.bookingWizard.newSiteCity")}
-              </label>
-              <input
+            </Field>
+            <Field
+              id="booking-new-site-city"
+              label={t("portal.bookingWizard.newSiteCity")}
+            >
+              <Input
                 id="booking-new-site-city"
                 type="text"
                 name="newSiteCity"
                 maxLength={120}
                 value={newSiteCity}
                 onChange={(event) => setNewSiteCity(event.target.value)}
-                className={controlClassName("min-h-11")}
               />
-            </div>
+            </Field>
           </div>
         )}
         <input
@@ -284,18 +257,15 @@ export default function BookingForm({
       </fieldset>
 
       {/* STEG 2: TJENESTE */}
-      <fieldset className="space-y-3 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-4">
-        <legend className="px-1 text-sm font-bold text-[var(--ink,#101310)]">
+      <fieldset className="space-y-3 rounded-2xl border border-line bg-paper p-4">
+        <legend className="type-ui px-1 text-ink">
           {t("portal.bookingWizard.serviceStep")}
         </legend>
-        <div>
-          <label
-            htmlFor="booking-service"
-            className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-          >
-            {t("portal.bookingWizard.serviceLabel")}
-          </label>
-          <select
+        <Field
+          id="booking-service"
+          label={t("portal.bookingWizard.serviceLabel")}
+        >
+          <Select
             id="booking-service"
             name="serviceType"
             value={serviceType}
@@ -304,23 +274,20 @@ export default function BookingForm({
               setServiceType(next);
               if (!titleTouched) setTitle(serviceLabel(next));
             }}
-            className={controlClassName("min-h-11")}
           >
             {SERVICE_TYPES.map((type) => (
               <option key={type} value={type}>
                 {serviceLabel(type)}
               </option>
             ))}
-          </select>
-        </div>
-        <div>
-          <label
-            htmlFor="booking-title"
-            className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-          >
-            {t("portal.booking.titleLabel")}
-          </label>
-          <input
+          </Select>
+        </Field>
+        <Field
+          id="booking-title"
+          label={t("portal.booking.titleLabel")}
+          required
+        >
+          <Input
             id="booking-title"
             type="text"
             name="title"
@@ -332,16 +299,12 @@ export default function BookingForm({
               setTitle(event.target.value);
             }}
             placeholder={t("portal.booking.titlePlaceholder")}
-            className={controlClassName()}
           />
-        </div>
-        <div>
-          <label
-            htmlFor="booking-description"
-            className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-          >
-            {t("portal.booking.descriptionLabel")}
-          </label>
+        </Field>
+        <Field
+          id="booking-description"
+          label={t("portal.booking.descriptionLabel")}
+        >
           <MarkdownEditor
             key={formVersion}
             id="booking-description"
@@ -349,20 +312,16 @@ export default function BookingForm({
             rows={2}
             placeholder={t("portal.booking.descriptionPlaceholder")}
           />
-        </div>
-        <div>
-          <label
-            htmlFor="booking-equipment"
-            className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-          >
-            {t("portal.booking.equipmentLabel")}
-          </label>
-          <select
+        </Field>
+        <Field
+          id="booking-equipment"
+          label={t("portal.booking.equipmentLabel")}
+        >
+          <Select
             id="booking-equipment"
             name="equipmentId"
             value={equipmentId}
             onChange={(event) => setEquipmentId(event.target.value)}
-            className={controlClassName("min-h-11")}
           >
             <option value="">{t("portal.booking.equipmentNone")}</option>
             {equipment.map((item) => (
@@ -370,52 +329,47 @@ export default function BookingForm({
                 {item.label}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
       </fieldset>
 
       {/* STEG 3: ØNSKET DATO */}
-      <fieldset className="space-y-3 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-4">
-        <legend className="px-1 text-sm font-bold text-[var(--ink,#101310)]">
+      <fieldset className="space-y-3 rounded-2xl border border-line bg-paper p-4">
+        <legend className="type-ui px-1 text-ink">
           {t("portal.bookingWizard.dateStep")}
         </legend>
-        <label
-          htmlFor="booking-requested-date"
-          className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-        >
-          {t("portal.bookingWizard.dateLabel")}
-        </label>
-        <input
+        <Field
           id="booking-requested-date"
-          type="date"
-          name="requestedDate"
-          required
-          min={minDate}
-          max={horizonEnd}
-          value={requestedDate}
-          onChange={(event) => setRequestedDate(event.target.value)}
-          className={controlClassName("min-h-11")}
-        />
-        <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
-          {t("portal.bookingWizard.dateHint", {
+          label={t("portal.bookingWizard.dateLabel")}
+          hint={t("portal.bookingWizard.dateHint", {
             date: formatDateLocalized(minDate, locale),
             horizon: formatDateLocalized(horizonEnd, locale),
           })}
-        </p>
-        <p className="rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-xs font-bold leading-5 text-[var(--ink,#101310)]">
+          required
+        >
+          <Input
+            id="booking-requested-date"
+            type="date"
+            name="requestedDate"
+            required
+            min={minDate}
+            max={horizonEnd}
+            value={requestedDate}
+            onChange={(event) => setRequestedDate(event.target.value)}
+          />
+        </Field>
+        <p className="rounded-lg border border-line bg-surface px-3 py-2 text-xs font-bold leading-5 text-ink">
           {t("portal.bookingWizard.timeInDescription")}
         </p>
       </fieldset>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="booking-contact-name"
-            className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-          >
-            {t("portal.booking.contactNameLabel")}
-          </label>
-          <input
+        <Field
+          id="booking-contact-name"
+          label={t("portal.booking.contactNameLabel")}
+          required
+        >
+          <Input
             id="booking-contact-name"
             type="text"
             name="contactName"
@@ -424,17 +378,14 @@ export default function BookingForm({
             value={contactName}
             onChange={(event) => setContactName(event.target.value)}
             placeholder={t("portal.booking.contactNamePlaceholder")}
-            className={controlClassName("min-h-11")}
           />
-        </div>
-        <div>
-          <label
-            htmlFor="booking-contact-phone"
-            className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-          >
-            {t("portal.booking.contactPhoneLabel")}
-          </label>
-          <input
+        </Field>
+        <Field
+          id="booking-contact-phone"
+          label={t("portal.booking.contactPhoneLabel")}
+          required
+        >
+          <Input
             id="booking-contact-phone"
             type="tel"
             name="contactPhone"
@@ -443,9 +394,8 @@ export default function BookingForm({
             value={contactPhone}
             onChange={(event) => setContactPhone(event.target.value)}
             placeholder={t("portal.booking.contactPhonePlaceholder")}
-            className={controlClassName("min-h-11")}
           />
-        </div>
+        </Field>
       </div>
 
       <Button

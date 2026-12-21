@@ -1,6 +1,13 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
 import ValidatedForm from "@/components/forms/ValidatedForm";
+import ErrorBanner from "@/components/ErrorBanner";
+import SubmitButton from "@/components/SubmitButton";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import { buttonClassName } from "@/components/ui/Button";
 import { formatDateLocalized } from "@/lib/dates";
 
 type Policy = {
@@ -61,16 +68,6 @@ type Props = {
   addPriceItem: (formData: FormData) => Promise<void>;
   deletePriceItem: (formData: FormData) => Promise<void>;
 };
-
-const INPUT =
-  "min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm text-[var(--ink,#101310)]";
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]";
-const CARD =
-  "office-card space-y-4 p-4 sm:p-5";
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]";
-const MUTED = "text-xs text-[var(--muted,#62685f)]";
 
 function minuteToTime(minute: number): string {
   if (!Number.isFinite(minute) || minute <= 0) return "";
@@ -141,110 +138,79 @@ export default async function SlaSettingsTab({
 
   return (
     <div className="space-y-4">
-      {errorKey ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t(errorKey)}
-        </p>
-      ) : null}
+      {errorKey ? <ErrorBanner message={t(errorKey)} /> : null}
       {okKey ? (
         <p
           role="status"
-          className="rounded-xl border border-[#b9c99a] bg-[var(--success-surface,#eef7d6)] p-3 text-sm font-bold text-[var(--success-text,#283509)]"
+          className="type-ui rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] p-3 text-[var(--success-text,#283509)]"
         >
           {t(okKey)}
         </p>
       ) : null}
 
-      <section className={CARD} aria-labelledby="sla-policies-title">
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
         <div>
           <h2
             id="sla-policies-title"
-            className="flex items-center gap-2 text-base font-black"
+            className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]"
           >
             <Icon name="clock" className="h-4 w-4" />
             {t("settings.sla.sections.policies")}
           </h2>
-          <p className={`mt-1 ${MUTED}`}>
+          <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
             {t("settings.sla.sections.policiesHint")}
           </p>
         </div>
 
         <ValidatedForm action={savePolicy} className="grid gap-3 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label htmlFor="sla-name" className={LABEL}>
-              {t("settings.sla.policy.name")}
-            </label>
-            <input
-              id="sla-name"
-              name="name"
-              required
-              maxLength={200}
-              className={INPUT}
-            />
-          </div>
-          <div>
-            <label htmlFor="sla-department" className={LABEL}>
-              {t("settings.sla.policy.department")}
-            </label>
-            <select
-              id="sla-department"
-              name="departmentId"
-              defaultValue=""
-              className={INPUT}
-            >
+          <Field
+            label={t("settings.sla.policy.name")}
+            required
+            className="sm:col-span-2"
+          >
+            <Input name="name" required maxLength={200} />
+          </Field>
+          <Field label={t("settings.sla.policy.department")}>
+            <Select name="departmentId" defaultValue="">
               <option value="">{t("settings.sla.policy.global")}</option>
               {departments.map((department) => (
                 <option key={department.id} value={department.id}>
                   {department.name}
                 </option>
               ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="sla-active" className={LABEL}>
+            </Select>
+          </Field>
+          <div className="flex items-end">
+            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+              <input
+                name="isActive"
+                type="checkbox"
+                defaultChecked
+                className="h-5 w-5"
+              />
               {t("settings.sla.policy.active")}
             </label>
-            <input
-              id="sla-active"
-              name="isActive"
-              type="checkbox"
-              defaultChecked
-              className="h-11 w-11"
-            />
           </div>
-          <div>
-            <label htmlFor="sla-response" className={LABEL}>
-              {t("settings.sla.policy.responseMinutes")}
-            </label>
-            <input
-              id="sla-response"
+          <Field label={t("settings.sla.policy.responseMinutes")} required>
+            <Input
               name="responseMinutes"
               type="number"
               min={1}
               max={43200}
               required
               defaultValue={240}
-              className={INPUT}
             />
-          </div>
-          <div>
-            <label htmlFor="sla-resolution" className={LABEL}>
-              {t("settings.sla.policy.resolutionMinutes")}
-            </label>
-            <input
-              id="sla-resolution"
+          </Field>
+          <Field label={t("settings.sla.policy.resolutionMinutes")} required>
+            <Input
               name="resolutionMinutes"
               type="number"
               min={1}
               max={43200}
               required
               defaultValue={1440}
-              className={INPUT}
             />
-          </div>
+          </Field>
           <label className="flex min-h-11 items-center gap-2 text-sm font-bold sm:col-span-2">
             <input
               type="checkbox"
@@ -255,15 +221,20 @@ export default async function SlaSettingsTab({
             {t("settings.sla.policy.businessHoursOnly")}
           </label>
           <div className="sm:col-span-2">
-            <button type="submit" className={BUTTON}>
+            <SubmitButton
+              pendingLabel={t("settings.sla.policy.create")}
+              className={buttonClassName({ variant: "primary" })}
+            >
               <Icon name="plus" className="h-4 w-4" />
               {t("settings.sla.policy.create")}
-            </button>
+            </SubmitButton>
           </div>
         </ValidatedForm>
 
         {policies.length === 0 ? (
-          <p className={MUTED}>{t("settings.sla.policy.empty")}</p>
+          <p className="type-meta text-[var(--muted,#62685f)]">
+            {t("settings.sla.policy.empty")}
+          </p>
         ) : (
           <div className="space-y-2">
             {policies.map((policy) => (
@@ -271,20 +242,20 @@ export default async function SlaSettingsTab({
                 key={policy.id}
                 className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3"
               >
-                <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 text-sm font-bold">
+                <summary className="type-ui flex min-h-11 cursor-pointer flex-wrap items-center gap-2">
                   <span>{policy.name}</span>
                   <span
                     className={`rounded-full border px-2 py-0.5 text-2xs font-black uppercase ${
                       policy.isActive
                         ? "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)]"
-                        : "border-[#e4c98f] bg-[var(--warning-surface,#fdf5e4)] text-[#6b4808]"
+                        : "border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)]"
                     }`}
                   >
                     {policy.isActive
                       ? t("settings.sla.policy.activeLabel")
                       : t("settings.sla.policy.inactiveLabel")}
                   </span>
-                  <span className={MUTED}>
+                  <span className="type-meta text-[var(--muted,#62685f)]">
                     {t("settings.sla.policy.linked", {
                       contracts: policy._count.contracts,
                       clocks: policy._count.clocks,
@@ -296,34 +267,22 @@ export default async function SlaSettingsTab({
                   className="mt-3 grid gap-3 sm:grid-cols-2"
                 >
                   <input type="hidden" name="id" value={policy.id} />
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor={`sla-name-${policy.id}`}
-                      className={LABEL}
-                    >
-                      {t("settings.sla.policy.name")}
-                    </label>
-                    <input
-                      id={`sla-name-${policy.id}`}
+                  <Field
+                    label={t("settings.sla.policy.name")}
+                    required
+                    className="sm:col-span-2"
+                  >
+                    <Input
                       name="name"
                       required
                       maxLength={200}
                       defaultValue={policy.name}
-                      className={INPUT}
                     />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`sla-department-${policy.id}`}
-                      className={LABEL}
-                    >
-                      {t("settings.sla.policy.department")}
-                    </label>
-                    <select
-                      id={`sla-department-${policy.id}`}
+                  </Field>
+                  <Field label={t("settings.sla.policy.department")}>
+                    <Select
                       name="departmentId"
                       defaultValue={policy.departmentId ?? ""}
-                      className={INPUT}
                     >
                       <option value="">
                         {t("settings.sla.policy.global")}
@@ -333,8 +292,8 @@ export default async function SlaSettingsTab({
                           {department.name}
                         </option>
                       ))}
-                    </select>
-                  </div>
+                    </Select>
+                  </Field>
                   <div className="flex items-end">
                     <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
                       <input
@@ -346,42 +305,26 @@ export default async function SlaSettingsTab({
                       {t("settings.sla.policy.active")}
                     </label>
                   </div>
-                  <div>
-                    <label
-                      htmlFor={`sla-response-${policy.id}`}
-                      className={LABEL}
-                    >
-                      {t("settings.sla.policy.responseMinutes")}
-                    </label>
-                    <input
-                      id={`sla-response-${policy.id}`}
+                  <Field label={t("settings.sla.policy.responseMinutes")} required>
+                    <Input
                       name="responseMinutes"
                       type="number"
                       min={1}
                       max={43200}
                       required
                       defaultValue={policy.responseMinutes}
-                      className={INPUT}
                     />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`sla-resolution-${policy.id}`}
-                      className={LABEL}
-                    >
-                      {t("settings.sla.policy.resolutionMinutes")}
-                    </label>
-                    <input
-                      id={`sla-resolution-${policy.id}`}
+                  </Field>
+                  <Field label={t("settings.sla.policy.resolutionMinutes")} required>
+                    <Input
                       name="resolutionMinutes"
                       type="number"
                       min={1}
                       max={43200}
                       required
                       defaultValue={policy.resolutionMinutes}
-                      className={INPUT}
                     />
-                  </div>
+                  </Field>
                   <label className="flex min-h-11 items-center gap-2 text-sm font-bold sm:col-span-2">
                     <input
                       type="checkbox"
@@ -392,15 +335,18 @@ export default async function SlaSettingsTab({
                     {t("settings.sla.policy.businessHoursOnly")}
                   </label>
                   <div className="flex flex-wrap gap-2 sm:col-span-2">
-                    <button type="submit" className={BUTTON}>
+                    <SubmitButton
+                      pendingLabel={t("save")}
+                      className={buttonClassName({ variant: "secondary" })}
+                    >
                       <Icon name="check" className="h-4 w-4" />
                       {t("save")}
-                    </button>
+                    </SubmitButton>
                     {policy.isActive ? (
                       <button
                         type="submit"
                         formAction={deactivatePolicy}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]"
+                        className={buttonClassName({ variant: "danger-outline" })}
                       >
                         <Icon name="close" className="h-4 w-4" />
                         {t("settings.sla.policy.deactivate")}
@@ -412,42 +358,43 @@ export default async function SlaSettingsTab({
             ))}
           </div>
         )}
-      </section>
+      </Card>
 
-      <section className={CARD} aria-labelledby="sla-hours-title">
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
         <div>
           <h2
             id="sla-hours-title"
-            className="flex items-center gap-2 text-base font-black"
+            className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]"
           >
             <Icon name="calendar" className="h-4 w-4" />
             {t("settings.sla.sections.hours")}
           </h2>
-          <p className={`mt-1 ${MUTED}`}>
+          <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
             {t("settings.sla.sections.hoursHint")}
           </p>
         </div>
 
         <form method="get" className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="tab" value="sla" />
-          <div className="min-w-56 flex-1">
-            <label htmlFor="hours-department" className={LABEL}>
-              {t("settings.sla.hours.department")}
-            </label>
-            <select
-              id="hours-department"
+          <Field
+            label={t("settings.sla.hours.department")}
+            className="min-w-56 flex-1"
+          >
+            <Select
               name="department"
               defaultValue={departmentId ?? ""}
-              className={INPUT}
             >
               {departments.map((department) => (
                 <option key={department.id} value={department.id}>
                   {department.name}
                 </option>
               ))}
-            </select>
-          </div>
-          <button type="submit" className={BUTTON}>
+            </Select>
+          </Field>
+          <button
+            type="submit"
+            className={buttonClassName({ variant: "secondary" })}
+          >
             {t("settings.sla.hours.show")}
           </button>
         </form>
@@ -466,39 +413,23 @@ export default async function SlaSettingsTab({
                   key={weekday}
                   className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(6rem,1fr)_auto_auto_auto]"
                 >
-                  <span className="min-h-11 py-3 text-sm font-bold">
+                  <span className="type-ui min-h-11 py-3 text-[var(--ink,#101310)]">
                     {t(`settings.sla.weekdays.${weekday}`)}
                   </span>
-                  <div>
-                    <label
-                      htmlFor={`open-${weekday}`}
-                      className={LABEL}
-                    >
-                      {t("settings.sla.hours.open")}
-                    </label>
-                    <input
-                      id={`open-${weekday}`}
+                  <Field label={t("settings.sla.hours.open")}>
+                    <Input
                       name={`open-${weekday}`}
                       type="time"
                       defaultValue={minuteToTime(openMinute) || "08:00"}
-                      className={INPUT}
                     />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={`close-${weekday}`}
-                      className={LABEL}
-                    >
-                      {t("settings.sla.hours.close")}
-                    </label>
-                    <input
-                      id={`close-${weekday}`}
+                  </Field>
+                  <Field label={t("settings.sla.hours.close")}>
+                    <Input
                       name={`close-${weekday}`}
                       type="time"
                       defaultValue={minuteToTime(closeMinute) || "16:00"}
-                      className={INPUT}
                     />
-                  </div>
+                  </Field>
                   <label className="flex min-h-11 items-center gap-2 pb-2 text-xs font-bold">
                     <input
                       type="checkbox"
@@ -511,12 +442,15 @@ export default async function SlaSettingsTab({
                 </div>
               );
             })}
-            <button type="submit" className={BUTTON}>
+            <SubmitButton
+              pendingLabel={t("settings.sla.hours.save")}
+              className={buttonClassName({ variant: "primary" })}
+            >
               <Icon name="check" className="h-4 w-4" />
               {t("settings.sla.hours.save")}
-            </button>
+            </SubmitButton>
             {selectedDepartment ? (
-              <p className={MUTED}>
+              <p className="type-meta text-[var(--muted,#62685f)]">
                 {t("settings.sla.hours.forDepartment", {
                   department: selectedDepartment.name,
                 })}
@@ -524,78 +458,55 @@ export default async function SlaSettingsTab({
             ) : null}
           </ValidatedForm>
         ) : null}
-      </section>
+      </Card>
 
-      <section className={CARD} aria-labelledby="sla-holidays-title">
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
         <div>
           <h2
             id="sla-holidays-title"
-            className="flex items-center gap-2 text-base font-black"
+            className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]"
           >
             <Icon name="flag" className="h-4 w-4" />
             {t("settings.sla.sections.holidays")}
           </h2>
-          <p className={`mt-1 ${MUTED}`}>
+          <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
             {t("settings.sla.sections.holidaysHint")}
           </p>
         </div>
 
         <ValidatedForm
           action={saveHoliday}
-          className="grid gap-3 sm:grid-cols-[1fr_1.5fr_1fr_auto]"
+          className="grid gap-3 sm:grid-cols-[1fr_1.5fr_1fr_auto] sm:items-end"
         >
-          <div>
-            <label htmlFor="holiday-date" className={LABEL}>
-              {t("settings.sla.holidays.date")}
-            </label>
-            <input
-              id="holiday-date"
-              name="date"
-              type="date"
-              required
-              className={INPUT}
-            />
-          </div>
-          <div>
-            <label htmlFor="holiday-name" className={LABEL}>
-              {t("settings.sla.holidays.name")}
-            </label>
-            <input
-              id="holiday-name"
-              name="name"
-              required
-              maxLength={200}
-              className={INPUT}
-            />
-          </div>
-          <div>
-            <label htmlFor="holiday-department" className={LABEL}>
-              {t("settings.sla.holidays.department")}
-            </label>
-            <select
-              id="holiday-department"
-              name="departmentId"
-              defaultValue=""
-              className={INPUT}
-            >
+          <Field label={t("settings.sla.holidays.date")} required>
+            <Input name="date" type="date" required />
+          </Field>
+          <Field label={t("settings.sla.holidays.name")} required>
+            <Input name="name" required maxLength={200} />
+          </Field>
+          <Field label={t("settings.sla.holidays.department")}>
+            <Select name="departmentId" defaultValue="">
               <option value="">{t("settings.sla.holidays.global")}</option>
               {departments.map((department) => (
                 <option key={department.id} value={department.id}>
                   {department.name}
                 </option>
               ))}
-            </select>
-          </div>
-          <div className="flex items-end">
-            <button type="submit" className={BUTTON}>
-              <Icon name="plus" className="h-4 w-4" />
-              {t("settings.sla.holidays.add")}
-            </button>
-          </div>
+            </Select>
+          </Field>
+          <SubmitButton
+            pendingLabel={t("settings.sla.holidays.add")}
+            className={buttonClassName({ variant: "primary" })}
+          >
+            <Icon name="plus" className="h-4 w-4" />
+            {t("settings.sla.holidays.add")}
+          </SubmitButton>
         </ValidatedForm>
 
         {holidays.length === 0 ? (
-          <p className={MUTED}>{t("settings.sla.holidays.empty")}</p>
+          <p className="type-meta text-[var(--muted,#62685f)]">
+            {t("settings.sla.holidays.empty")}
+          </p>
         ) : (
           <ul className="divide-y divide-[var(--line,#dedcd1)]">
             {holidays.map((holiday) => (
@@ -610,7 +521,7 @@ export default async function SlaSettingsTab({
                     })}
                   </span>{" "}
                   {holiday.name}
-                  <span className={MUTED}>
+                  <span className="type-meta text-[var(--muted,#62685f)]">
                     {" "}
                     ·{" "}
                     {holiday.department?.name ??
@@ -621,7 +532,10 @@ export default async function SlaSettingsTab({
                   <input type="hidden" name="id" value={holiday.id} />
                   <button
                     type="submit"
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]"
+                    className={buttonClassName({
+                      variant: "danger-outline",
+                      size: "sm",
+                    })}
                   >
                     <Icon name="trash" className="h-4 w-4" />
                     {t("delete")}
@@ -631,44 +545,44 @@ export default async function SlaSettingsTab({
             ))}
           </ul>
         )}
-      </section>
+      </Card>
 
       {canManageContracts ? (
-        <section className={CARD} aria-labelledby="sla-prices-title">
+        <Card as="section" className="space-y-4 p-4 sm:p-5">
           <div>
             <h2
               id="sla-prices-title"
-              className="flex items-center gap-2 text-base font-black"
+              className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]"
             >
               <Icon name="file" className="h-4 w-4" />
               {t("settings.sla.sections.priceLists")}
             </h2>
-            <p className={`mt-1 ${MUTED}`}>
+            <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
               {t("settings.sla.priceLists.referenceOnly")}
             </p>
           </div>
 
           <ValidatedForm action={createPriceList} className="flex flex-wrap items-end gap-2">
-            <div className="min-w-56 flex-1">
-              <label htmlFor="price-list-name" className={LABEL}>
-                {t("settings.sla.priceLists.name")}
-              </label>
-              <input
-                id="price-list-name"
-                name="name"
-                required
-                maxLength={200}
-                className={INPUT}
-              />
-            </div>
-            <button type="submit" className={BUTTON}>
+            <Field
+              label={t("settings.sla.priceLists.name")}
+              required
+              className="min-w-56 flex-1"
+            >
+              <Input name="name" required maxLength={200} />
+            </Field>
+            <SubmitButton
+              pendingLabel={t("settings.sla.priceLists.create")}
+              className={buttonClassName({ variant: "primary" })}
+            >
               <Icon name="plus" className="h-4 w-4" />
               {t("settings.sla.priceLists.create")}
-            </button>
+            </SubmitButton>
           </ValidatedForm>
 
           {priceLists.length === 0 ? (
-            <p className={MUTED}>{t("settings.sla.priceLists.empty")}</p>
+            <p className="type-meta text-[var(--muted,#62685f)]">
+              {t("settings.sla.priceLists.empty")}
+            </p>
           ) : (
             <div className="space-y-3">
               {priceLists.map((list) => (
@@ -676,54 +590,51 @@ export default async function SlaSettingsTab({
                   key={list.id}
                   className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3"
                 >
-                  <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 text-sm font-bold">
+                  <summary className="type-ui flex min-h-11 cursor-pointer flex-wrap items-center gap-2">
                     {list.name}
-                    <span className={MUTED}>
+                    <span className="type-meta text-[var(--muted,#62685f)]">
                       {t("settings.sla.priceLists.linked", {
                         count: list._count.contracts,
                       })}
                     </span>
                   </summary>
                   {list.items.length === 0 ? (
-                    <p className={`mt-2 ${MUTED}`}>
+                    <p className="type-meta mt-2 text-[var(--muted,#62685f)]">
                       {t("settings.sla.priceLists.noItems")}
                     </p>
                   ) : (
                     <div className="mt-2 overflow-x-auto">
-                      <table className="w-full text-left text-xs">
+                      <table className="office-table">
                         <thead>
-                          <tr className="border-b border-[var(--line,#dedcd1)]">
-                            <th className="py-1">
+                          <tr>
+                            <th scope="col">
                               {t("settings.sla.priceLists.code")}
                             </th>
-                            <th className="py-1">
+                            <th scope="col">
                               {t("settings.sla.priceLists.label")}
                             </th>
-                            <th className="py-1">
+                            <th scope="col">
                               {t("settings.sla.priceLists.unit")}
                             </th>
-                            <th className="py-1">
+                            <th scope="col">
                               {t("settings.sla.priceLists.amount")}
                             </th>
-                            <th className="py-1" />
+                            <th scope="col" />
                           </tr>
                         </thead>
                         <tbody>
                           {list.items.map((item) => (
-                            <tr
-                              key={item.id}
-                              className="border-b border-[var(--line,#dedcd1)]"
-                            >
-                              <td className="py-1.5 font-mono">{item.code}</td>
-                              <td className="py-1.5">{item.label}</td>
-                              <td className="py-1.5">{item.unit}</td>
-                              <td className="py-1.5 tabular-nums">
+                            <tr key={item.id}>
+                              <td className="font-mono">{item.code}</td>
+                              <td>{item.label}</td>
+                              <td>{item.unit}</td>
+                              <td className="type-tabular">
                                 {Number(item.amount.toString()).toLocaleString(
                                   locale,
                                   { minimumFractionDigits: 2 },
                                 )}
                               </td>
-                              <td className="py-1.5 text-right">
+                              <td className="text-right">
                                 <form action={deletePriceItem}>
                                   <input
                                     type="hidden"
@@ -737,7 +648,10 @@ export default async function SlaSettingsTab({
                                   />
                                   <button
                                     type="submit"
-                                    className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[var(--risk-text,#b42318)]"
+                                    className={buttonClassName({
+                                      variant: "danger-outline",
+                                      size: "sm",
+                                    })}
                                   >
                                     <Icon name="trash" className="h-3.5 w-3.5" />
                                     {t("delete")}
@@ -753,83 +667,40 @@ export default async function SlaSettingsTab({
 
                   <ValidatedForm
                     action={addPriceItem}
-                    className="mt-3 grid gap-2 sm:grid-cols-[0.7fr_1.6fr_0.7fr_0.7fr_auto]"
+                    className="mt-3 grid gap-2 sm:grid-cols-[0.7fr_1.6fr_0.7fr_0.7fr_auto] sm:items-end"
                   >
                     <input type="hidden" name="priceListId" value={list.id} />
-                    <div>
-                      <label
-                        htmlFor={`item-code-${list.id}`}
-                        className={LABEL}
-                      >
-                        {t("settings.sla.priceLists.code")}
-                      </label>
-                      <input
-                        id={`item-code-${list.id}`}
-                        name="code"
-                        required
-                        maxLength={60}
-                        className={INPUT}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`item-label-${list.id}`}
-                        className={LABEL}
-                      >
-                        {t("settings.sla.priceLists.label")}
-                      </label>
-                      <input
-                        id={`item-label-${list.id}`}
-                        name="label"
-                        required
-                        maxLength={200}
-                        className={INPUT}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`item-unit-${list.id}`}
-                        className={LABEL}
-                      >
-                        {t("settings.sla.priceLists.unit")}
-                      </label>
-                      <input
-                        id={`item-unit-${list.id}`}
-                        name="unit"
-                        required
-                        maxLength={30}
-                        className={INPUT}
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={`item-amount-${list.id}`}
-                        className={LABEL}
-                      >
-                        {t("settings.sla.priceLists.amount")}
-                      </label>
-                      <input
-                        id={`item-amount-${list.id}`}
+                    <Field label={t("settings.sla.priceLists.code")} required>
+                      <Input name="code" required maxLength={60} />
+                    </Field>
+                    <Field label={t("settings.sla.priceLists.label")} required>
+                      <Input name="label" required maxLength={200} />
+                    </Field>
+                    <Field label={t("settings.sla.priceLists.unit")} required>
+                      <Input name="unit" required maxLength={30} />
+                    </Field>
+                    <Field label={t("settings.sla.priceLists.amount")} required>
+                      <Input
                         name="amount"
                         type="number"
                         min={0}
                         step="0.01"
                         required
-                        className={INPUT}
                       />
-                    </div>
-                    <div className="flex items-end">
-                      <button type="submit" className={BUTTON}>
-                        <Icon name="plus" className="h-4 w-4" />
-                        {t("settings.sla.priceLists.addItem")}
-                      </button>
-                    </div>
+                    </Field>
+                    <SubmitButton
+                      pendingLabel={t("settings.sla.priceLists.addItem")}
+                      className={buttonClassName({ variant: "secondary" })}
+                    >
+                      <Icon name="plus" className="h-4 w-4" />
+                      {t("settings.sla.priceLists.addItem")}
+                    </SubmitButton>
                   </ValidatedForm>
                 </details>
               ))}
             </div>
           )}
-        </section>
+        </Card>
       ) : null}
     </div>
   );

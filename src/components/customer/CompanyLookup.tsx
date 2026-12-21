@@ -13,8 +13,9 @@ import {
   type CompanyRecord,
 } from "@/lib/brreg";
 import Icon from "@/components/icons";
+import ErrorBanner from "@/components/ErrorBanner";
+import { Input } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
-import { CUSTOMER_CONTROL } from "./customerStyles";
 
 type LookupFailure = Exclude<CompanyLookupState["status"], "found">;
 
@@ -244,14 +245,14 @@ export default function CompanyLookup({
               name="search"
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted,#62685f)]"
             />
-            <input
+            <Input
               type="search"
               value={nameQuery}
               onChange={handleQueryChange}
               onKeyDown={handleQueryKeyDown}
               aria-label={t("customers.lookup.searchPlaceholder")}
               placeholder={t("customers.lookup.searchPlaceholder")}
-              className={`${CUSTOMER_CONTROL} py-1.5 pl-9 text-sm`}
+              className="pl-9"
             />
           </div>
           <button
@@ -279,14 +280,14 @@ export default function CompanyLookup({
           )}
 
           {searchState?.status === "unavailable" && (
-            <p className="flex items-start gap-1.5 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]">
-              <Icon name="alert" className="mt-px h-3.5 w-3.5 shrink-0" />
-              {t("customers.lookup.searchUnavailable")}
-            </p>
+            <ErrorBanner
+              message={t("customers.lookup.searchUnavailable")}
+              autoFocus={false}
+            />
           )}
 
           {searchEmpty && (
-            <p className="flex items-start gap-1.5 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-xs font-bold text-[var(--muted,#62685f)]">
+            <p className="type-meta flex items-start gap-1.5 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-[var(--muted,#62685f)]">
               <Icon name="search" className="mt-px h-3.5 w-3.5 shrink-0" />
               {t("customers.lookup.searchEmpty")}
             </p>
@@ -300,10 +301,10 @@ export default function CompanyLookup({
                   className="flex items-start justify-between gap-2 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2"
                 >
                   <div className="min-w-0">
-                    <span className="block truncate text-xs font-bold text-[var(--ink,#101310)]">
+                    <span className="type-ui block truncate text-[var(--ink,#101310)]">
                       {company.name}
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-[var(--muted,#62685f)]">
+                    <span className="type-micro mt-0.5 block text-[var(--muted,#62685f)]">
                       {[
                         company.orgNumber,
                         company.organisationForm,
@@ -313,7 +314,7 @@ export default function CompanyLookup({
                         .join(" · ")}
                     </span>
                     {(company.bankrupt || company.underLiquidation) && (
-                      <span className="mt-0.5 flex items-start gap-1 text-[11px] font-bold text-[var(--warning-text,#7a4f0c)]">
+                      <span className="type-micro mt-0.5 flex items-start gap-1 text-[var(--warning-text,#7a4f0c)]">
                         <Icon name="alert" className="mt-px h-3 w-3 shrink-0" />
                         {company.bankrupt
                           ? t("customers.lookup.bankrupt")
@@ -356,7 +357,7 @@ export default function CompanyLookup({
             : t("customers.lookup.button")}
         </button>
         {/* Krediteringen skal alltid være synlig, også før et oppslag. */}
-        <span className="text-[11px] font-medium text-[var(--muted,#62685f)]">
+        <span className="type-micro text-[var(--muted,#62685f)]">
           {t("customers.lookup.source")}
         </span>
       </div>
@@ -384,16 +385,14 @@ export default function CompanyLookup({
         )}
 
         {failure && (
-          <p
-            className={`flex items-start gap-1.5 rounded-xl px-3 py-2 text-xs font-bold ${
-              failureIsError
-                ? "border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
-                : "border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--muted,#62685f)]"
-            }`}
-          >
-            <Icon name="alert" className="mt-px h-3.5 w-3.5 shrink-0" />
-            {t(FAILURE_KEYS[failure])}
-          </p>
+          failureIsError ? (
+            <ErrorBanner message={t(FAILURE_KEYS[failure])} autoFocus={false} />
+          ) : (
+            <p className="type-meta flex items-start gap-1.5 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-[var(--muted,#62685f)]">
+              <Icon name="alert" className="mt-px h-3.5 w-3.5 shrink-0" />
+              {t(FAILURE_KEYS[failure])}
+            </p>
+          )
         )}
       </div>
     </div>

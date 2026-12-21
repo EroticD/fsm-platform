@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
+import Card from "@/components/ui/Card";
+import EmptyState from "@/components/EmptyState";
 import type { SearchAnalytics } from "@/server/search-analytics";
 import { formatDateLocalized } from "@/lib/dates";
 import {
@@ -18,9 +20,8 @@ type SearchAnalyticsViewProps = {
   selectedDays: SearchAnalyticsDays;
 };
 
-const CARD = "office-card p-4 sm:p-6";
 const CHIP =
-  "inline-flex min-h-11 items-center rounded-[10px] border px-4 py-2 text-xs font-bold transition";
+  "type-ui inline-flex min-h-11 items-center rounded-[10px] border px-4 py-2 transition";
 const MUTED = "text-[var(--muted,#62685f)]";
 
 export default async function SearchAnalyticsView({
@@ -35,7 +36,7 @@ export default async function SearchAnalyticsView({
   return (
     <div className="space-y-5">
       <nav aria-label={t("searchAdmin.period")} className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+        <span className="type-eyebrow text-[var(--muted,#62685f)]">
           {t("searchAdmin.period")}:
         </span>
         {SEARCH_ANALYTICS_DAY_OPTIONS.map((days) => {
@@ -57,9 +58,9 @@ export default async function SearchAnalyticsView({
         })}
       </nav>
 
-      <aside
+      <Card
         aria-labelledby="search-analytics-privacy-title"
-        className="office-card relative overflow-hidden p-4 pl-5 sm:p-5 sm:pl-6"
+        className="relative overflow-hidden p-4 pl-5 sm:p-5 sm:pl-6"
       >
         <span
           aria-hidden="true"
@@ -67,28 +68,22 @@ export default async function SearchAnalyticsView({
         />
         <h2
           id="search-analytics-privacy-title"
-          className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink,#101310)]"
+          className="type-ui flex items-center gap-2 text-[var(--ink,#101310)]"
         >
           <Icon name="shield" className="h-4 w-4 shrink-0" />
           {t("searchAdmin.privacyTitle")}
         </h2>
-        <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
           {t("searchAdmin.privacyBody")}
         </p>
-      </aside>
+      </Card>
 
       {data.totalSearches === 0 ? (
-        <div className={`${CARD} text-center`}>
-          <p className="flex justify-center text-[var(--muted,#62685f)]" aria-hidden="true">
-            <Icon name="search" className="h-8 w-8" />
-          </p>
-          <h2 className="mt-3 text-lg font-extrabold text-[var(--ink,#101310)]">
-            {t("searchAdmin.empty.title")}
-          </h2>
-          <p className="mx-auto mt-2 max-w-xl text-sm text-[var(--muted,#62685f)]">
-            {t("searchAdmin.empty.body")}
-          </p>
-        </div>
+        <EmptyState
+          icon={<Icon name="search" className="h-6 w-6" />}
+          title={t("searchAdmin.empty.title")}
+          description={t("searchAdmin.empty.body")}
+        />
       ) : (
         <>
           <section aria-label={t("searchAdmin.stats.total")}>
@@ -99,24 +94,24 @@ export default async function SearchAnalyticsView({
                 { label: t("searchAdmin.stats.zeroResultRate"), value: formatSearchRate(rate, locale), accent: "bg-[var(--line,#dedcd1)]" },
                 { label: t("searchAdmin.stats.averageLatency"), value: formatSearchLatency(data.averageLatencyMs, locale), accent: "bg-[var(--ink,#101310)]" },
               ].map((stat) => (
-                <div key={stat.label} className="office-card relative overflow-hidden p-4">
+                <Card key={stat.label} className="relative overflow-hidden p-4">
                   <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${stat.accent}`} />
-                  <p className="text-xs font-bold uppercase leading-4 tracking-[0.08em] text-[var(--muted,#62685f)]">
+                  <p className="type-eyebrow text-[var(--muted,#62685f)]">
                     {stat.label}
                   </p>
-                  <p className="mt-2 text-2xl font-extrabold leading-none tracking-tight text-[var(--ink,#101310)] tabular-nums sm:text-3xl">
+                  <p className="type-title-2 type-tabular mt-2 text-[var(--ink,#101310)]">
                     {stat.value}
                   </p>
-                </div>
+                </Card>
               ))}
             </div>
           </section>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <section className={CARD} aria-labelledby="search-analytics-top-title">
+            <Card as="section" className="p-4 sm:p-6" aria-labelledby="search-analytics-top-title">
               <h2
                 id="search-analytics-top-title"
-                className="text-base font-extrabold text-[var(--ink,#101310)]"
+                className="type-title-3 text-[var(--ink,#101310)]"
               >
                 {t("searchAdmin.topQueries.title")}
               </h2>
@@ -154,12 +149,12 @@ export default async function SearchAnalyticsView({
                   </table>
                 </div>
               )}
-            </section>
+            </Card>
 
-            <section className={CARD} aria-labelledby="search-analytics-zero-title">
+            <Card as="section" className="p-4 sm:p-6" aria-labelledby="search-analytics-zero-title">
               <h2
                 id="search-analytics-zero-title"
-                className="text-base font-extrabold text-[var(--ink,#101310)]"
+                className="type-title-3 text-[var(--ink,#101310)]"
               >
                 {t("searchAdmin.topZeroQueries.title")}
               </h2>
@@ -197,13 +192,13 @@ export default async function SearchAnalyticsView({
                   </table>
                 </div>
               )}
-            </section>
+            </Card>
           </div>
 
-          <section className={CARD} aria-labelledby="search-analytics-daily-title">
+          <Card as="section" className="p-4 sm:p-6" aria-labelledby="search-analytics-daily-title">
             <h2
               id="search-analytics-daily-title"
-              className="text-base font-extrabold text-[var(--ink,#101310)]"
+              className="type-title-3 text-[var(--ink,#101310)]"
             >
               {t("searchAdmin.daily.title")}
             </h2>
@@ -312,7 +307,7 @@ export default async function SearchAnalyticsView({
                 </li>
               ))}
             </ul>
-          </section>
+          </Card>
         </>
       )}
     </div>

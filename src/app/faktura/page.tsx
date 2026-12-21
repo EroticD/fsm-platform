@@ -7,6 +7,9 @@ import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import Card from "@/components/ui/Card";
 import { buttonClassName } from "@/components/ui/Button";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 import EmptyState from "@/components/EmptyState";
 import StatusBadge from "@/components/StatusBadge";
 import Pagination, { clampPage, paginationLabels } from "@/components/Pagination";
@@ -182,32 +185,24 @@ export default async function InvoicesPage({
 
       <Card className="p-3 sm:p-4">
         <form method="get" className="flex flex-wrap items-end gap-2">
-          <label className="min-w-56 flex-1">
-            <span className="type-eyebrow mb-1 block text-[var(--muted,#62685f)]">
-              {t("invoicing.list.search")}
-            </span>
-            <input
+          <Field label={t("invoicing.list.search")} className="min-w-56 flex-1">
+            <Input
               name="q"
               defaultValue={query}
               placeholder={t("invoicing.list.searchPlaceholder")}
-              className="min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
             />
-          </label>
-          <label>
-            <span className="type-eyebrow mb-1 block text-[var(--muted,#62685f)]">
-              {t("invoicing.list.status")}
-            </span>
-            <select
+          </Field>
+          <Field label={t("invoicing.list.status")}>
+            <Select
               name="status"
               defaultValue={status ?? ""}
-              className="min-h-11 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
             >
               <option value="">{t("invoicing.list.allStatuses")}</option>
               {INVOICE_STATUSES.map((value) => (
                 <option key={value} value={value}>{statusLabel(value)}</option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </Field>
           <label className="type-ui flex min-h-11 items-center gap-2 text-[var(--ink,#101310)]">
             <input type="checkbox" name="forfalt" value="1" defaultChecked={overdue} className="h-5 w-5" />
             {t("invoicing.list.overdue")}

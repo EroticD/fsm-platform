@@ -58,7 +58,7 @@ export default function PortalSectionNav({
   }, [sections]);
 
   return (
-    <div className="sticky top-2 z-30 mt-6 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-1 shadow-[0_2px_10px_rgba(20,17,11,0.06)] backdrop-blur">
+    <div className="sticky top-2 z-30 mt-6 rounded-full border border-line bg-surface p-1 shadow-card backdrop-blur">
       <nav
         aria-label={t("portal.sectionNav.label")}
         className="flex gap-1 overflow-x-auto overscroll-x-contain px-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -71,10 +71,10 @@ export default function PortalSectionNav({
               href={`#${section.id}`}
               onClick={() => setActive(section.id)}
               aria-current={isActive ? "location" : undefined}
-              className={`flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm font-bold transition-colors ${
+              className={`type-ui flex min-h-11 shrink-0 items-center rounded-full border px-4 transition-colors ${
                 isActive
-                  ? "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)] shadow-[1px_1px_0_var(--ink,#101310)]"
-                  : "border-transparent text-[var(--muted,#62685f)] hover:bg-[var(--paper,#f2efe6)] hover:text-[var(--ink,#101310)]"
+                  ? "border-ink bg-ink text-paper"
+                  : "border-transparent text-muted hover:bg-paper hover:text-ink"
               }`}
             >
               {t(`portal.sectionNav.${section.labelKey}`)}

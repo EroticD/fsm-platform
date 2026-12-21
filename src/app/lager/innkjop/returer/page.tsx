@@ -19,11 +19,18 @@ import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import Icon from "@/components/icons";
 import ReturnLinesEditor from "@/components/purchasing/ReturnLinesEditor";
+import {
+  SUPPLIER_RETURN_BADGE_STATUS,
+  sectionTitle,
+  successNotice,
+} from "../../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -92,7 +99,7 @@ export default async function SupplierReturnsPage({
       />
 
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("purchasing.common.saved")}
         </p>
       )}
@@ -100,7 +107,7 @@ export default async function SupplierReturnsPage({
 
       {canManage && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("purchasing.returns.create.title")}</h2>
+          <h2 className={sectionTitle}>{t("purchasing.returns.create.title")}</h2>
           <p className="mt-1 text-sm text-muted">{t("purchasing.returns.create.description")}</p>
           {suppliers.length === 0 || items.length === 0 ? (
             <EmptyState
@@ -149,7 +156,7 @@ export default async function SupplierReturnsPage({
                 </Field>
               </div>
               <fieldset className="rounded-xl border border-line p-3">
-                <legend className="type-eyebrow px-1 text-ink">
+                <legend className={`${sectionTitle} px-1`}>
                   {t("purchasing.returns.create.lines")}
                 </legend>
                 <div className="mt-2">
@@ -169,9 +176,9 @@ export default async function SupplierReturnsPage({
                   />
                 </div>
               </fieldset>
-              <button className={`${buttonClassName({ variant: "primary" })} justify-self-start`} type="submit">
+              <SubmitButton className={`${buttonClassName({ variant: "primary" })} justify-self-start`}>
                 {t("purchasing.returns.create.createButton")}
-              </button>
+              </SubmitButton>
             </form>
           )}
         </Card>
@@ -179,7 +186,7 @@ export default async function SupplierReturnsPage({
 
       <Card as="section" className="p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="type-eyebrow text-ink">{t("purchasing.returns.listTitle")}</h2>
+          <h2 className={sectionTitle}>{t("purchasing.returns.listTitle")}</h2>
           <form className="flex gap-2" action="/lager/innkjop/returer">
             <Input
               name="q"
@@ -188,9 +195,9 @@ export default async function SupplierReturnsPage({
               aria-label={t("inventory.searchPlaceholder")}
               className="w-auto min-w-40"
             />
-            <button className={buttonClassName({ variant: "secondary", size: "sm" })} type="submit">
+            <SubmitButton className={buttonClassName({ variant: "secondary", size: "sm" })}>
               {t("purchasing.common.search")}
-            </button>
+            </SubmitButton>
           </form>
         </div>
         {returns.length === 0 ? (
@@ -221,7 +228,12 @@ export default async function SupplierReturnsPage({
                     <td>{item.supplierName}</td>
                     <td>{item.purchaseOrderNumber ?? "—"}</td>
                     <td>{item.supplierInvoiceNumber ?? "—"}</td>
-                    <td className="text-xs font-bold">{t(`purchasing.status.${item.status.toLowerCase()}`)}</td>
+                    <td>
+                      <StatusBadge
+                        status={SUPPLIER_RETURN_BADGE_STATUS[item.status] ?? item.status}
+                        label={t(`purchasing.status.${item.status.toLowerCase()}`)}
+                      />
+                    </td>
                     <td className="text-right tabular-nums">{item.lineCount}</td>
                     <td className="text-right tabular-nums">{formatAmount(item.total)}</td>
                     <td className="text-xs">{formatDateLocalized(item.createdAt, locale)}</td>

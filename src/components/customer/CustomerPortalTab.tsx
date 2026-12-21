@@ -1,17 +1,15 @@
 import InviteActionForm from "@/components/InviteActionForm";
 import Icon from "@/components/icons";
+import ErrorBanner from "@/components/ErrorBanner";
+import EmptyState from "@/components/EmptyState";
+import StatusBadge from "@/components/StatusBadge";
+import { Field, Input, Select } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
 import { getTranslations } from "next-intl/server";
 import type { CustomerDetailData } from "@/server/customers";
 import type { InviteActionState } from "@/lib/invite-action-state";
 import CustomerTabPanel from "./CustomerTabPanel";
-import {
-  CUSTOMER_CONTROL,
-  CUSTOMER_INSET,
-  CUSTOMER_INK_BUTTON,
-  CUSTOMER_LABEL,
-  CUSTOMER_MUTED,
-  CUSTOMER_SIGNAL_BUTTON,
-} from "./customerStyles";
+import { CUSTOMER_INSET, CUSTOMER_MUTED } from "./customerStyles";
 
 type PortalTabProps = {
   customerId: string;
@@ -64,18 +62,16 @@ export default async function CustomerPortalTab({
       description={t("customers.portal.description")}
     >
       {portalError && (
-        <div className="rounded-xl border border-[#e7b5ae] bg-[#fdf4f2] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]">
-          {portalError}
-        </div>
+        <ErrorBanner message={portalError} autoFocus={false} />
       )}
 
       {contacts.length > 0 && (
         <div className="space-y-2">
           <div>
-            <h3 className="text-sm font-black text-[var(--ink,#101310)]">
+            <h3 className="type-title-3 text-[var(--ink,#101310)]">
               {t("customers.portal.delegation.title")}
             </h3>
-            <p className={`mt-1 text-xs leading-5 ${CUSTOMER_MUTED}`}>
+            <p className={`type-meta mt-1 ${CUSTOMER_MUTED}`}>
               {t("customers.portal.delegation.description")}
             </p>
           </div>
@@ -91,18 +87,19 @@ export default async function CustomerPortalTab({
               >
                 <input type="hidden" name="contactId" value={contact.id} />
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-[var(--ink,#101310)]">
+                  <p className="type-ui text-[var(--ink,#101310)]">
                     {contact.name}
                     {contact.role ? (
-                      <span className={`ml-1 text-xs font-normal ${CUSTOMER_MUTED}`}>
+                      <span className={`type-meta ml-1 font-normal ${CUSTOMER_MUTED}`}>
                         ({contact.role})
                       </span>
                     ) : null}
                   </p>
                   {!delegation && (
-                    <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 py-0.5 text-xs font-bold text-[var(--muted,#62685f)]">
-                      {t("customers.portal.delegation.fullAccessFallback")}
-                    </span>
+                    <StatusBadge
+                      status="OPEN"
+                      label={t("customers.portal.delegation.fullAccessFallback")}
+                    />
                   )}
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -117,7 +114,7 @@ export default async function CustomerPortalTab({
                   ).map((key) => (
                     <label
                       key={key}
-                      className="flex min-h-11 items-center gap-2 rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 py-1.5 text-sm font-bold"
+                      className="type-ui flex min-h-11 items-center gap-2 rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 py-1.5 text-[var(--ink,#101310)]"
                     >
                       <input
                         type="checkbox"
@@ -132,7 +129,7 @@ export default async function CustomerPortalTab({
                 </div>
                 <button
                   type="submit"
-                  className={`${CUSTOMER_INK_BUTTON} w-full`}
+                  className={`${buttonClassName({ variant: "secondary" })} w-full`}
                 >
                   {t("customers.portal.delegation.save")}
                 </button>
@@ -143,58 +140,53 @@ export default async function CustomerPortalTab({
       )}
 
       {contacts.length === 0 ? (
-        <p
-          className={`rounded-xl border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 text-xs italic ${CUSTOMER_MUTED}`}
-        >
-          {t("customers.portal.addContactFirst")}
-        </p>
+        <EmptyState
+          variant="plain"
+          title={t("customers.portal.addContactFirst")}
+        />
       ) : (
         <InviteActionForm
           action={createPortalUser}
           formClassName={`${CUSTOMER_INSET} space-y-3 p-3 sm:p-4`}
           submitLabel={t("customers.portal.createAndInvite")}
-          buttonClassName={`${CUSTOMER_SIGNAL_BUTTON} w-full`}
+          buttonClassName={`${buttonClassName({ variant: "secondary" })} w-full`}
           labels={inviteLabels}
         >
           <input type="hidden" name="customerId" value={customerId} />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="portal-user-name" className={CUSTOMER_LABEL}>
-                {t("customers.portal.name")} *
-              </label>
-              <input
+            <Field id="portal-user-name" label={t("customers.portal.name")} required>
+              <Input
                 id="portal-user-name"
                 type="text"
                 name="name"
                 required
                 placeholder={t("customers.portal.namePlaceholder")}
-                className={CUSTOMER_CONTROL}
               />
-            </div>
-            <div>
-              <label htmlFor="portal-user-email" className={CUSTOMER_LABEL}>
-                {t("customers.portal.email")} *
-              </label>
-              <input
+            </Field>
+            <Field
+              id="portal-user-email"
+              label={t("customers.portal.email")}
+              required
+            >
+              <Input
                 id="portal-user-email"
                 type="email"
                 name="email"
                 required
                 placeholder={t("customers.portal.emailPlaceholder")}
-                className={CUSTOMER_CONTROL}
               />
-            </div>
+            </Field>
           </div>
-          <div>
-            <label htmlFor="portal-user-contact" className={CUSTOMER_LABEL}>
-              {t("customers.portal.contact")} *
-            </label>
-            <select
+          <Field
+            id="portal-user-contact"
+            label={t("customers.portal.contact")}
+            required
+          >
+            <Select
               id="portal-user-contact"
               name="contactId"
               required
               defaultValue=""
-              className={CUSTOMER_CONTROL}
             >
               <option value="">{t("customers.portal.chooseContact")}</option>
               {contacts.map((contact) => (
@@ -203,8 +195,8 @@ export default async function CustomerPortalTab({
                   {contact.role ? ` (${contact.role})` : ""}
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
         </InviteActionForm>
       )}
 
@@ -221,34 +213,33 @@ export default async function CustomerPortalTab({
                 className="flex flex-col justify-between gap-3 border-b border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 last:border-0 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[var(--ink,#101310)]">
+                  <p className="type-ui text-[var(--ink,#101310)]">
                     {u.name || t("customers.portal.noName")}
                   </p>
-                  <p className={`truncate text-xs ${CUSTOMER_MUTED}`}>
+                  <p className={`type-meta truncate ${CUSTOMER_MUTED}`}>
                     {u.email}
                     {u.contact ? ` • ${u.contact.name}` : ""}
                   </p>
                   <div className="mt-1 flex flex-wrap gap-1">
-                    <span
-                      className={`rounded-full border px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${
+                    <StatusBadge
+                      status={u.isActive ? "IN_PROGRESS" : "WAITING"}
+                      label={
                         u.isActive
-                          ? "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
-                          : "border-[#e4c98f] bg-[var(--warning-surface,#fdf5e4)] text-[#6b4808]"
-                      }`}
-                    >
-                      {u.isActive
-                        ? t("customers.portal.active")
-                        : t("customers.portal.inactive")}
-                    </span>
+                          ? t("customers.portal.active")
+                          : t("customers.portal.inactive")
+                      }
+                    />
                     {!u.password && (
-                      <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
-                        {t("customers.portal.missingPassword")}
-                      </span>
+                      <StatusBadge
+                        status="OPEN"
+                        label={t("customers.portal.missingPassword")}
+                      />
                     )}
                     {hasPendingInvite && (
-                      <span className="rounded-full border border-[var(--ink,#101310)] bg-[var(--surface,#fffdf8)] px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-[var(--ink,#101310)]">
-                        {t("customers.portal.invited")}
-                      </span>
+                      <StatusBadge
+                        status="PLANNED"
+                        label={t("customers.portal.invited")}
+                      />
                     )}
                   </div>
                 </div>
@@ -262,8 +253,11 @@ export default async function CustomerPortalTab({
                         {t("customers.portal.newLink")}
                       </>
                     }
-                    buttonClassName={CUSTOMER_INK_BUTTON}
-                    bannerClassName="w-full rounded-xl border border-[#b9cdb4] bg-[var(--success-surface,#eef7d6)] p-3 text-xs text-[var(--success-text,#283509)]"
+                    buttonClassName={buttonClassName({
+                      variant: "secondary",
+                      size: "sm",
+                    })}
+                    bannerClassName="w-full rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] p-3 text-xs text-[var(--success-text,#283509)]"
                     labels={inviteLabels}
                   >
                     <input type="hidden" name="customerId" value={customerId} />
@@ -279,11 +273,10 @@ export default async function CustomerPortalTab({
                     />
                     <button
                       type="submit"
-                      className={
-                        u.isActive
-                          ? CUSTOMER_INK_BUTTON
-                          : CUSTOMER_SIGNAL_BUTTON
-                      }
+                      className={buttonClassName({
+                        variant: "secondary",
+                        size: "sm",
+                      })}
                     >
                       {u.isActive
                         ? t("customers.portal.deactivate")

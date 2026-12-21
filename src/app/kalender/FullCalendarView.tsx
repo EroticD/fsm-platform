@@ -835,12 +835,12 @@ export default function FullCalendarView({
           ref={calendarEl}
           className={`kalender-container${canEdit ? " kalender-editable" : ""}`}
         ></div>
-        <details className="mt-4 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 text-sm">
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-bold text-[var(--ink,#101310)] [&::-webkit-details-marker]:hidden">
+        <details className="type-ui mt-4 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3">
+          <summary className="type-ui flex cursor-pointer list-none items-center gap-2 text-[var(--ink,#101310)] [&::-webkit-details-marker]:hidden">
             <Icon name="menu" className="h-4 w-4" />
             {t("calendar.a11y.keyboardTitle")}
           </summary>
-          <p className="mt-2 text-xs text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-2 text-[var(--muted,#62685f)]">
             {canEdit
               ? t("calendar.a11y.keyboardAlternative")
               : t("calendar.a11y.keyboardAlternativeReadOnly")}
@@ -854,10 +854,10 @@ export default function FullCalendarView({
                       ? `/oppdrag/${event.extendedProps?.workOrderId ?? event.id}/rediger`
                       : `/oppdrag/${event.extendedProps?.workOrderId ?? event.id}`
                   }
-                  className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-1.5 font-medium text-[var(--ink,#101310)] transition hover:bg-[var(--surface,#fffdf8)]"
+                  className="type-ui flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[var(--ink,#101310)] transition hover:bg-[var(--surface,#fffdf8)]"
                 >
                   <span className="truncate">{event.title}</span>
-                  <span className="shrink-0 text-xs text-[var(--muted,#62685f)]">
+                  <span className="type-meta shrink-0 text-[var(--muted,#62685f)]">
                     {canOpenEditor
                       ? t("calendar.a11y.openInEditor")
                       : t("calendar.a11y.openWorkOrder")}{" "}

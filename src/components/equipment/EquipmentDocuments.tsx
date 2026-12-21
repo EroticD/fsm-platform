@@ -4,7 +4,9 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { uploadErrorMessage, uploadFailureText } from "@/lib/upload-error";
+import EmptyState from "@/components/EmptyState";
 import Icon from "@/components/icons";
+import { Field, Input } from "@/components/ui";
 
 export type EquipmentDocument = {
   id: string;
@@ -37,7 +39,6 @@ export default function EquipmentDocuments({
   const t = useTranslations("common");
   const router = useRouter();
   const inputId = useId();
-  const errorId = `${inputId}-error`;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -96,9 +97,7 @@ export default function EquipmentDocuments({
   return (
     <div className="space-y-3">
       {documents.length === 0 ? (
-        <p className="text-xs italic text-[var(--muted,#62685f)]">
-          {t("assets.documents.empty")}
-        </p>
+        <EmptyState variant="plain" title={t("assets.documents.empty")} />
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
           {documents.map((document) => (
@@ -111,11 +110,11 @@ export default function EquipmentDocuments({
                 href={`/uploads/${document.storedName}`}
                 target="_blank"
                 rel="noreferrer"
-                className="min-w-0 flex-1 truncate text-xs font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                className="type-meta min-w-0 flex-1 truncate font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
               >
                 {document.originalName}
               </a>
-              <span className="shrink-0 text-2xs text-[var(--muted,#62685f)]">
+              <span className="type-micro shrink-0 text-[var(--muted,#62685f)]">
                 {formatSize(document.size)}
               </span>
             </li>
@@ -125,39 +124,25 @@ export default function EquipmentDocuments({
 
       {canUpload && (
         <div>
-          <label
-            htmlFor={inputId}
-            className="text-2xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]"
-          >
-            {t("assets.documents.uploadLabel")}
-          </label>
-          <input
+          <Field
             id={inputId}
-            type="file"
-            multiple
-            accept="image/*,application/pdf,.pdf"
-            disabled={busy}
-            onChange={handleChange}
-            aria-describedby={error ? errorId : undefined}
-            aria-invalid={error ? true : undefined}
-            className="mt-1 block min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-2.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--ink,#101310)] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[var(--paper,#f2efe6)]"
-          />
-          <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
-            {t("assets.documents.hint")}
-          </p>
+            label={t("assets.documents.uploadLabel")}
+            hint={t("assets.documents.hint")}
+            error={error || undefined}
+          >
+            <Input
+              id={inputId}
+              type="file"
+              multiple
+              accept="image/*,application/pdf,.pdf"
+              disabled={busy}
+              onChange={handleChange}
+              className="p-2.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--ink,#101310)] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[var(--paper,#f2efe6)]"
+            />
+          </Field>
           {busy && (
-            <p className="mt-1 text-xs font-bold text-[var(--ink,#101310)]">
+            <p className="type-meta mt-1 font-bold text-[var(--ink,#101310)]">
               {t("assets.documents.uploading")}
-            </p>
-          )}
-          {error && (
-            <p
-              id={errorId}
-              role="alert"
-              className="mt-1 flex items-center gap-1.5 text-xs font-bold text-[var(--risk-text,#b42318)]"
-            >
-              <Icon name="alert" className="h-3.5 w-3.5 shrink-0" />
-              {error}
             </p>
           )}
         </div>

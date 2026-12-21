@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { controlClassName } from "@/components/ui/controlStyles";
+import { useState } from "react";
+import { Field, Input } from "@/components/ui";
 
 /**
  * Laster kvittering gjennom den eksisterende `/api/upload`-ruten og legger
@@ -24,7 +24,6 @@ export default function ReceiptUploadField({
   const [url, setUrl] = useState(existingUrl ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
 
   async function upload(file: File) {
     setBusy(true);
@@ -54,36 +53,33 @@ export default function ReceiptUploadField({
 
   return (
     <div className="space-y-1">
-      <label className="type-eyebrow block text-ink" htmlFor="receipt-file">
-        {label}
-      </label>
-      <input
-        ref={inputRef}
+      <Field
         id="receipt-file"
-        type="file"
-        accept="image/*,application/pdf"
-        className={controlClassName("text-sm")}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) void upload(file);
-        }}
-      />
+        label={label}
+        error={error || undefined}
+      >
+        <Input
+          id="receipt-file"
+          type="file"
+          accept="image/*,application/pdf"
+          className="text-sm"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void upload(file);
+          }}
+        />
+      </Field>
       <input type="hidden" name="receiptUrl" value={url} />
-      {busy && <p className="text-xs font-bold">{uploadingLabel}</p>}
+      {busy && <p className="type-meta">{uploadingLabel}</p>}
       {url && !busy && (
         <a
-          className="text-xs font-bold underline underline-offset-2"
+          className="type-meta font-bold underline underline-offset-2"
           href={url}
           target="_blank"
           rel="noreferrer"
         >
           {url}
         </a>
-      )}
-      {error && (
-        <p className="text-xs font-bold text-[var(--risk-text,#b42318)]">
-          {error}
-        </p>
       )}
     </div>
   );

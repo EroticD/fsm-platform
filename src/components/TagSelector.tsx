@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
-import { controlClassName } from "@/components/ui/controlStyles";
+import Input from "@/components/ui/Input";
+import { buttonClassName } from "@/components/ui/Button";
 import { readableTextColor } from "@/lib/colors";
 
 /** Stabil tom liste, så standardverdien ikke gir ny referanse ved hver render. */
@@ -99,7 +100,7 @@ export default function TagSelector({
 
       {/* Add new tag input */}
       <div className="flex w-full flex-wrap gap-2">
-        <input
+        <Input
           type="text"
           value={newTagName}
           onChange={(e) => setNewTagName(e.target.value)}
@@ -111,12 +112,12 @@ export default function TagSelector({
           }}
           aria-label={t("documents.tagSelector.newTagPlaceholder")}
           placeholder={t("documents.tagSelector.newTagPlaceholder")}
-          className={`${controlClassName("min-h-11")} min-w-0 flex-1`}
+          className="min-w-0 flex-1"
         />
         <button
           type="button"
           onClick={addNew}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-sm font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
+          className={`${buttonClassName({ variant: "secondary" })} shrink-0`}
         >
           {t("documents.tagSelector.add")}
         </button>
@@ -125,7 +126,7 @@ export default function TagSelector({
       {/* Selected tags preview */}
       {selectedArray.length > 0 && (
         <div className="w-full space-y-1.5 border-t border-[var(--line,#dedcd1)] pt-2">
-          <span className="block text-2xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]">
+          <span className="type-eyebrow block text-[var(--muted,#62685f)]">
             {t("documents.tagSelector.selected")}
           </span>
           <div className="flex flex-wrap gap-1.5">

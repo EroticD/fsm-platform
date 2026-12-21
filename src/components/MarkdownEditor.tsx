@@ -271,7 +271,7 @@ export default function MarkdownEditor({
 
   return (
     <div className={className}>
-      <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] focus-within:border-[var(--ink,#101310)] focus-within:ring-2 focus-within:ring-[var(--signal,#d8ff3e)] [--focus-ring:var(--ink,#101310)]">
+      <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] focus-within:border-[var(--ink,#101310)] focus-within:ring-2 focus-within:ring-[var(--ink,#101310)] [--focus-ring:var(--ink,#101310)]">
         <div
           role="toolbar"
           aria-label={t("components.markdown.toolbar")}
@@ -291,7 +291,7 @@ export default function MarkdownEditor({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => runButton(button)}
               disabled={disabled}
-              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg px-1.5 py-1 font-mono text-xs font-bold text-[var(--muted,#62685f)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)] disabled:opacity-40"
+              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg px-1.5 py-1 font-mono text-xs font-bold text-[var(--muted,#62685f)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)] disabled:opacity-40"
             >
               {button.icon ? (
                 <Icon name={button.icon} className="h-4 w-4" />
@@ -305,7 +305,7 @@ export default function MarkdownEditor({
             onClick={() => setPreview((current) => !current)}
             aria-pressed={preview}
             aria-controls={preview ? previewId : undefined}
-            className={`ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold transition ${
+            className={`type-meta ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 py-1 transition ${
               preview
                 ? "bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)]"
                 : "text-[var(--muted,#62685f)] hover:bg-[var(--surface,#fffdf8)] hover:text-[var(--ink,#101310)]"
@@ -328,11 +328,11 @@ export default function MarkdownEditor({
           placeholder={placeholder}
           onChange={(event) => update(event.target.value)}
           onKeyDown={onKeyDown}
-          className="w-full resize-y rounded-b-xl bg-[var(--surface,#fffdf8)] px-3 py-2 font-mono text-sm text-[var(--ink,#101310)] outline-none disabled:bg-[var(--paper,#f2efe6)] disabled:text-[var(--muted,#62685f)]"
+          className="w-full resize-y rounded-b-xl bg-[var(--surface,#fffdf8)] px-3 py-2 font-mono text-sm text-[var(--ink,#101310)] outline-none placeholder:text-[#6b6559] disabled:bg-[var(--paper,#f2efe6)] disabled:text-[var(--muted,#62685f)]"
         />
       </div>
 
-      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--muted,#62685f)]">
+      <div className="type-meta mt-1 flex flex-wrap items-center gap-2 text-[var(--muted,#62685f)]">
         <span>
           {t("components.markdown.supports")}{" "}
           <code className="rounded border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-1 text-[var(--ink,#101310)]">**fet**</code>,{" "}
@@ -355,7 +355,7 @@ export default function MarkdownEditor({
           {value.trim() ? (
             <MarkdownView value={value} />
           ) : (
-            <p className="text-sm text-[var(--muted,#62685f)]">{t("components.markdown.nothingToPreview")}</p>
+            <p className="type-meta text-[var(--muted,#62685f)]">{t("components.markdown.nothingToPreview")}</p>
           )}
         </div>
       )}

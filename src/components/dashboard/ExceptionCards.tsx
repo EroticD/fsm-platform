@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Icon, { type IconName } from "@/components/icons";
+import { buttonClassName } from "@/components/ui/Button";
 import type { DispatchExceptionCounts } from "@/server/dispatch";
 
 type ExceptionKey = keyof DispatchExceptionCounts;
@@ -75,7 +76,7 @@ const EXCEPTIONS: ExceptionDefinition[] = [
 
 const TONE: Record<ExceptionDefinition["tone"], string> = {
   risk: "border-l-[var(--risk,#f04427)]",
-  warn: "border-l-[#c78b16]",
+  warn: "border-l-[var(--warning-text,#7a4f0c)]",
   neutral: "border-l-[var(--line,#dedcd1)]",
 };
 
@@ -110,11 +111,11 @@ export default function ExceptionCards({
         <div className="min-w-0">
           <h2
             id="dashboard-exceptions-title"
-            className="text-xs font-black uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
+            className="type-eyebrow text-[var(--ink,#101310)]"
           >
             {t("dashboard.exceptions.title")}
           </h2>
-          <p className="mt-0.5 text-xs font-medium text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-0.5 text-[var(--muted,#62685f)]">
             {t("dashboard.exceptions.subtitle")}
           </p>
         </div>
@@ -122,7 +123,7 @@ export default function ExceptionCards({
           <Link
             href="/kalender/dispatch"
             prefetch={false}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-[var(--line,#dedcd1)] bg-surface px-2.5 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)]"
+            className={`${buttonClassName({ variant: "secondary", size: "sm" })} shrink-0`}
           >
             {t("dashboard.exceptions.openDispatch")}
             <Icon name="arrowRight" className="h-3.5 w-3.5" />
@@ -140,7 +141,7 @@ export default function ExceptionCards({
                 className={`office-card flex min-h-[5.25rem] flex-col justify-between border-l-4 p-3 transition hover:shadow-[2px_2px_0_var(--signal,#d8ff3e)] ${TONE[exception.tone]}`}
               >
                 <span className="flex items-start justify-between gap-2">
-                  <span className="text-xs font-bold leading-snug text-[var(--ink,#101310)]">
+                  <span className="type-meta leading-snug text-[var(--ink,#101310)]">
                     {t(exception.labelKey)}
                   </span>
                   <Icon
@@ -149,10 +150,10 @@ export default function ExceptionCards({
                   />
                 </span>
                 <span className="mt-2 flex items-end justify-between gap-2">
-                  <span className="text-2xl font-black leading-none tabular-nums text-[var(--ink,#101310)]">
+                  <span className="type-title-2 type-tabular leading-none text-[var(--ink,#101310)]">
                     {value}
                   </span>
-                  <span className="text-right text-2xs font-medium leading-tight text-[var(--muted,#62685f)]">
+                  <span className="type-micro text-right font-medium leading-tight text-[var(--muted,#62685f)]">
                     {t(exception.hintKey)}
                   </span>
                 </span>

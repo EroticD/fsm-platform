@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Icon, { type IconName } from "@/components/icons";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
+import { controlClassName } from "@/components/ui/controlStyles";
 import { settingsTabsFor, type SettingsTabKey } from "@/lib/settings-tabs";
 
 type SettingsTabsProps = {
@@ -152,13 +155,13 @@ export default function SettingsTabs({
   const activeMeta = TAB_META[currentTab as SettingsTabKey];
 
   return (
-    <div
+    <Card
       data-settings-tabs
-      className="office-card flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-3"
+      className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-3"
     >
       <label
         htmlFor={SETTINGS_TAB_SELECT_ID}
-        className="text-xs font-bold tracking-wide text-[var(--muted,#62685f)] uppercase"
+        className="type-eyebrow text-[var(--muted,#62685f)]"
       >
         {t("settings.tabs.selectLabel")}
       </label>
@@ -175,7 +178,9 @@ export default function SettingsTabs({
           id={SETTINGS_TAB_SELECT_ID}
           value={currentTab}
           onChange={(event) => navigateToSettingsTab(router, event.target.value)}
-          className="min-h-11 w-full cursor-pointer appearance-none rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] py-2 pr-9 pl-9 text-sm font-bold text-[var(--ink,#101310)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#101310)]"
+          className={controlClassName(
+            "min-h-11 cursor-pointer appearance-none bg-[var(--paper,#f2efe6)] pr-9 pl-9 font-bold",
+          )}
         >
           {allowedTabs.map((tab) => (
             <option key={tab} value={tab}>
@@ -191,12 +196,12 @@ export default function SettingsTabs({
       {canAudit && (
         <Link
           href="/sok/analyse"
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#101310)]"
+          className={`${buttonClassName({ variant: "secondary" })} shrink-0`}
         >
           <Icon name="chart" className="h-4 w-4 shrink-0" />
           {t("searchAdmin.linkLabel")}
         </Link>
       )}
-    </div>
+    </Card>
   );
 }

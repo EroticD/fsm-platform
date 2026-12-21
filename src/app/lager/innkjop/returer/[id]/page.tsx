@@ -13,10 +13,17 @@ import { transitionReturnAction } from "../actions";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import Icon from "@/components/icons";
+import {
+  SUPPLIER_RETURN_BADGE_STATUS,
+  sectionTitle,
+  successNotice,
+} from "../../../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -72,7 +79,7 @@ export default async function SupplierReturnPage({
         }
       />
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("purchasing.common.saved")}
         </p>
       )}
@@ -93,8 +100,13 @@ export default async function SupplierReturnPage({
         </div>
         <div>
           <p className="type-eyebrow text-muted">{t("purchasing.common.status")}</p>
-          <p className="font-bold">{t(`purchasing.status.${header.status.toLowerCase()}`)}</p>
-          <p className="text-xs text-muted">{formatDateTimeLocalized(header.createdAt, locale)}</p>
+          <div className="mt-1">
+            <StatusBadge
+              status={SUPPLIER_RETURN_BADGE_STATUS[header.status] ?? header.status}
+              label={t(`purchasing.status.${header.status.toLowerCase()}`)}
+            />
+          </div>
+          <p className="mt-1 text-xs text-muted">{formatDateTimeLocalized(header.createdAt, locale)}</p>
         </div>
         <div className="sm:col-span-2 lg:col-span-4">
           <p className="type-eyebrow text-muted">{t("purchasing.returns.detail.reason")}</p>
@@ -103,7 +115,7 @@ export default async function SupplierReturnPage({
       </Card>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">{t("purchasing.returns.detail.linesTitle")}</h2>
+        <h2 className={sectionTitle}>{t("purchasing.returns.detail.linesTitle")}</h2>
         <div className="mt-3 overflow-x-auto" role="region" aria-label={t("purchasing.returns.detail.linesTitle")} tabIndex={0}>
           <table className="office-table min-w-[48rem]">
             <thead>
@@ -143,7 +155,7 @@ export default async function SupplierReturnPage({
 
       {canManage && availableTransitions.length > 0 && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("purchasing.returns.detail.actionsTitle")}</h2>
+          <h2 className={sectionTitle}>{t("purchasing.returns.detail.actionsTitle")}</h2>
           <p className="mt-1 text-xs text-muted">
             {t("purchasing.returns.detail.sendHint")} {t("purchasing.returns.detail.creditedHint")}
           </p>
@@ -159,9 +171,9 @@ export default async function SupplierReturnPage({
                 ))}
               </Select>
             </Field>
-            <button className={buttonClassName({ variant: "primary" })} type="submit">
+            <SubmitButton className={buttonClassName({ variant: "primary" })}>
               {t("purchasing.returns.detail.transitionButton")}
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       )}

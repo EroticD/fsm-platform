@@ -12,7 +12,18 @@ import AvailabilityBoard, {
   type SlotPickerSite,
 } from "@/components/portal/AvailabilityBoard";
 import Button from "@/components/ui/Button";
-import { controlClassName } from "@/components/ui/controlStyles";
+import { Field, Input } from "@/components/ui";
+import EmptyState from "@/components/EmptyState";
+import ErrorBanner from "@/components/ErrorBanner";
+import StatusBadge from "@/components/StatusBadge";
+import { brandInset } from "@/components/ui/brandStyles";
+import {
+  BOOKING_BADGE_STATUS,
+  errorNotice,
+  portalEyebrow,
+  successNotice,
+  warningNotice,
+} from "@/components/portal/portalStyles";
 import {
   cancelBookingAction,
   releaseHoldAction,
@@ -32,16 +43,6 @@ const ERROR_KEYS: Record<string, string> = {
   error: "portal.booking.errors.generic",
 };
 
-const STATUS_CLASSES: Record<PortalBooking["displayStatus"], string> = {
-  pending: "border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)]",
-  confirmed:
-    "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]",
-  completed: "border-[#b9cdb4] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]",
-  cancelled:
-    "border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]",
-  expired: "border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--muted,#62685f)]",
-};
-
 function EventList({ booking }: { booking: PortalBooking }) {
   const t = useTranslations("common");
   const locale = useLocale();
@@ -54,12 +55,10 @@ function EventList({ booking }: { booking: PortalBooking }) {
   };
 
   return (
-    <ol className="space-y-1 text-xs leading-5 text-[var(--muted,#62685f)]">
+    <ol className="type-meta space-y-1 text-muted">
       {booking.events.map((event) => (
         <li key={event.id} className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-bold text-[var(--ink,#101310)]">
-            {labels[event.type]}
-          </span>
+          <span className="font-bold text-ink">{labels[event.type]}</span>
           <time dateTime={event.createdAt}>
             {formatDateTimeLocalized(event.createdAt, locale)}
           </time>
@@ -148,33 +147,35 @@ function BookingRequestCard({
       : rescheduleState.status === "error"
         ? rescheduleState
         : null;
+  const shownStatus = expired
+    ? "expired"
+    : cancelled
+      ? "cancelled"
+      : booking.displayStatus;
 
   return (
-    <article className="space-y-3 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-4">
+    <article className={`${brandInset} space-y-3 p-3`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-extrabold text-[var(--ink,#101310)]">
+          <p className="type-ui break-words text-ink">
             {booking.workOrder.title}
           </p>
-          <p className="text-xs font-bold text-[var(--muted,#62685f)]">
+          <p className="type-meta text-muted">
             {t("portal.bookingRequests.reference", {
               reference: booking.reference,
             })}
           </p>
         </div>
-        <span
-          className={`inline-flex min-h-6 items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${STATUS_CLASSES[expired ? "expired" : cancelled ? "cancelled" : booking.displayStatus]}`}
-        >
-          {t(
-            `portal.bookingRequests.status.${expired ? "expired" : cancelled ? "cancelled" : booking.displayStatus}`,
-          )}
-        </span>
+        <StatusBadge
+          status={BOOKING_BADGE_STATUS[shownStatus] ?? shownStatus}
+          label={t(`portal.bookingRequests.status.${shownStatus}`)}
+        />
       </div>
 
-      <dl className="grid gap-1 text-xs leading-5 text-[var(--muted,#62685f)] sm:grid-cols-2">
+      <dl className="type-meta grid gap-1 text-muted sm:grid-cols-2">
         {isConfirmed ? (
           <div>
-            <dt className="inline font-bold text-[var(--ink,#101310)]">
+            <dt className="inline font-bold text-ink">
               {t("portal.bookingRequests.confirmedLabel")}{" "}
             </dt>
             <dd className="inline">
@@ -189,7 +190,7 @@ function BookingRequestCard({
           </div>
         ) : (
           <div>
-            <dt className="inline font-bold text-[var(--ink,#101310)]">
+            <dt className="inline font-bold text-ink">
               {t("portal.bookingRequests.requestedLabel")}{" "}
             </dt>
             <dd className="inline">
@@ -205,7 +206,7 @@ function BookingRequestCard({
         )}
         {booking.serviceType && (
           <div>
-            <dt className="inline font-bold text-[var(--ink,#101310)]">
+            <dt className="inline font-bold text-ink">
               {t("portal.bookingWizard.serviceLabel")}{" "}
             </dt>
             <dd className="inline">
@@ -218,7 +219,7 @@ function BookingRequestCard({
         )}
         {booking.siteName && (
           <div>
-            <dt className="inline font-bold text-[var(--ink,#101310)]">
+            <dt className="inline font-bold text-ink">
               {t("portal.bookingWizard.siteLabel")}{" "}
             </dt>
             <dd className="inline">{booking.siteName}</dd>
@@ -226,7 +227,7 @@ function BookingRequestCard({
         )}
         {booking.equipmentLabel && (
           <div>
-            <dt className="inline font-bold text-[var(--ink,#101310)]">
+            <dt className="inline font-bold text-ink">
               {t("portal.bookingRequests.equipmentLabel")}{" "}
             </dt>
             <dd className="inline">{booking.equipmentLabel}</dd>
@@ -234,14 +235,14 @@ function BookingRequestCard({
         )}
         {booking.preferredTechnicianName && (
           <div>
-            <dt className="inline font-bold text-[var(--ink,#101310)]">
+            <dt className="inline font-bold text-ink">
               {t("portal.bookingRequests.technicianLabel")}{" "}
             </dt>
             <dd className="inline">{booking.preferredTechnicianName}</dd>
           </div>
         )}
         <div>
-          <dt className="inline font-bold text-[var(--ink,#101310)]">
+          <dt className="inline font-bold text-ink">
             {t("portal.bookingRequests.contactLabel")}{" "}
           </dt>
           <dd className="inline">
@@ -249,7 +250,7 @@ function BookingRequestCard({
           </dd>
         </div>
         <div>
-          <dt className="inline font-bold text-[var(--ink,#101310)]">
+          <dt className="inline font-bold text-ink">
             {t("portal.bookingRequests.createdLabel")}{" "}
           </dt>
           <dd className="inline">
@@ -258,23 +259,20 @@ function BookingRequestCard({
         </div>
       </dl>
 
-      <div className="border-t border-[var(--line,#dedcd1)] pt-2">
-        <p className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--muted,#62685f)]">
+      <div className="border-t border-line pt-2">
+        <p className={portalEyebrow}>
           {t("portal.bookingRequests.historyTitle")}
         </p>
         <EventList booking={booking} />
       </div>
 
       {changeError && (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t(ERROR_KEYS[changeError.reason] ?? "portal.booking.errors.generic")}
-        </p>
+        <ErrorBanner
+          message={t(ERROR_KEYS[changeError.reason] ?? "portal.booking.errors.generic")}
+        />
       )}
       {cancelState.status === "success" && (
-        <p role="status" className="text-xs font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t(
             cancelState.visitInProgress
               ? "portal.bookingRequests.cancelInProgressSuccess"
@@ -283,7 +281,7 @@ function BookingRequestCard({
         </p>
       )}
       {rescheduleState.status === "success" && (
-        <p role="status" className="text-xs font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("portal.bookingRequests.rescheduleSuccess")}
         </p>
       )}
@@ -291,21 +289,21 @@ function BookingRequestCard({
       {!closed &&
         booking.displayStatus !== "completed" &&
         (canCancel || canReschedule) && (
-          <div className="space-y-3 border-t border-[var(--line,#dedcd1)] pt-3">
+          <div className="space-y-3 border-t border-line pt-3">
             {isConfirmed && inProgress && (
-              <p className="rounded-xl border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] px-3 py-2 text-xs font-bold text-[var(--warning-text,#7a4f0c)]">
+              <p className={warningNotice}>
                 {t("portal.bookingRequests.inProgressNotice")}
               </p>
             )}
             {canReschedule && (
-              <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+              <p className="type-meta text-muted">
                 {t("portal.bookingRequests.deadline", {
                   date: formatDateTimeLocalized(booking.changeDeadline, locale),
                 })}
               </p>
             )}
             {!isConfirmed && !canReschedule && (
-              <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+              <p className="type-meta text-muted">
                 {t("portal.bookingRequests.pendingCancelNote")}
               </p>
             )}
@@ -329,26 +327,26 @@ function BookingRequestCard({
                   </Button>
                 )}
                 {canCancel && (
-                  <button
+                  <Button
                     type="button"
+                    variant="danger-outline"
                     onClick={() => setConfirmCancel(true)}
-                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--risk,#f04427)] bg-transparent px-4 text-sm font-bold text-[var(--risk-text,#b42318)] transition hover:bg-[var(--risk-surface,#fdf4f2)]"
                   >
                     {t(
                       isConfirmed
                         ? "portal.bookingRequests.cancelConfirmedButton"
                         : "portal.bookingRequests.cancelButton",
                     )}
-                  </button>
+                  </Button>
                 )}
               </div>
             ) : (
               <form
                 action={cancelAction}
-                className="space-y-2 rounded-xl border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] p-3"
+                className="space-y-2 rounded-xl border border-alarm/30 bg-[var(--risk-surface,#fdf4f2)] p-3"
               >
                 <input type="hidden" name="bookingId" value={booking.id} />
-                <p className="text-sm font-bold leading-6 text-[#8f2d0c]">
+                <p className="type-ui leading-5 text-[var(--risk-text,#b42318)]">
                   {t(
                     isConfirmed
                       ? inProgress
@@ -382,10 +380,10 @@ function BookingRequestCard({
               <form
                 ref={rescheduleFormRef}
                 action={rescheduleAction}
-                className="space-y-3 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3"
+                className="space-y-3 rounded-xl border border-line bg-surface p-3"
               >
                 <input type="hidden" name="bookingId" value={booking.id} />
-                <p className="text-sm font-bold text-[var(--ink,#101310)]">
+                <p className="type-ui text-ink">
                   {t("portal.bookingRequests.rescheduleTitle")}
                 </p>
                 {isConfirmed ? (
@@ -399,10 +397,7 @@ function BookingRequestCard({
                       onClear={() => setRescheduleHeld(null)}
                     />
                     {rescheduleHeld && (
-                      <p
-                        role="status"
-                        className="rounded-lg border border-[#c7d98e] bg-[var(--success-surface,#eef7d6)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)]"
-                      >
+                      <p role="status" className={successNotice}>
                         {t("portal.bookingWizard.selectedSlot", {
                           technician:
                             rescheduleHeld.technicianName ||
@@ -441,14 +436,12 @@ function BookingRequestCard({
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <div>
-                      <label
-                        htmlFor={`reschedule-date-${booking.id}`}
-                        className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
-                      >
-                        {t("portal.booking.dateLabel")}
-                      </label>
-                      <input
+                    <Field
+                      id={`reschedule-date-${booking.id}`}
+                      label={t("portal.booking.dateLabel")}
+                      required
+                    >
+                      <Input
                         id={`reschedule-date-${booking.id}`}
                         type="date"
                         name="requestedDate"
@@ -457,29 +450,22 @@ function BookingRequestCard({
                         max={horizonEnd}
                         value={rescheduleDate}
                         onChange={(event) => setRescheduleDate(event.target.value)}
-                        className={controlClassName("min-h-11")}
                       />
-                    </div>
-                    <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+                    </Field>
+                    <p className="type-meta text-muted">
                       {t("portal.bookingWizard.timeInDescription")}
                     </p>
                   </div>
                 )}
                 {rescheduleLeadInvalid && (
-                  <p
-                    role="alert"
-                    className="rounded-lg border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]"
-                  >
+                  <p role="alert" className={errorNotice}>
                     {t("portal.bookingRequests.leadTimeError", {
                       hours: minLeadHours,
                     })}
                   </p>
                 )}
                 {rescheduleWindowInvalid && (
-                  <p
-                    role="alert"
-                    className="rounded-lg border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]"
-                  >
+                  <p role="alert" className={errorNotice}>
                     {t("portal.booking.windowError")}
                   </p>
                 )}
@@ -519,22 +505,23 @@ export default function BookingRequests({
   const t = useTranslations("common");
 
   return (
-    <section className="mt-6 space-y-3 border-t border-[var(--line,#dedcd1)] pt-5">
+    <section className="mt-6 space-y-3 border-t border-line pt-5">
       <div>
-        <h3 className="text-base font-extrabold text-[var(--ink,#101310)]">
+        <h3 className="type-title-3 text-ink">
           {t("portal.bookingRequests.title")}
         </h3>
-        <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+        <p className="type-meta text-muted">
           {t("portal.bookingRequests.desc")}
         </p>
         {summary && (
-          <p className="mt-1 text-xs font-bold text-[var(--muted,#62685f)]">{summary}</p>
+          <p className="type-meta mt-1 font-bold text-muted">{summary}</p>
         )}
       </div>
       {bookings.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-4 py-6 text-center text-sm text-[var(--muted,#62685f)]">
-          {t("portal.bookingRequests.empty")}
-        </p>
+        <EmptyState
+          variant="plain"
+          title={t("portal.bookingRequests.empty")}
+        />
       ) : (
         <div className="space-y-3">
           {bookings.map((booking) => (

@@ -19,11 +19,14 @@ import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import { brandInset } from "@/components/ui/brandStyles";
 import Icon from "@/components/icons";
+import { RESERVATION_BADGE_STATUS, sectionTitle, successNotice } from "../../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -83,7 +86,7 @@ export default async function InventoryItemPage({
             </Link>
             <div className={`${brandInset} px-4 py-2 text-right`}>
               <p className="type-eyebrow text-muted">{t("inventory.item.minLevel")}</p>
-              <p className="text-xl font-black tabular-nums">
+              <p className="type-title-2 tabular-nums">
                 {formatQuantity(item.minLevel)} {item.unit}
               </p>
             </div>
@@ -92,7 +95,7 @@ export default async function InventoryItemPage({
       />
 
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("inventory.feedback.saved")}
         </p>
       )}
@@ -100,7 +103,7 @@ export default async function InventoryItemPage({
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("inventory.stock.levels")}</h2>
+          <h2 className={sectionTitle}>{t("inventory.stock.levels")}</h2>
           {levels.length === 0 ? (
             <EmptyState
               variant="plain"
@@ -150,7 +153,7 @@ export default async function InventoryItemPage({
 
         {canManage && (
           <Card as="section" className="p-4 sm:p-5">
-            <h2 className="type-eyebrow text-ink">{t("inventory.adjust.title")}</h2>
+            <h2 className={sectionTitle}>{t("inventory.adjust.title")}</h2>
             <p className="mt-1 text-xs text-muted">
               {t("inventory.adjust.description")}
             </p>
@@ -200,12 +203,11 @@ export default async function InventoryItemPage({
               <Field id="adjust-expiry" label={t("purchasing.tracking.expiry")}>
                 <Input id="adjust-expiry" name="expiryDate" type="date" />
               </Field>
-              <button
+              <SubmitButton
                 className={buttonClassName({ variant: "primary" })}
-                type="submit"
               >
                 {t("inventory.adjust.button")}
-              </button>
+              </SubmitButton>
             </form>
           </Card>
         )}
@@ -213,7 +215,7 @@ export default async function InventoryItemPage({
 
       {canWork && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("inventory.reserve.title")}</h2>
+          <h2 className={sectionTitle}>{t("inventory.reserve.title")}</h2>
           <p className="mt-1 text-xs text-muted">
             {t("inventory.reserve.description")}
           </p>
@@ -246,18 +248,17 @@ export default async function InventoryItemPage({
             <Field id="reserve-note" label={t("inventory.reserve.note")}>
               <Input id="reserve-note" name="note" />
             </Field>
-            <button
+            <SubmitButton
               className={`${buttonClassName({ variant: "primary" })} sm:col-span-2`}
-              type="submit"
             >
               {t("inventory.reserve.button")}
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       )}
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">
+        <h2 className={sectionTitle}>
           {t("inventory.reservations.title")}
         </h2>
         {reservations.length === 0 ? (
@@ -290,7 +291,12 @@ export default async function InventoryItemPage({
                   <tr key={reservation.id}>
                     <td>{reservation.locationName}</td>
                     <td className="text-right tabular-nums">{formatQuantity(reservation.quantity)}</td>
-                    <td className="text-xs font-bold">{reservation.status}</td>
+                    <td>
+                      <StatusBadge
+                        status={RESERVATION_BADGE_STATUS[reservation.status] ?? reservation.status}
+                        label={reservation.status}
+                      />
+                    </td>
                     <td>
                       {reservation.workOrderId ? (
                         <Link className="underline underline-offset-2" href={`/lager/oppdrag/${reservation.workOrderId}`}>
@@ -307,12 +313,11 @@ export default async function InventoryItemPage({
                             <input type="hidden" name="returnTo" value={returnTo} />
                             <input type="hidden" name="reservationId" value={reservation.id} />
                             <input type="hidden" name="workOrderId" value={reservation.workOrderId ?? ""} />
-                            <button
+                            <SubmitButton
                               className={buttonClassName({ variant: "secondary", size: "sm" })}
-                              type="submit"
                             >
                               {t("inventory.reservations.release")}
-                            </button>
+                            </SubmitButton>
                           </form>
                           <form action={consumeReservationAction} className="flex flex-wrap items-end gap-2">
                             <input type="hidden" name="returnTo" value={returnTo} />
@@ -330,12 +335,11 @@ export default async function InventoryItemPage({
                               aria-label={t("purchasing.tracking.lotPlaceholder")}
                               className="w-auto min-w-32"
                             />
-                            <button
+                            <SubmitButton
                               className={buttonClassName({ variant: "primary", size: "sm" })}
-                              type="submit"
                             >
                               {t("inventory.reservations.consume")}
-                            </button>
+                            </SubmitButton>
                           </form>
                         </div>
                       )}
@@ -349,7 +353,7 @@ export default async function InventoryItemPage({
       </Card>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">
+        <h2 className={sectionTitle}>
           {t("inventory.movements.title")}
         </h2>
         {movements.length === 0 ? (
@@ -395,7 +399,7 @@ export default async function InventoryItemPage({
 
       {canManage && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("inventory.item.edit")}</h2>
+          <h2 className={sectionTitle}>{t("inventory.item.edit")}</h2>
           <form action={updateInventoryItemAction} className="mt-3 grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="id" value={item.id} />
             <input type="hidden" name="returnTo" value={returnTo} />
@@ -425,7 +429,7 @@ export default async function InventoryItemPage({
             >
               <Input id="item-description" name="description" defaultValue={item.description ?? ""} />
             </Field>
-            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+            <label className="type-ui flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
                 name="active"
@@ -435,7 +439,7 @@ export default async function InventoryItemPage({
               />
               {t("inventory.item.active")}
             </label>
-            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+            <label className="type-ui flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
                 name="serialTracking"
@@ -445,7 +449,7 @@ export default async function InventoryItemPage({
               />
               {t("purchasing.tracking.serialTracking")}
             </label>
-            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+            <label className="type-ui flex min-h-11 items-center gap-2">
               <input
                 type="checkbox"
                 name="lotTracking"
@@ -455,12 +459,11 @@ export default async function InventoryItemPage({
               />
               {t("purchasing.tracking.lotTracking")}
             </label>
-            <button
+            <SubmitButton
               className={`${buttonClassName({ variant: "primary" })} sm:col-span-2`}
-              type="submit"
             >
               {t("inventory.item.save")}
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       )}

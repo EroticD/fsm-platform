@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
+import Card from "@/components/ui/Card";
 import type { SamlProviderConfig } from "@/lib/saml";
 
 export type SamlProviderSummary = Pick<
@@ -30,13 +31,13 @@ export default async function SamlSettingsSection({
   const t = await getTranslations("common");
 
   return (
-    <section data-saml-settings className="office-card p-5 sm:p-6">
+    <Card as="section" data-saml-settings className="p-5 sm:p-6">
       <div className="mb-4 border-b border-[var(--line,#dedcd1)] pb-3">
-        <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--ink,#101310)]">
+        <h2 className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
           <Icon name="shield" className="h-4 w-4 shrink-0" />
           {t("settings.saml.title")}
         </h2>
-        <p className="mt-1 max-w-2xl text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta mt-1 max-w-2xl text-[var(--muted,#62685f)]">
           {t("settings.saml.description")}
         </p>
       </div>
@@ -44,7 +45,7 @@ export default async function SamlSettingsSection({
       {configErrors.length > 0 && (
         <div
           role="alert"
-          className="mb-4 rounded-xl border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] px-4 py-3 text-xs font-bold text-[var(--warning-text,#7a4f0c)]"
+          className="mb-4 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] px-4 py-3 text-xs font-bold text-[var(--warning-text,#7a4f0c)]"
         >
           <p className="mb-1 flex items-center gap-1.5">
             <Icon name="alert" className="h-4 w-4 shrink-0" />
@@ -132,9 +133,9 @@ export default async function SamlSettingsSection({
         </ul>
       )}
 
-      <p className="mt-4 text-xs leading-5 text-[var(--muted,#62685f)]">
+      <p className="type-meta mt-4 leading-5 text-[var(--muted,#62685f)]">
         {t("settings.saml.help")}
       </p>
-    </section>
+    </Card>
   );
 }

@@ -46,7 +46,7 @@ export default function DashboardMetricCards({
           <Link
             key={card.key}
             href={card.href}
-            className={`group relative flex min-h-[8.75rem] flex-col overflow-hidden rounded-2xl border p-4 shadow-[0_10px_28px_-22px_rgba(16,19,16,0.4)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-22px_rgba(16,19,16,0.45)] ${CARD_TONE[card.tone]}`}
+            className={`group relative flex min-h-[8.75rem] flex-col overflow-hidden rounded-card border p-4 shadow-card transition hover:-translate-y-0.5 hover:shadow-[0_16px_34px_-22px_rgba(16,19,16,0.45)] ${CARD_TONE[card.tone]}`}
           >
             {card.tone === "ink" ? (
               <span
@@ -55,32 +55,32 @@ export default function DashboardMetricCards({
               />
             ) : null}
             <div className="flex items-start justify-between gap-2">
-              <span className="text-xs font-black uppercase tracking-[0.14em]">
+              <span className="type-eyebrow">
                 {card.label}
               </span>
               {card.marker ? (
                 <span
                   aria-hidden
-                  className={`mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-[#101310]/25 ${MARKER_TONE[card.marker]}`}
+                  className={`mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-[color-mix(in_srgb,var(--ink,#101310)_25%,transparent)] ${MARKER_TONE[card.marker]}`}
                 />
               ) : card.icon ? (
                 <span
                   aria-hidden
                   className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
                     card.tone === "ink"
-                      ? "border-[#f2efe6]/40 text-current"
-                      : "border-[#101310]/25 text-current"
+                      ? "border-[color-mix(in_srgb,var(--paper,#f2efe6)_40%,transparent)] text-current"
+                      : "border-[color-mix(in_srgb,var(--ink,#101310)_25%,transparent)] text-current"
                   }`}
                 >
                   <Icon name={card.icon} className="h-3.5 w-3.5" />
                 </span>
               ) : null}
             </div>
-            <span className="mt-2 block text-5xl font-black leading-none tracking-[-0.05em] tabular-nums sm:text-6xl">
+            <span className="type-display type-tabular mt-2 block leading-none">
               {card.value}
             </span>
             <span
-              className={`mt-auto block pt-3 text-xs font-bold ${
+              className={`type-meta mt-auto block pt-3 ${
                 card.tone === "ink"
                   ? "text-[var(--paper,#f2efe6)]/80"
                   : "text-[var(--muted,#62685f)]"

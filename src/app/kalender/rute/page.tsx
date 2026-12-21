@@ -8,6 +8,7 @@ import IsoDateInput from "@/components/IsoDateInput";
 import WorkOrderMap from "@/components/WorkOrderMap";
 import Icon from "@/components/icons";
 import ErrorBanner from "@/components/ErrorBanner";
+import EmptyState from "@/components/EmptyState";
 import Button, { buttonClassName } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Field from "@/components/ui/Field";
@@ -169,7 +170,7 @@ export default async function RoutePage({
             </Select>
           </Field>
           <div className="flex flex-wrap items-end gap-2 lg:col-span-2">
-            <Button type="submit" size="sm">
+            <Button type="submit" variant="secondary" size="sm">
               <Icon name="search" className="h-4 w-4" />
               {t("calendar.route.show")}
             </Button>
@@ -221,11 +222,10 @@ export default async function RoutePage({
       )}
 
       {planData && planData.plans.length === 0 && (
-        <Card className="p-8 text-center">
-          <p className="text-sm font-medium text-[var(--muted,#62685f)]">
-            {t("calendar.route.empty")}
-          </p>
-        </Card>
+        <EmptyState
+          icon={<Icon name="route" className="h-6 w-6" />}
+          title={t("calendar.route.empty")}
+        />
       )}
 
       {planData?.plans.map((technicianPlan) => {
@@ -274,7 +274,7 @@ export default async function RoutePage({
                   <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                     {t("calendar.route.totalDrive")}
                   </dt>
-                  <dd className="font-black tabular-nums text-[var(--ink,#101310)]">
+                  <dd className="type-title-3 type-tabular text-[var(--ink,#101310)]">
                     {t("calendar.route.minutes", {
                       count: technicianPlan.totalTravelMinutes,
                     })}
@@ -284,7 +284,7 @@ export default async function RoutePage({
                   <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                     {t("calendar.route.totalDistance")}
                   </dt>
-                  <dd className="font-black tabular-nums text-[var(--ink,#101310)]">
+                  <dd className="type-title-3 type-tabular text-[var(--ink,#101310)]">
                     {t("calendar.route.km", {
                       count: Math.round(technicianPlan.totalDistanceKm),
                     })}
@@ -294,7 +294,7 @@ export default async function RoutePage({
                   <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                     {t("calendar.route.totalWaiting")}
                   </dt>
-                  <dd className="font-black tabular-nums text-[var(--ink,#101310)]">
+                  <dd className="type-title-3 type-tabular text-[var(--ink,#101310)]">
                     {t("calendar.route.minutes", {
                       count: technicianPlan.totalWaitingMinutes,
                     })}
@@ -304,7 +304,7 @@ export default async function RoutePage({
                   <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                     {t("calendar.route.totalOvertime")}
                   </dt>
-                  <dd className="font-black tabular-nums text-[var(--ink,#101310)]">
+                  <dd className="type-title-3 type-tabular text-[var(--ink,#101310)]">
                     {t("calendar.route.minutes", {
                       count: technicianPlan.totalOvertimeMinutes,
                     })}
@@ -314,7 +314,7 @@ export default async function RoutePage({
                   <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                     {t("calendar.route.provider")}
                   </dt>
-                  <dd className="font-black text-[var(--ink,#101310)]">
+                  <dd className="type-title-3 text-[var(--ink,#101310)]">
                     {t(
                       PROVIDER_KEYS[technicianPlan.provider] ??
                         "calendar.route.providerLocal",
@@ -334,7 +334,7 @@ export default async function RoutePage({
                     <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                       {t("dispatch.routeOptimizer.beforeTravel")}
                     </dt>
-                    <dd className="font-black tabular-nums text-[var(--ink,#101310)]">
+                    <dd className="type-title-3 type-tabular text-[var(--ink,#101310)]">
                       {t("calendar.route.minutes", {
                         count: technicianPlan.baselineTravelMinutes ?? 0,
                       })}
@@ -344,7 +344,7 @@ export default async function RoutePage({
                     <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                       {t("dispatch.routeOptimizer.afterTravel")}
                     </dt>
-                    <dd className="font-black tabular-nums text-[var(--ink,#101310)]">
+                    <dd className="type-title-3 type-tabular text-[var(--ink,#101310)]">
                       {t("calendar.route.minutes", {
                         count: technicianPlan.totalTravelMinutes,
                       })}
@@ -354,7 +354,7 @@ export default async function RoutePage({
                     <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                       {t("dispatch.routeOptimizer.beforeDistance")}
                     </dt>
-                    <dd className="font-black tabular-nums text-[var(--ink,#101310)]">
+                    <dd className="type-title-3 type-tabular text-[var(--ink,#101310)]">
                       {t("calendar.route.km", {
                         count: Math.round(
                           technicianPlan.baselineDistanceKm ?? 0,
@@ -366,7 +366,7 @@ export default async function RoutePage({
                     <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                       {t("dispatch.routeOptimizer.afterDistance")}
                     </dt>
-                    <dd className="font-black tabular-nums text-[var(--ink,#101310)]">
+                    <dd className="type-title-3 type-tabular text-[var(--ink,#101310)]">
                       {t("calendar.route.km", {
                         count: Math.round(technicianPlan.totalDistanceKm),
                       })}
@@ -376,7 +376,7 @@ export default async function RoutePage({
                     <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                       {t("dispatch.routeOptimizer.savedTravel")}
                     </dt>
-                    <dd className="font-black tabular-nums text-[var(--ink,#101310)]">
+                    <dd className="type-title-3 type-tabular text-[var(--ink,#101310)]">
                       {t("calendar.route.minutes", {
                         count: technicianPlan.savedTravelMinutes ?? 0,
                       })}
@@ -386,7 +386,7 @@ export default async function RoutePage({
                     <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                       {t("dispatch.routeOptimizer.savedDistance")}
                     </dt>
-                    <dd className="font-black tabular-nums text-[var(--ink,#101310)]">
+                    <dd className="type-title-3 type-tabular text-[var(--ink,#101310)]">
                       {t("calendar.route.km", {
                         count: Math.round(
                           technicianPlan.savedDistanceKm ?? 0,
@@ -441,15 +441,15 @@ export default async function RoutePage({
                   settings={mapSettings}
                 />
 
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
+                <div className="overflow-x-auto" role="region" aria-label={t("calendar.route.tableCaption", { name: technicianPlan.technicianName })}>
+                  <table className="office-table min-w-[44rem]">
                     <caption className="sr-only">
                       {t("calendar.route.tableCaption", {
                         name: technicianPlan.technicianName,
                       })}
                     </caption>
                     <thead>
-                      <tr className="border-b border-[var(--line,#dedcd1)] text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                      <tr>
                         <th scope="col" className="px-2 py-2">
                           {t("calendar.route.stop")}
                         </th>
@@ -477,10 +477,10 @@ export default async function RoutePage({
                       {technicianPlan.stops.map((stop) => (
                         <tr
                           key={stop.visitId}
-                          className="border-b border-[var(--line,#dedcd1)] align-top last:border-0"
+                          className="align-top"
                         >
                           <th scope="row" className="px-2 py-3 text-left">
-                            <span className="inline-flex h-7 min-w-7 items-center justify-center rounded-full border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-2 text-xs font-black tabular-nums text-[var(--ink,#101310)]">
+                            <span className="type-micro type-tabular inline-flex h-7 min-w-7 items-center justify-center rounded-full border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-2 text-[var(--ink,#101310)]">
                               {stop.sequence}
                             </span>
                           </th>
@@ -494,7 +494,7 @@ export default async function RoutePage({
                             <span
                               className={
                                 stop.overtimeMinutes > 0
-                                  ? "font-black text-[var(--risk-text,#b42318)]"
+                                  ? "font-bold text-[var(--risk-text,#b42318)]"
                                   : "text-[var(--muted,#62685f)]"
                               }
                             >
@@ -567,7 +567,7 @@ export default async function RoutePage({
                         key={stop.visitId}
                         className={`${brandInset} flex min-w-0 items-center gap-2 px-2.5 py-2 text-xs`}
                       >
-                        <span className="w-6 shrink-0 text-center font-black tabular-nums text-[var(--muted,#62685f)]">
+                        <span className="type-tabular w-6 shrink-0 text-center font-bold text-[var(--muted,#62685f)]">
                           {stop.sequence}
                         </span>
                         <span className="min-w-0 flex-1 truncate font-bold text-[var(--ink,#101310)]">
@@ -604,7 +604,7 @@ export default async function RoutePage({
                       value={stop.visitId}
                     />
                   ))}
-                  <Button type="submit" size="sm">
+                  <Button type="submit" variant="secondary" size="sm">
                     <Icon name="check" className="h-4 w-4" />
                     {t("calendar.route.applyOrder")}
                   </Button>

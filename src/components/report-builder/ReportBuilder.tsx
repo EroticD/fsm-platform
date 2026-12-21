@@ -5,6 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import Icon from "@/components/icons";
 import Button, { buttonClassName } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import EmptyState from "@/components/EmptyState";
+import ErrorBanner from "@/components/ErrorBanner";
+import { brandInset } from "@/components/ui/brandStyles";
 import { Field, Input, Select } from "@/components/ui";
 import { FIELD_ROLES } from "@/lib/field-rbac";
 import { roleLabel } from "@/lib/permissions";
@@ -56,6 +59,9 @@ function filtersToState(filters: {
     technicianId: filters.technicianId ?? "",
   };
 }
+
+const SUCCESS_NOTICE =
+  "rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]";
 
 function errorKeyForStatus(status: number): string {
   if (status === 403) return "forbidden";
@@ -302,18 +308,10 @@ export default function ReportBuilder({
   return (
     <div className="space-y-4">
       {errorKey ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-4 py-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t(`reportBuilder.errors.${errorKey}`)}
-        </p>
+        <ErrorBanner message={t(`reportBuilder.errors.${errorKey}`)} />
       ) : null}
       {statusKey ? (
-        <p
-          role="status"
-          className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-4 py-3 text-sm font-bold text-ink"
-        >
+        <p role="status" className={SUCCESS_NOTICE}>
           {t(`reportBuilder.builder.${statusKey}`)}
         </p>
       ) : null}
@@ -325,7 +323,7 @@ export default function ReportBuilder({
               {t("reportBuilder.builder.title")}
             </h2>
             {editingId ? (
-              <p className="mt-0.5 text-sm text-muted">{name}</p>
+              <p className="type-meta mt-0.5 text-muted">{name}</p>
             ) : null}
           </div>
           <div className="flex flex-wrap gap-2">
@@ -356,7 +354,7 @@ export default function ReportBuilder({
             <legend className="type-eyebrow text-ink">
               {t("reportBuilder.builder.sectionsLegend")}
             </legend>
-            <p className="mt-0.5 text-xs text-muted">
+            <p className="type-meta mt-0.5 text-muted">
               {t("reportBuilder.builder.sectionsHint")}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -365,7 +363,7 @@ export default function ReportBuilder({
                 return (
                   <label
                     key={section}
-                    className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                    className={`type-micro inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 transition ${
                       active
                         ? "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-ink"
                         : "border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] text-ink"
@@ -501,7 +499,7 @@ export default function ReportBuilder({
             <legend className="type-eyebrow text-ink">
               {t("reportBuilder.builder.allowedRolesLegend")}
             </legend>
-            <p className="mt-0.5 text-xs text-muted">
+            <p className="type-meta mt-0.5 text-muted">
               {t("reportBuilder.builder.allowedRolesHint")}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -510,7 +508,7 @@ export default function ReportBuilder({
                 return (
                   <label
                     key={role}
-                    className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                    className={`type-micro inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 transition ${
                       active
                         ? "border-[var(--ink,#101310)] bg-[var(--paper,#f2efe6)] text-ink"
                         : "border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] text-ink"
@@ -570,20 +568,22 @@ export default function ReportBuilder({
           <h2 id="rb-preview-title" className="type-title-3 text-ink">
             {t("reportBuilder.preview.title")}
           </h2>
-          <p className="mt-0.5 text-sm text-muted">
+          <p className="type-meta mt-0.5 text-muted">
             {report.name || t("reportBuilder.preview.noName")} ·{" "}
             {report.filters.from} – {report.filters.to}
           </p>
         </div>
         {report.redactedFields.length > 0 ? (
-          <p className="mb-3 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-xs font-bold text-ink">
+          <p className="type-meta mb-3 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-ink">
             {t("reportBuilder.preview.maskedNote")}
           </p>
         ) : null}
         {report.sections.length === 0 ? (
-          <p className="text-sm text-muted">
-            {t("reportBuilder.preview.empty")}
-          </p>
+          <EmptyState
+            variant="plain"
+            icon={<Icon name="chart" className="h-5 w-5" />}
+            title={t("reportBuilder.preview.empty")}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {report.sections.map((section) => {
@@ -596,7 +596,7 @@ export default function ReportBuilder({
                     {t(`reportBuilder.sections.${section}`)}
                   </h3>
                   {metrics.length === 0 ? (
-                    <p className="text-sm text-muted">
+                    <p className="type-meta text-muted">
                       {t("reportBuilder.preview.emptySection")}
                     </p>
                   ) : (
@@ -641,31 +641,32 @@ export default function ReportBuilder({
           <h2 id="rb-saved-title" className="type-title-3 text-ink">
             {t("reportBuilder.saved.title")}
           </h2>
-          <p className="mt-0.5 text-sm text-muted">
+          <p className="type-meta mt-0.5 text-muted">
             {t("reportBuilder.saved.description")}
           </p>
         </div>
         {definitions.length === 0 ? (
-          <p className="text-sm text-muted">{t("reportBuilder.saved.empty")}</p>
+          <EmptyState
+            variant="plain"
+            icon={<Icon name="folder" className="h-5 w-5" />}
+            title={t("reportBuilder.saved.empty")}
+          />
         ) : (
           <ul className="space-y-3">
             {definitions.map((definition) => {
               const canManage =
                 isAdmin || definition.createdById === currentUserId;
               return (
-                <li
-                  key={definition.id}
-                  className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3"
-                >
+                <li key={definition.id} className={`${brandInset} p-3`}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-bold text-ink">{definition.name}</p>
+                      <p className="type-ui text-ink">{definition.name}</p>
                       {definition.description ? (
-                        <p className="mt-0.5 text-sm text-muted">
+                        <p className="type-meta mt-0.5 text-muted">
                           {definition.description}
                         </p>
                       ) : null}
-                      <p className="mt-1 text-xs text-muted">
+                      <p className="type-meta mt-1 text-muted">
                         {definition.allowedRoles.length > 0
                           ? t("reportBuilder.saved.roles", {
                               roles: definition.allowedRoles

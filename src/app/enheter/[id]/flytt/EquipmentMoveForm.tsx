@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
 import SubmitButton from "@/components/SubmitButton";
-import Card from "@/components/ui/Card";
+import SectionCard from "@/components/SectionCard";
 import { Field, Input, Select } from "@/components/ui";
 import Button, { buttonClassName } from "@/components/ui/Button";
 import type {
@@ -52,7 +52,7 @@ function Counts({ counts }: { counts: EquipmentMoveCounts }) {
           <dt className="type-eyebrow text-muted">
             {t(`assets.move.counts.${key}`)}
           </dt>
-          <dd className="text-lg font-black tabular-nums text-ink">
+          <dd className="type-title-3 type-tabular text-ink">
             {counts[key]}
           </dd>
         </div>
@@ -224,14 +224,9 @@ export default function EquipmentMoveForm({
 
   return (
     <div className="space-y-4">
-      <Card as="section" className="space-y-4 p-4 sm:p-5" aria-labelledby="move-customer">
-        <h2
-          id="move-customer"
-          className="border-b border-line pb-2 type-eyebrow text-ink"
-        >
-          {t("assets.move.targetCustomer")}
-        </h2>
-        <p className="mt-2 text-sm text-muted">
+      <SectionCard title={t("assets.move.targetCustomer")}>
+        <div className="space-y-4">
+        <p className="type-meta text-muted">
           {t("assets.move.currentCustomer")}:{" "}
           <span className="font-bold text-ink">
             {currentCustomerName}
@@ -245,7 +240,7 @@ export default function EquipmentMoveForm({
             <p className="type-eyebrow text-muted">
               {t("assets.move.selectedCustomer")}
             </p>
-            <p className="mt-1 text-lg font-black text-ink">
+            <p className="type-title-3 mt-1 text-ink">
               {selected.name}
             </p>
             <p className="text-xs text-muted">
@@ -393,16 +388,12 @@ export default function EquipmentMoveForm({
             </Field>
           </div>
         )}
-      </Card>
+        </div>
+      </SectionCard>
 
-      <Card as="section" className="space-y-4 p-4 sm:p-5" aria-labelledby="move-preview">
-        <h2
-          id="move-preview"
-          className="border-b border-line pb-2 type-eyebrow text-ink"
-        >
-          {t("assets.move.whatMoves")}
-        </h2>
-        <p className="mt-2 rounded-xl border border-line bg-paper px-3 py-2 text-xs font-bold text-ink">
+      <SectionCard title={t("assets.move.whatMoves")}>
+        <div className="space-y-4">
+        <p className="type-meta rounded-xl border border-line bg-paper px-3 py-2 text-ink">
           {t("assets.move.warning")}
         </p>
         <Counts counts={preview?.counts ?? initialCounts} />
@@ -439,22 +430,20 @@ export default function EquipmentMoveForm({
             )}
           </div>
         )}
-        <p className="mt-3 text-xs text-muted">
+        <p className="type-meta text-muted">
           {t("assets.move.contractsNote")}
         </p>
-      </Card>
+        </div>
+      </SectionCard>
 
-      <Card as="section" className="space-y-4 p-4 sm:p-5">
+      <SectionCard title={t("assets.move.confirm")}>
         <form action={moveEquipmentToCustomerAction} className="space-y-4">
           <input type="hidden" name="id" value={equipmentId} />
           <input type="hidden" name="targetCustomerId" value={selected?.id ?? ""} />
           <input type="hidden" name="targetSiteId" value={targetSiteId} />
           <input type="hidden" name="previewHash" value={preview?.previewHash ?? ""} />
 
-          <h2 className="border-b border-line pb-2 type-eyebrow text-ink">
-            {t("assets.move.confirm")}
-          </h2>
-          <p className="mt-2 text-xs text-muted">
+          <p className="type-meta text-muted">
             {t("assets.move.confirmHint")}
           </p>
 
@@ -499,7 +488,7 @@ export default function EquipmentMoveForm({
             </SubmitButton>
           </div>
         </form>
-      </Card>
+      </SectionCard>
     </div>
   );
 }

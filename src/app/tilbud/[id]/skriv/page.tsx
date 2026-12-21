@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import prisma from "@/lib/prisma";
 import PrintButton from "@/components/billing/PrintButton";
+import { buttonClassName } from "@/components/ui/Button";
 import { requireModulePage } from "@/lib/module-guards";
 import { getCurrentUser } from "@/lib/session";
 import { formatDateLocalized } from "@/lib/dates";
@@ -49,14 +50,14 @@ export default async function QuotePrintPage({
         <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
           <Link
             href={`/tilbud/${quote.id}`}
-            className="inline-flex min-h-11 items-center rounded-[10px] border border-[var(--line,#dedcd1)] px-4 text-xs font-bold"
+            className={buttonClassName({ variant: "secondary" })}
           >
             {t("quotes.print.back")}
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={`/api/tilbud/${quote.id}/pdf${versionParam ? `?version=${versionParam}` : ""}`}
-              className="inline-flex min-h-11 items-center rounded-[10px] border border-[var(--line,#dedcd1)] px-4 text-xs font-bold"
+              className={buttonClassName({ variant: "secondary" })}
             >
               {t("quotes.detail.pdf")}
             </a>

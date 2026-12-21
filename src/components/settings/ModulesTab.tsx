@@ -4,6 +4,8 @@ import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import Icon from "@/components/icons";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
 import type { ModuleKey } from "@/lib/modules";
 
 export type ModuleRowView = {
@@ -124,28 +126,28 @@ export default function ModulesTab({
 
   return (
     <div className="space-y-4">
-      <section className="office-card p-4 sm:p-5">
-        <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--ink,#101310)]">
+      <Card as="section" className="p-4 sm:p-5">
+        <h2 className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
           <Icon name="grid" className="h-4 w-4 shrink-0" />
           {t("settings.modules.title")}
         </h2>
-        <p className="mt-1 max-w-3xl text-sm leading-6 text-[var(--muted,#62685f)]">
+        <p className="type-meta mt-1 max-w-3xl leading-6 text-[var(--muted,#62685f)]">
           {t("settings.modules.description")}
         </p>
-        <p className="mt-3 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)]">
+        <p className="type-meta mt-3 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-[var(--ink,#101310)]">
           {t("settings.modules.dataPreserved")}
         </p>
         {error && (
-          <p role="alert" className="mt-3 text-sm font-bold text-[var(--risk-text,#b42318)]">
+          <p role="alert" className="type-ui mt-3 text-[var(--risk-text,#b42318)]">
             {t(`settings.modules.errors.${error}`)}
           </p>
         )}
         {ok && (
-          <p role="status" className="mt-3 text-sm font-bold text-[var(--ink,#101310)]">
+          <p role="status" className="type-ui mt-3 text-[var(--ink,#101310)]">
             {t("settings.modules.saved")}
           </p>
         )}
-      </section>
+      </Card>
 
       <ul className="space-y-2">
         {modules.map((module) => {
@@ -172,7 +174,7 @@ export default function ModulesTab({
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-extrabold text-[var(--ink,#101310)]">
+                  <h3 className="type-ui text-[var(--ink,#101310)]">
                     {label}
                   </h3>
                   {module.core && (
@@ -197,21 +199,21 @@ export default function ModulesTab({
                       : t("settings.modules.disabled")}
                   </span>
                 </div>
-                <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--muted,#62685f)]">
+                <p className="type-meta mt-1 max-w-2xl leading-6 text-[var(--muted,#62685f)]">
                   {description}
                 </p>
                 {module.dependencies.length > 0 && (
-                  <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+                  <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
                     {t("settings.modules.dependsOn", { modules: dependsOn })}
                   </p>
                 )}
                 {module.dependents.length > 0 && (
-                  <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+                  <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
                     {t("settings.modules.requiredBy", { modules: requiredBy })}
                   </p>
                 )}
                 {blockedByDependencies && (
-                  <p className="mt-2 text-xs font-bold text-[var(--risk-text,#b42318)]">
+                  <p className="type-meta mt-2 font-bold text-[var(--risk-text,#b42318)]">
                     {t("settings.modules.missingDependencies", {
                       modules: module.missingDependencies
                         .map((key) => labels[key]?.label ?? key)
@@ -220,7 +222,7 @@ export default function ModulesTab({
                   </p>
                 )}
                 {blockedByDependents && (
-                  <p className="mt-2 text-xs font-bold text-[var(--risk-text,#b42318)]">
+                  <p className="type-meta mt-2 font-bold text-[var(--risk-text,#b42318)]">
                     {t("settings.modules.hasDependents", {
                       modules: module.enabledDependents
                         .map((key) => labels[key]?.label ?? key)
@@ -229,7 +231,7 @@ export default function ModulesTab({
                   </p>
                 )}
                 {module.core && (
-                  <p className="mt-2 text-xs text-[var(--muted,#62685f)]">
+                  <p className="type-meta mt-2 text-[var(--muted,#62685f)]">
                     {t("settings.modules.coreLocked")}
                   </p>
                 )}
@@ -250,11 +252,9 @@ export default function ModulesTab({
                     ? t("settings.modules.disable")
                     : t("settings.modules.enable")
                 }
-                buttonClassName={`inline-flex min-h-10 items-center justify-center rounded-[10px] border px-3 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                  module.enabled
-                    ? "border-[var(--line,#dedcd1)] text-[var(--ink,#101310)] hover:border-[var(--ink,#101310)]"
-                    : "border-[var(--ink,#101310)] bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)]"
-                }`}
+                buttonClassName={`${buttonClassName({
+                  variant: module.enabled ? "secondary" : "primary",
+                })} disabled:cursor-not-allowed disabled:opacity-40`}
               />
             </li>
           );

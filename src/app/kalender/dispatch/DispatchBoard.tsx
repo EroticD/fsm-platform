@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
+import EmptyState from "@/components/EmptyState";
+import StatusBadge from "@/components/StatusBadge";
+import Button, { buttonClassName } from "@/components/ui/Button";
+import { Select } from "@/components/ui";
 import {
   assignVisitTechniciansAction,
   autoAssignAction,
@@ -32,6 +36,15 @@ type ServerAction = (formData: FormData) => Promise<DispatchActionResult>;
 const VISIT_MIME = "text/visit-id";
 const TECHNICIAN_MIME = "text/technician-id";
 const UNASSIGNED_LANE = "unassigned";
+
+const VISIT_STATUS_BADGE: Record<string, string> = {
+  PLANNED: "PLANNED",
+  ASSIGNED: "PLANNED",
+  EN_ROUTE: "IN_PROGRESS",
+  ON_SITE: "IN_PROGRESS",
+  DONE: "COMPLETED",
+  CANCELLED: "CANCELLED",
+};
 
 export default function DispatchBoard({
   days,
@@ -304,16 +317,17 @@ export default function DispatchBoard({
             </Link>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               {workOrderStatusLabel !== visitStatusLabel ? (
-                <span
-                  title={t("calendar.dispatch.workOrderStatus")}
-                  className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]"
-                >
-                  {workOrderStatusLabel}
+                <span title={t("calendar.dispatch.workOrderStatus")} className="inline-flex">
+                  <StatusBadge
+                    status={visit.workOrderStatus}
+                    label={workOrderStatusLabel}
+                  />
                 </span>
               ) : null}
-              <span className="rounded-full border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wide text-[var(--ink,#101310)]">
-                {visitStatusLabel}
-              </span>
+              <StatusBadge
+                status={VISIT_STATUS_BADGE[visit.visitStatus] ?? "PLANNED"}
+                label={visitStatusLabel}
+              />
             </div>
           </div>
         </div>
@@ -363,7 +377,7 @@ export default function DispatchBoard({
                 aria-label={t("calendar.dispatch.removeTechnicianAria", {
                   name: tech.name,
                 })}
-                className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-1 text-2xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--risk-text,#b42318)] hover:text-[var(--risk-text,#b42318)] disabled:opacity-50"
+                className={`${buttonClassName({ variant: "ghost", size: "sm" })} rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-1 hover:border-[var(--risk-text,#b42318)] hover:text-[var(--risk-text,#b42318)]`}
               >
                 <Icon name="close" className="h-3 w-3" />
                 {t("calendar.dispatch.removeTechnician", { name: tech.name })}
@@ -374,10 +388,10 @@ export default function DispatchBoard({
 
         {visit.candidates.length > 0 && (
           <div className="mt-2 rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-2">
-            <p className="flex items-center justify-between gap-2 text-2xs font-black uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+            <p className="type-eyebrow flex items-center justify-between gap-2 text-[var(--muted,#62685f)]">
               <span>{t("calendar.dispatch.bestMatch")}</span>
               {visit.candidates[0] && (
-                <span className="tabular-nums text-[var(--ink,#101310)]">
+                <span className="type-tabular text-[var(--ink,#101310)]">
                   {t("calendar.dispatch.candidateScore", {
                     score: visit.candidates[0].score,
                   })}
@@ -388,7 +402,7 @@ export default function DispatchBoard({
               {visit.candidates.slice(0, 3).map((candidate) => (
                 <li
                   key={candidate.id}
-                  className={`flex min-w-0 items-center justify-between gap-2 rounded-md px-1.5 py-1 text-2xs ${
+                  className={`type-micro flex min-w-0 items-center justify-between gap-2 rounded-md px-1.5 py-1 ${
                     candidate.eligible
                       ? "font-bold text-[var(--ink,#101310)]"
                       : "text-[var(--muted,#62685f)]"
@@ -409,7 +423,7 @@ export default function DispatchBoard({
               ))}
             </ul>
             {visit.candidates[0]?.eligible ? (
-              <p className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-2xs font-medium tabular-nums text-[var(--muted,#62685f)]">
+              <p className="type-micro mt-1 flex flex-wrap gap-x-2 gap-y-0.5 font-medium type-tabular text-[var(--muted,#62685f)]">
                 <span>
                   {t("calendar.dispatch.scoreSkills")}{" "}
                   {visit.candidates[0].breakdown.skills}
@@ -456,14 +470,14 @@ export default function DispatchBoard({
             <label htmlFor={`assign-${fieldId}`} className="sr-only">
               {t("calendar.dispatch.assignTo")}
             </label>
-            <select
+            <Select
               key={`assign-${fieldId}-${[...assignedIds].join(",")}`}
               id={`assign-${fieldId}`}
               name="technicianId"
               required
               defaultValue=""
               disabled={pending}
-              className="min-h-8 min-w-0 max-w-full flex-1 rounded-lg border border-[var(--line,#dedcd1)] bg-surface px-2 text-xs text-[var(--ink,#101310)] outline-none focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]"
+              className="min-w-0 max-w-full flex-1"
             >
               <option value="" disabled>
                 {t("calendar.dispatch.selectTechnician")}
@@ -483,14 +497,10 @@ export default function DispatchBoard({
                   })()}
                 </option>
               ))}
-            </select>
-            <button
-              type="submit"
-              disabled={pending}
-              className="min-h-8 rounded-lg bg-[var(--signal,#d8ff3e)] px-2.5 text-xs font-bold text-[var(--ink,#101310)] transition hover:opacity-80 disabled:opacity-50"
-            >
+            </Select>
+            <Button type="submit" variant="secondary" size="sm" disabled={pending}>
               {t("calendar.dispatch.assign")}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -513,14 +523,14 @@ export default function DispatchBoard({
                 title: visit.title,
               })}
             </label>
-            <select
+            <Select
               key={`status-${fieldId}-${visit.visitStatus}`}
               id={`status-${fieldId}`}
               name="status"
               required
               defaultValue=""
               disabled={pending}
-              className="min-h-8 min-w-0 max-w-full flex-1 rounded-lg border border-[var(--line,#dedcd1)] bg-surface px-2 text-xs text-[var(--ink,#101310)] outline-none focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]"
+              className="min-w-0 max-w-full flex-1"
             >
               <option value="" disabled>
                 {visitStatusLabel}
@@ -534,14 +544,10 @@ export default function DispatchBoard({
                   </option>
                 );
               })}
-            </select>
-            <button
-              type="submit"
-              disabled={pending}
-              className="min-h-8 rounded-lg bg-[var(--ink,#101310)] px-2.5 text-xs font-bold text-[var(--paper,#f2efe6)] transition hover:opacity-85 disabled:opacity-50"
-            >
+            </Select>
+            <Button type="submit" variant="secondary" size="sm" disabled={pending}>
               {t("calendar.dispatch.update")}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -550,7 +556,7 @@ export default function DispatchBoard({
             data-dispatch-error
             role="alert"
             tabIndex={-1}
-            className="mt-2 rounded-lg border border-[#e7b5ae] bg-[#fdf4f2] p-2 text-xs font-bold text-[var(--risk-text,#b42318)] focus:outline-none focus:ring-2 focus:ring-[var(--risk,#f04427)]"
+            className="type-meta mt-2 rounded-lg border border-[color-mix(in_srgb,var(--risk-text,#b42318)_30%,transparent)] bg-[var(--risk-surface,#fdf4f2)] p-2 text-[var(--risk-text,#b42318)] focus:outline-none focus:ring-2 focus:ring-[var(--risk,#f04427)]"
           >
             {errors[visit.id]}
           </p>
@@ -618,14 +624,14 @@ export default function DispatchBoard({
             {items.length}
           </span>
           {dragOverLane === laneId && dragScore !== null ? (
-            <span className="shrink-0 rounded-full bg-[var(--signal,#d8ff3e)] px-1.5 py-0.5 text-2xs font-black tabular-nums text-[var(--ink,#101310)]">
+            <span className="type-micro type-tabular shrink-0 rounded-full bg-[var(--signal,#d8ff3e)] px-1.5 py-0.5 text-[var(--ink,#101310)]">
               {t("calendar.dispatch.candidateScore", { score: dragScore })}
             </span>
           ) : null}
         </div>
 
         {!technician && (
-          <p className="mb-2 flex items-start gap-1.5 px-1 text-2xs font-medium leading-snug text-[var(--warning-text,#7a4f0c)]">
+          <p className="type-micro mb-2 flex items-start gap-1.5 px-1 leading-snug text-[var(--warning-text,#7a4f0c)]">
             <Icon name="alert" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {t("calendar.dispatch.unassignDropHint")}
           </p>
@@ -648,11 +654,10 @@ export default function DispatchBoard({
 
   if (days.length === 0) {
     return (
-      <div className="office-card p-8 text-center">
-        <p className="text-sm italic text-[var(--muted,#62685f)]">
-          {t("calendar.dispatch.noVisits")}
-        </p>
-      </div>
+      <EmptyState
+        icon={<Icon name="calendar" className="h-6 w-6" />}
+        title={t("calendar.dispatch.noVisits")}
+      />
     );
   }
 
@@ -667,36 +672,38 @@ export default function DispatchBoard({
             <div className="min-w-0">
               <h2
                 id="dispatch-auto-title"
-                className="text-sm font-black tracking-tight text-[var(--ink,#101310)]"
+                className="type-title-3 text-[var(--ink,#101310)]"
               >
                 {t("calendar.dispatch.autoAssignTitle")}
               </h2>
-              <p className="mt-1 text-xs font-medium text-[var(--muted,#62685f)]">
+              <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
                 {t("calendar.dispatch.autoAssignHint", {
                   count: visibleVisitIds.length,
                 })}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 disabled={autoPending}
                 onClick={() => void runAutoAssign(true)}
-                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--ink,#101310)] bg-surface px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)] disabled:opacity-50"
               >
                 {t("calendar.dispatch.dryRun")}
-              </button>
+              </Button>
               {autoPlan && autoPlan.assignments.length > 0 && (
-                <button
+                <Button
                   type="button"
+                  variant="secondary"
+                  size="sm"
                   disabled={autoPending}
                   onClick={() => void runAutoAssign(false)}
-                  className="inline-flex min-h-11 items-center justify-center rounded-lg bg-[var(--signal,#d8ff3e)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] shadow-[2px_2px_0_var(--ink,#101310)] transition hover:opacity-85 disabled:opacity-50"
                 >
                   {t("calendar.dispatch.applyAutoAssign", {
                     count: autoPlan.assignments.length,
                   })}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -704,13 +711,13 @@ export default function DispatchBoard({
             {autoError ? (
               <p
                 role="alert"
-                className="rounded-lg border border-[#e7b5ae] bg-[#fdf4f2] p-2 text-xs font-bold text-[var(--risk-text,#b42318)]"
+                className="type-meta rounded-lg border border-[color-mix(in_srgb,var(--risk-text,#b42318)_30%,transparent)] bg-[var(--risk-surface,#fdf4f2)] p-2 text-[var(--risk-text,#b42318)]"
               >
                 {autoError}
               </p>
             ) : autoPlan ? (
               <div className="rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-2">
-                <p className="text-xs font-bold text-[var(--ink,#101310)]">
+                <p className="type-ui text-[var(--ink,#101310)]">
                   {autoPlan.dryRun
                     ? t("calendar.dispatch.autoAssignPlanned", {
                         count: autoPlan.assignments.length,
@@ -720,7 +727,7 @@ export default function DispatchBoard({
                       })}
                 </p>
                 {autoPlan.assignments.length > 0 ? (
-                  <ul className="mt-1 space-y-0.5 text-2xs text-[var(--muted,#62685f)]">
+                  <ul className="type-micro mt-1 space-y-0.5 text-[var(--muted,#62685f)]">
                     {autoPlan.assignments.slice(0, 10).map((plan) => (
                       <li key={plan.visitId} className="truncate">
                         {plan.workOrderTitle} → {plan.technicianName} (
@@ -729,12 +736,12 @@ export default function DispatchBoard({
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-1 text-2xs italic text-[var(--muted,#62685f)]">
+                  <p className="type-micro mt-1 italic text-[var(--muted,#62685f)]">
                     {t("calendar.dispatch.autoAssignNone")}
                   </p>
                 )}
                 {autoPlan.skipped.length > 0 ? (
-                  <p className="mt-1 text-2xs font-medium text-[var(--warning-text,#7a4f0c)]">
+                  <p className="type-micro mt-1 font-medium text-[var(--warning-text,#7a4f0c)]">
                     {t("calendar.dispatch.autoAssignSkipped", {
                       count: autoPlan.skipped.length,
                     })}
@@ -748,7 +755,7 @@ export default function DispatchBoard({
 
       <p
         id="dispatch-board-hint"
-        className="min-w-0 break-words rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-xs font-medium text-[var(--ink,#101310)]"
+        className="type-meta min-w-0 break-words rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-[var(--ink,#101310)]"
       >
         <span className="flex items-start gap-2">
           <Icon name="route" className="mt-0.5 h-4 w-4 shrink-0" />
@@ -766,7 +773,7 @@ export default function DispatchBoard({
             <div className="min-w-0">
               <h2
                 id={`dispatch-day-${day.date}`}
-                className="flex items-center gap-2 break-words text-lg font-black tracking-tight text-[var(--ink,#101310)]"
+                className="type-title-3 flex items-center gap-2 break-words text-[var(--ink,#101310)]"
               >
                 <Icon
                   name="calendar"
@@ -774,7 +781,7 @@ export default function DispatchBoard({
                 />
                 {day.label}
               </h2>
-              <p className="mt-0.5 text-2xs font-medium text-[var(--muted,#62685f)]">
+              <p className="type-micro mt-0.5 text-[var(--muted,#62685f)]">
                 {t("calendar.dispatch.daySyncHint")}
               </p>
             </div>

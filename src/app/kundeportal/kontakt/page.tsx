@@ -2,7 +2,14 @@ import { getTranslations } from "next-intl/server";
 import prisma from "@/lib/prisma";
 import PortalShell from "@/components/portal/PortalShell";
 import ContactUpdateForm from "@/components/portal/ContactUpdateForm";
-import { brandCard, brandInset } from "@/components/ui/brandStyles";
+import Card from "@/components/ui/Card";
+import Icon from "@/components/icons";
+import { brandInset } from "@/components/ui/brandStyles";
+import {
+  portalEyebrow,
+  portalLink,
+  portalPageTitle,
+} from "@/components/portal/portalStyles";
 import { getPortalSites } from "@/server/portal-expansion";
 import { PortalNoAccess, loadPortalPage } from "../portal-page";
 
@@ -45,22 +52,20 @@ export default async function PortalContactPage() {
       customer={context.customer}
       userName={context.user.name ?? context.user.email ?? ""}
     >
-      <section className={`${brandCard} p-4 sm:p-5`}>
-        <h2 className="text-lg font-extrabold tracking-tight">
-          {t("portal.contact.title")}
-        </h2>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
+        <h2 className={portalPageTitle}>{t("portal.contact.title")}</h2>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className={`${brandInset} min-w-0 p-3`}>
-            <p className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--muted,#62685f)]">
+            <p className={portalEyebrow}>
               {customer?.department
                 ? t("portal.contact.department")
                 : t("portal.contact.company")}
             </p>
-            <p className="break-words text-sm font-bold">
+            <p className="type-ui break-words text-ink">
               {customer?.department?.name || context.customer.name}
             </p>
-            <p className="mt-1 break-words text-sm leading-6 text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 break-words text-muted">
               {customer?.department?.address ||
                 customer?.address ||
                 t("portal.contact.notProvided")}
@@ -72,20 +77,22 @@ export default async function PortalContactPage() {
                 : ""}
             </p>
             {(customer?.department?.phone || customer?.phone) && (
-              <p className="mt-1 text-sm">
+              <p className="type-meta mt-1 flex items-center gap-1.5">
+                <Icon name="phone" className="h-4 w-4 shrink-0" />
                 <a
                   href={`tel:${customer?.department?.phone || customer?.phone}`}
-                  className="font-bold underline decoration-2 underline-offset-4"
+                  className={portalLink}
                 >
                   {customer?.department?.phone || customer?.phone}
                 </a>
               </p>
             )}
             {(customer?.department?.email || customer?.email) && (
-              <p className="break-words text-sm">
+              <p className="type-meta flex items-center gap-1.5">
+                <Icon name="mail" className="h-4 w-4 shrink-0" />
                 <a
                   href={`mailto:${customer?.department?.email || customer?.email}`}
-                  className="font-bold underline decoration-2 underline-offset-4"
+                  className={`min-w-0 break-words ${portalLink}`}
                 >
                   {customer?.department?.email || customer?.email}
                 </a>
@@ -94,29 +101,31 @@ export default async function PortalContactPage() {
           </div>
 
           <div className={`${brandInset} min-w-0 p-3`}>
-            <p className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--muted,#62685f)]">
+            <p className={portalEyebrow}>
               {t("portal.contact.responsible")}
             </p>
             {customer?.responsibleTechnician ? (
               <>
-                <p className="text-sm font-bold">
+                <p className="type-ui text-ink">
                   {customer.responsibleTechnician.name}
                 </p>
                 {customer.responsibleTechnician.phone && (
-                  <p className="mt-1 text-sm">
+                  <p className="type-meta mt-1 flex items-center gap-1.5">
+                    <Icon name="phone" className="h-4 w-4 shrink-0" />
                     <a
                       href={`tel:${customer.responsibleTechnician.phone}`}
-                      className="font-bold underline decoration-2 underline-offset-4"
+                      className={portalLink}
                     >
                       {customer.responsibleTechnician.phone}
                     </a>
                   </p>
                 )}
                 {customer.responsibleTechnician.email && (
-                  <p className="break-words text-sm">
+                  <p className="type-meta flex items-center gap-1.5">
+                    <Icon name="mail" className="h-4 w-4 shrink-0" />
                     <a
                       href={`mailto:${customer.responsibleTechnician.email}`}
-                      className="font-bold underline decoration-2 underline-offset-4"
+                      className={`min-w-0 break-words ${portalLink}`}
                     >
                       {customer.responsibleTechnician.email}
                     </a>
@@ -124,34 +133,34 @@ export default async function PortalContactPage() {
                 )}
               </>
             ) : (
-              <p className="text-sm text-[var(--muted,#62685f)]">
+              <p className="type-meta text-muted">
                 {t("portal.contact.noResponsible")}
               </p>
             )}
           </div>
         </div>
 
-        <div className="mt-6">
-          <h3 className="text-sm font-extrabold uppercase tracking-[0.1em] text-[var(--muted,#62685f)]">
+        <div>
+          <h3 className={portalEyebrow}>
             {t("portal.expansion.contact.sitesTitle")}
           </h3>
           {sites.length === 0 ? (
-            <p className="mt-2 text-sm italic text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-2 text-muted">
               {t("portal.expansion.contact.noSites")}
             </p>
           ) : (
             <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {sites.map((site) => (
                 <li key={site.id} className={`${brandInset} min-w-0 p-3`}>
-                  <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
+                  <p className="type-ui flex flex-wrap items-center gap-2 text-ink">
                     {site.name}
                     {site.isPrimary && (
-                      <span className="rounded-full bg-[var(--signal,#d8ff3e)] px-2 py-0.5 text-xs font-bold text-[var(--ink,#101310)]">
+                      <span className="type-micro rounded-full border border-line bg-surface px-2 py-0.5 text-muted">
                         {t("portal.expansion.contact.primary")}
                       </span>
                     )}
                   </p>
-                  <p className="break-words text-xs leading-5 text-[var(--muted,#62685f)]">
+                  <p className="type-meta break-words text-muted">
                     {[site.address, site.postalCode, site.city]
                       .filter(Boolean)
                       .join(", ") || t("portal.contact.notProvided")}
@@ -162,10 +171,10 @@ export default async function PortalContactPage() {
           )}
         </div>
 
-        <div className="mt-6 border-t border-[var(--line,#dedcd1)] pt-4">
+        <div className="border-t border-line pt-4">
           <ContactUpdateForm />
         </div>
-      </section>
+      </Card>
     </PortalShell>
   );
 }

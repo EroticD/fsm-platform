@@ -152,7 +152,7 @@ export default function RealtimeRefresh() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 left-4 z-[65] flex max-w-[min(92vw,24rem)] items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-950 shadow-lg"
+      className="fixed bottom-4 left-4 z-[65] flex max-w-[min(92vw,24rem)] items-center gap-3 rounded-xl border border-[var(--warning-text,#7a4f0c)] bg-[var(--warning-surface,#fdf5e4)] px-4 py-3 text-sm font-bold text-[var(--warning-text,#7a4f0c)] shadow-lg"
     >
       <span aria-hidden="true">⏸️</span>
       <span className="flex-1">{t("components.realtime.paused")}</span>
@@ -162,7 +162,7 @@ export default function RealtimeRefresh() {
           setPaused(false);
           retryRef.current();
         }}
-        className="rounded-lg border border-amber-400 bg-surface px-3 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100"
+        className="rounded-lg border border-[var(--warning-text,#7a4f0c)] bg-[var(--surface,#fffdf8)] px-3 py-1.5 text-xs font-bold text-[var(--warning-text,#7a4f0c)] hover:bg-[var(--warning-surface,#fdf5e4)]"
       >
         {t("components.realtime.retry")}
       </button>

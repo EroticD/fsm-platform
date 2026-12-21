@@ -24,12 +24,8 @@ export default function SectionCard({
         <div className="mb-5 flex flex-col gap-3 border-b border-[var(--line,#dedcd1)] pb-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             {title && (
-              <h2 className="flex flex-wrap items-center gap-2 text-lg font-extrabold tracking-tight text-[var(--ink,#101310)]">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
-                />
-                <span className="min-w-0">{title}</span>
+              <h2 className="type-title-3 min-w-0 text-[var(--ink,#101310)]">
+                {title}
               </h2>
             )}
             {description && (

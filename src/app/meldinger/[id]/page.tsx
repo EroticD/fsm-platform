@@ -5,6 +5,12 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
 import PageHeader from "@/components/PageHeader";
+import PageShell from "@/components/PageShell";
+import Card from "@/components/ui/Card";
+import Textarea from "@/components/ui/Textarea";
+import { buttonClassName } from "@/components/ui/Button";
+import SubmitButton from "@/components/SubmitButton";
+import ErrorBanner from "@/components/ErrorBanner";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { formatDateTimeLocalized } from "@/lib/dates";
@@ -20,14 +26,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("sms.thread.title") };
 }
 
-const CARD = "office-card";
-const INK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]";
-const SIGNAL_BUTTON =
-  "signal-button text-xs shadow-[2px_2px_0_var(--ink,#101310)]";
-const MUTED = "text-xs text-[var(--muted,#62685f)]";
-const INPUT =
-  "min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm text-[var(--ink,#101310)]";
+const INK_BUTTON = buttonClassName({ variant: "secondary" });
+const SIGNAL_BUTTON = buttonClassName({ variant: "primary" });
+const MUTED = "type-meta text-[var(--muted,#62685f)]";
 
 function feedbackKey(kind: "ok" | "error", value: string | undefined): string | null {
   if (kind === "ok") {
@@ -93,8 +94,9 @@ export default async function MessageThreadPage({
     hasPermission(user, "workorders.edit");
 
   return (
-    <div className="mx-auto min-h-screen max-w-4xl space-y-5 p-4 sm:p-6">
-      <PageHeader
+    <PageShell size="narrow">
+      <div className="space-y-5">
+        <PageHeader
         title={t("sms.thread.title")}
         subtitle={thread.customer.name}
         icon={<Icon name="mail" className="h-5 w-5" />}
@@ -107,22 +109,18 @@ export default async function MessageThreadPage({
       />
 
       {success && (
-        <p className="rounded-xl border border-[#b9c99a] bg-[var(--success-surface,#eef7d6)] p-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p
+          role="status"
+          className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] p-3 text-sm font-bold text-[var(--success-text,#283509)]"
+        >
           {t(success)}
         </p>
       )}
-      {failure && (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t(failure)}
-        </p>
-      )}
+      {failure && <ErrorBanner message={t(failure)} />}
 
-      <section className={`${CARD} grid gap-3 p-4 sm:grid-cols-3`}>
+      <Card as="section" className="grid gap-3 p-4 sm:grid-cols-3">
         <div>
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
+          <p className="type-eyebrow text-[var(--muted,#62685f)]">
             {t("sms.thread.customer")}
           </p>
           <Link
@@ -133,7 +131,7 @@ export default async function MessageThreadPage({
           </Link>
         </div>
         <div>
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
+          <p className="type-eyebrow text-[var(--muted,#62685f)]">
             {t("sms.thread.contact")}
           </p>
           <p className="mt-0.5 truncate font-bold text-[var(--ink,#101310)]">
@@ -142,14 +140,14 @@ export default async function MessageThreadPage({
           {thread.contact?.phone && (
             <a
               href={`tel:${thread.contact.phone}`}
-              className="text-xs font-medium text-[#3d4237] hover:underline"
+              className="type-meta text-[var(--muted,#62685f)] hover:underline"
             >
               {thread.contact.phone}
             </a>
           )}
         </div>
         <div>
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
+          <p className="type-eyebrow text-[var(--muted,#62685f)]">
             {t("sms.thread.workOrder")}
           </p>
           {thread.workOrder ? (
@@ -163,23 +161,23 @@ export default async function MessageThreadPage({
             <p className="mt-0.5 font-bold text-[var(--muted,#62685f)]">–</p>
           )}
         </div>
-      </section>
+      </Card>
 
-      <section className={`${CARD} space-y-3 p-4`}>
+      <Card as="section" className="space-y-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="font-extrabold text-[var(--ink,#101310)]">
+            <h2 className="type-title-3 text-[var(--ink,#101310)]">
               {t("sms.consent.title")}
             </h2>
-            <p className={`mt-1 max-w-2xl text-sm text-[#2a2f28]`}>
+            <p className="type-meta mt-1 max-w-2xl text-[var(--muted,#62685f)]">
               {t("sms.consent.description")}
             </p>
           </div>
           <span
-            className={`rounded-full border px-2.5 py-1 text-xs font-black ${
+            className={`type-eyebrow rounded-full border px-2.5 py-1 ${
               consent
-                ? "border-[#b9c99a] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]"
-                : "border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
+                ? "border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]"
+                : "border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
             }`}
           >
             {consent ? t("sms.consent.optedIn") : t("sms.consent.unknown")}
@@ -195,20 +193,20 @@ export default async function MessageThreadPage({
               name="optedIn"
               value={consent ? "false" : "true"}
             />
-            <button type="submit" className={consent ? INK_BUTTON : SIGNAL_BUTTON}>
+            <SubmitButton className={consent ? INK_BUTTON : SIGNAL_BUTTON}>
               {consent ? t("sms.consent.revoke") : t("sms.consent.grant")}
-            </button>
+            </SubmitButton>
           </form>
         )}
-      </section>
+      </Card>
 
       {thread.workOrderId && consent && canWrite && (
-        <section className={`${CARD} space-y-3 p-4`}>
+        <Card as="section" className="space-y-3 p-4">
           <div>
-            <h2 className="font-extrabold text-[var(--ink,#101310)]">
+            <h2 className="type-title-3 text-[var(--ink,#101310)]">
               {t("sms.thread.quickTitle")}
             </h2>
-            <p className={`mt-1 text-sm ${MUTED}`}>
+            <p className={`mt-1 ${MUTED}`}>
               {t("sms.thread.quickHint")}
             </p>
           </div>
@@ -222,18 +220,18 @@ export default async function MessageThreadPage({
                   value={thread.workOrderId ?? ""}
                 />
                 <input type="hidden" name="eventKey" value={eventKey} />
-                <button type="submit" className={INK_BUTTON}>
+                <SubmitButton className={INK_BUTTON}>
                   {t(labelKey)}
-                </button>
+                </SubmitButton>
               </form>
             ))}
           </div>
-        </section>
+        </Card>
       )}
 
-      <section className={`${CARD} p-4`}>
+      <Card as="section" className="p-4">
         {thread.messages.length === 0 ? (
-          <p className="py-6 text-center text-sm text-[var(--muted,#62685f)]">
+          <p className={`py-6 text-center ${MUTED}`}>
             {t("sms.thread.empty")}
           </p>
         ) : (
@@ -255,7 +253,7 @@ export default async function MessageThreadPage({
                         : "border-[var(--ink,#101310)] bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)]"
                     }`}
                   >
-                    <div className="mb-1 flex flex-wrap items-center gap-2 text-2xs font-bold uppercase tracking-wide opacity-70">
+                    <div className="mb-1 flex flex-wrap items-center gap-2 text-2xs font-bold uppercase tracking-wide opacity-70 type-tabular">
                       <span>
                         {inbound
                           ? t("sms.thread.inbound")
@@ -277,36 +275,36 @@ export default async function MessageThreadPage({
             })}
           </ol>
         )}
-      </section>
+      </Card>
 
       {canWrite && (
-        <section className={`${CARD} p-4`}>
+        <Card as="section" className="p-4">
           {consent ? (
             <form action={sendMessageAction} className="space-y-3">
               <input type="hidden" name="threadId" value={thread.id} />
               <label htmlFor="sms-message-body" className="sr-only">
                 {t("sms.thread.placeholder")}
               </label>
-              <textarea
+              <Textarea
                 id="sms-message-body"
                 name="body"
                 rows={4}
                 required
                 maxLength={1600}
                 placeholder={t("sms.thread.placeholder")}
-                className={INPUT}
               />
-              <button type="submit" className={SIGNAL_BUTTON}>
+              <SubmitButton className={SIGNAL_BUTTON}>
                 {t("sms.thread.send")}
-              </button>
+              </SubmitButton>
             </form>
           ) : (
             <p className="text-sm font-bold text-[var(--risk-text,#b42318)]">
               {t("sms.errors.noConsent")}
             </p>
           )}
-        </section>
+        </Card>
       )}
-    </div>
+      </div>
+    </PageShell>
   );
 }

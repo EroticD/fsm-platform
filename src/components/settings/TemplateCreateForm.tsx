@@ -2,19 +2,18 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { controlClassName } from "@/components/ui/controlStyles";
+import SubmitButton from "@/components/SubmitButton";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
+import { buttonClassName } from "@/components/ui/Button";
 import { TEMPLATE_CATEGORIES } from "@/lib/template-category";
 
 export type HmsTypeOption = {
   value: string;
   label: string;
 };
-
-const FIELD = controlClassName("min-h-11 text-sm font-medium");
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]";
-const SIGNAL_BUTTON =
-  "signal-button w-full text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]";
 
 export default function TemplateCreateForm({
   createTemplate,
@@ -30,32 +29,31 @@ export default function TemplateCreateForm({
 
   return (
     <form action={createTemplate} className="max-w-lg space-y-3">
-      <input
-        type="text"
-        name="title"
-        aria-label={t("settings.templates.titlePlaceholder")}
-        placeholder={t("settings.templates.titlePlaceholder")}
-        required
-        className={FIELD}
-      />
-      <input
-        type="text"
-        name="reportName"
-        aria-label={t("settings.templates.reportNamePlaceholder")}
-        placeholder={t("settings.templates.reportNamePlaceholder")}
-        className={FIELD}
-      />
-      <textarea
-        name="description"
-        rows={2}
-        aria-label={t("settings.templates.descriptionPlaceholder")}
-        placeholder={t("settings.templates.descriptionPlaceholder")}
-        className={controlClassName("text-sm font-medium")}
-      />
+      <Field label={t("settings.templates.titlePlaceholder")} required>
+        <Input
+          type="text"
+          name="title"
+          placeholder={t("settings.templates.titlePlaceholder")}
+          required
+        />
+      </Field>
+      <Field label={t("settings.templates.reportNamePlaceholder")}>
+        <Input
+          type="text"
+          name="reportName"
+          placeholder={t("settings.templates.reportNamePlaceholder")}
+        />
+      </Field>
+      <Field label={t("settings.templates.descriptionPlaceholder")}>
+        <Textarea
+          name="description"
+          rows={2}
+          placeholder={t("settings.templates.descriptionPlaceholder")}
+        />
+      </Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className={LABEL}>{t("settings.templates.category")}</span>
-          <select
+        <Field label={t("settings.templates.category")}>
+          <Select
             name="category"
             value={category}
             onChange={(event) =>
@@ -63,25 +61,18 @@ export default function TemplateCreateForm({
                 event.target.value as (typeof TEMPLATE_CATEGORIES)[number],
               )
             }
-            className={FIELD}
           >
             {TEMPLATE_CATEGORIES.map((value) => (
               <option key={value} value={value}>
                 {t(`settings.templates.categories.${value}`)}
               </option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </Field>
 
         {category === "HMS" && (
-          <label className="block">
-            <span className={LABEL}>{t("settings.templates.hmsType")}</span>
-            <select
-              name="hmsType"
-              required
-              defaultValue=""
-              className={FIELD}
-            >
+          <Field label={t("settings.templates.hmsType")} required>
+            <Select name="hmsType" required defaultValue="">
               <option value="" disabled>
                 {t("settings.templates.hmsTypePlaceholder")}
               </option>
@@ -90,8 +81,8 @@ export default function TemplateCreateForm({
                   {option.label}
                 </option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </Field>
         )}
       </div>
       <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--ink,#101310)]">
@@ -105,9 +96,12 @@ export default function TemplateCreateForm({
         />
         {t("settings.templates.createRequiresUnits")}
       </label>
-      <button type="submit" className={SIGNAL_BUTTON}>
+      <SubmitButton
+        pendingLabel={t("settings.templates.createButton")}
+        className={buttonClassName({ variant: "primary" })}
+      >
         {t("settings.templates.createButton")}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

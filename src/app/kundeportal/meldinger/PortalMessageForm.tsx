@@ -3,7 +3,12 @@
 import { useActionState } from "react";
 import { useTranslations } from "next-intl";
 import Button from "@/components/ui/Button";
-import { controlClassName } from "@/components/ui/controlStyles";
+import { Field, Textarea } from "@/components/ui";
+import {
+  errorNotice,
+  successNotice,
+  warningNotice,
+} from "@/components/portal/portalStyles";
 import {
   sendPortalMessageAction,
   type PortalMessageState,
@@ -35,37 +40,36 @@ export default function PortalMessageForm({
 
   if (!consent) {
     return (
-      <p className="rounded-xl border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] px-3 py-2 text-xs leading-5 text-[var(--warning-text,#7a4f0c)]">
+      <p className={warningNotice}>
         {t("portal.expansion.messages.consentMissing")}
       </p>
     );
   }
 
   return (
-    <form action={formAction} className="space-y-2">
+    <form action={formAction} className="space-y-3">
       <input type="hidden" name="threadId" value={threadId} />
-      <label
-        htmlFor={`portal-message-${threadId}`}
-        className="block text-xs font-bold uppercase tracking-[0.1em] text-[var(--muted,#62685f)]"
-      >
-        {t("portal.expansion.messages.sendLabel")}
-      </label>
-      <textarea
+      <Field
         id={`portal-message-${threadId}`}
-        name="body"
-        required
-        maxLength={1600}
-        rows={3}
-        placeholder={t("portal.expansion.messages.placeholder")}
-        className={controlClassName("min-h-24 w-full resize-y")}
-      />
+        label={t("portal.expansion.messages.sendLabel")}
+      >
+        <Textarea
+          id={`portal-message-${threadId}`}
+          name="body"
+          required
+          maxLength={1600}
+          rows={3}
+          placeholder={t("portal.expansion.messages.placeholder")}
+          className="resize-y"
+        />
+      </Field>
       {state.status === "success" && (
-        <p role="status" className="text-xs font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("portal.expansion.messages.sent")}
         </p>
       )}
       {state.status === "error" && (
-        <p role="alert" className="text-xs font-bold text-[var(--risk-text,#b42318)]">
+        <p role="alert" className={errorNotice}>
           {t(ERROR_KEYS[state.reason] ?? "portal.expansion.messages.errors.generic")}
         </p>
       )}

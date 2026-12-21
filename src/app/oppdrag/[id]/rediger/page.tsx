@@ -281,7 +281,7 @@ export default async function EditWorkOrderPage({
                   ))}
                 </Select>
               ) : (
-                <div className={`${brandInset} flex min-h-11 w-full items-center px-3 py-2 text-sm font-bold text-[var(--ink,#101310)]`}>
+                <div className={`${brandInset} flex min-h-11 w-full items-center px-3 py-2 type-ui text-[var(--ink,#101310)]`}>
                   {workOrder.department.name}
                 </div>
               )}
@@ -397,7 +397,7 @@ export default async function EditWorkOrderPage({
               />
             </Field>
           </div>
-          <p className={`${brandInset} mt-3 px-3 py-2 text-xs font-medium leading-5 text-[var(--muted,#62685f)]`}>
+          <p className={`${brandInset} mt-3 px-3 py-2 type-meta font-medium leading-5 text-[var(--muted,#62685f)]`}>
             {t("orders.edit.workdayHint")}
           </p>
         </SectionCard>
@@ -409,7 +409,7 @@ export default async function EditWorkOrderPage({
             <div role="group" aria-labelledby="office-edit-technicians">
               <p
                 id="office-edit-technicians"
-                className="mb-1 text-sm font-bold text-[var(--ink,#101310)]"
+                className="type-ui mb-1 text-[var(--ink,#101310)]"
               >
                 {t("orders.edit.technicians")}
               </p>
@@ -432,7 +432,7 @@ export default async function EditWorkOrderPage({
                       defaultChecked={workOrder.technicians.some(wt => wt.id === tech.id)}
                       className="h-4 w-4 shrink-0 rounded accent-[var(--ink,#101310)]"
                     />
-                    <span className="min-w-0 break-words text-sm font-medium text-[var(--ink,#101310)]">
+                    <span className="min-w-0 break-words type-body font-medium text-[var(--ink,#101310)]">
                       {tech.name} ({tech.role === 'ADMIN' ? t("orders.edit.roleAdmin") : tech.role === 'OFFICE' ? t("orders.edit.roleOffice") : t("orders.edit.roleTechnician")})
                       {isAdmin && tech.department ? ` – ${tech.department.name}` : ""}
                     </span>
@@ -453,7 +453,7 @@ export default async function EditWorkOrderPage({
             >
               <p
                 id="office-edit-skills-title"
-                className="mb-1 text-sm font-bold text-[var(--ink,#101310)]"
+                className="type-ui mb-1 text-[var(--ink,#101310)]"
               >
                 {t("orders.skills.title")}
               </p>
@@ -479,12 +479,12 @@ export default async function EditWorkOrderPage({
                           defaultChecked={selectedSkillIds.has(skill.id)}
                           className="h-4 w-4 shrink-0 rounded accent-[var(--ink,#101310)]"
                         />
-                        <span className="min-w-0 break-words text-sm font-medium text-[var(--ink,#101310)]">
+                        <span className="min-w-0 break-words type-body font-medium text-[var(--ink,#101310)]">
                           {skill.label}
                           {skill.category ? ` · ${skill.category}` : ""}
                         </span>
                       </label>
-                      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-bold text-[var(--muted,#62685f)]">
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2 type-meta text-[var(--muted,#62685f)]">
                         <input
                           type="checkbox"
                           name="mandatorySkillIds"

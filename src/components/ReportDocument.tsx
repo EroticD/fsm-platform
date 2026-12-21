@@ -20,6 +20,26 @@ import {
   reportTemplateCategoryOf,
 } from "@/lib/template-categories";
 
+/**
+ * PDF-fargene speiler designtokenene i globals.css. react-pdf kan ikke lese
+ * CSS-variabler, så verdiene gjentas her som trykkfarger.
+ */
+const PDF_COLORS = {
+  ink: "#101310",
+  muted: "#62685f",
+  line: "#dedcd1",
+  paper: "#f2efe6",
+  surface: "#fffdf8",
+  risk: "#f04427",
+  riskText: "#b42318",
+  riskSurface: "#fdf4f2",
+  successSurface: "#eef7d6",
+  successText: "#283509",
+  warningSurface: "#fdf5e4",
+  warningText: "#7a4f0c",
+  brandFallback: "#2563eb",
+} as const;
+
 type TemplateFieldDef = {
   id: string;
   type?: string;
@@ -292,7 +312,7 @@ export default function ReportDocument({
           workOrder.creatorName ? String(workOrder.creatorName) : null,
         ]);
 
-  const brandColor = globalPrimaryColor || "#2563eb";
+  const brandColor = globalPrimaryColor || PDF_COLORS.brandFallback;
   const logoUrl = globalLogoUrl || null;
   const companyName = globalCompanyName || labels.companyFallback;
 
@@ -483,14 +503,14 @@ export default function ReportDocument({
     logo: { maxHeight: 60, maxWidth: 160, objectFit: 'contain' },
     // Tittel og firmanavn står til høyre i toppen av rapporten.
     headerTextBlock: { alignItems: 'flex-end' },
-    headerHms: { fontSize: 9, color: '#374151', fontWeight: 'bold', marginTop: 2, textAlign: 'right' },
-    headerOrder: { fontSize: 10, color: '#374151', fontWeight: 'bold', marginTop: 2, textAlign: 'right' },
-    companyName: { fontSize: 10, color: '#6b7280', fontWeight: 'bold', textTransform: 'uppercase', textAlign: 'right' },
+    headerHms: { fontSize: 9, color: PDF_COLORS.muted, fontWeight: 'bold', marginTop: 2, textAlign: 'right' },
+    headerOrder: { fontSize: 10, color: PDF_COLORS.muted, fontWeight: 'bold', marginTop: 2, textAlign: 'right' },
+    companyName: { fontSize: 10, color: PDF_COLORS.muted, fontWeight: 'bold', textTransform: 'uppercase', textAlign: 'right' },
 
     section: { marginBottom: 20 },
-    label: { fontSize: 10, color: '#6b7280', marginBottom: 4, textTransform: 'uppercase', lineHeight: 1.35 },
-    value: { fontSize: 12, color: '#111827', marginBottom: 8, lineHeight: 1.35 },
-    checklistItem: { fontSize: 12, color: '#111827', marginBottom: 4, lineHeight: 1.35 },
+    label: { fontSize: 10, color: PDF_COLORS.muted, marginBottom: 4, textTransform: 'uppercase', lineHeight: 1.35 },
+    value: { fontSize: 12, color: PDF_COLORS.ink, marginBottom: 8, lineHeight: 1.35 },
+    checklistItem: { fontSize: 12, color: PDF_COLORS.ink, marginBottom: 4, lineHeight: 1.35 },
 
     infoGrid: {
       flexDirection: 'row',
@@ -507,13 +527,13 @@ export default function ReportDocument({
       borderRadius: 4,
       marginBottom: 20,
       borderWidth: 1,
-      borderColor: overallStatus === "AVVIK" ? '#fecaca' : overallStatus === "GODKJENT" ? '#bbf7d0' : '#e5e7eb',
-      backgroundColor: overallStatus === "AVVIK" ? '#fef2f2' : overallStatus === "GODKJENT" ? '#f0fdf4' : '#f9fafb'
+      borderColor: overallStatus === "AVVIK" ? PDF_COLORS.risk : overallStatus === "GODKJENT" ? PDF_COLORS.successText : PDF_COLORS.line,
+      backgroundColor: overallStatus === "AVVIK" ? PDF_COLORS.riskSurface : overallStatus === "GODKJENT" ? PDF_COLORS.successSurface : PDF_COLORS.paper
     },
     statusText: {
       fontSize: 12,
       fontWeight: 'bold',
-      color: overallStatus === "AVVIK" ? '#991b1b' : overallStatus === "GODKJENT" ? '#166534' : '#374151',
+      color: overallStatus === "AVVIK" ? PDF_COLORS.riskText : overallStatus === "GODKJENT" ? PDF_COLORS.successText : PDF_COLORS.muted,
       lineHeight: 1.35
     },
 
@@ -524,20 +544,20 @@ export default function ReportDocument({
       borderRadius: 4,
       marginBottom: 16,
       borderWidth: 1,
-      borderColor: '#fde68a',
-      backgroundColor: '#fffbeb'
+      borderColor: PDF_COLORS.warningText,
+      backgroundColor: PDF_COLORS.warningSurface
     },
     imageWarningText: {
       fontSize: 9,
-      color: '#92400e',
+      color: PDF_COLORS.warningText,
       lineHeight: 1.35
     },
 
-    reportTitle: { fontSize: 13, fontWeight: 'bold', color: '#111827', marginBottom: 10, lineHeight: 1.35 },
+    reportTitle: { fontSize: 13, fontWeight: 'bold', color: PDF_COLORS.ink, marginBottom: 10, lineHeight: 1.35 },
 
     unitCard: {
       borderWidth: 1,
-      borderColor: '#e5e7eb',
+      borderColor: PDF_COLORS.line,
       borderRadius: 4,
       marginBottom: 14
     },
@@ -545,15 +565,15 @@ export default function ReportDocument({
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      backgroundColor: '#f9fafb',
+      backgroundColor: PDF_COLORS.paper,
       padding: 10,
       borderBottomWidth: 1,
-      borderBottomColor: '#e5e7eb'
+      borderBottomColor: PDF_COLORS.line
     },
     // Tittelen skal kunne brekke over flere linjer uten å kollidere med statusen.
     unitHeaderText: { flexGrow: 1, flexShrink: 1, paddingRight: 8 },
-    unitTitle: { fontSize: 12, fontWeight: 'bold', color: '#111827', lineHeight: 1.35 },
-    unitMeta: { fontSize: 9, color: '#6b7280', marginTop: 2, lineHeight: 1.35 },
+    unitTitle: { fontSize: 12, fontWeight: 'bold', color: PDF_COLORS.ink, lineHeight: 1.35 },
+    unitMeta: { fontSize: 9, color: PDF_COLORS.muted, marginTop: 2, lineHeight: 1.35 },
     unitStatus: {
       fontSize: 9,
       fontWeight: 'bold',
@@ -563,40 +583,40 @@ export default function ReportDocument({
       flexShrink: 0
     },
     unitBody: { padding: 10 },
-    answerRow: { fontSize: 11, color: '#111827', marginBottom: 5, lineHeight: 1.4 },
+    answerRow: { fontSize: 11, color: PDF_COLORS.ink, marginBottom: 5, lineHeight: 1.4 },
     answerLabel: { fontWeight: 'bold' },
-    lineComment: { fontSize: 10, color: '#92400e', fontStyle: 'italic', marginBottom: 5, lineHeight: 1.4 },
+    lineComment: { fontSize: 10, color: PDF_COLORS.warningText, fontStyle: 'italic', marginBottom: 5, lineHeight: 1.4 },
     lineCommentBlock: { marginBottom: 5 },
-    missingImage: { fontSize: 9, color: '#9ca3af', fontStyle: 'italic', marginBottom: 5, lineHeight: 1.4 },
+    missingImage: { fontSize: 9, color: PDF_COLORS.muted, fontStyle: 'italic', marginBottom: 5, lineHeight: 1.4 },
 
     // Små miniatyrbilder på sjekkpunktet; det store bildet ligger på vedleggssiden.
     thumbGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 2, marginBottom: 6 },
     thumbBox: { marginRight: 6, marginBottom: 4, alignItems: 'center' },
-    thumbImage: { width: 78, height: 58, objectFit: 'contain', borderWidth: 0.5, borderColor: '#d1d5db', borderRadius: 2 },
-    thumbLabel: { fontSize: 7, color: '#6b7280', marginTop: 1, lineHeight: 1.2 },
+    thumbImage: { width: 78, height: 58, objectFit: 'contain', borderWidth: 0.5, borderColor: PDF_COLORS.line, borderRadius: 2 },
+    thumbLabel: { fontSize: 7, color: PDF_COLORS.muted, marginTop: 1, lineHeight: 1.2 },
 
     unitComment: {
       fontSize: 11,
-      color: '#374151',
+      color: PDF_COLORS.muted,
       fontStyle: 'italic',
       padding: 10,
       lineHeight: 1.4,
-      backgroundColor: '#f9fafb',
+      backgroundColor: PDF_COLORS.paper,
       borderTopWidth: 1,
-      borderTopColor: '#e5e7eb'
+      borderTopColor: PDF_COLORS.line
     },
 
     signatureGrid: { flexDirection: 'row', justifyContent: 'space-between' },
     signatureBox: {
       width: '48%',
       borderWidth: 1,
-      borderColor: '#e5e7eb',
+      borderColor: PDF_COLORS.line,
       borderRadius: 4,
       padding: 10
     },
     signatureImage: { width: 200, height: 60, objectFit: 'contain', marginTop: 6, marginBottom: 4 },
-    signatureLine: { borderTopWidth: 1, borderTopColor: '#9ca3af', marginTop: 8, paddingTop: 4, fontSize: 10, color: '#111827', lineHeight: 1.35 },
-    signatureMissing: { fontSize: 10, color: '#9ca3af', fontStyle: 'italic', marginTop: 8, lineHeight: 1.35 },
+    signatureLine: { borderTopWidth: 1, borderTopColor: PDF_COLORS.muted, marginTop: 8, paddingTop: 4, fontSize: 10, color: PDF_COLORS.ink, lineHeight: 1.35 },
+    signatureMissing: { fontSize: 10, color: PDF_COLORS.muted, fontStyle: 'italic', marginTop: 8, lineHeight: 1.35 },
 
     // Vedleggssidene: ett bilde per side, stort nok til å se detaljene.
     attachmentHeader: {
@@ -607,13 +627,13 @@ export default function ReportDocument({
       paddingBottom: 6,
       marginBottom: 12
     },
-    attachmentKicker: { fontSize: 9, color: '#6b7280', textTransform: 'uppercase', fontWeight: 'bold', lineHeight: 1.35 },
+    attachmentKicker: { fontSize: 9, color: PDF_COLORS.muted, textTransform: 'uppercase', fontWeight: 'bold', lineHeight: 1.35 },
     attachmentTitle: { fontSize: 18, fontWeight: 'bold', color: brandColor, lineHeight: 1.3 },
     attachmentImageBox: { alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
     attachmentImage: { objectFit: 'contain' },
-    attachmentMeta: { borderTopWidth: 1, borderTopColor: '#e5e7eb', paddingTop: 8 },
-    metaRow: { fontSize: 10, color: '#111827', marginBottom: 3, lineHeight: 1.4 },
-    metaKey: { fontWeight: 'bold', color: '#6b7280' },
+    attachmentMeta: { borderTopWidth: 1, borderTopColor: PDF_COLORS.line, paddingTop: 8 },
+    metaRow: { fontSize: 10, color: PDF_COLORS.ink, marginBottom: 3, lineHeight: 1.4 },
+    metaKey: { fontWeight: 'bold', color: PDF_COLORS.muted },
 
     footer: {
       // Festet nederst på hver side, utenfor innholdsflaten.
@@ -621,14 +641,14 @@ export default function ReportDocument({
       bottom: 22,
       left: 40,
       right: 40,
-      borderTop: `1px solid #e5e7eb`,
+      borderTop: `1px solid ${PDF_COLORS.line}`,
       paddingTop: 5,
       flexDirection: 'row',
       justifyContent: 'space-between'
     },
     footerText: {
       fontSize: 8,
-      color: '#6b7280',
+      color: PDF_COLORS.muted,
       lineHeight: 1.35
     }
   });
@@ -683,14 +703,14 @@ export default function ReportDocument({
       {row.rich ? (
         <View>
           <Text
-            style={row.alert ? { ...textStyle, color: "#991b1b", fontWeight: "bold" } : textStyle}
+            style={row.alert ? { ...textStyle, color: PDF_COLORS.riskText, fontWeight: "bold" } : textStyle}
           >
             {row.label}:
           </Text>
           <MarkdownPdf value={row.rich} base={textStyle} />
         </View>
       ) : (row.text !== "" || row.isImage) ? (
-        <Text style={row.alert ? { ...textStyle, color: "#991b1b", fontWeight: "bold" } : textStyle}>
+        <Text style={row.alert ? { ...textStyle, color: PDF_COLORS.riskText, fontWeight: "bold" } : textStyle}>
           <Text style={styles.answerLabel}>{row.label}: </Text>
           {row.text}
         </Text>
@@ -824,8 +844,8 @@ export default function ReportDocument({
                     <Text
                       style={{
                         ...styles.unitStatus,
-                        backgroundColor: unit.status === "AVVIK" ? '#fee2e2' : '#dcfce7',
-                        color: unit.status === "AVVIK" ? '#991b1b' : '#166534'
+                        backgroundColor: unit.status === "AVVIK" ? PDF_COLORS.riskSurface : PDF_COLORS.successSurface,
+                        color: unit.status === "AVVIK" ? PDF_COLORS.riskText : PDF_COLORS.successText
                       }}
                     >
                       {unit.status === "AVVIK" ? labels.deviationShort : labels.approvedShort}

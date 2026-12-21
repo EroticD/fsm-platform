@@ -22,6 +22,7 @@ import EmptyState from "@/components/EmptyState";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import Pagination, { paginationLabels } from "@/components/Pagination";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
@@ -78,7 +79,7 @@ function TreeBranch({
               {node.customer.name}
             </span>
             {node._count.children > 0 && (
-              <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-2xs font-bold text-muted">
+              <span className="type-micro shrink-0 rounded-full border border-line px-2 py-0.5 text-muted">
                 {node._count.children}
               </span>
             )}
@@ -296,14 +297,14 @@ export default async function EquipmentPage({
             hasActiveFilters ? (
               <Link
                 href={resetHref}
-                className={buttonClassName({ variant: "primary", size: "sm" })}
+                className={buttonClassName({ variant: "secondary", size: "sm" })}
               >
                 {t("assets.list.resetFilters")}
               </Link>
             ) : hasPermission(user, "equipment.manage") ? (
               <Link
                 href="/enheter/ny"
-                className={buttonClassName({ variant: "primary", size: "sm" })}
+                className={buttonClassName({ variant: "secondary", size: "sm" })}
               >
                 {t("assets.list.newAsset")}
               </Link>
@@ -343,7 +344,7 @@ export default async function EquipmentPage({
                   <div className="min-w-0">
                     <Link
                       href={`/enheter/${item.id}`}
-                      className="text-base font-black text-ink underline decoration-signal decoration-2 underline-offset-4"
+                      className="type-title-3 text-ink underline decoration-signal decoration-2 underline-offset-4"
                     >
                       {item.model}
                     </Link>
@@ -359,9 +360,16 @@ export default async function EquipmentPage({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full border border-line bg-paper px-2 py-1 font-bold">
-                    {t(`assets.status.${item.status}`)}
-                  </span>
+                  <StatusBadge
+                    status={
+                      item.status === "ACTIVE"
+                        ? "COMPLETED"
+                        : item.status === "OUT_OF_SERVICE"
+                          ? "WAITING"
+                          : "CANCELLED"
+                    }
+                    label={t(`assets.status.${item.status}`)}
+                  />
                   {item.category && (
                     <span className="rounded-full border border-line px-2 py-1 font-bold">
                       {item.category.name}

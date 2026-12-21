@@ -28,6 +28,8 @@ import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import SubmitButton from "@/components/SubmitButton";
 import Card from "@/components/ui/Card";
+import SectionCard from "@/components/SectionCard";
+import StatusBadge from "@/components/StatusBadge";
 import { Field, Input, Select, Textarea } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import { brandInset } from "@/components/ui/brandStyles";
@@ -59,13 +61,10 @@ const TIMELINE_ICONS: Record<string, IconName> = {
   document: "folder",
 };
 
-const STATUS_TONE: Record<string, string> = {
-  ACTIVE:
-    "border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]",
-  OUT_OF_SERVICE:
-    "border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_22%,transparent)] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)]",
-  RETIRED:
-    "border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]",
+const ASSET_STATUS_BADGE: Record<string, string> = {
+  ACTIVE: "COMPLETED",
+  OUT_OF_SERVICE: "WAITING",
+  RETIRED: "CANCELLED",
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -234,13 +233,10 @@ export default async function EquipmentDetailPage({
         icon={<Icon name="wrench" className="h-5 w-5" />}
         actions={
           <>
-            <span
-              className={`rounded-full border px-2.5 py-1 type-micro ${
-                STATUS_TONE[equipment.status] ?? "border-line"
-              }`}
-            >
-              {t(`assets.status.${equipment.status}`)}
-            </span>
+            <StatusBadge
+              status={ASSET_STATUS_BADGE[equipment.status] ?? "OPEN"}
+              label={t(`assets.status.${equipment.status}`)}
+            />
             <Link
               href="/enheter"
               className={buttonClassName({ variant: "secondary", size: "sm" })}
@@ -310,12 +306,10 @@ export default async function EquipmentDetailPage({
         </div>
       )}
 
-      <Card as="section" className="p-4 sm:p-5" aria-labelledby="assets-identity">
-        <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
-          <h2 id="assets-identity" className="type-eyebrow text-ink">
-            {t("assets.detail.identity")}
-          </h2>
-          {canManage && (
+      <SectionCard
+        title={t("assets.detail.identity")}
+        action={
+          canManage ? (
             <a
               href="#rediger"
               className={buttonClassName({ variant: "secondary", size: "sm" })}
@@ -323,9 +317,10 @@ export default async function EquipmentDetailPage({
               <Icon name="edit" className="h-4 w-4" />
               {t("assets.detail.editTitle")}
             </a>
-          )}
-        </div>
-        <dl className="mt-3 grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          ) : undefined
+        }
+      >
+        <dl className="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <dt className="type-eyebrow text-muted">{t("assets.detail.category")}</dt>
             <dd className="mt-0.5 font-bold">{equipment.category?.name ?? t("assets.detail.noCategory")}</dd>
@@ -455,18 +450,11 @@ export default async function EquipmentDetailPage({
             </form>
           </details>
         )}
-      </Card>
+      </SectionCard>
 
-      <Card
-        as="section"
-        id="hierarki"
-        className="scroll-mt-24 p-4 sm:p-5"
-        aria-labelledby="assets-hierarchy"
-      >
-        <h2 id="assets-hierarchy" className="border-b border-line pb-2 type-eyebrow text-ink">
-          {t("assets.detail.children")}
-        </h2>
-        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+      <div id="hierarki" className="scroll-mt-24">
+      <SectionCard title={t("assets.detail.children")}>
+        <div className="grid gap-3 lg:grid-cols-2">
           <div>
             <h3 className="type-eyebrow text-muted">{t("assets.detail.parent")}</h3>
             <p className="mt-1 text-sm font-bold">
@@ -518,23 +506,19 @@ export default async function EquipmentDetailPage({
             </form>
           )}
         </div>
-      </Card>
+      </SectionCard>
+      </div>
 
-      <Card
-        as="section"
-        id="maler"
-        className="scroll-mt-24 p-4 sm:p-5"
-        aria-labelledby="assets-meter"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-          <h2 id="assets-meter" className="type-eyebrow text-ink">
-            {t("assets.detail.meter")}
-          </h2>
-          <span className="text-xs text-muted">
+      <div id="maler" className="scroll-mt-24">
+      <SectionCard
+        title={t("assets.detail.meter")}
+        action={
+          <span className="type-meta text-muted">
             {t("assets.detail.meterUnit")}: {equipment.meterUnit || t("assets.detail.noMeterUnit")}
           </span>
-        </div>
-        <div className="mt-3 grid gap-4 lg:grid-cols-2">
+        }
+      >
+        <div className="grid gap-4 lg:grid-cols-2">
           <div>
             <h3 className="type-eyebrow text-muted">{t("assets.detail.chartTitle")}</h3>
             <div className="mt-1">
@@ -599,17 +583,11 @@ export default async function EquipmentDetailPage({
             </form>
           )}
         </div>
-      </Card>
+      </SectionCard>
+      </div>
 
-      <Card
-        as="section"
-        id="planer"
-        className="scroll-mt-24 p-4 sm:p-5"
-        aria-labelledby="assets-plans"
-      >
-        <h2 id="assets-plans" className="border-b border-line pb-2 type-eyebrow text-ink">
-          {t("assets.detail.plansTitle")}
-        </h2>
+      <div id="planer" className="scroll-mt-24">
+      <SectionCard title={t("assets.detail.plansTitle")}>
         {equipment.maintenancePlans.length === 0 ? (
           <EmptyState
             variant="plain"
@@ -802,12 +780,10 @@ export default async function EquipmentDetailPage({
             </div>
           </form>
         )}
-      </Card>
+      </SectionCard>
+      </div>
 
-      <Card as="section" className="p-4 sm:p-5" aria-labelledby="assets-timeline">
-        <h2 id="assets-timeline" className="border-b border-line pb-2 type-eyebrow text-ink">
-          {t("assets.detail.timeline")}
-        </h2>
+      <SectionCard title={t("assets.detail.timeline")}>
         {history.length === 0 ? (
           <EmptyState
             variant="plain"
@@ -837,175 +813,146 @@ export default async function EquipmentDetailPage({
             ))}
           </ol>
         )}
-      </Card>
+      </SectionCard>
 
-      <Card
-        as="section"
-        id="dokumenter"
-        className="scroll-mt-24 p-4 sm:p-5"
-        aria-labelledby="assets-documents"
-      >
-        <h2 id="assets-documents" className="border-b border-line pb-2 type-eyebrow text-ink">
-          {t("assets.documents.title")}
-        </h2>
-        <div className="mt-3">
+      <div id="dokumenter" className="scroll-mt-24">
+        <SectionCard title={t("assets.documents.title")}>
           <EquipmentDocuments equipmentId={equipment.id} documents={uploads} canUpload={canManage} />
-        </div>
-      </Card>
+        </SectionCard>
+      </div>
 
-      <Card
-        as="section"
-        id="qr"
-        className="scroll-mt-24 p-4 sm:p-5"
-        aria-labelledby="assets-qr"
-      >
-        <h2 id="assets-qr" className="border-b border-line pb-2 type-eyebrow text-ink">
-          {t("assets.detail.qr")}
-        </h2>
-        <p className="mt-2 text-xs text-muted">
-          {t("assets.detail.qrDescription")}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <code className="max-w-full overflow-x-auto rounded-lg border border-line bg-paper px-2 py-1 text-xs">
-            {equipment.qrToken ?? t("assets.errors.qrMissing")}
-          </code>
-          {canManage && (
-            <ConfirmSubmitForm
-              action={rotateQrTokenAction}
-              confirmMessage={t("assets.detail.rotateConfirm")}
-              confirmLabel={t("assets.detail.rotateQr")}
-            >
-              <input type="hidden" name="id" value={equipment.id} />
-              <input type="hidden" name="customerId" value={equipment.customer.id} />
-              <button
-                type="submit"
-                className={buttonClassName({ variant: "secondary", size: "sm" })}
+      <div id="qr" className="scroll-mt-24">
+        <SectionCard title={t("assets.detail.qr")}>
+          <p className="type-meta text-muted">
+            {t("assets.detail.qrDescription")}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <code className="max-w-full overflow-x-auto rounded-lg border border-line bg-paper px-2 py-1 text-xs">
+              {equipment.qrToken ?? t("assets.errors.qrMissing")}
+            </code>
+            {canManage && (
+              <ConfirmSubmitForm
+                action={rotateQrTokenAction}
+                confirmMessage={t("assets.detail.rotateConfirm")}
+                confirmLabel={t("assets.detail.rotateQr")}
               >
-                {t("assets.detail.rotateQr")}
-              </button>
-            </ConfirmSubmitForm>
-          )}
-        </div>
-      </Card>
+                <input type="hidden" name="id" value={equipment.id} />
+                <input type="hidden" name="customerId" value={equipment.customer.id} />
+                <button
+                  type="submit"
+                  className={buttonClassName({ variant: "secondary", size: "sm" })}
+                >
+                  {t("assets.detail.rotateQr")}
+                </button>
+              </ConfirmSubmitForm>
+            )}
+          </div>
+        </SectionCard>
+      </div>
 
-      <Card
-        as="section"
-        id="qr-koder"
-        className="scroll-mt-24 p-4 sm:p-5"
-        aria-labelledby="assets-external-qr"
-      >
-        <h2
-          id="assets-external-qr"
-          className="border-b border-line pb-2 type-eyebrow text-ink"
-        >
-          {t("assets.externalQr.title")}
-        </h2>
-        <p className="mt-2 text-xs text-muted">
-          {t("assets.externalQr.description")}
-        </p>
+      <div id="qr-koder" className="scroll-mt-24">
+        <SectionCard title={t("assets.externalQr.title")}>
+          <p className="type-meta text-muted">
+            {t("assets.externalQr.description")}
+          </p>
 
-        {equipment.qrCodes.length === 0 ? (
-          <EmptyState
-            variant="plain"
-            icon={<Icon name="flag" className="h-6 w-6" />}
-            title={t("assets.externalQr.empty")}
-          />
-        ) : (
-          <ul className="mt-3 divide-y divide-line">
-            {equipment.qrCodes.map((code) => (
-              <li key={code.id} className="flex flex-wrap items-start gap-2 py-3">
-                <div className="min-w-0 flex-1">
-                  <code
-                    title={code.value}
-                    className="block max-w-full overflow-x-auto rounded-lg border border-line bg-paper px-2 py-1 text-xs"
-                  >
-                    {displayExternalQrValue(code.value)}
-                  </code>
-                  <p className="mt-1 text-xs font-bold text-ink">
-                    {code.label || t("assets.externalQr.noLabel")}
-                    <span className="ml-2 font-medium text-muted">
-                      {t(`assets.externalQr.sources.${code.source}`)}
-                    </span>
-                  </p>
-                  <p className="mt-0.5 text-2xs text-muted">
-                    {t("assets.externalQr.added", {
-                      date: formatDateLocalized(code.createdAt, locale),
-                    })}
-                    {" · "}
-                    {code.lastScannedAt
-                      ? t("assets.externalQr.lastScanned", {
-                          date: formatDateLocalized(code.lastScannedAt, locale),
-                        })
-                      : t("assets.externalQr.neverScanned")}
-                    {code.createdBy?.name
-                      ? ` · ${code.createdBy.name}`
-                      : ""}
-                  </p>
-                </div>
-                {canManage && (
-                  <ConfirmSubmitForm
-                    action={deleteEquipmentQrCodeAction}
-                    confirmMessage={t("assets.externalQr.deleteConfirm")}
-                    confirmLabel={t("assets.externalQr.delete")}
-                    danger
-                  >
-                    <input type="hidden" name="id" value={equipment.id} />
-                    <input
-                      type="hidden"
-                      name="customerId"
-                      value={equipment.customer.id}
-                    />
-                    <input type="hidden" name="codeId" value={code.id} />
-                    <button
-                      type="submit"
-                      className={buttonClassName({ variant: "danger", size: "sm" })}
+          {equipment.qrCodes.length === 0 ? (
+            <EmptyState
+              variant="plain"
+              icon={<Icon name="flag" className="h-6 w-6" />}
+              title={t("assets.externalQr.empty")}
+            />
+          ) : (
+            <ul className="mt-3 divide-y divide-line">
+              {equipment.qrCodes.map((code) => (
+                <li key={code.id} className="flex flex-wrap items-start gap-2 py-3">
+                  <div className="min-w-0 flex-1">
+                    <code
+                      title={code.value}
+                      className="block max-w-full overflow-x-auto rounded-lg border border-line bg-paper px-2 py-1 text-xs"
                     >
-                      <Icon name="trash" className="h-4 w-4" />
-                      {t("assets.externalQr.delete")}
-                    </button>
-                  </ConfirmSubmitForm>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+                      {displayExternalQrValue(code.value)}
+                    </code>
+                    <p className="type-ui mt-1 text-ink">
+                      {code.label || t("assets.externalQr.noLabel")}
+                      <span className="ml-2 font-medium text-muted">
+                        {t(`assets.externalQr.sources.${code.source}`)}
+                      </span>
+                    </p>
+                    <p className="type-micro mt-0.5 text-muted">
+                      {t("assets.externalQr.added", {
+                        date: formatDateLocalized(code.createdAt, locale),
+                      })}
+                      {" · "}
+                      {code.lastScannedAt
+                        ? t("assets.externalQr.lastScanned", {
+                            date: formatDateLocalized(code.lastScannedAt, locale),
+                          })
+                        : t("assets.externalQr.neverScanned")}
+                      {code.createdBy?.name
+                        ? ` · ${code.createdBy.name}`
+                        : ""}
+                    </p>
+                  </div>
+                  {canManage && (
+                    <ConfirmSubmitForm
+                      action={deleteEquipmentQrCodeAction}
+                      confirmMessage={t("assets.externalQr.deleteConfirm")}
+                      confirmLabel={t("assets.externalQr.delete")}
+                      danger
+                    >
+                      <input type="hidden" name="id" value={equipment.id} />
+                      <input
+                        type="hidden"
+                        name="customerId"
+                        value={equipment.customer.id}
+                      />
+                      <input type="hidden" name="codeId" value={code.id} />
+                      <button
+                        type="submit"
+                        className={buttonClassName({ variant: "danger-outline", size: "sm" })}
+                      >
+                        <Icon name="trash" className="h-4 w-4" />
+                        {t("assets.externalQr.delete")}
+                      </button>
+                    </ConfirmSubmitForm>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
 
-        {canManage && (
-          <EquipmentQrCodeForm
-            equipmentId={equipment.id}
-            customerId={equipment.customer.id}
-          />
-        )}
-      </Card>
+          {canManage && (
+            <EquipmentQrCodeForm
+              equipmentId={equipment.id}
+              customerId={equipment.customer.id}
+            />
+          )}
+        </SectionCard>
+      </div>
 
       {isAdmin && (
-        <Card
-          as="section"
-          className="border-[var(--risk,#f04427)] p-4 sm:p-5"
-          aria-labelledby="assets-danger"
+        <SectionCard
+          title={t("assets.detail.dangerous")}
+          className="border-[var(--risk,#f04427)]"
         >
-          <h2 id="assets-danger" className="type-eyebrow text-[var(--risk-text,#b42318)]">
-            {t("assets.detail.dangerous")}
-          </h2>
-          <div className="mt-2">
-            <ConfirmSubmitForm
-              action={deleteEquipmentAction}
-              confirmMessage={t("assets.detail.deleteConfirm")}
-              confirmLabel={t("assets.detail.delete")}
-              danger
+          <ConfirmSubmitForm
+            action={deleteEquipmentAction}
+            confirmMessage={t("assets.detail.deleteConfirm")}
+            confirmLabel={t("assets.detail.delete")}
+            danger
+          >
+            <input type="hidden" name="id" value={equipment.id} />
+            <input type="hidden" name="customerId" value={equipment.customer.id} />
+            <button
+              type="submit"
+              className={buttonClassName({ variant: "danger-outline", size: "sm" })}
             >
-              <input type="hidden" name="id" value={equipment.id} />
-              <input type="hidden" name="customerId" value={equipment.customer.id} />
-              <button
-                type="submit"
-                className={buttonClassName({ variant: "danger", size: "sm" })}
-              >
-                <Icon name="trash" className="h-4 w-4" />
-                {t("assets.detail.delete")}
-              </button>
-            </ConfirmSubmitForm>
-          </div>
-        </Card>
+              <Icon name="trash" className="h-4 w-4" />
+              {t("assets.detail.delete")}
+            </button>
+          </ConfirmSubmitForm>
+        </SectionCard>
       )}
     </PageShell>
   );

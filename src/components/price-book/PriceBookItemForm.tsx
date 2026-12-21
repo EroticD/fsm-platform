@@ -2,12 +2,12 @@ import { getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
 import ValidatedForm from "@/components/forms/ValidatedForm";
 import SubmitButton from "@/components/SubmitButton";
+import { buttonClassName } from "@/components/ui/Button";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 import { PRICE_BOOK_TIERS } from "@/lib/schemas/price-book";
-
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]";
-const INPUT =
-  "min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm";
 
 export type PriceBookItemDefaults = {
   id?: string;
@@ -54,62 +54,52 @@ export default async function PriceBookItemForm({
         <input type="hidden" name="id" value={defaults.id} />
       ) : null}
       <div className="grid gap-2 sm:grid-cols-2">
-        <label className="sm:col-span-2">
-          <span className={LABEL}>{t("priceBook.detail.itemLabel")}</span>
-          <input
+        <Field label={t("priceBook.detail.itemLabel")} className="sm:col-span-2" required>
+          <Input
             name="label"
             defaultValue={defaults.label}
             required
             maxLength={200}
-            className={INPUT}
           />
-        </label>
-        <label className="sm:col-span-2">
-          <span className={LABEL}>{t("priceBook.detail.itemDescription")}</span>
-          <textarea
+        </Field>
+        <Field label={t("priceBook.detail.itemDescription")} className="sm:col-span-2">
+          <Textarea
             name="description"
             defaultValue={defaults.description}
             rows={2}
             maxLength={2000}
-            className={INPUT}
           />
-        </label>
-        <label>
-          <span className={LABEL}>{t("priceBook.detail.tier")}</span>
-          <select name="tier" defaultValue={defaults.tier} className={INPUT}>
+        </Field>
+        <Field label={t("priceBook.detail.tier")}>
+          <Select name="tier" defaultValue={defaults.tier}>
             {PRICE_BOOK_TIERS.map((tier) => (
               <option key={tier} value={tier}>
                 {t(`priceBook.tiers.${tier}`)}
               </option>
             ))}
-          </select>
-        </label>
-        <label>
-          <span className={LABEL}>{t("priceBook.detail.unit")}</span>
-          <input
+          </Select>
+        </Field>
+        <Field label={t("priceBook.detail.unit")}>
+          <Input
             name="unit"
             defaultValue={defaults.unit}
             maxLength={120}
-            className={INPUT}
           />
-        </label>
+        </Field>
         {canSeeCost ? (
-          <label>
-            <span className={LABEL}>{t("priceBook.detail.costPrice")}</span>
-            <input
+          <Field label={t("priceBook.detail.costPrice")}>
+            <Input
               type="number"
               inputMode="decimal"
               name="costPrice"
               min="0"
               step="0.01"
               defaultValue={defaults.costPrice}
-              className={INPUT}
             />
-          </label>
+          </Field>
         ) : null}
-        <label>
-          <span className={LABEL}>{t("priceBook.detail.salesPrice")}</span>
-          <input
+        <Field label={t("priceBook.detail.salesPrice")} required>
+          <Input
             type="number"
             inputMode="decimal"
             name="salesPrice"
@@ -117,12 +107,10 @@ export default async function PriceBookItemForm({
             step="0.01"
             required
             defaultValue={defaults.salesPrice}
-            className={INPUT}
           />
-        </label>
-        <label>
-          <span className={LABEL}>{t("priceBook.detail.quantity")}</span>
-          <input
+        </Field>
+        <Field label={t("priceBook.detail.quantity")} required>
+          <Input
             type="number"
             inputMode="decimal"
             name="quantity"
@@ -130,28 +118,21 @@ export default async function PriceBookItemForm({
             step="0.001"
             required
             defaultValue={defaults.quantity}
-            className={INPUT}
           />
-        </label>
-        <label>
-          <span className={LABEL}>{t("priceBook.detail.sortOrder")}</span>
-          <input
+        </Field>
+        <Field label={t("priceBook.detail.sortOrder")}>
+          <Input
             type="number"
             name="sortOrder"
             min="0"
             step="1"
             defaultValue={defaults.sortOrder}
-            className={INPUT}
           />
-        </label>
-        <label className="sm:col-span-2">
-          <span className={LABEL}>
-            {t("priceBook.detail.inventoryItem")}
-          </span>
-          <select
+        </Field>
+        <Field label={t("priceBook.detail.inventoryItem")} className="sm:col-span-2">
+          <Select
             name="inventoryItemId"
             defaultValue={defaults.inventoryItemId}
-            className={INPUT}
           >
             <option value="">{t("priceBook.detail.noInventoryItem")}</option>
             {inventoryItems.map((item) => (
@@ -159,9 +140,9 @@ export default async function PriceBookItemForm({
                 {item.sku} · {item.name} ({item.unit})
               </option>
             ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 sm:col-span-2">
+          </Select>
+        </Field>
+        <label className="type-ui flex items-center gap-2 sm:col-span-2">
           <input
             type="checkbox"
             name="included"
@@ -169,13 +150,11 @@ export default async function PriceBookItemForm({
             defaultChecked={defaults.included}
             className="h-5 w-5"
           />
-          <span className="text-sm font-bold">
-            {t("priceBook.detail.included")}
-          </span>
+          <span>{t("priceBook.detail.included")}</span>
         </label>
       </div>
       <SubmitButton
-        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-4 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
+        className={buttonClassName({ variant: "primary" })}
         pendingLabel={t("priceBook.form.saving")}
       >
         <Icon name="plus" className="h-4 w-4" />

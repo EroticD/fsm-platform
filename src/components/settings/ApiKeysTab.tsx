@@ -1,6 +1,10 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import ConfirmSubmitForm from "@/components/ConfirmSubmitForm";
 import Icon from "@/components/icons";
+import ErrorBanner from "@/components/ErrorBanner";
+import EmptyState from "@/components/EmptyState";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
 import CreateApiKeyForm from "@/components/settings/CreateApiKeyForm";
 import RotateApiKeyForm from "@/components/settings/RotateApiKeyForm";
 import { formatDateLocalized, formatDateTimeLocalized } from "@/lib/dates";
@@ -35,11 +39,6 @@ const SCOPE_LABEL_KEYS: Record<string, string> = {
   "documents:read": "settings.apiKeys.scopes.documentsRead",
 };
 
-const INK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]";
-const DANGER_BUTTON =
-  "inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:bg-[#f6d9cf]";
-
 /**
  * Administrasjon av API-nøkler. Selve klartekstnøkkelen finnes aldri her –
  * raden viser bare det lagrede visningsprefikset. En ny nøkkel vises én gang i
@@ -70,14 +69,14 @@ export default async function ApiKeysTab({
 
   return (
     <div data-api-settings className="space-y-5">
-      <section className="office-card p-5 sm:p-6">
+      <Card as="section" className="p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-[var(--line,#dedcd1)] pb-3">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--ink,#101310)]">
+            <h2 className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
               <Icon name="shield" className="h-4 w-4 shrink-0" />
               {t("settings.apiKeys.title")}
             </h2>
-            <p className="mt-1 max-w-2xl text-sm text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 max-w-2xl text-[var(--muted,#62685f)]">
               {t("settings.apiKeys.description")}
             </p>
           </div>
@@ -85,17 +84,17 @@ export default async function ApiKeysTab({
             href="/api/v1/openapi.json"
             target="_blank"
             rel="noreferrer"
-            className={INK_BUTTON}
+            className={buttonClassName({ variant: "secondary" })}
           >
             <Icon name="file" className="h-4 w-4 shrink-0" />
             {t("settings.apiKeys.docsLink")}
           </a>
         </div>
 
-        <h3 className="text-sm font-extrabold text-[var(--ink,#101310)]">
+        <h3 className="type-ui text-[var(--ink,#101310)]">
           {t("settings.apiKeys.createTitle")}
         </h3>
-        <p className="mb-3 mt-1 text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta mb-3 mt-1 text-[var(--muted,#62685f)]">
           {t("settings.apiKeys.createDesc")}
         </p>
         <CreateApiKeyForm
@@ -103,32 +102,32 @@ export default async function ApiKeysTab({
           defaultLifetimeDays={apiKeyDefaultLifetimeDays()}
           maxLifetimeDays={apiKeyMaxLifetimeDays()}
         />
-      </section>
+      </Card>
 
-      <section className="office-card p-5 sm:p-6">
+      <Card as="section" className="p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line,#dedcd1)] pb-3">
-          <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+          <h2 className="type-title-3 text-[var(--ink,#101310)]">
             {t("settings.apiKeys.listTitle")}
           </h2>
-          <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+          <span className="type-eyebrow text-[var(--muted,#62685f)]">
             {t("settings.apiKeys.listCount", { count: keys.length })}
           </span>
         </div>
 
         {error && (
-          <div
-            role="alert"
-            className="mb-4 flex items-center gap-2 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-4 py-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-          >
-            <Icon name="alert" className="h-4 w-4 shrink-0" />
-            {t(ERROR_KEYS[error] ?? "settings.apiKeys.errors.error")}
-          </div>
+          <ErrorBanner
+            className="mb-4"
+            autoFocus={false}
+            message={t(ERROR_KEYS[error] ?? "settings.apiKeys.errors.error")}
+          />
         )}
 
         {keys.length === 0 ? (
-          <p className="text-sm italic text-[var(--muted,#62685f)]">
-            {t("settings.apiKeys.empty")}
-          </p>
+          <EmptyState
+            variant="plain"
+            title={t("settings.apiKeys.empty")}
+            icon={<Icon name="folder" className="h-6 w-6" />}
+          />
         ) : (
           <ul className="space-y-2">
             {keys.map((key) => {
@@ -144,9 +143,9 @@ export default async function ApiKeysTab({
                   : "active";
               const status = t(`settings.apiKeys.${statusKey}`);
               const statusClass = revoked
-                ? "border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
+                ? "border-[var(--line,#dedcd1)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
                 : expired
-                  ? "border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)]"
+                  ? "border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)]"
                   : "border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--ink,#101310)]";
 
               return (
@@ -157,7 +156,7 @@ export default async function ApiKeysTab({
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="min-w-0 break-words font-bold text-[var(--ink,#101310)]">
+                        <span className="type-ui min-w-0 break-words text-[var(--ink,#101310)]">
                           {key.name}
                         </span>
                         <code className="rounded-md border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-1.5 py-0.5 font-mono text-xs text-[var(--muted,#62685f)]">
@@ -181,7 +180,7 @@ export default async function ApiKeysTab({
                         )}
                       </div>
 
-                      <p className="mt-2 text-xs text-[var(--muted,#62685f)]">
+                      <p className="type-meta mt-2 text-[var(--muted,#62685f)]">
                         <span className="font-bold uppercase tracking-[0.06em]">
                           {t("settings.apiKeys.scopesColumn")}:
                         </span>{" "}
@@ -196,7 +195,7 @@ export default async function ApiKeysTab({
                               .join(", ")}
                       </p>
 
-                      <dl className="mt-2 grid grid-cols-1 gap-x-5 gap-y-1.5 text-xs text-[var(--muted,#62685f)] sm:grid-cols-2 lg:grid-cols-4">
+                      <dl className="type-meta mt-2 grid grid-cols-1 gap-x-5 gap-y-1.5 text-[var(--muted,#62685f)] sm:grid-cols-2 lg:grid-cols-4">
                         <div className="min-w-0">
                           <dt className="font-bold uppercase tracking-[0.06em]">
                             {t("settings.apiKeys.ownerColumn")}
@@ -263,7 +262,10 @@ export default async function ApiKeysTab({
                           className="shrink-0"
                         >
                           <input type="hidden" name="id" value={key.id} />
-                          <button type="submit" className={DANGER_BUTTON}>
+                          <button
+                            type="submit"
+                            className={buttonClassName({ variant: "danger-outline" })}
+                          >
                             <Icon name="close" className="mr-1 h-4 w-4 shrink-0" />
                             {t("settings.apiKeys.revoke")}
                           </button>
@@ -276,7 +278,7 @@ export default async function ApiKeysTab({
             })}
           </ul>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

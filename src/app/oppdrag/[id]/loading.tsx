@@ -1,17 +1,15 @@
 import { getTranslations } from "next-intl/server";
 import { Skeleton } from "@/components/Skeleton";
+import PageShell from "@/components/PageShell";
+import Card from "@/components/ui/Card";
 
 /** Skjelett for oppdragsdetalen: header med status/dato/handlinger og to kolonner. */
 export default async function Loading() {
   const t = await getTranslations("common");
 
   return (
-    <div
-      className="office-app office-page"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="mx-auto max-w-6xl space-y-4" aria-hidden="true">
+    <PageShell>
+      <div role="status" aria-live="polite" className="space-y-4" aria-hidden="true">
         <header className="border-b border-[var(--line,#dedcd1)] pb-4">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
             <div className="min-w-0 flex-1 space-y-3">
@@ -50,16 +48,16 @@ export default async function Loading() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* Høyrekolonnen i desktop-visningen; først i DOM slik som siden. */}
           <div className="space-y-4 lg:col-start-3 lg:row-start-1">
-            <div className="office-card p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
               <Skeleton className="h-5 w-40" />
               <div className="mt-4 space-y-3">
                 <Skeleton className="h-11 w-full" />
                 <Skeleton className="h-11 w-full" />
                 <Skeleton className="h-11 w-36" />
               </div>
-            </div>
+            </Card>
 
-            <div className="office-card p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
               <Skeleton className="h-5 w-32" />
               <div className="mt-4 space-y-3">
                 {Array.from({ length: 4 }).map((_, index) => (
@@ -69,12 +67,12 @@ export default async function Loading() {
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           </div>
 
           {/* Hovedkolonnen: beskrivelse, sjekklister og rapporter. */}
           <div className="space-y-4 lg:col-span-2 lg:col-start-1 lg:row-start-1">
-            <div className="office-card p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
               <Skeleton className="h-6 w-48" />
               <div className="mt-4 space-y-2">
                 <Skeleton className="h-4 w-full" />
@@ -82,9 +80,9 @@ export default async function Loading() {
                 <Skeleton className="h-4 w-5/6" />
                 <Skeleton className="h-4 w-2/3" />
               </div>
-            </div>
+            </Card>
 
-            <div className="office-card p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
               <Skeleton className="h-6 w-44" />
               <div className="mt-4 space-y-3">
                 {Array.from({ length: 3 }).map((_, index) => (
@@ -97,20 +95,20 @@ export default async function Loading() {
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
 
-            <div className="office-card p-4 sm:p-6">
+            <Card className="p-4 sm:p-6">
               <Skeleton className="h-6 w-36" />
               <div className="mt-4 space-y-2">
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-3/4" />
               </div>
-            </div>
+            </Card>
           </div>
         </div>
       </div>
 
       <span className="sr-only">{t("components.loading")}</span>
-    </div>
+    </PageShell>
   );
 }

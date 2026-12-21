@@ -5,6 +5,12 @@ import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import Icon from "@/components/icons";
 import { isStandaloneDisplayMode } from "@/lib/pwa";
+import {
+  FIELD_SECONDARY_BUTTON,
+  FIELD_STATUS_BASE,
+  FIELD_STATUS_RISK,
+  FIELD_STATUS_SIGNAL,
+} from "./fieldStyles";
 
 function subscribeOnline(callback: () => void) {
   window.addEventListener("online", callback);
@@ -61,17 +67,11 @@ export default function FieldModeStrip() {
         <Icon name="camera" className="h-4 w-4" />
         {t("fieldTools.scan")}
       </Link>
-      <a
-        href="#senere"
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--field-line)] bg-surface/5 px-3 text-sm font-bold text-paper transition hover:border-signal/60 hover:bg-surface/10"
-      >
+      <a href="#senere" className={FIELD_SECONDARY_BUTTON}>
         <Icon name="calendar" className="h-4 w-4" />
         {t("fieldTools.today")}
       </a>
-      <Link
-        href="/mine-oppdrag/kunder"
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--field-line)] bg-surface/5 px-3 text-sm font-bold text-paper transition hover:border-signal/60 hover:bg-surface/10"
-      >
+      <Link href="/mine-oppdrag/kunder" className={FIELD_SECONDARY_BUTTON}>
         <Icon name="users" className="h-4 w-4" />
         {t("fieldTools.customers")}
       </Link>
@@ -79,15 +79,17 @@ export default function FieldModeStrip() {
       <span
         role="status"
         aria-live="polite"
-        className={`ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-2xs font-black uppercase tracking-[0.12em] ${
-          online ? "bg-signal/15 text-signal" : "bg-risk/15 text-risk"
+        className={`ml-auto ${FIELD_STATUS_BASE} ${
+          online ? FIELD_STATUS_SIGNAL : FIELD_STATUS_RISK
         }`}
       >
         <Icon name={online ? "check" : "alert"} className="h-3.5 w-3.5" />
         {online ? t("fieldTools.online") : t("fieldTools.offline")}
       </span>
       {standalone && (
-        <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-surface/10 px-2.5 text-2xs font-black text-paper/80">
+        <span
+          className={`${FIELD_STATUS_BASE} border-field-line bg-surface/10 text-paper/80`}
+        >
           <Icon name="grid" className="h-3.5 w-3.5" />
           {t("fieldTools.installed")}
         </span>

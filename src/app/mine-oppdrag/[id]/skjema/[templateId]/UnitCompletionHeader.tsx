@@ -255,7 +255,7 @@ export default function UnitCompletionHeader({
             type="button"
             onClick={onRemove}
             style={{ minHeight: 48 }}
-            className="inline-flex min-h-12 shrink-0 items-center rounded-lg border border-risk/30 bg-risk/10 px-3 py-1.5 text-2xs font-bold text-risk transition hover:bg-risk/15"
+            className="inline-flex min-h-12 shrink-0 items-center rounded-lg border border-risk/30 bg-risk-surface px-3 py-1.5 text-2xs font-bold text-risk transition hover:border-risk/60"
           >
             {t("orders.reportForm.removeUnit")}
           </button>
@@ -265,7 +265,7 @@ export default function UnitCompletionHeader({
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <p
           id={hintId}
-          className="flex min-w-0 items-center gap-1.5 text-2xs font-bold text-gray-600"
+          className="flex min-w-0 items-center gap-1.5 text-2xs font-bold text-muted"
         >
           <Icon
             name={dragging && ready ? "check" : "arrowRight"}
@@ -276,13 +276,13 @@ export default function UnitCompletionHeader({
 
         <div className="flex flex-wrap items-center gap-2">
           {status === "AVVIK" && (
-            <span className="inline-flex min-h-12 items-center gap-1.5 rounded-xl border border-risk/40 bg-risk/10 px-3 text-xs font-black text-risk">
+            <span className="inline-flex min-h-12 items-center gap-1.5 rounded-xl border border-alarm/40 bg-risk-surface px-3 text-xs font-black text-risk">
               <Icon name="alert" className="h-4 w-4" />
               {t("orders.reportForm.deviation")}
             </span>
           )}
           {status === "GODKJENT" ? (
-            <span className="inline-flex min-h-12 items-center gap-1.5 rounded-xl border border-success/40 bg-success/10 px-3 text-xs font-black text-success">
+            <span className="inline-flex min-h-12 items-center gap-1.5 rounded-xl border border-success-border bg-success-surface px-3 text-xs font-black text-success-text">
               <Icon name="check" className="h-4 w-4" />
               {t("orders.reportForm.approved")}
             </span>
@@ -304,7 +304,7 @@ export default function UnitCompletionHeader({
       {(leadLines.length > 0 || missingPoints.length > 0) && (
         <div
           role="alert"
-          className="mt-2 flex items-start gap-1.5 rounded-xl border-2 border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900"
+          className="mt-2 flex items-start gap-1.5 rounded-xl border-2 border-warning-border bg-warning-surface px-3 py-2 text-xs font-bold text-warning-text"
         >
           <Icon name="alert" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <div className="min-w-0 space-y-1.5">
@@ -330,7 +330,7 @@ export default function UnitCompletionHeader({
                         aria-label={t("orders.reportForm.jumpToMissingField", {
                           field: point.label,
                         })}
-                        className="inline-flex min-h-11 items-center gap-1 rounded-lg border-2 border-amber-400 bg-amber-100 px-2.5 text-xs font-black text-amber-900 underline decoration-2 underline-offset-2 transition hover:bg-amber-200"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg border-2 border-warning-border bg-warning-surface px-2.5 text-xs font-black text-warning-text underline decoration-2 underline-offset-2 transition hover:border-warning"
                       >
                         <Icon
                           name="chevronDown"
@@ -348,7 +348,7 @@ export default function UnitCompletionHeader({
       )}
 
       {undoAvailable && (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-success/40 bg-success/10 px-3 py-1.5 text-success">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-success-border bg-success-surface px-3 py-1.5 text-success-text">
           <span className="flex min-w-0 items-center gap-1.5 text-2xs font-bold">
             <Icon name="check" className="h-3.5 w-3.5 shrink-0" />
             <span className="min-w-0">
@@ -361,7 +361,7 @@ export default function UnitCompletionHeader({
             type="button"
             onClick={onUndo}
             style={{ minHeight: 48 }}
-            className="inline-flex min-h-11 items-center rounded-lg border border-success/50 bg-surface px-3 text-xs font-black text-success transition hover:bg-success/10"
+            className="inline-flex min-h-11 items-center rounded-lg border border-success-border bg-surface px-3 text-xs font-black text-success-text transition hover:border-success-text"
           >
             {t("orders.reportForm.undoComplete")}
           </button>

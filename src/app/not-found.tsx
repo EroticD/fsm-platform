@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import prisma from "@/lib/prisma";
+import PageShell from "@/components/PageShell";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
 import BrandMark from "@/components/BrandMark";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
@@ -28,41 +31,39 @@ export default async function NotFound() {
   }
 
   return (
-    <div className="office-app flex min-h-[60vh] items-center justify-center p-4 sm:p-8">
-      <div className="office-card w-full max-w-md p-8 text-center [--focus-ring:var(--ink,#101310)]">
+    <PageShell className="flex min-h-[60vh] items-center justify-center">
+      <Card className="w-full max-w-md p-8 text-center [--focus-ring:var(--ink,#101310)]">
         <BrandMark size={56} className="mx-auto mb-4" />
-        <p className="text-sm font-black uppercase tracking-[0.14em] text-[var(--muted,#62685f)]">
-          404
-        </p>
-        <h1 className="mt-1 text-2xl font-black text-[var(--ink,#101310)]">
+        <p className="type-eyebrow text-[var(--muted,#62685f)]">404</p>
+        <h1 className="type-title-1 mt-1 text-[var(--ink,#101310)]">
           {t("notFound.title")}
         </h1>
-        <p className="mt-2 text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta mt-2 text-[var(--muted,#62685f)]">
           {t("notFound.description", { companyName })}
         </p>
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Link
             href="/"
-            className="signal-button border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-sm text-[var(--ink,#101310)] shadow-[2px_2px_0_var(--ink,#101310)] transition hover:translate-x-px hover:translate-y-px hover:shadow-[1px_1px_0_var(--ink,#101310)]"
+            className={buttonClassName({ variant: "primary" })}
           >
             {t("notFound.dashboard")}
           </Link>
           <Link
             href="/sok"
-            className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[var(--line,#dedcd1)] bg-transparent px-5 py-2.5 text-sm font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+            className={buttonClassName({ variant: "secondary" })}
           >
             {t("notFound.search")}
           </Link>
           {canViewWorkOrders && (
             <Link
               href="/oppdrag"
-              className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[var(--line,#dedcd1)] bg-transparent px-5 py-2.5 text-sm font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+              className={buttonClassName({ variant: "secondary" })}
             >
               {t("notFound.workOrders")}
             </Link>
           )}
         </div>
-      </div>
-    </div>
+      </Card>
+    </PageShell>
   );
 }

@@ -71,7 +71,7 @@ export default function CalendarTabs({
                 href={tab.href}
                 prefetch={false}
                 aria-current={isActive ? "page" : undefined}
-                className={`-mb-px flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-t-md border-b-[3px] px-2.5 py-2 text-xs font-bold transition ${
+                className={`type-ui -mb-px flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-t-md border-b-[3px] px-2.5 py-2 transition ${
                   isActive
                     ? "border-[var(--signal,#d8ff3e)] bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)]"
                     : "border-transparent text-[var(--muted,#62685f)] hover:border-[var(--line,#dedcd1)] hover:bg-[var(--paper,#f2efe6)] hover:text-[var(--ink,#101310)]"

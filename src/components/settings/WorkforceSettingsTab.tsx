@@ -1,5 +1,13 @@
 import { getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
+import ErrorBanner from "@/components/ErrorBanner";
+import SubmitButton from "@/components/SubmitButton";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import { buttonClassName } from "@/components/ui/Button";
+import { controlClassName } from "@/components/ui/controlStyles";
 import type {
   AbsenceKind,
   AbsenceSummary,
@@ -41,17 +49,6 @@ type Props = {
   saveCapacityPlan: Action;
   deleteCapacityPlan: Action;
 };
-
-const CARD = "office-card space-y-4 p-4 sm:p-5";
-const INPUT =
-  "min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm text-[var(--ink,#101310)]";
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]";
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)] transition hover:opacity-85";
-const DANGER =
-  "inline-flex min-h-11 items-center justify-center rounded-lg border border-[#e7b5ae] bg-surface px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:bg-[#fdf4f2]";
-const HINT = "text-xs leading-5 text-[var(--muted,#62685f)]";
 
 const WEEKDAYS = [
   "mon",
@@ -147,37 +144,33 @@ export default async function WorkforceSettingsTab({
 
   return (
     <div className="space-y-5">
-      {error ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-[#e7b5ae] bg-[#fdf4f2] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t("settings.workforce.error")}
-        </div>
-      ) : null}
+      {error ? <ErrorBanner message={t("settings.workforce.error")} /> : null}
       {ok ? (
-        <div className="rounded-xl border border-[#bcd39a] bg-[var(--success-surface,#eef7d6)] p-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p
+          role="status"
+          className="type-ui rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] p-3 text-[var(--success-text,#283509)]"
+        >
           {t("settings.workforce.saved")}
-        </div>
+        </p>
       ) : null}
 
       {canReadSkills && (
-        <section aria-labelledby="workforce-skills-title" className={CARD}>
+        <Card as="section" className="space-y-4 p-4 sm:p-5">
           <div>
             <h2
               id="workforce-skills-title"
-              className="flex items-center gap-2 text-base font-black text-[var(--ink,#101310)]"
+              className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]"
             >
               <Icon name="shield" className="h-4 w-4" />
               {t("settings.workforce.skills.title")}
             </h2>
-            <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
               {t("settings.workforce.skills.hint")}
             </p>
           </div>
 
           {skills.length === 0 ? (
-            <p className="text-sm italic text-[var(--muted,#62685f)]">
+            <p className="type-meta italic text-[var(--muted,#62685f)]">
               {t("settings.workforce.skills.empty")}
             </p>
           ) : (
@@ -190,10 +183,10 @@ export default async function WorkforceSettingsTab({
                   <details>
                     <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
                       <span className="min-w-0">
-                        <span className="block break-words text-sm font-bold text-[var(--ink,#101310)]">
+                        <span className="type-ui block break-words text-[var(--ink,#101310)]">
                           {skill.label}
                         </span>
-                        <span className="block text-xs text-[var(--muted,#62685f)]">
+                        <span className="type-meta block text-[var(--muted,#62685f)]">
                           {skill.key}
                           {skill.category ? ` · ${skill.category}` : ""} ·{" "}
                           {t("settings.workforce.skills.usage", {
@@ -202,7 +195,7 @@ export default async function WorkforceSettingsTab({
                           })}
                         </span>
                       </span>
-                      <span className="text-xs font-bold text-[var(--muted,#62685f)]">
+                      <span className="type-meta font-bold text-[var(--muted,#62685f)]">
                         {canManageUsers
                           ? t("settings.workforce.edit")
                           : t("settings.workforce.readOnly")}
@@ -215,51 +208,45 @@ export default async function WorkforceSettingsTab({
                           className="grid flex-1 grid-cols-1 gap-2 sm:grid-cols-3"
                         >
                           <input type="hidden" name="id" value={skill.id} />
-                          <label className="block">
-                            <span className={LABEL}>
-                              {t("settings.workforce.skills.key")}
-                            </span>
-                            <input
+                          <Field label={t("settings.workforce.skills.key")} required>
+                            <Input
                               name="key"
                               defaultValue={skill.key}
                               required
                               maxLength={64}
-                              className={INPUT}
                             />
-                          </label>
-                          <label className="block">
-                            <span className={LABEL}>
-                              {t("settings.workforce.skills.label")}
-                            </span>
-                            <input
+                          </Field>
+                          <Field label={t("settings.workforce.skills.label")} required>
+                            <Input
                               name="label"
                               defaultValue={skill.label}
                               required
                               maxLength={80}
-                              className={INPUT}
                             />
-                          </label>
-                          <label className="block">
-                            <span className={LABEL}>
-                              {t("settings.workforce.skills.category")}
-                            </span>
-                            <input
+                          </Field>
+                          <Field label={t("settings.workforce.skills.category")}>
+                            <Input
                               name="category"
                               defaultValue={skill.category ?? ""}
                               maxLength={80}
-                              className={INPUT}
                             />
-                          </label>
+                          </Field>
                           <div className="sm:col-span-3">
-                            <button type="submit" className={BUTTON}>
+                            <SubmitButton
+                              pendingLabel={t("settings.workforce.skills.save")}
+                              className={buttonClassName({ variant: "secondary" })}
+                            >
                               <Icon name="check" className="h-4 w-4" />
                               {t("settings.workforce.skills.save")}
-                            </button>
+                            </SubmitButton>
                           </div>
                         </form>
                         <form action={deleteSkill}>
                           <input type="hidden" name="id" value={skill.id} />
-                          <button type="submit" className={DANGER}>
+                          <button
+                            type="submit"
+                            className={buttonClassName({ variant: "danger-outline" })}
+                          >
                             {t("settings.workforce.skills.delete")}
                           </button>
                         </form>
@@ -276,63 +263,51 @@ export default async function WorkforceSettingsTab({
               action={createSkill}
               className="grid grid-cols-1 gap-3 border-t border-[var(--line,#dedcd1)] pt-4 sm:grid-cols-3"
             >
-              <label className="block">
-                <span className={LABEL}>
-                  {t("settings.workforce.skills.key")}
-                </span>
-                <input
+              <Field label={t("settings.workforce.skills.key")} required>
+                <Input
                   name="key"
                   required
                   maxLength={64}
                   placeholder={t("settings.workforce.skills.keyPlaceholder")}
-                  className={INPUT}
                 />
-              </label>
-              <label className="block">
-                <span className={LABEL}>
-                  {t("settings.workforce.skills.label")}
-                </span>
-                <input
-                  name="label"
-                  required
-                  maxLength={80}
-                  className={INPUT}
-                />
-              </label>
-              <label className="block">
-                <span className={LABEL}>
-                  {t("settings.workforce.skills.category")}
-                </span>
-                <input name="category" maxLength={80} className={INPUT} />
-              </label>
+              </Field>
+              <Field label={t("settings.workforce.skills.label")} required>
+                <Input name="label" required maxLength={80} />
+              </Field>
+              <Field label={t("settings.workforce.skills.category")}>
+                <Input name="category" maxLength={80} />
+              </Field>
               <div className="sm:col-span-3">
-                <button type="submit" className={BUTTON}>
+                <SubmitButton
+                  pendingLabel={t("settings.workforce.skills.create")}
+                  className={buttonClassName({ variant: "primary" })}
+                >
                   <Icon name="plus" className="h-4 w-4" />
                   {t("settings.workforce.skills.create")}
-                </button>
+                </SubmitButton>
               </div>
             </form>
           )}
-        </section>
+        </Card>
       )}
 
       {canReadSkills && (
-        <section aria-labelledby="workforce-staff-title" className={CARD}>
+        <Card as="section" className="space-y-4 p-4 sm:p-5">
           <div>
             <h2
               id="workforce-staff-title"
-              className="flex items-center gap-2 text-base font-black text-[var(--ink,#101310)]"
+              className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]"
             >
               <Icon name="users" className="h-4 w-4" />
               {t("settings.workforce.staff.title")}
             </h2>
-            <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
               {t("settings.workforce.staff.hint")}
             </p>
           </div>
 
           {staff.length === 0 ? (
-            <p className="text-sm italic text-[var(--muted,#62685f)]">
+            <p className="type-meta italic text-[var(--muted,#62685f)]">
               {t("settings.workforce.staff.noStaff")}
             </p>
           ) : (
@@ -348,15 +323,11 @@ export default async function WorkforceSettingsTab({
                   name="department"
                   value={capacityDepartmentId}
                 />
-                <label className="block flex-1">
-                  <span className={LABEL}>
-                    {t("settings.workforce.staff.select")}
-                  </span>
-                  <select
-                    name="staff"
-                    defaultValue={selectedStaffId ?? ""}
-                    className={INPUT}
-                  >
+                <Field
+                  label={t("settings.workforce.staff.select")}
+                  className="flex-1"
+                >
+                  <Select name="staff" defaultValue={selectedStaffId ?? ""}>
                     {staff.map((person) => (
                       <option key={person.id} value={person.id}>
                         {person.name ?? person.email ?? person.id}
@@ -365,16 +336,19 @@ export default async function WorkforceSettingsTab({
                           : ""}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <button type="submit" className={BUTTON}>
+                  </Select>
+                </Field>
+                <button
+                  type="submit"
+                  className={buttonClassName({ variant: "secondary" })}
+                >
                   <Icon name="check" className="h-4 w-4" />
                   {t("settings.workforce.staff.show")}
                 </button>
               </form>
 
               {selectedStaff && (
-                <p className={HINT}>
+                <p className="type-meta leading-5 text-[var(--muted,#62685f)]">
                   {t("settings.workforce.staff.departmentFallback", {
                     department:
                       selectedStaff.departmentName ??
@@ -384,7 +358,7 @@ export default async function WorkforceSettingsTab({
               )}
 
               {!canManageUsers ? (
-                <p className="text-sm italic text-[var(--muted,#62685f)]">
+                <p className="type-meta italic text-[var(--muted,#62685f)]">
                   {t("settings.workforce.readOnlyHint")}
                 </p>
               ) : (
@@ -397,36 +371,35 @@ export default async function WorkforceSettingsTab({
                         value={selectedStaffId}
                       />
                       <div>
-                        <h3 className="text-sm font-black text-[var(--ink,#101310)]">
+                        <h3 className="type-ui text-[var(--ink,#101310)]">
                           {t("settings.workforce.userSkills.title")}
                         </h3>
-                        <p className={HINT}>
+                        <p className="type-meta leading-5 text-[var(--muted,#62685f)]">
                           {t("settings.workforce.userSkills.hint")}
                         </p>
                       </div>
                       {skills.length === 0 ? (
-                        <p className="text-sm italic text-[var(--muted,#62685f)]">
+                        <p className="type-meta italic text-[var(--muted,#62685f)]">
                           {t("settings.workforce.userSkills.noSkills")}
                         </p>
                       ) : (
-                        <div className="overflow-x-auto">
-                          <table className="w-full min-w-[34rem] border-collapse text-left text-xs">
+                        <div
+                          className="overflow-x-auto"
+                          role="region"
+                          aria-label={t("settings.workforce.userSkills.title")}
+                          tabIndex={0}
+                        >
+                          <table className="office-table min-w-[34rem]">
                             <thead>
-                              <tr className="border-b border-[var(--line,#dedcd1)] text-2xs uppercase tracking-wide text-[var(--muted,#62685f)]">
-                                <th scope="col" className="px-2 py-2">
-                                  {t(
-                                    "settings.workforce.userSkills.skill",
-                                  )}
+                              <tr>
+                                <th scope="col">
+                                  {t("settings.workforce.userSkills.skill")}
                                 </th>
-                                <th scope="col" className="px-2 py-2">
-                                  {t(
-                                    "settings.workforce.userSkills.level",
-                                  )}
+                                <th scope="col">
+                                  {t("settings.workforce.userSkills.level")}
                                 </th>
-                                <th scope="col" className="px-2 py-2">
-                                  {t(
-                                    "settings.workforce.userSkills.validUntil",
-                                  )}
+                                <th scope="col">
+                                  {t("settings.workforce.userSkills.validUntil")}
                                 </th>
                               </tr>
                             </thead>
@@ -434,11 +407,8 @@ export default async function WorkforceSettingsTab({
                               {skills.map((skill) => {
                                 const assigned = userSkillById.get(skill.id);
                                 return (
-                                  <tr
-                                    key={skill.id}
-                                    className="border-b border-[var(--line,#dedcd1)] last:border-0"
-                                  >
-                                    <td className="px-2 py-2">
+                                  <tr key={skill.id}>
+                                    <td>
                                       <label className="flex min-h-11 items-center gap-2 font-bold">
                                         <input
                                           type="checkbox"
@@ -450,7 +420,7 @@ export default async function WorkforceSettingsTab({
                                         {skill.label}
                                       </label>
                                     </td>
-                                    <td className="px-2 py-2">
+                                    <td>
                                       <input
                                         type="number"
                                         name={`level-${skill.id}`}
@@ -462,10 +432,10 @@ export default async function WorkforceSettingsTab({
                                           "settings.workforce.userSkills.levelFor",
                                           { skill: skill.label },
                                         )}
-                                        className={INPUT}
+                                        className={controlClassName("min-h-11")}
                                       />
                                     </td>
-                                    <td className="px-2 py-2">
+                                    <td>
                                       <input
                                         type="date"
                                         name={`validUntil-${skill.id}`}
@@ -480,7 +450,7 @@ export default async function WorkforceSettingsTab({
                                           "settings.workforce.userSkills.validUntilFor",
                                           { skill: skill.label },
                                         )}
-                                        className={INPUT}
+                                        className={controlClassName("min-h-11")}
                                       />
                                     </td>
                                   </tr>
@@ -490,10 +460,13 @@ export default async function WorkforceSettingsTab({
                           </table>
                         </div>
                       )}
-                      <button type="submit" className={BUTTON}>
+                      <SubmitButton
+                        pendingLabel={t("settings.workforce.userSkills.save")}
+                        className={buttonClassName({ variant: "secondary" })}
+                      >
                         <Icon name="check" className="h-4 w-4" />
                         {t("settings.workforce.userSkills.save")}
-                      </button>
+                      </SubmitButton>
                     </form>
 
                     <form
@@ -506,10 +479,10 @@ export default async function WorkforceSettingsTab({
                         value={selectedStaffId}
                       />
                       <div>
-                        <h3 className="text-sm font-black text-[var(--ink,#101310)]">
+                        <h3 className="type-ui text-[var(--ink,#101310)]">
                           {t("settings.workforce.availability.title")}
                         </h3>
-                        <p className={HINT}>
+                        <p className="type-meta leading-5 text-[var(--muted,#62685f)]">
                           {t("settings.workforce.availability.hint")}
                         </p>
                       </div>
@@ -521,7 +494,7 @@ export default async function WorkforceSettingsTab({
                               key={day}
                               className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3"
                             >
-                              <legend className="px-1 text-xs font-black uppercase tracking-wide text-[var(--ink,#101310)]">
+                              <legend className="type-eyebrow px-1 text-[var(--ink,#101310)]">
                                 {t(`settings.workforce.weekdays.${day}`)}
                               </legend>
                               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -539,13 +512,12 @@ export default async function WorkforceSettingsTab({
                                           name="weekday"
                                           value={weekday}
                                         />
-                                        <label className="block">
-                                          <span className={LABEL}>
-                                            {t(
-                                              "settings.workforce.availability.from",
-                                            )}
-                                          </span>
-                                          <input
+                                        <Field
+                                          label={t(
+                                            "settings.workforce.availability.from",
+                                          )}
+                                        >
+                                          <Input
                                             type="time"
                                             name="start"
                                             step={900}
@@ -564,16 +536,14 @@ export default async function WorkforceSettingsTab({
                                                 ),
                                               },
                                             )}
-                                            className={INPUT}
                                           />
-                                        </label>
-                                        <label className="block">
-                                          <span className={LABEL}>
-                                            {t(
-                                              "settings.workforce.availability.to",
-                                            )}
-                                          </span>
-                                          <input
+                                        </Field>
+                                        <Field
+                                          label={t(
+                                            "settings.workforce.availability.to",
+                                          )}
+                                        >
+                                          <Input
                                             type="time"
                                             name="end"
                                             step={900}
@@ -590,9 +560,8 @@ export default async function WorkforceSettingsTab({
                                                 ),
                                               },
                                             )}
-                                            className={INPUT}
                                           />
-                                        </label>
+                                        </Field>
                                       </div>
                                     );
                                   },
@@ -602,24 +571,27 @@ export default async function WorkforceSettingsTab({
                           );
                         })}
                       </div>
-                      <button type="submit" className={BUTTON}>
+                      <SubmitButton
+                        pendingLabel={t("settings.workforce.availability.save")}
+                        className={buttonClassName({ variant: "secondary" })}
+                      >
                         <Icon name="check" className="h-4 w-4" />
                         {t("settings.workforce.availability.save")}
-                      </button>
+                      </SubmitButton>
                     </form>
 
                     <div className="space-y-3 border-t border-[var(--line,#dedcd1)] pt-4">
                       <div>
-                        <h3 className="text-sm font-black text-[var(--ink,#101310)]">
+                        <h3 className="type-ui text-[var(--ink,#101310)]">
                           {t("settings.workforce.absences.title")}
                         </h3>
-                        <p className={HINT}>
+                        <p className="type-meta leading-5 text-[var(--muted,#62685f)]">
                           {t("settings.workforce.absences.hint")}
                         </p>
                       </div>
 
                       {absences.length === 0 ? (
-                        <p className="text-sm italic text-[var(--muted,#62685f)]">
+                        <p className="type-meta italic text-[var(--muted,#62685f)]">
                           {t("settings.workforce.absences.empty")}
                         </p>
                       ) : (
@@ -629,10 +601,7 @@ export default async function WorkforceSettingsTab({
                               key={absence.id}
                               className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3"
                             >
-                              <form
-                                action={updateAbsence}
-                                className="space-y-2"
-                              >
+                              <form action={updateAbsence} className="space-y-2">
                                 <input
                                   type="hidden"
                                   name="id"
@@ -644,45 +613,36 @@ export default async function WorkforceSettingsTab({
                                   value={selectedStaffId}
                                 />
                                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                                  <label className="block">
-                                    <span className={LABEL}>
-                                      {t(
-                                        "settings.workforce.absences.start",
-                                      )}
-                                    </span>
-                                    <input
+                                  <Field
+                                    label={t("settings.workforce.absences.start")}
+                                    required
+                                  >
+                                    <Input
                                       type="datetime-local"
                                       name="startsAt"
                                       defaultValue={datetimeInput(
                                         absence.startsAt,
                                       )}
                                       required
-                                      className={INPUT}
                                     />
-                                  </label>
-                                  <label className="block">
-                                    <span className={LABEL}>
-                                      {t("settings.workforce.absences.end")}
-                                    </span>
-                                    <input
+                                  </Field>
+                                  <Field
+                                    label={t("settings.workforce.absences.end")}
+                                    required
+                                  >
+                                    <Input
                                       type="datetime-local"
                                       name="endsAt"
                                       defaultValue={datetimeInput(
                                         absence.endsAt,
                                       )}
                                       required
-                                      className={INPUT}
                                     />
-                                  </label>
-                                  <label className="block">
-                                    <span className={LABEL}>
-                                      {t("settings.workforce.absences.kind")}
-                                    </span>
-                                    <select
-                                      name="kind"
-                                      defaultValue={absence.kind}
-                                      className={INPUT}
-                                    >
+                                  </Field>
+                                  <Field
+                                    label={t("settings.workforce.absences.kind")}
+                                  >
+                                    <Select name="kind" defaultValue={absence.kind}>
                                       {Object.entries(ABSENCE_KIND_KEYS).map(
                                         ([kind, key]) => (
                                           <option key={kind} value={kind}>
@@ -692,25 +652,26 @@ export default async function WorkforceSettingsTab({
                                           </option>
                                         ),
                                       )}
-                                    </select>
-                                  </label>
-                                  <label className="block">
-                                    <span className={LABEL}>
-                                      {t("settings.workforce.absences.note")}
-                                    </span>
-                                    <input
+                                    </Select>
+                                  </Field>
+                                  <Field
+                                    label={t("settings.workforce.absences.note")}
+                                  >
+                                    <Input
                                       name="note"
                                       defaultValue={absence.note ?? ""}
                                       maxLength={500}
-                                      className={INPUT}
                                     />
-                                  </label>
+                                  </Field>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
-                                  <button type="submit" className={BUTTON}>
+                                  <SubmitButton
+                                    pendingLabel={t("settings.workforce.absences.save")}
+                                    className={buttonClassName({ variant: "secondary" })}
+                                  >
                                     <Icon name="check" className="h-4 w-4" />
                                     {t("settings.workforce.absences.save")}
-                                  </button>
+                                  </SubmitButton>
                                 </div>
                               </form>
                               <form action={deleteAbsence} className="mt-2">
@@ -724,7 +685,10 @@ export default async function WorkforceSettingsTab({
                                   name="returnStaff"
                                   value={selectedStaffId}
                                 />
-                                <button type="submit" className={DANGER}>
+                                <button
+                                  type="submit"
+                                  className={buttonClassName({ variant: "danger-outline" })}
+                                >
                                   {t("settings.workforce.absences.delete")}
                                 </button>
                               </form>
@@ -743,59 +707,44 @@ export default async function WorkforceSettingsTab({
                           value={selectedStaffId}
                         />
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                          <label className="block">
-                            <span className={LABEL}>
-                              {t("settings.workforce.absences.start")}
-                            </span>
-                            <input
+                          <Field
+                            label={t("settings.workforce.absences.start")}
+                            required
+                          >
+                            <Input
                               type="datetime-local"
                               name="startsAt"
                               required
-                              className={INPUT}
                             />
-                          </label>
-                          <label className="block">
-                            <span className={LABEL}>
-                              {t("settings.workforce.absences.end")}
-                            </span>
-                            <input
-                              type="datetime-local"
-                              name="endsAt"
-                              required
-                              className={INPUT}
-                            />
-                          </label>
-                          <label className="block">
-                            <span className={LABEL}>
-                              {t("settings.workforce.absences.kind")}
-                            </span>
-                            <select name="kind" className={INPUT}>
+                          </Field>
+                          <Field
+                            label={t("settings.workforce.absences.end")}
+                            required
+                          >
+                            <Input type="datetime-local" name="endsAt" required />
+                          </Field>
+                          <Field label={t("settings.workforce.absences.kind")}>
+                            <Select name="kind">
                               {Object.entries(ABSENCE_KIND_KEYS).map(
                                 ([kind, key]) => (
                                   <option key={kind} value={kind}>
-                                    {t(
-                                      `settings.workforce.absences.kinds.${key}`,
-                                    )}
+                                    {t(`settings.workforce.absences.kinds.${key}`)}
                                   </option>
                                 ),
                               )}
-                            </select>
-                          </label>
-                          <label className="block">
-                            <span className={LABEL}>
-                              {t("settings.workforce.absences.note")}
-                            </span>
-                            <input
-                              name="note"
-                              maxLength={500}
-                              className={INPUT}
-                            />
-                          </label>
+                            </Select>
+                          </Field>
+                          <Field label={t("settings.workforce.absences.note")}>
+                            <Input name="note" maxLength={500} />
+                          </Field>
                         </div>
-                        <button type="submit" className={BUTTON}>
+                        <SubmitButton
+                          pendingLabel={t("settings.workforce.absences.create")}
+                          className={buttonClassName({ variant: "secondary" })}
+                        >
                           <Icon name="plus" className="h-4 w-4" />
                           {t("settings.workforce.absences.create")}
-                        </button>
+                        </SubmitButton>
                       </form>
                     </div>
                   </div>
@@ -803,23 +752,23 @@ export default async function WorkforceSettingsTab({
               )}
             </>
           )}
-        </section>
+        </Card>
       )}
 
       {canManageDispatch && (
-        <section aria-labelledby="workforce-capacity-title" className={CARD}>
+        <Card as="section" className="space-y-4 p-4 sm:p-5">
           <div>
             <h2
               id="workforce-capacity-title"
-              className="flex items-center gap-2 text-base font-black text-[var(--ink,#101310)]"
+              className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]"
             >
               <Icon name="clock" className="h-4 w-4" />
               {t("settings.workforce.capacity.title")}
             </h2>
-            <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
               {t("settings.workforce.capacity.hint")}
             </p>
-            <p className={`mt-1 ${HINT}`}>
+            <p className="type-meta mt-1 leading-5 text-[var(--muted,#62685f)]">
               {t("settings.workforce.capacity.fallbackHint")}
             </p>
           </div>
@@ -827,52 +776,35 @@ export default async function WorkforceSettingsTab({
           <form
             action="/innstillinger"
             method="get"
-            className="grid grid-cols-1 gap-3 border-y border-[var(--line,#dedcd1)] py-3 sm:grid-cols-4"
+            className="grid grid-cols-1 gap-3 border-y border-[var(--line,#dedcd1)] py-3 sm:grid-cols-4 sm:items-end"
           >
             <input type="hidden" name="tab" value="kompetanse" />
             {selectedStaffId && (
               <input type="hidden" name="staff" value={selectedStaffId} />
             )}
-            <label className="block">
-              <span className={LABEL}>
-                {t("settings.workforce.capacity.department")}
-              </span>
-              <select
+            <Field label={t("settings.workforce.capacity.department")}>
+              <Select
                 name="department"
                 defaultValue={capacityDepartmentId}
-                className={INPUT}
               >
                 {departments.map((department) => (
                   <option key={department.id} value={department.id}>
                     {department.name}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className={LABEL}>
-                {t("settings.workforce.capacity.from")}
-              </span>
-              <input
-                type="date"
-                name="fra"
-                defaultValue={capacityFrom}
-                className={INPUT}
-              />
-            </label>
-            <label className="block">
-              <span className={LABEL}>
-                {t("settings.workforce.capacity.to")}
-              </span>
-              <input
-                type="date"
-                name="til"
-                defaultValue={capacityTo}
-                className={INPUT}
-              />
-            </label>
+              </Select>
+            </Field>
+            <Field label={t("settings.workforce.capacity.from")}>
+              <Input type="date" name="fra" defaultValue={capacityFrom} />
+            </Field>
+            <Field label={t("settings.workforce.capacity.to")}>
+              <Input type="date" name="til" defaultValue={capacityTo} />
+            </Field>
             <div className="flex items-end">
-              <button type="submit" className={`${BUTTON} w-full`}>
+              <button
+                type="submit"
+                className={`${buttonClassName({ variant: "secondary" })} w-full`}
+              >
                 <Icon name="check" className="h-4 w-4" />
                 {t("settings.workforce.capacity.filter")}
               </button>
@@ -880,7 +812,7 @@ export default async function WorkforceSettingsTab({
           </form>
 
           {capacityPlans.length === 0 ? (
-            <p className="text-sm italic text-[var(--muted,#62685f)]">
+            <p className="type-meta italic text-[var(--muted,#62685f)]">
               {t("settings.workforce.capacity.empty")}
             </p>
           ) : (
@@ -892,14 +824,12 @@ export default async function WorkforceSettingsTab({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[var(--ink,#101310)]">
+                      <p className="type-ui text-[var(--ink,#101310)]">
                         {plan.date} ·{" "}
                         {plan.technicianName ??
-                          t(
-                            "settings.workforce.capacity.departmentWide",
-                          )}
+                          t("settings.workforce.capacity.departmentWide")}
                       </p>
-                      <p className="text-xs text-[var(--muted,#62685f)]">
+                      <p className="type-meta text-[var(--muted,#62685f)]">
                         {t("settings.workforce.capacity.current", {
                           minutes: plan.capacityMinutes,
                         })}
@@ -912,7 +842,10 @@ export default async function WorkforceSettingsTab({
                         name="department"
                         value={plan.departmentId}
                       />
-                      <button type="submit" className={DANGER}>
+                      <button
+                        type="submit"
+                        className={buttonClassName({ variant: "danger-outline" })}
+                      >
                         {t("settings.workforce.capacity.delete")}
                       </button>
                     </form>
@@ -932,11 +865,8 @@ export default async function WorkforceSettingsTab({
                       name="technicianId"
                       value={plan.technicianId ?? ""}
                     />
-                    <label className="block">
-                      <span className={LABEL}>
-                        {t("settings.workforce.capacity.minutes")}
-                      </span>
-                      <input
+                    <Field label={t("settings.workforce.capacity.minutes")} required>
+                      <Input
                         type="number"
                         name="capacityMinutes"
                         min={0}
@@ -944,13 +874,15 @@ export default async function WorkforceSettingsTab({
                         step={1}
                         required
                         defaultValue={plan.capacityMinutes}
-                        className={INPUT}
                       />
-                    </label>
-                    <button type="submit" className={BUTTON}>
+                    </Field>
+                    <SubmitButton
+                      pendingLabel={t("settings.workforce.capacity.save")}
+                      className={buttonClassName({ variant: "secondary" })}
+                    >
                       <Icon name="check" className="h-4 w-4" />
                       {t("settings.workforce.capacity.save")}
-                    </button>
+                    </SubmitButton>
                   </form>
                 </li>
               ))}
@@ -961,40 +893,29 @@ export default async function WorkforceSettingsTab({
             action={saveCapacityPlan}
             className="grid grid-cols-1 gap-3 border-t border-[var(--line,#dedcd1)] pt-4 sm:grid-cols-4"
           >
-            <label className="block">
-              <span className={LABEL}>
-                {t("settings.workforce.capacity.department")}
-              </span>
-              <select
+            <Field label={t("settings.workforce.capacity.department")} required>
+              <Select
                 name="departmentId"
                 defaultValue={capacityDepartmentId}
                 required
-                className={INPUT}
               >
                 {departments.map((department) => (
                   <option key={department.id} value={department.id}>
                     {department.name}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className={LABEL}>
-                {t("settings.workforce.capacity.date")}
-              </span>
-              <input
+              </Select>
+            </Field>
+            <Field label={t("settings.workforce.capacity.date")} required>
+              <Input
                 type="date"
                 name="date"
                 required
                 defaultValue={capacityFrom}
-                className={INPUT}
               />
-            </label>
-            <label className="block">
-              <span className={LABEL}>
-                {t("settings.workforce.capacity.technician")}
-              </span>
-              <select name="technicianId" className={INPUT}>
+            </Field>
+            <Field label={t("settings.workforce.capacity.technician")}>
+              <Select name="technicianId">
                 <option value="">
                   {t("settings.workforce.capacity.departmentWide")}
                 </option>
@@ -1003,13 +924,10 @@ export default async function WorkforceSettingsTab({
                     {person.name ?? person.email ?? person.id}
                   </option>
                 ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className={LABEL}>
-                {t("settings.workforce.capacity.minutes")}
-              </span>
-              <input
+              </Select>
+            </Field>
+            <Field label={t("settings.workforce.capacity.minutes")} required>
+              <Input
                 type="number"
                 name="capacityMinutes"
                 min={0}
@@ -1017,27 +935,29 @@ export default async function WorkforceSettingsTab({
                 step={1}
                 required
                 defaultValue={480}
-                className={INPUT}
               />
-            </label>
+            </Field>
             <div className="sm:col-span-4">
-              <button type="submit" className={BUTTON}>
+              <SubmitButton
+                pendingLabel={t("settings.workforce.capacity.save")}
+                className={buttonClassName({ variant: "primary" })}
+              >
                 <Icon name="plus" className="h-4 w-4" />
                 {t("settings.workforce.capacity.save")}
-              </button>
+              </SubmitButton>
             </div>
           </form>
-        </section>
+        </Card>
       )}
 
       {!canReadSkills && !canManageDispatch && (
-        <p className="office-card p-4 text-sm italic text-[var(--muted,#62685f)]">
+        <p className="type-meta italic text-[var(--muted,#62685f)]">
           {t("settings.workforce.readOnlyHint")}
         </p>
       )}
 
       {selectedStaffId && !canManageUsers && skillById.size > 0 && (
-        <p className={HINT}>
+        <p className="type-meta leading-5 text-[var(--muted,#62685f)]">
           {t("settings.workforce.userSkills.hidden")}
         </p>
       )}

@@ -1,6 +1,8 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import ConfirmSubmitForm from "@/components/ConfirmSubmitForm";
 import Icon from "@/components/icons";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
 import CreateScimTokenForm from "@/components/settings/CreateScimTokenForm";
 import RotateScimTokenForm from "@/components/settings/RotateScimTokenForm";
 import { formatDateLocalized, formatDateTimeLocalized } from "@/lib/dates";
@@ -17,9 +19,6 @@ const ERROR_KEYS: Record<string, string> = {
   not_found: "settings.ssoScim.errors.not_found",
   server_error: "settings.ssoScim.errors.error",
 };
-
-const DANGER_BUTTON =
-  "inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:bg-[#f6d9cf]";
 
 export type SsoProviderSummary = {
   slug: string;
@@ -66,13 +65,13 @@ export default async function SsoScimTab({
 
   return (
     <div className="space-y-5">
-      <section className="office-card p-5 sm:p-6">
+      <Card as="section" className="p-5 sm:p-6">
         <div className="mb-4 border-b border-[var(--line,#dedcd1)] pb-3">
-          <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--ink,#101310)]">
+          <h2 className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
             <Icon name="shield" className="h-4 w-4 shrink-0" />
             {t("settings.ssoScim.ssoTitle")}
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-1 max-w-2xl text-[var(--muted,#62685f)]">
             {t("settings.ssoScim.ssoDescription")}
           </p>
         </div>
@@ -80,7 +79,7 @@ export default async function SsoScimTab({
         {configErrors.length > 0 && (
           <div
             role="alert"
-            className="mb-4 rounded-xl border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] px-4 py-3 text-xs font-bold text-[var(--warning-text,#7a4f0c)]"
+            className="mb-4 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] px-4 py-3 text-xs font-bold text-[var(--warning-text,#7a4f0c)]"
           >
             <p className="mb-1 flex items-center gap-1.5">
               <Icon name="alert" className="h-4 w-4 shrink-0" />
@@ -165,18 +164,18 @@ export default async function SsoScimTab({
           </ul>
         )}
 
-        <p className="mt-4 text-xs leading-5 text-[var(--muted,#62685f)]">
+        <p className="type-meta mt-4 leading-5 text-[var(--muted,#62685f)]">
           {t("settings.ssoScim.ssoHelp")}
         </p>
-      </section>
+      </Card>
 
-      <section className="office-card p-5 sm:p-6">
+      <Card as="section" className="p-5 sm:p-6">
         <div className="mb-4 border-b border-[var(--line,#dedcd1)] pb-3">
-          <h2 className="flex items-center gap-2 text-base font-extrabold text-[var(--ink,#101310)]">
+          <h2 className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
             <Icon name="sync" className="h-4 w-4 shrink-0" />
             {t("settings.ssoScim.scimTitle")}
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-1 max-w-2xl text-[var(--muted,#62685f)]">
             {t("settings.ssoScim.scimDescription")}
           </p>
           <p className="mt-2 break-all rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 font-mono text-xs text-[var(--ink,#101310)]">
@@ -184,10 +183,10 @@ export default async function SsoScimTab({
           </p>
         </div>
 
-        <h3 className="text-sm font-extrabold text-[var(--ink,#101310)]">
+        <h3 className="type-ui text-[var(--ink,#101310)]">
           {t("settings.ssoScim.createTitle")}
         </h3>
-        <p className="mb-3 mt-1 text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta mb-3 mt-1 text-[var(--muted,#62685f)]">
           {t("settings.ssoScim.createDesc")}
         </p>
         <CreateScimTokenForm
@@ -195,14 +194,14 @@ export default async function SsoScimTab({
           defaultLifetimeDays={scimTokenDefaultLifetimeDays()}
           maxLifetimeDays={scimTokenMaxLifetimeDays()}
         />
-      </section>
+      </Card>
 
-      <section className="office-card p-5 sm:p-6">
+      <Card as="section" className="p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line,#dedcd1)] pb-3">
-          <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+          <h2 className="type-title-3 text-[var(--ink,#101310)]">
             {t("settings.ssoScim.listTitle")}
           </h2>
-          <span className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+          <span className="type-eyebrow text-[var(--muted,#62685f)]">
             {t("settings.ssoScim.listCount", { count: tokens.length })}
           </span>
         </div>
@@ -322,7 +321,10 @@ export default async function SsoScimTab({
                           className="shrink-0"
                         >
                           <input type="hidden" name="id" value={token.id} />
-                          <button type="submit" className={DANGER_BUTTON}>
+                          <button
+                            type="submit"
+                            className={buttonClassName({ variant: "danger-outline" })}
+                          >
                             <Icon name="close" className="mr-1 h-4 w-4 shrink-0" />
                             {t("settings.ssoScim.revoke")}
                           </button>
@@ -335,7 +337,7 @@ export default async function SsoScimTab({
             })}
           </ul>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

@@ -7,7 +7,8 @@ import {
   type PortalFormState,
 } from "@/app/kundeportal/report-actions";
 import Button from "@/components/ui/Button";
-import { controlClassName } from "@/components/ui/controlStyles";
+import { Input } from "@/components/ui";
+import { errorNotice, successNotice } from "./portalStyles";
 
 const INITIAL_STATE: PortalFormState = { status: "idle" };
 
@@ -46,29 +47,23 @@ export default function AcknowledgeReportForm({
       <input type="hidden" name="reportId" value={reportId} />
 
       {state.status === "success" && (
-        <p
-          role="status"
-          className="rounded-xl border border-[#b9cdb4] bg-[var(--success-surface,#eef7d6)] px-3 py-2 text-xs font-bold text-[var(--success-text,#283509)]"
-        >
+        <p role="status" className={successNotice}>
           {t("p3.portalReports.acknowledgeSuccess")}
         </p>
       )}
       {state.status === "error" && (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]"
-        >
+        <p role="alert" className={errorNotice}>
           {t(ERROR_KEYS[state.reason] ?? "p3.portalReports.acknowledgeError")}
         </p>
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input
+        <Input
           name="comment"
           aria-label={t("p3.portalReports.commentPlaceholder")}
           aria-describedby="kvittering-hjelp"
           placeholder={t("p3.portalReports.commentPlaceholder")}
-          className={controlClassName("min-h-11 flex-1")}
+          className="flex-1"
         />
         <Button
           type="submit"

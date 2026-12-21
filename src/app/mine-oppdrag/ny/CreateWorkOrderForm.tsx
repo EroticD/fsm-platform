@@ -11,17 +11,15 @@ import Icon from "@/components/icons";
 import MarkdownEditor from "@/components/MarkdownEditor";
 import SubmitButton from "@/components/SubmitButton";
 import TagSelector from "@/components/TagSelector";
+import { Field, Input, Select } from "@/components/ui";
 import { controlClassName } from "@/components/ui/controlStyles";
 import { splitTemplatesByCategory } from "@/lib/template-categories";
 import { todayInOslo } from "@/lib/dates";
 
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]";
-const HINT = "mt-1 text-xs leading-5 text-[var(--muted,#62685f)]";
 const SECTION_TITLE =
-  "flex items-center gap-2 border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em] text-[var(--ink,#101310)]";
+  "flex items-center gap-2 border-b border-line pb-2 type-eyebrow text-ink";
 const SECTION =
-  "rounded-xl border border-[var(--line,#dedcd1)] bg-surface/55 p-3 sm:p-4";
+  "rounded-xl border border-line bg-surface/55 p-3 sm:p-4";
 
 /**
  * Fjerner ledende symbol-ikoner fra oversettelser som ennå har emoji i
@@ -63,7 +61,7 @@ export default function CreateWorkOrderForm({
             <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
             {withoutLeadingSymbol(t("orders.fieldNew.backToMyWorkOrders"))}
           </Link>
-          <p className="mt-4 text-2xs font-black uppercase tracking-[0.18em] text-signal">
+          <p className="mt-4 text-2xs font-extrabold uppercase tracking-[0.2em] text-signal">
             {t("workOrder")}
           </p>
           <h1 className="mt-1 text-2xl font-black tracking-tight text-paper">
@@ -93,38 +91,37 @@ export default function CreateWorkOrderForm({
             <h2 id="field-new-content" className={SECTION_TITLE}>
               <span
                 aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
+                className="h-2 w-2 shrink-0 rounded-full bg-signal"
               />
               {t("orders.formSections.content")}
             </h2>
 
             <div className="mt-3 space-y-3">
-              <div>
-                <label htmlFor="field-title" className={LABEL}>
-                  {t("orders.fieldNew.titleLabel")}{" "}
-                  <span className="text-[var(--risk-text,#b42318)]">*</span>
-                </label>
-                <input
+              <Field
+                id="field-title"
+                label={t("orders.fieldNew.titleLabel")}
+                required
+              >
+                <Input
                   id="field-title"
                   type="text"
                   name="title"
                   placeholder={t("orders.fieldNew.titlePlaceholder")}
                   required
-                  className={controlClassName("min-h-11")}
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label htmlFor="field-description" className={LABEL}>
-                  {t("orders.fieldNew.description")}
-                </label>
+              <Field
+                id="field-description"
+                label={t("orders.fieldNew.description")}
+              >
                 <MarkdownEditor
                   id="field-description"
                   name="description"
                   rows={3}
                   placeholder={t("orders.fieldNew.descriptionPlaceholder")}
                 />
-              </div>
+              </Field>
             </div>
           </section>
 
@@ -133,7 +130,7 @@ export default function CreateWorkOrderForm({
             <h2 id="field-new-customer" className={SECTION_TITLE}>
               <span
                 aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
+                className="h-2 w-2 shrink-0 rounded-full bg-signal"
               />
               {t("orders.formSections.customerPlace")}
             </h2>
@@ -148,45 +145,45 @@ export default function CreateWorkOrderForm({
               />
 
               <div
-                className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3"
+                className="rounded-xl border border-line bg-paper p-3"
                 aria-describedby="field-new-location-hint"
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="sm:col-span-3">
-                    <label htmlFor="field-new-address" className={LABEL}>
-                      {t("orders.new.addressLabel")}
-                    </label>
-                    <input
+                    <Field
                       id="field-new-address"
-                      name="address"
-                      maxLength={200}
-                      className={controlClassName("min-h-11")}
-                    />
+                      label={t("orders.new.addressLabel")}
+                    >
+                      <Input
+                        id="field-new-address"
+                        name="address"
+                        maxLength={200}
+                      />
+                    </Field>
                   </div>
-                  <div>
-                    <label htmlFor="field-new-postal-code" className={LABEL}>
-                      {t("orders.new.postalCodeLabel")}
-                    </label>
-                    <input
+                  <Field
+                    id="field-new-postal-code"
+                    label={t("orders.new.postalCodeLabel")}
+                  >
+                    <Input
                       id="field-new-postal-code"
                       name="postalCode"
                       maxLength={20}
-                      className={controlClassName("min-h-11")}
                     />
-                  </div>
+                  </Field>
                   <div className="sm:col-span-2">
-                    <label htmlFor="field-new-city" className={LABEL}>
-                      {t("orders.new.cityLabel")}
-                    </label>
-                    <input
+                    <Field
                       id="field-new-city"
-                      name="city"
-                      maxLength={100}
-                      className={controlClassName("min-h-11")}
-                    />
+                      label={t("orders.new.cityLabel")}
+                    >
+                      <Input id="field-new-city" name="city" maxLength={100} />
+                    </Field>
                   </div>
                 </div>
-                <p id="field-new-location-hint" className={HINT}>
+                <p
+                  id="field-new-location-hint"
+                  className="type-meta mt-1 text-muted"
+                >
                   {t("orders.new.locationHint")}
                 </p>
               </div>
@@ -198,17 +195,17 @@ export default function CreateWorkOrderForm({
             <h2 id="field-new-time" className={SECTION_TITLE}>
               <span
                 aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
+                className="h-2 w-2 shrink-0 rounded-full bg-signal"
               />
               {t("orders.formSections.time")}
             </h2>
 
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="field-scheduled-for" className={LABEL}>
-                  {t("orders.fieldNew.executionDate")}{" "}
-                  <span className="text-[var(--risk-text,#b42318)]">*</span>
-                </label>
+              <Field
+                id="field-scheduled-for"
+                label={t("orders.fieldNew.executionDate")}
+                required
+              >
                 <IsoDateInput
                   id="field-scheduled-for"
                   name="scheduledFor"
@@ -216,21 +213,19 @@ export default function CreateWorkOrderForm({
                   required
                   className={controlClassName("min-h-11")}
                 />
-              </div>
-              <div>
-                <label htmlFor="field-scheduled-to" className={LABEL}>
-                  {t("orders.fieldNew.endDate")}
-                </label>
+              </Field>
+              <Field
+                id="field-scheduled-to"
+                label={t("orders.fieldNew.endDate")}
+                hint={t("orders.fieldNew.endDateHint")}
+              >
                 <IsoDateInput
                   id="field-scheduled-to"
                   name="scheduledTo"
                   aria-describedby="field-scheduled-to-hint"
                   className={controlClassName("min-h-11")}
                 />
-                <p id="field-scheduled-to-hint" className={HINT}>
-                  {t("orders.fieldNew.endDateHint")}
-                </p>
-              </div>
+              </Field>
             </div>
           </section>
 
@@ -239,41 +234,41 @@ export default function CreateWorkOrderForm({
             <h2 id="field-new-resources" className={SECTION_TITLE}>
               <span
                 aria-hidden="true"
-                className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
+                className="h-2 w-2 shrink-0 rounded-full bg-signal"
               />
               {t("orders.formSections.resources")}
             </h2>
 
             <div className="mt-3 space-y-3">
-              <div>
-                <label htmlFor="field-template" className={LABEL}>
-                  {t("orders.fieldNew.templateLabel")}
-                </label>
-                <select
-                  id="field-template"
-                  name="templateId"
-                  className={controlClassName("min-h-11")}
-                >
+              <Field
+                id="field-template"
+                label={t("orders.fieldNew.templateLabel")}
+              >
+                <Select id="field-template" name="templateId">
                   <option value="">{t("orders.fieldNew.noTemplate")}</option>
                   {serviceTemplates.length > 0 && (
                     <optgroup label={t("orders.templateGroups.service")}>
                       {serviceTemplates.map((template) => (
-                        <option key={template.id} value={template.id}>{template.title}</option>
+                        <option key={template.id} value={template.id}>
+                          {template.title}
+                        </option>
                       ))}
                     </optgroup>
                   )}
                   {hmsTemplates.length > 0 && (
                     <optgroup label={t("orders.templateGroups.hms")}>
                       {hmsTemplates.map((template) => (
-                        <option key={template.id} value={template.id}>{template.title}</option>
+                        <option key={template.id} value={template.id}>
+                          {template.title}
+                        </option>
                       ))}
                     </optgroup>
                   )}
-                </select>
-              </div>
+                </Select>
+              </Field>
 
               <div>
-                <p className="mb-1 text-sm font-bold text-[var(--ink,#101310)]">
+                <p className="mb-1 block type-eyebrow text-ink">
                   {t("orders.fieldNew.tags")}
                 </p>
                 <TagSelector allTags={tags} />

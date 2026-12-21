@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import PrintButton from "@/components/billing/PrintButton";
+import { buttonClassName } from "@/components/ui/Button";
 import { formatAmount } from "@/lib/billing";
 import { formatDateLocalized } from "@/lib/dates";
 import {
@@ -39,7 +40,7 @@ export default async function DocumentPrintView({
         <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
           <Link
             href={backHref}
-            className="inline-flex min-h-11 items-center rounded-[10px] border border-[var(--line,#dedcd1)] px-4 text-xs font-bold"
+            className={buttonClassName({ variant: "secondary" })}
           >
             {t("invoicing.print.back")}
           </Link>

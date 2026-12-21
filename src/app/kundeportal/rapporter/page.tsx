@@ -2,7 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { parsePage } from "@/lib/pagination";
 import PortalShell from "@/components/portal/PortalShell";
 import ReportHistory from "@/components/portal/ReportHistory";
-import { brandCard } from "@/components/ui/brandStyles";
+import Card from "@/components/ui/Card";
+import { portalPageTitle } from "@/components/portal/portalStyles";
 import { PortalNoAccess, loadPortalPage } from "../portal-page";
 import { requireModulePage } from "@/lib/module-guards";
 
@@ -26,14 +27,14 @@ export default async function PortalReportsPage({
       {context.access.capabilities.canViewDocuments ? (
         <ReportHistory page={parsePage(params.side)} />
       ) : (
-        <section className={brandCard}>
-          <h2 className="text-lg font-extrabold">
+        <Card as="section" className="p-4 sm:p-5">
+          <h2 className={portalPageTitle}>
             {t("portal.expansion.reports.title")}
           </h2>
-          <p className="mt-2 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-2 text-muted">
             {t("portal.expansion.reports.forbidden")}
           </p>
-        </section>
+        </Card>
       )}
     </PortalShell>
   );

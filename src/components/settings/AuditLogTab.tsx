@@ -2,7 +2,12 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import AuditLogTable from "@/components/AuditLogTable";
 import Icon from "@/components/icons";
-import { controlClassName } from "@/components/ui/controlStyles";
+import ErrorBanner from "@/components/ErrorBanner";
+import SubmitButton from "@/components/SubmitButton";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import { buttonClassName } from "@/components/ui/Button";
 import type { AuditLog } from "@prisma/client";
 import type { AuditHoldView } from "@/server/audit-retention";
 
@@ -23,12 +28,6 @@ type AuditLogTabProps = {
   setHold?: (formData: FormData) => Promise<void>;
   releaseHold?: (formData: FormData) => Promise<void>;
 };
-
-const FIELD = controlClassName("min-h-11 text-sm font-medium");
-const SIGNAL_BUTTON =
-  "signal-button text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]";
-const INK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]";
 
 export default async function AuditLogTab({
   logs,
@@ -62,41 +61,43 @@ export default async function AuditLogTab({
   const exportUrl = `/api/innstillinger/audit/eksport${
     exportParams.size ? `?${exportParams.toString()}` : ""
   }`;
+  const messageIsError = Boolean(message && !message.startsWith("ok:"));
 
   return (
-    <section className="office-card space-y-5 p-5 sm:p-6">
+    <Card as="section" className="space-y-5 p-5 sm:p-6">
       <div className="flex items-center gap-2 border-b border-[var(--line,#dedcd1)] pb-3">
         <Icon name="note" className="h-4 w-4 shrink-0 text-[var(--ink,#101310)]" />
-        <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+        <h2 className="type-title-3 text-[var(--ink,#101310)]">
           {t("settings.auditLog.title")}
         </h2>
       </div>
-      <p className="text-sm text-[var(--muted,#62685f)]">
+      <p className="type-meta text-[var(--muted,#62685f)]">
         {t("settings.auditLog.desc")}
       </p>
 
-      {message && (
-        <p
-          role="status"
-          className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-sm font-bold text-[var(--ink,#101310)]"
-        >
-          {message === "ok:retention"
-            ? t("settings.auditLog.retentionSaved")
-            : message === "ok:hold"
-              ? t("settings.auditLog.holdSaved")
-              : message === "ok:hold-released"
-                ? t("settings.auditLog.holdReleased")
-                : t("settings.auditLog.holdError")}
-        </p>
-      )}
+      {message &&
+        (messageIsError ? (
+          <ErrorBanner autoFocus={false} message={t("settings.auditLog.holdError")} />
+        ) : (
+          <p
+            role="status"
+            className="type-ui rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-[var(--ink,#101310)]"
+          >
+            {message === "ok:retention"
+              ? t("settings.auditLog.retentionSaved")
+              : message === "ok:hold"
+                ? t("settings.auditLog.holdSaved")
+                : t("settings.auditLog.holdReleased")}
+          </p>
+        ))}
 
       {canManageAudit && (
         <div className="space-y-4 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 sm:p-4">
           <div>
-            <h3 className="text-sm font-extrabold text-[var(--ink,#101310)]">
+            <h3 className="type-ui text-[var(--ink,#101310)]">
               {t("settings.auditLog.retentionTitle")}
             </h3>
-            <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
               {t("settings.auditLog.retentionDesc")}
             </p>
             {saveRetention && (
@@ -104,32 +105,36 @@ export default async function AuditLogTab({
                 action={saveRetention}
                 className="mt-3 flex flex-wrap items-end gap-2"
               >
-                <label className="flex flex-col gap-1 text-xs font-bold text-[var(--ink,#101310)]">
-                  {t("settings.auditLog.retentionDays")}
-                  <input
+                <Field label={t("settings.auditLog.retentionDays")}>
+                  <Input
                     type="number"
                     name="retentionDays"
                     min={0}
                     max={3650}
                     defaultValue={retentionDays ?? 365}
-                    className={FIELD}
                   />
-                </label>
-                <button type="submit" className={SIGNAL_BUTTON}>
+                </Field>
+                <SubmitButton
+                  pendingLabel={t("settings.auditLog.save")}
+                  className={buttonClassName({ variant: "primary" })}
+                >
                   {t("settings.auditLog.save")}
-                </button>
+                </SubmitButton>
               </form>
             )}
           </div>
 
           <div className="border-t border-[var(--line,#dedcd1)] pt-3">
-            <h3 className="text-sm font-extrabold text-[var(--ink,#101310)]">
+            <h3 className="type-ui text-[var(--ink,#101310)]">
               {t("settings.auditLog.exportTitle")}
             </h3>
-            <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
               {t("settings.auditLog.exportDesc")}
             </p>
-            <a href={exportUrl} className={`${INK_BUTTON} mt-3`}>
+            <a
+              href={exportUrl}
+              className={`${buttonClassName({ variant: "secondary" })} mt-3`}
+            >
               <Icon name="file" className="h-4 w-4" />
               {t("settings.auditLog.exportButton")}
             </a>
@@ -137,35 +142,34 @@ export default async function AuditLogTab({
 
           {setHold && (
             <div className="border-t border-[var(--line,#dedcd1)] pt-3">
-              <h3 className="text-sm font-extrabold text-[var(--ink,#101310)]">
+              <h3 className="type-ui text-[var(--ink,#101310)]">
                 {t("settings.auditLog.holdTitle")}
               </h3>
-              <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+              <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
                 {t("settings.auditLog.holdDesc")}
               </p>
               <form
                 action={setHold}
-                className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
+                className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
               >
-                <input
-                  type="text"
-                  name="auditLogId"
-                  required
-                  placeholder={t("settings.auditLog.holdLogId")}
-                  className={FIELD}
-                />
-                <input
-                  type="text"
-                  name="reason"
-                  required
-                  minLength={3}
-                  maxLength={500}
-                  placeholder={t("settings.auditLog.holdReason")}
-                  className={FIELD}
-                />
-                <button type="submit" className={SIGNAL_BUTTON}>
+                <Field label={t("settings.auditLog.holdLogId")} required>
+                  <Input type="text" name="auditLogId" required />
+                </Field>
+                <Field label={t("settings.auditLog.holdReason")} required>
+                  <Input
+                    type="text"
+                    name="reason"
+                    required
+                    minLength={3}
+                    maxLength={500}
+                  />
+                </Field>
+                <SubmitButton
+                  pendingLabel={t("settings.auditLog.holdSet")}
+                  className={buttonClassName({ variant: "secondary" })}
+                >
                   {t("settings.auditLog.holdSet")}
-                </button>
+                </SubmitButton>
               </form>
               {holds.length > 0 && releaseHold && (
                 <ul className="mt-3 space-y-2">
@@ -184,7 +188,13 @@ export default async function AuditLogTab({
                       </span>
                       <form action={releaseHold}>
                         <input type="hidden" name="holdId" value={hold.id} />
-                        <button type="submit" className={INK_BUTTON}>
+                        <button
+                          type="submit"
+                          className={buttonClassName({
+                            variant: "secondary",
+                            size: "sm",
+                          })}
+                        >
                           {t("settings.auditLog.holdRelease")}
                         </button>
                       </form>
@@ -199,34 +209,28 @@ export default async function AuditLogTab({
 
       {/* FILTER OG SØK */}
       <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 sm:p-4">
-        <form method="GET" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <form method="GET" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
           <input type="hidden" name="tab" value="auditlog" />
-          <input
-            type="text"
-            name="search"
-            placeholder={t("settings.auditLog.searchPlaceholder")}
-            defaultValue={search}
-            className={`${FIELD} flex-1`}
-          />
-          <input
-            type="date"
-            name="dateFrom"
-            placeholder={t("settings.auditLog.fromDate")}
-            defaultValue={dateFrom}
-            className={FIELD}
-          />
-          <input
-            type="date"
-            name="dateTo"
-            placeholder={t("settings.auditLog.toDate")}
-            defaultValue={dateTo}
-            className={FIELD}
-          />
-          <button type="submit" className={`${SIGNAL_BUTTON} whitespace-nowrap`}>
+          <Field label={t("settings.auditLog.searchPlaceholder")} className="flex-1">
+            <Input type="text" name="search" defaultValue={search} />
+          </Field>
+          <Field label={t("settings.auditLog.fromDate")}>
+            <Input type="date" name="dateFrom" defaultValue={dateFrom} />
+          </Field>
+          <Field label={t("settings.auditLog.toDate")}>
+            <Input type="date" name="dateTo" defaultValue={dateTo} />
+          </Field>
+          <button
+            type="submit"
+            className={`${buttonClassName({ variant: "primary" })} whitespace-nowrap`}
+          >
             {t("settings.auditLog.search")}
           </button>
           {(search || dateFrom || dateTo) && (
-            <Link href="?tab=auditlog" className={`${INK_BUTTON} whitespace-nowrap`}>
+            <Link
+              href="?tab=auditlog"
+              className={`${buttonClassName({ variant: "secondary" })} whitespace-nowrap`}
+            >
               {t("settings.auditLog.reset")}
             </Link>
           )}
@@ -241,6 +245,6 @@ export default async function AuditLogTab({
         totalCount={total}
         baseUrl={baseUrl}
       />
-    </section>
+    </Card>
   );
 }

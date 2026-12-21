@@ -17,11 +17,19 @@ import {
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import Icon from "@/components/icons";
 import InvoiceLinesEditor from "@/components/purchasing/InvoiceLinesEditor";
+import {
+  INVOICE_LINE_BADGE_STATUS,
+  SUPPLIER_INVOICE_BADGE_STATUS,
+  sectionTitle,
+  successNotice,
+} from "../../../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -91,7 +99,7 @@ export default async function SupplierInvoicePage({
       />
 
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("purchasing.common.saved")}
         </p>
       )}
@@ -136,8 +144,13 @@ export default async function SupplierInvoicePage({
         </div>
         <div>
           <p className="type-eyebrow text-muted">{t("purchasing.common.status")}</p>
-          <p className="font-bold">{t(`purchasing.status.${invoice.status.toLowerCase()}`)}</p>
-          <p className="text-xs text-muted">{formatDateTimeLocalized(invoice.updatedAt, locale)}</p>
+          <div className="mt-1">
+            <StatusBadge
+              status={SUPPLIER_INVOICE_BADGE_STATUS[invoice.status] ?? invoice.status}
+              label={t(`purchasing.status.${invoice.status.toLowerCase()}`)}
+            />
+          </div>
+          <p className="mt-1 text-xs text-muted">{formatDateTimeLocalized(invoice.updatedAt, locale)}</p>
         </div>
         <div className="sm:col-span-2 lg:col-span-4">
           <p className="type-eyebrow text-muted">{t("purchasing.invoices.detail.notes")}</p>
@@ -146,7 +159,7 @@ export default async function SupplierInvoicePage({
       </Card>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">{t("purchasing.invoices.detail.linesTitle")}</h2>
+        <h2 className={sectionTitle}>{t("purchasing.invoices.detail.linesTitle")}</h2>
         <div className="mt-3 overflow-x-auto" role="region" aria-label={t("purchasing.invoices.detail.linesTitle")} tabIndex={0}>
           <table className="office-table min-w-[52rem]">
             <thead>
@@ -175,9 +188,10 @@ export default async function SupplierInvoicePage({
                   <td className="text-right tabular-nums">{formatQuantity(line.vatRate)} %</td>
                   <td className="text-right font-bold tabular-nums">{formatAmount(line.lineTotal)}</td>
                   <td>
-                    <span className="block text-xs font-bold">
-                      {t(`purchasing.invoices.detail.lineStatus.${line.matchStatus}`)}
-                    </span>
+                    <StatusBadge
+                      status={INVOICE_LINE_BADGE_STATUS[line.matchStatus] ?? line.matchStatus}
+                      label={t(`purchasing.invoices.detail.lineStatus.${line.matchStatus}`)}
+                    />
                     {line.matchIssues.length > 0 && (
                       <span className="block text-xs text-muted">
                         {line.matchIssues
@@ -194,7 +208,7 @@ export default async function SupplierInvoicePage({
       </Card>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">{t("purchasing.invoices.detail.matchTitle")}</h2>
+        <h2 className={sectionTitle}>{t("purchasing.invoices.detail.matchTitle")}</h2>
         <p className="mt-1 text-sm">
           {match.status === "MATCHED"
             ? t("purchasing.invoices.detail.matchOk")
@@ -208,16 +222,16 @@ export default async function SupplierInvoicePage({
           <form action={matchInvoiceAction} className="mt-3">
             <input type="hidden" name="id" value={invoice.id} />
             <input type="hidden" name="returnTo" value={returnTo} />
-            <button className={buttonClassName({ variant: "secondary", size: "sm" })} type="submit">
+            <SubmitButton className={buttonClassName({ variant: "secondary", size: "sm" })}>
               {t("purchasing.invoices.detail.matchButton")}
-            </button>
+            </SubmitButton>
           </form>
         )}
       </Card>
 
       {canManage && availableTransitions.length > 0 && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("purchasing.invoices.detail.actionsTitle")}</h2>
+          <h2 className={sectionTitle}>{t("purchasing.invoices.detail.actionsTitle")}</h2>
           <form action={transitionInvoiceAction} className="mt-3 flex flex-wrap items-end gap-2">
             <input type="hidden" name="id" value={invoice.id} />
             <input type="hidden" name="returnTo" value={returnTo} />
@@ -230,16 +244,16 @@ export default async function SupplierInvoicePage({
                 ))}
               </Select>
             </Field>
-            <button className={buttonClassName({ variant: "primary" })} type="submit">
+            <SubmitButton className={buttonClassName({ variant: "primary" })}>
               {t("purchasing.invoices.detail.transitionButton")}
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       )}
 
       {canManage && invoice.ediitable && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("purchasing.invoices.detail.editTitle")}</h2>
+          <h2 className={sectionTitle}>{t("purchasing.invoices.detail.editTitle")}</h2>
           <form action={updateInvoiceAction} className="mt-3 grid gap-3">
             <input type="hidden" name="id" value={invoice.id} />
             <input type="hidden" name="returnTo" value={returnTo} />
@@ -280,7 +294,7 @@ export default async function SupplierInvoicePage({
               </Field>
             </div>
             <fieldset className="rounded-xl border border-line p-3">
-              <legend className="type-eyebrow px-1 text-ink">
+              <legend className={`${sectionTitle} px-1`}>
                 {t("purchasing.invoices.detail.editLines")}
               </legend>
               <div className="mt-2">
@@ -306,9 +320,9 @@ export default async function SupplierInvoicePage({
                 />
               </div>
             </fieldset>
-            <button className={`${buttonClassName({ variant: "primary" })} justify-self-start`} type="submit">
+            <SubmitButton className={`${buttonClassName({ variant: "primary" })} justify-self-start`}>
               {t("purchasing.invoices.detail.editButton")}
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       )}
