@@ -25,6 +25,8 @@ export const API_KEY_SCOPES = [
   "quotes:write",
   "orders:read",
   "orders:write",
+  "invoices:read",
+  "invoices:write",
   "inventory:read",
   "inventory:write",
 ] as const;
@@ -98,6 +100,9 @@ export function requiredScopeForRequest(
   }
   if (resource === "orders") {
     return write ? "orders:write" : "orders:read";
+  }
+  if (resource === "invoices") {
+    return write ? "invoices:write" : "invoices:read";
   }
   if (resource === "inventory") {
     // Alle mutasjoner ligger under /inventory, også reservasjoner.

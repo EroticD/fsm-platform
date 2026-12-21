@@ -189,15 +189,19 @@ describeIntegration("betaling og regnskap mot ekte PostgreSQL", () => {
 
   it("oppretter betalingslenke, registrerer delbetaling og håndterer duplikat", async () => {
     setStripeEnv();
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (!url.startsWith("https://api.stripe.com/")) {
+        throw new TypeError(`Uventet nettverkskall i testen: ${url}`);
+      }
+      return new Response(
         JSON.stringify({
           id: "cs_test_integration",
           url: "https://checkout.stripe.test/cs_test_integration",
         }),
         { status: 200, headers: { "content-type": "application/json" } },
-      ),
-    );
+      );
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     const invoice = await createSentInvoice();

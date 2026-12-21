@@ -19,7 +19,9 @@
       "vatRate": "MVA %",
       "total": "Sum",
       "add": "Legg til linje",
-      "remove": "Fjern"
+      "remove": "Fjern",
+      "discountPercent": "Rabatt %",
+      "discountAmount": "Rabatt"
     },
     "list": {
       "title": "Tilbud",
@@ -74,7 +76,13 @@
       "notes": "Notater",
       "linesTitle": "Linjer",
       "linesHint": "Beskriv hva som er tilbudt. Du kan bruke ulik MVA-sats per linje.",
-      "saving": "Lagrer …"
+      "saving": "Lagrer …",
+      "currency": "Valuta",
+      "exchangeRate": "Kurs til NOK",
+      "exchangeRateHint": "Kursen lagres på tilbudet og brukes til NOK-omregning.",
+      "discountPercent": "Dokumentrabatt %",
+      "discountAmount": "Dokumentrabatt",
+      "discountHint": "Rabatt trekkes fra før MVA og fordeles forholdsmessig på linjene."
     },
     "detail": {
       "noNumber": "Uten tilbudsnummer",
@@ -97,7 +105,6 @@
       "openWorkOrder": "Åpne oppdraget",
       "lines": "Tilbudslinjer",
       "subtotal": "Netto",
-      "vat": "MVA ({rate} %)",
       "vatTotal": "MVA",
       "total": "Totalt",
       "actions": "Handlinger",
@@ -113,7 +120,27 @@
       "noHistory": "Ingen versjoner er lagret ennå.",
       "rejectedReason": "Kunden avslo: {reason}",
       "invoices": "Fakturaer",
-      "draftInvoice": "Fakturakladd"
+      "draftInvoice": "Fakturakladd",
+      "currency": "Valuta",
+      "exchangeRate": "Kurs til NOK",
+      "discountTotal": "Rabatt",
+      "totalNok": "Totalt i NOK",
+      "vatBreakdown": "MVA-spesifikasjon",
+      "taxableAmount": "Grunnlag",
+      "vatAmount": "MVA",
+      "accepted": "Godkjent",
+      "acceptedBy": "Godkjent av",
+      "acceptedComment": "Kommentar",
+      "rejected": "Avslått",
+      "rejectedBy": "Avslått av",
+      "newVersion": "Ny versjon",
+      "revising": "Lager ny versjon …",
+      "pdf": "PDF",
+      "snapshot": "Lesbart øyeblikksbilde",
+      "priceBookMode": "Ved samme linje",
+      "priceBookModeSkip": "Behold manuell linje",
+      "priceBookModeOverwrite": "Overskriv med prisbok",
+      "priceBookModeAppend": "Legg til som ny linje"
     },
     "print": {
       "action": "Skriv ut / PDF",
@@ -126,7 +153,8 @@
       "department": "Avdeling",
       "status": "Status",
       "notes": "Notater",
-      "terms": "Dette er et tilbud, ikke en faktura. Tilbudet er gyldig til {date}."
+      "terms": "Dette er et tilbud, ikke en faktura. Tilbudet er gyldig til {date}.",
+      "vatBreakdown": "MVA-spesifikasjon"
     },
     "approval": {
       "title": "Godkjenn tilbud",

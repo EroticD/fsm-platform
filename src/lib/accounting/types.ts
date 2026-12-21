@@ -38,6 +38,13 @@ export type AccountingInvoiceLine = {
   vatRate: string;
   lineTotal: string;
   lineVat: string;
+  /** MVA-kategori (S/E/Z/AE/G/K) fra TaxRate.vatCode. */
+  vatCode?: string | null;
+  /** Leverandørens MVA-kode fra TaxRate.externalCode / vatMappingJson. */
+  externalVatCode?: string | null;
+  taxRateCode?: string | null;
+  discountPercent?: string;
+  discountAmount?: string;
 };
 
 export type AccountingInvoiceInput = {
@@ -54,6 +61,46 @@ export type AccountingInvoiceInput = {
   vatTotal: string;
   total: string;
   notes: string | null;
+};
+
+export type AccountingCreditNoteInput = {
+  id: string;
+  creditNoteNumber: string;
+  invoiceId: string;
+  invoiceNumber: string | null;
+  externalInvoiceId: string;
+  issueDate: string;
+  currency: string;
+  externalCustomerId: string;
+  customer: AccountingCustomerInput;
+  lines: AccountingInvoiceLine[];
+  subtotal: string;
+  vatTotal: string;
+  total: string;
+  reason: string | null;
+};
+
+export type AccountingRefundInput = {
+  id: string;
+  creditNoteId: string;
+  creditNoteNumber: string | null;
+  invoiceId: string;
+  invoiceNumber: string | null;
+  externalInvoiceId: string;
+  amount: string;
+  currency: string;
+  paidAt: string;
+  method: string;
+  reference: string | null;
+};
+
+export type AccountingReconcileResult = {
+  /** False når leverandøren ikke støtter oppslag (for eksempel CSV). */
+  supported: boolean;
+  status?: "OPEN" | "PAID" | "OVERDUE" | "UNKNOWN";
+  externalNumber?: string | null;
+  paidAmount?: string | null;
+  reference?: string | null;
 };
 
 export type AccountingPaymentInput = {
@@ -92,6 +139,11 @@ export type AccountingProvider = {
   syncCustomer(input: AccountingCustomerInput): Promise<AccountingSyncResult>;
   syncInvoice(input: AccountingInvoiceInput): Promise<AccountingSyncResult>;
   recordPayment(input: AccountingPaymentInput): Promise<AccountingSyncResult>;
+  /** Valgfri: kreditnota- og refusjonssynk per leverandør. */
+  syncCreditNote?(input: AccountingCreditNoteInput): Promise<AccountingSyncResult>;
+  recordRefund?(input: AccountingRefundInput): Promise<AccountingSyncResult>;
+  /** Valgfri to-veis avstemming av én faktura. */
+  reconcileInvoice?(externalInvoiceId: string): Promise<AccountingReconcileResult>;
 };
 
 export class AccountingError extends Error {

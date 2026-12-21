@@ -19,7 +19,9 @@
       "vatRate": "VAT %",
       "total": "Razem",
       "add": "Dodaj pozycję",
-      "remove": "Usuń"
+      "remove": "Usuń",
+      "discountPercent": "Rabat %",
+      "discountAmount": "Rabat"
     },
     "list": {
       "title": "Oferty",
@@ -74,7 +76,13 @@
       "notes": "Notatki",
       "linesTitle": "Pozycje",
       "linesHint": "Opisz, co jest oferowane. Każda pozycja może mieć inną stawkę VAT.",
-      "saving": "Zapisywanie …"
+      "saving": "Zapisywanie …",
+      "currency": "Waluta",
+      "exchangeRate": "Kurs do NOK",
+      "exchangeRateHint": "Kurs jest zapisywany w ofercie i używany do przeliczenia na NOK.",
+      "discountPercent": "Rabat dokumentu %",
+      "discountAmount": "Rabat dokumentu",
+      "discountHint": "Rabat jest odejmowany przed VAT i rozdzielany proporcjonalnie na pozycje."
     },
     "detail": {
       "noNumber": "Brak numeru oferty",
@@ -97,7 +105,6 @@
       "openWorkOrder": "Otwórz zlecenie",
       "lines": "Pozycje oferty",
       "subtotal": "Netto",
-      "vat": "VAT ({rate} %)",
       "vatTotal": "VAT",
       "total": "Razem",
       "actions": "Działania",
@@ -113,7 +120,27 @@
       "noHistory": "Nie zapisano jeszcze żadnych wersji.",
       "rejectedReason": "Klient odrzucił ofertę: {reason}",
       "invoices": "Faktury",
-      "draftInvoice": "Szkic faktury"
+      "draftInvoice": "Szkic faktury",
+      "currency": "Waluta",
+      "exchangeRate": "Kurs do NOK",
+      "discountTotal": "Rabat",
+      "totalNok": "Razem w NOK",
+      "vatBreakdown": "Specyfikacja VAT",
+      "taxableAmount": "Podstawa",
+      "vatAmount": "VAT",
+      "accepted": "Zaakceptowana",
+      "acceptedBy": "Zaakceptowana przez",
+      "acceptedComment": "Komentarz",
+      "rejected": "Odrzucona",
+      "rejectedBy": "Odrzucona przez",
+      "newVersion": "Nowa wersja",
+      "revising": "Tworzenie nowej wersji …",
+      "pdf": "PDF",
+      "snapshot": "Czytelny zrzut",
+      "priceBookMode": "Dla pasujących pozycji",
+      "priceBookModeSkip": "Zachowaj ręczną pozycję",
+      "priceBookModeOverwrite": "Nadpisz z cennika",
+      "priceBookModeAppend": "Dodaj jako nową pozycję"
     },
     "print": {
       "action": "Drukuj / PDF",
@@ -126,7 +153,8 @@
       "department": "Dział",
       "status": "Status",
       "notes": "Uwagi",
-      "terms": "To jest oferta, a nie faktura. Oferta jest ważna do {date}."
+      "terms": "To jest oferta, a nie faktura. Oferta jest ważna do {date}.",
+      "vatBreakdown": "Specyfikacja VAT"
     },
     "approval": {
       "title": "Zatwierdź ofertę",

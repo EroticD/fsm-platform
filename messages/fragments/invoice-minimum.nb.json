@@ -1,0 +1,116 @@
+{
+  "invoicing": {
+    "lines": {
+      "discountPercent": "Rabatt %",
+      "discountAmount": "Rabatt"
+    },
+    "form": {
+      "salesOrder": "Salgsordre",
+      "noSalesOrder": "Ikke koblet til ordre",
+      "currency": "Valuta",
+      "exchangeRate": "Kurs til NOK",
+      "documentDiscountPercent": "Dokumentrabatt %",
+      "documentDiscountAmount": "Dokumentrabatt",
+      "suggestionsTitle": "Fakturagrunnlag fra oppdrag",
+      "suggestionsHint": "Hent timer, materialer, utlegg og rapportlinjer fra et fullført oppdrag som redigerbart forslag.",
+      "loadSuggestions": "Hent forslag",
+      "noReport": "Ikke koblet til rapport",
+      "suggestionsLoaded": "Hentet {time} timer, {materials} materialer, {expenses} utlegg og {reports} rapportlinjer. Juster linjene før du lagrer.",
+      "suggestionsEmpty": "Fant ingen forslag for oppdraget."
+    },
+    "detail": {
+      "downloadPdf": "Last ned PDF",
+      "creditNotePdf": "PDF",
+      "printCreditNote": "Skriv ut",
+      "refunds": "Refusjoner",
+      "refundMethod": "Refusjonsmetode",
+      "refundReference": "Refusjonsreferanse",
+      "refundSaved": "Refusjonen er oppdatert.",
+      "refundStatus": "Refusjonsstatus",
+      "updateRefund": "Oppdater refusjon",
+      "reversed": "Reversert",
+      "reversedReason": "Årsak",
+      "reversedSaved": "Betalingen er reversert.",
+      "reversalReason": "Årsak til reversering",
+      "reversePayment": "Reverser betaling",
+      "dunning": "Purringer og inkassovarsel",
+      "interest": "Renter"
+    },
+    "refundMethods": {
+      "BANK_TRANSFER": "Bankoverføring",
+      "CARD": "Kort",
+      "VIPPS": "Vipps",
+      "OTHER": "Annet"
+    },
+    "refundStatuses": {
+      "PENDING": "Venter",
+      "PAID": "Utbetalt",
+      "FAILED": "Feilet",
+      "CANCELLED": "Kansellert"
+    },
+    "dunningTypes": {
+      "REMINDER": "Purring",
+      "COLLECTION_NOTICE": "Inkassovarsel"
+    },
+    "dunningChannels": {
+      "EMAIL": "E-post",
+      "SMS": "SMS"
+    },
+    "settings": {
+      "enabled": "På",
+      "disabled": "Av",
+      "taxRateSaved": "MVA-satsen er lagret.",
+      "currencySaved": "Valutaen er lagret.",
+      "dunningTitle": "Purring og inkasso",
+      "dunningEnabled": "Purreserie aktiv",
+      "firstReminderDays": "Første purring (dager etter forfall)",
+      "secondReminderDays": "Andre purring (dager etter forfall)",
+      "collectionNoticeDays": "Inkassovarsel (dager etter forfall, min. 14)",
+      "reminderFee": "Purringsgebyr",
+      "lateInterestRate": "Forsinkelsesrente (% per år)",
+      "dunningHint": "Inkassovarsel sender alltid med minst 14 dagers betalingsfrist. Gebyr og renter logges på hver purring.",
+      "taxRatesTitle": "MVA-satser",
+      "taxRatesHint": "Globale satser med EHF-kategori og ekstern regnskapskode. Standard-satsen brukes på nye linjer.",
+      "code": "Kode",
+      "name": "Navn",
+      "rate": "Sats %",
+      "vatCode": "MVA-kode",
+      "externalCode": "Ekstern kode",
+      "default": "Standard",
+      "active": "Aktiv",
+      "saveTaxRate": "Lagre sats",
+      "addTaxRate": "Legg til MVA-sats",
+      "currenciesTitle": "Valutaer",
+      "currenciesHint": "Kurs til NOK lagres på dokumentet ved utstedelse.",
+      "currencyCode": "Valutakode",
+      "symbol": "Symbol",
+      "exchangeRateToNok": "Kurs til NOK",
+      "decimals": "Desimaler",
+      "saveCurrency": "Lagre valuta",
+      "addCurrency": "Legg til valuta"
+    },
+    "accounting": {
+      "backgroundSync": "Bakgrunnssynk",
+      "lastReconcile": "Siste avstemming",
+      "enableBackgroundSync": "Slå på bakgrunnssynk",
+      "disableBackgroundSync": "Slå av bakgrunnssynk"
+    },
+    "print": {
+      "creditNoteDocument": "Kreditnota",
+      "originalInvoice": "Originalfaktura",
+      "vatNumber": "MVA-nr.",
+      "bankAccount": "Bankkonto",
+      "buyer": "Kjøper",
+      "kid": "KID",
+      "quote": "Tilbud",
+      "order": "Ordre",
+      "workOrder": "Oppdrag",
+      "report": "Rapport",
+      "vatCode": "MVA-kode",
+      "vatBreakdown": "MVA-spesifikasjon",
+      "taxable": "Grunnlag",
+      "discountTotal": "Rabatt totalt",
+      "totalNok": "Totalt i NOK"
+    }
+  }
+}

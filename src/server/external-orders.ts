@@ -24,6 +24,7 @@ import {
   type ServiceResult,
 } from "@/server/actor";
 import { createWorkOrder } from "./work-orders";
+import { createSalesOrderForExternalOrder } from "./sales-orders";
 import type { ErrorCode } from "@/lib/error-codes";
 
 /**
@@ -92,6 +93,12 @@ export type ExternalOrderView = {
     total: string;
   };
   lines: ExternalOrderLine[];
+  salesOrder: {
+    id: string;
+    orderNumber: string;
+    status: string;
+    title: string;
+  } | null;
   workOrder: {
     id: string;
     reference: string;
@@ -132,6 +139,8 @@ export type CreateExternalOrderResult = {
   workOrderId: string;
   reference: string;
   replay: boolean;
+  salesOrderId: string | null;
+  orderNumber: string | null;
 };
 
 type NormalizedLine = {
@@ -154,6 +163,9 @@ const EXTERNAL_ORDER_SELECT = {
   updatedAt: true,
   payload: true,
   lines: true,
+  salesOrder: {
+    select: { id: true, orderNumber: true, status: true, title: true },
+  },
   workOrder: {
     select: {
       id: true,
@@ -305,6 +317,14 @@ function toView(row: ExternalOrderRow): ExternalOrderView {
       total: stored.totals?.total ?? "0.00",
     },
     lines: toLineViews(row.lines),
+    salesOrder: row.salesOrder
+      ? {
+          id: row.salesOrder.id,
+          orderNumber: row.salesOrder.orderNumber,
+          status: row.salesOrder.status,
+          title: row.salesOrder.title,
+        }
+      : null,
     workOrder: {
       id: row.workOrder.id,
       reference: row.workOrder.reference,
@@ -412,6 +432,8 @@ async function findExisting(
       id: true,
       workOrderId: true,
       requestHash: true,
+      salesOrderId: true,
+      salesOrder: { select: { orderNumber: true } },
       workOrder: { select: { reference: true } },
     },
   });
@@ -510,6 +532,8 @@ export async function createExternalOrder(
       workOrderId: early.workOrderId,
       reference: early.workOrder.reference,
       replay: true,
+      salesOrderId: early.salesOrderId ?? null,
+      orderNumber: early.salesOrder?.orderNumber ?? null,
     });
   }
 
@@ -527,6 +551,8 @@ export async function createExternalOrder(
           workOrderId: existing.workOrderId,
           reference: existing.workOrder.reference,
           replay: true,
+          salesOrderId: existing.salesOrderId ?? null,
+          orderNumber: existing.salesOrder?.orderNumber ?? null,
         });
       }
 
@@ -566,6 +592,31 @@ export async function createExternalOrder(
       );
       if (!workOrder.ok) return fail("invalid", { code: workOrder.error });
 
+      const mapped = await tx.workOrder.findUnique({
+        where: { id: workOrder.id },
+        select: { reference: true, departmentId: true },
+      });
+
+      // Hver innmeldte ordre får en salgsordre som samler oppdraget og senere
+      // fakturaer. Ordren opprettes i samme transaksjon som oppdraget.
+      const salesOrder = await createSalesOrderForExternalOrder(tx, {
+        actor,
+        title,
+        customerId: customer.id,
+        contactId: null,
+        departmentId: mapped?.departmentId ?? customer.departmentId ?? "",
+        orderDate: parseDateOnly(requestedDate) ?? new Date(),
+        notes: description || null,
+        currency: "NOK",
+        source,
+        externalId,
+        lines,
+      });
+      await tx.workOrder.update({
+        where: { id: workOrder.id },
+        data: { salesOrderId: salesOrder.id },
+      });
+
       const stored = linesJson(lines);
       const externalOrder = await tx.externalOrder.create({
         data: {
@@ -573,6 +624,7 @@ export async function createExternalOrder(
           externalId,
           idempotencyKey,
           workOrderId: workOrder.id,
+          salesOrderId: salesOrder.id,
           priority,
           requestHash,
           ...(payload === null
@@ -593,14 +645,11 @@ export async function createExternalOrder(
           source,
           externalId,
           workOrderId: workOrder.id,
+          salesOrderId: salesOrder.id,
+          orderNumber: salesOrder.orderNumber,
           priority,
           lineCount: lines.length,
         },
-      });
-
-      const mapped = await tx.workOrder.findUnique({
-        where: { id: workOrder.id },
-        select: { reference: true },
       });
 
       return ok({
@@ -608,6 +657,8 @@ export async function createExternalOrder(
         workOrderId: workOrder.id,
         reference: mapped?.reference ?? "",
         replay: false,
+        salesOrderId: salesOrder.id,
+        orderNumber: salesOrder.orderNumber,
       });
     });
     return created;
@@ -620,6 +671,8 @@ export async function createExternalOrder(
         workOrderId: existing.workOrderId,
         reference: existing.workOrder.reference,
         replay: true,
+        salesOrderId: existing.salesOrderId ?? null,
+        orderNumber: existing.salesOrder?.orderNumber ?? null,
       });
     }
     return fail("conflict", {

@@ -2,10 +2,13 @@
 import { toCsv } from "@/lib/csv";
 import type {
   AccountingConnectionResult,
+  AccountingCreditNoteInput,
   AccountingCustomerInput,
   AccountingInvoiceInput,
   AccountingPaymentInput,
   AccountingProvider,
+  AccountingReconcileResult,
+  AccountingRefundInput,
   AccountingSyncResult,
 } from "./types";
 
@@ -49,6 +52,34 @@ const INVOICE_HEADER = [
 const PAYMENT_HEADER = [
   "Fakturanummer",
   "Betalt dato",
+  "Beløp",
+  "Valuta",
+  "Metode",
+  "Referanse",
+];
+
+const CREDIT_NOTE_HEADER = [
+  "Kreditnotanummer",
+  "Originalfaktura",
+  "Dato",
+  "Valuta",
+  "Kunde",
+  "Beskrivelse",
+  "Antall",
+  "Pris",
+  "MVA %",
+  "MVA-kode",
+  "Linjesum",
+  "Netto",
+  "MVA",
+  "Totalt",
+  "Årsak",
+];
+
+const REFUND_HEADER = [
+  "Kreditnota",
+  "Originalfaktura",
+  "Utbetalingsdato",
   "Beløp",
   "Valuta",
   "Metode",
@@ -136,5 +167,55 @@ export const csvProvider: AccountingProvider = {
       mode: "export",
       csv,
     };
+  },
+
+  async syncCreditNote(input: AccountingCreditNoteInput): Promise<AccountingSyncResult> {
+    const rows = input.lines.map((line) => [
+      input.creditNoteNumber,
+      input.invoiceNumber ?? input.invoiceId,
+      input.issueDate,
+      input.currency,
+      input.customer.name,
+      line.description,
+      line.quantity,
+      line.unitPrice,
+      line.vatRate,
+      line.externalVatCode ?? line.vatCode ?? "",
+      line.lineTotal,
+      input.subtotal,
+      input.vatTotal,
+      input.total,
+      input.reason ?? "",
+    ]);
+    return {
+      externalId: `csv-credit-note:${input.id}`,
+      externalNumber: input.creditNoteNumber,
+      mode: "export",
+      csv: csvText(CREDIT_NOTE_HEADER, rows),
+    };
+  },
+
+  async recordRefund(input: AccountingRefundInput): Promise<AccountingSyncResult> {
+    const csv = csvText(REFUND_HEADER, [
+      [
+        input.creditNoteNumber ?? input.creditNoteId,
+        input.invoiceNumber ?? input.invoiceId,
+        input.paidAt,
+        input.amount,
+        input.currency,
+        input.method,
+        input.reference ?? "",
+      ],
+    ]);
+    return {
+      externalId: `csv-refund:${input.id}`,
+      externalNumber: null,
+      mode: "export",
+      csv,
+    };
+  },
+
+  async reconcileInvoice(): Promise<AccountingReconcileResult> {
+    return { supported: false, status: "UNKNOWN" };
   },
 };

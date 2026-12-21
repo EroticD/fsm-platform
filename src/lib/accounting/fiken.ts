@@ -3,10 +3,13 @@ import {
   AccountingError,
   minorUnits,
   type AccountingConnectionResult,
+  type AccountingCreditNoteInput,
   type AccountingCustomerInput,
   type AccountingInvoiceInput,
   type AccountingPaymentInput,
   type AccountingProvider,
+  type AccountingReconcileResult,
+  type AccountingRefundInput,
   type AccountingSyncResult,
 } from "./types";
 import {
@@ -113,7 +116,7 @@ async function createInvoice(
         quantity: Number(line.quantity),
         unitPrice: minorUnits(line.unitPrice),
         vatInPercent: Number(line.vatRate),
-        vatType: Number(line.vatRate) > 0 ? "HIGH" : "NONE",
+        vatType: line.externalVatCode ?? (Number(line.vatRate) > 0 ? "HIGH" : "NONE"),
       })),
     }),
   });
@@ -210,6 +213,106 @@ export const fikenProvider: AccountingProvider = {
       externalId: idFromLocation(response) ?? `fiken-payment-${input.id}`,
       externalNumber: null,
       mode: "api",
+    };
+  },
+
+  async syncCreditNote(input: AccountingCreditNoteInput): Promise<AccountingSyncResult> {
+    if (!configured()) throw new AccountingError("Fiken is not configured", "not_configured");
+    if (!input.externalInvoiceId) {
+      throw new AccountingError("Fiken invoice id is missing for credit note", "invalid_payload");
+    }
+    const response = await accountingRequest(
+      "Fiken",
+      `${companyUrl()}/invoices/${encodeURIComponent(input.externalInvoiceId)}/creditNotes`,
+      {
+        method: "POST",
+        headers: headers(`fsm-credit-note-${input.id}`),
+        body: JSON.stringify({
+          issueDate: input.issueDate,
+          currency: input.currency,
+          comment: (input.reason ?? `Kreditnota ${input.creditNoteNumber}`).slice(0, 500),
+          lines: input.lines.map((line) => ({
+            description: line.description.slice(0, 200),
+            quantity: Number(line.quantity),
+            unitPrice: minorUnits(line.unitPrice),
+            vatInPercent: Number(line.vatRate),
+            vatType: line.externalVatCode ?? (Number(line.vatRate) > 0 ? "HIGH" : "NONE"),
+          })),
+        }),
+      },
+    );
+    const body = await jsonOrNull<{ creditNoteId?: number | string }>(response);
+    const externalId = idFromLocation(response) ?? body?.creditNoteId?.toString() ?? null;
+    if (!externalId) {
+      throw new AccountingError("Fiken returned no credit note id", "provider_error", true);
+    }
+    return { externalId, externalNumber: input.creditNoteNumber, mode: "api" };
+  },
+
+  async recordRefund(input: AccountingRefundInput): Promise<AccountingSyncResult> {
+    if (!configured()) throw new AccountingError("Fiken is not configured", "not_configured");
+    const debitAccount = envValue("FIKEN_PAYMENT_DEBIT_ACCOUNT");
+    const creditAccount = envValue("FIKEN_PAYMENT_CREDIT_ACCOUNT");
+    if (!debitAccount || !creditAccount) {
+      throw new AccountingError("Fiken payment accounts are not configured", "not_configured");
+    }
+    const amount = minorUnits(input.amount);
+    const description = `Refusjon kreditnota ${input.creditNoteNumber ?? input.creditNoteId}`.slice(0, 200);
+    const response = await accountingRequest(
+      "Fiken",
+      `${companyUrl()}/generalJournalEntries`,
+      {
+        method: "POST",
+        headers: headers(`fsm-refund-${input.id}`),
+        body: JSON.stringify({
+          description,
+          journalEntries: [
+            {
+              description,
+              date: input.paidAt,
+              lines: [
+                { amount, debitAccount: creditAccount },
+                { amount, creditAccount: debitAccount },
+              ],
+            },
+          ],
+        }),
+      },
+    );
+    return {
+      externalId: idFromLocation(response) ?? `fiken-refund-${input.id}`,
+      externalNumber: null,
+      mode: "api",
+    };
+  },
+
+  async reconcileInvoice(externalInvoiceId: string): Promise<AccountingReconcileResult> {
+    if (!configured()) throw new AccountingError("Fiken is not configured", "not_configured");
+    const response = await accountingRequest(
+      "Fiken",
+      `${companyUrl()}/invoices/${encodeURIComponent(externalInvoiceId)}`,
+      { method: "GET", headers: headers() },
+    );
+    const body = await jsonOrNull<{
+      invoiceNumber?: number | string;
+      status?: string;
+      settled?: boolean;
+      amountOutstanding?: number;
+    }>(response);
+    if (!body) return { supported: true, status: "UNKNOWN" };
+    const statusText = String(body.status ?? "").toLowerCase();
+    const paid =
+      body.settled === true ||
+      body.amountOutstanding === 0 ||
+      ["paid", "settled"].includes(statusText);
+    const overdue = ["overdue", "reminder", "collection"].includes(statusText);
+    return {
+      supported: true,
+      status: paid ? "PAID" : overdue ? "OVERDUE" : "OPEN",
+      externalNumber:
+        body.invoiceNumber === undefined || body.invoiceNumber === null
+          ? null
+          : String(body.invoiceNumber),
     };
   },
 };

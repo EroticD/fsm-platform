@@ -18,8 +18,8 @@ export function canManageQuotes(actor: ServiceActor): boolean {
   return actor.role === "ADMIN" || hasPermission(actor, "customers.manage");
 }
 
-function decimal(value: { toString(): string } | string | number | null): string {
-  if (value === null) return "0.00";
+function decimal(value: { toString(): string } | string | number | null | undefined): string {
+  if (value === null || value === undefined) return "0.00";
   return String(value);
 }
 
@@ -36,9 +36,33 @@ export function serializeQuoteList(
     title: quote.title,
     status: quote.status,
     version: quote.version,
+    currency: quote.currency,
+    exchangeRate: decimal(quote.exchangeRate),
+    subtotal: decimal(quote.subtotal),
+    discountPercent: decimal(quote.discountPercent),
+    discountAmount: decimal(quote.discountAmount),
+    discountTotal: decimal(quote.discountTotal),
+    vatTotal: decimal(quote.vatTotal),
     total: decimal(quote.total),
+    vatRate: decimal(quote.vatRate),
+    totalNok: quote.totalNok,
     validUntil: dateOnly(quote.validUntil),
     customer: quote.customer,
+    versions: (quote.versions ?? []).map((version) => ({
+      id: version.id,
+      version: version.version,
+      status: version.status,
+      title: version.title,
+      subtotal: decimal(version.subtotal),
+      vatTotal: decimal(version.vatTotal),
+      total: decimal(version.total),
+      vatRate: decimal(version.vatRate),
+      validUntil: dateOnly(version.validUntil),
+      notes: version.notes,
+      createdAt: version.createdAt.toISOString(),
+      createdByName: version.createdByName,
+      snapshot: version.snapshot,
+    })),
     updatedAt: quote.updatedAt.toISOString(),
   };
 }
@@ -56,10 +80,16 @@ export function serializeQuoteDetail(quote: QuoteDetail) {
     status: quote.status,
     version: quote.version,
     currency: quote.currency,
+    exchangeRate: decimal(quote.exchangeRate),
     subtotal: decimal(quote.subtotal),
+    discountPercent: decimal(quote.discountPercent),
+    discountAmount: decimal(quote.discountAmount),
+    discountTotal: decimal(quote.discountTotal),
     vatTotal: decimal(quote.vatTotal),
     total: decimal(quote.total),
+    totalNok: quote.totalNok,
     vatRate: decimal(quote.vatRate),
+    vatBreakdown: quote.vatBreakdown,
     validUntil: dateOnly(quote.validUntil),
     notes: quote.notes,
     customer: quote.customer ?? null,
@@ -76,7 +106,10 @@ export function serializeQuoteDetail(quote: QuoteDetail) {
       quantity: decimal(line.quantity),
       unit: line.unit,
       unitPrice: decimal(line.unitPrice),
+      discountPercent: decimal(line.discountPercent),
+      discountAmount: decimal(line.discountAmount),
       vatRate: decimal(line.vatRate),
+      taxRateId: line.taxRateId,
       lineTotal: decimal(line.lineTotal),
       lineVat: decimal(line.lineVat),
     })),
@@ -84,8 +117,18 @@ export function serializeQuoteDetail(quote: QuoteDetail) {
       id: version.id,
       version: version.version,
       status: version.status,
+      title: version.title,
+      subtotal: decimal(version.subtotal),
+      vatTotal: decimal(version.vatTotal),
       total: decimal(version.total),
+      vatRate: decimal(version.vatRate),
+      validUntil: dateOnly(version.validUntil),
+      notes: version.notes,
+      createdById: version.createdById,
+      createdByName: version.createdByName,
       createdAt: version.createdAt.toISOString(),
+      snapshotJson: version.snapshotJson ?? null,
+      snapshot: version.snapshot,
     })),
     invoices: quote.invoices.map((invoice) => ({
       id: invoice.id,
@@ -95,7 +138,11 @@ export function serializeQuoteDetail(quote: QuoteDetail) {
     })),
     sentAt: quote.sentAt?.toISOString() ?? null,
     acceptedAt: quote.acceptedAt?.toISOString() ?? null,
+    acceptedBy: quote.acceptedBy,
+    acceptedComment: quote.acceptedComment,
     rejectedAt: quote.rejectedAt?.toISOString() ?? null,
+    rejectedBy: quote.rejectedBy,
+    rejectedReason: quote.rejectedReason,
     convertedWorkOrderId: quote.convertedWorkOrderId,
     createdAt: quote.createdAt.toISOString(),
     updatedAt: quote.updatedAt.toISOString(),

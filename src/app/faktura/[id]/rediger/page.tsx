@@ -14,6 +14,7 @@ import { hasPermission } from "@/lib/permissions";
 import { getActiveDepartments } from "@/lib/departments";
 import { toDateOnly } from "@/lib/dates";
 import { getInvoice } from "@/server/invoices";
+import { listCurrencies, listTaxRates } from "@/server/billing-config";
 import InvoiceForm from "../../invoice-form";
 import { updateInvoiceAction } from "../../actions";
 
@@ -37,9 +38,26 @@ export default async function EditInvoicePage({
   if (invoice.status !== "DRAFT") redirect(`/faktura/${invoice.id}`);
 
   const t = await getTranslations("common");
-  const [customers, contacts, workOrders, reports, quotes, departments] = await Promise.all([
+  const scopedDepartmentId = user.role === "ADMIN" ? null : user.departmentId ?? "__none__";
+  const departmentFilter = scopedDepartmentId ? { departmentId: scopedDepartmentId } : {};
+  const [
+    customers,
+    contacts,
+    workOrders,
+    reports,
+    quotes,
+    salesOrders,
+    departments,
+    taxRates,
+    currencies,
+  ] = await Promise.all([
     prisma.customer.findMany({
-      where: { deletedAt: null },
+      where: {
+        deletedAt: null,
+        ...(scopedDepartmentId
+          ? { OR: [{ departmentId: scopedDepartmentId }, { departmentId: null }] }
+          : {}),
+      },
       orderBy: { name: "asc" },
       take: 500,
       select: { id: true, name: true, customerNumber: true },
@@ -54,24 +72,46 @@ export default async function EditInvoicePage({
       select: { id: true, name: true, role: true, customerId: true },
     }),
     prisma.workOrder.findMany({
-      where: { deletedAt: null, status: "COMPLETED" },
+      where: { deletedAt: null, status: "COMPLETED", ...departmentFilter },
       orderBy: { createdAt: "desc" },
       take: 200,
       select: { id: true, title: true, reference: true },
     }),
     prisma.report.findMany({
-      where: { deletedAt: null, workOrder: { status: "COMPLETED" } },
+      where: {
+        deletedAt: null,
+        workOrder: { status: "COMPLETED", ...departmentFilter },
+      },
       orderBy: { completedAt: "desc" },
       take: 200,
       select: { id: true, name: true, reportNumber: true, workOrder: { select: { title: true } } },
     }),
     prisma.quote.findMany({
-      where: { status: "ACCEPTED" },
+      where: { status: "ACCEPTED", ...departmentFilter },
       orderBy: { acceptedAt: "desc" },
       take: 200,
-      select: { id: true, title: true, quoteNumber: true, customerName: true, customer: { select: { name: true } } },
+      select: {
+        id: true,
+        title: true,
+        quoteNumber: true,
+        customerName: true,
+        customer: { select: { name: true } },
+      },
+    }),
+    prisma.salesOrder.findMany({
+      where: { status: { not: "CANCELLED" }, ...departmentFilter },
+      orderBy: { orderDate: "desc" },
+      take: 200,
+      select: {
+        id: true,
+        orderNumber: true,
+        title: true,
+        customer: { select: { name: true } },
+      },
     }),
     user.role === "ADMIN" ? getActiveDepartments() : Promise.resolve([]),
+    listTaxRates({ activeOnly: true }).catch(() => []),
+    listCurrencies({ activeOnly: true }).catch(() => []),
   ]);
 
   return (
@@ -101,10 +141,15 @@ export default async function EditInvoicePage({
           workOrderId: invoice.workOrderId ?? "",
           reportId: invoice.reportId ?? "",
           quoteId: invoice.quoteId ?? "",
+          salesOrderId: invoice.salesOrderId ?? "",
           departmentId: invoice.departmentId,
           issueDate: invoice.issueDate ? toDateOnly(invoice.issueDate) : "",
           dueDate: invoice.dueDate ? toDateOnly(invoice.dueDate) : "",
           vatRate: invoice.vatRate.toFixed(2),
+          currency: invoice.currency || "NOK",
+          exchangeRate: invoice.exchangeRate ? invoice.exchangeRate.toFixed(8) : "1",
+          discountPercent: invoice.discountPercent ? invoice.discountPercent.toFixed(2) : "0",
+          discountAmount: invoice.discountAmount ? invoice.discountAmount.toFixed(2) : "",
           notes: invoice.notes ?? "",
           lines: invoice.lines.map((line) => ({
             description: line.description,
@@ -112,6 +157,9 @@ export default async function EditInvoicePage({
             unit: line.unit,
             unitPrice: line.unitPrice.toFixed(2),
             vatRate: line.vatRate.toFixed(2),
+            discountPercent: line.discountPercent ? line.discountPercent.toFixed(2) : "0",
+            discountAmount: line.discountAmount ? line.discountAmount.toFixed(2) : "",
+            taxRateId: line.taxRateId ?? "",
           })),
         }}
         options={{
@@ -135,7 +183,24 @@ export default async function EditInvoicePage({
             quoteNumber: quote.quoteNumber,
             customerName: quote.customer?.name ?? quote.customerName ?? "",
           })),
+          salesOrders: salesOrders.map((order) => ({
+            id: order.id,
+            orderNumber: order.orderNumber,
+            title: order.title,
+            customerName: order.customer.name,
+          })),
           departments,
+          taxRates: taxRates.map((rate) => ({
+            id: rate.id,
+            code: rate.code,
+            name: rate.name,
+            rate: rate.rate.toString(),
+          })),
+          currencies: currencies.map((currency) => ({
+            code: currency.code,
+            name: currency.name,
+            symbol: currency.symbol,
+          })),
           isAdmin: user.role === "ADMIN",
         }}
       />

@@ -111,6 +111,96 @@
       "consumeVisitDescription": "Zużywa wszystkie aktywne rezerwacje powiązane z sesją. Użyj tej opcji, gdy praca została faktycznie wykonana.",
       "consumeAll": "Zużyj wszystkie"
     },
+    "stockCount": {
+      "title": "Inwentaryzacja",
+      "eyebrow": "12A · Inwentaryzacja i odchylenia",
+      "description": "Listy do liczenia według lokalizacji, wyszukiwanie po SKU lub nazwie, raport odchyleń oraz korekta stanu z przyczyną i śladem audytu.",
+      "back": "Wróć do inwentaryzacji",
+      "backToInventory": "Wróć do magazynu",
+      "new": {
+        "title": "Nowa inwentaryzacja",
+        "description": "Lista do liczenia jest generowana ze stanu w wybranej lokalizacji. Oczekiwana ilość jest zamrażana przy utworzeniu.",
+        "location": "Lokalizacja",
+        "chooseLocation": "Wybierz lokalizację",
+        "noLocations": "Brak aktywnych lokalizacji.",
+        "notes": "Notatka",
+        "notesPlaceholder": "Opcjonalna notatka do inwentaryzacji",
+        "createButton": "Utwórz inwentaryzację"
+      },
+      "list": {
+        "title": "Inwentaryzacje",
+        "empty": "Nie utworzono jeszcze żadnej inwentaryzacji.",
+        "number": "Numer",
+        "location": "Lokalizacja",
+        "status": "Status",
+        "lines": "Pozycje",
+        "deviations": "Odchylenia",
+        "created": "Utworzono",
+        "createdBy": "Utworzył",
+        "filterStatus": "Filtruj według statusu",
+        "allStatuses": "Wszystkie statusy",
+        "apply": "Filtruj"
+      },
+      "status": {
+        "draft": "Szkic",
+        "counting": "Liczenie",
+        "completed": "Zakończona",
+        "locked": "Zablokowana",
+        "cancelled": "Anulowana"
+      },
+      "detail": {
+        "location": "Lokalizacja",
+        "notes": "Notatka",
+        "noNotes": "Brak notatki.",
+        "created": "Utworzono",
+        "started": "Rozpoczęto",
+        "completed": "Zakończono",
+        "locked": "Zablokowano",
+        "searchPlaceholder": "Szukaj lub zeskanuj SKU/nazwę",
+        "search": "Szukaj",
+        "linesTitle": "Lista do liczenia",
+        "noLines": "Lista do liczenia nie ma pozycji.",
+        "noSearchResults": "Żadna pozycja nie pasuje do wyszukiwania.",
+        "expected": "Oczekiwane",
+        "counted": "Policzone",
+        "difference": "Odchylenie",
+        "comment": "Komentarz",
+        "commentPlaceholder": "Komentarz do pozycji",
+        "saveLine": "Zapisz",
+        "uncounted": "Nie policzone",
+        "summary": {
+          "lines": "Pozycje",
+          "counted": "Policzone",
+          "uncounted": "Nie policzone",
+          "deviations": "Odchylenia",
+          "totalDifference": "Suma odchyleń"
+        },
+        "deviationsTitle": "Raport odchyleń",
+        "deviationsDescription": "Pozycje, w których policzona ilość różni się od oczekiwanej. Odchylenia są korygowane po zakończeniu inwentaryzacji.",
+        "deviationsEmpty": "Nie zarejestrowano odchyleń."
+      },
+      "actions": {
+        "start": "Rozpocznij liczenie",
+        "startDescription": "Po rozpoczęciu liczenia można rejestrować policzone ilości dla każdej pozycji.",
+        "complete": "Zakończ inwentaryzację",
+        "completeDescription": "Zakończenie blokuje listę i tworzy korektę stanu dla każdego odchylenia. Tej operacji nie można cofnąć.",
+        "reason": "Przyczyna korekty",
+        "reasonPlaceholder": "Np. inwentaryzacja lub wyjaśnienie odchylenia",
+        "confirmComplete": "Zakończyć inwentaryzację? Stan zostanie skorygowany dla wszystkich odchyleń, a lista zablokowana.",
+        "confirmLock": "Zablokować inwentaryzację? Po zablokowaniu nie można jej zmienić.",
+        "confirmCancel": "Anulować inwentaryzację? Stan magazynowy nie zostanie skorygowany.",
+        "lock": "Zablokuj inwentaryzację",
+        "lockDescription": "Blokada sprawia, że zakończona inwentaryzacja jest ostateczna i niezmienna.",
+        "cancel": "Anuluj inwentaryzację",
+        "cancelDescription": "Anulowanie przerywa inwentaryzację bez korygowania stanu.",
+        "cannotEdit": "Listy nie można zmienić w tym statusie."
+      },
+      "feedback": {
+        "completed": "Inwentaryzacja została zakończona, a odchylenia skorygowane.",
+        "locked": "Inwentaryzacja została zablokowana.",
+        "cancelled": "Inwentaryzacja została anulowana."
+      }
+    },
     "purchasing": {
       "title": "Zakupy",
       "eyebrow": "OPS-05 · Zakupy i dostawcy",

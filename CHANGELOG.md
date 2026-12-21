@@ -5,6 +5,46 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.10.0 — 2026-12-21
+
+### Minimumsnivå for tilbud, faktura, ordre og regnskap (2026-12-21)
+
+- **Tilbud:** linje- og dokumentrabatt før MVA, konfigurerbare MVA-satser og
+  valuta per tilbud med lagret NOK-kurs, versjonering ved sending/ny versjon fra
+  sendt, utløpt eller avslått tilbud, lagret akseptinformasjon, avdelingsscope
+  på koblede data og server-generert tilbuds-PDF fra uforanderlig snapshot.
+- **Faktura og kreditnota:** server-PDF og uforanderlig snapshot med selger- og
+  kjøperopplysninger, org.nr/MVA, adresse, bank, KID, MVA-spesifikasjon per
+  sats, rabatt og valutakurs. Kreditnota også for betalte fakturaer med egne
+  kreditnotalinjer, refusjonsregistrering og MVA per linje ved blandede satser.
+  Reversering av feilregistrert betaling, idempotens/radlåsing og
+  dobbeltfakturasperre mot tilbud, oppdrag, rapport og salgsordre.
+- **Purring:** innebygd purreserie og inkassovarsel (minst 14 dagers frist) med
+  e-post/SMS, konfigurerbart gebyr og rente, historikk og revisjon.
+- **Fakturagrunnlag:** forslag fra timer, materialer, utlegg og rapportlinjer
+  med redigerbar forhåndsvisning, koblet til oppdrag/tilbud/salgsordre.
+- **Regnskap (ny modul):** norsk tilnærmet kontoplan, bilag og hovedbok med
+  balansekontroll og periodelås, MVA-melding per termin, bankavstemming med
+  KID/OCR-import og matching, revisjonspakke (ZIP med kontrollsummer) og
+  automatisk bokføring fra faktura, kreditnota, betaling, refusjon og lager.
+  Regnskapssynken mot Fiken/Tripletex/PowerOffice er utvidet med inkrementell
+  betalingssynk, retry, kreditnota-/refusjonssynk, MVA-kodekart, bakgrunnssynk
+  og to-veis avstemming.
+- **Salgsordre (ny modul):** kunde-/salgssordre med ordrenummer
+  `SO-ÅÅÅÅ-NNNNN`, 1:N-kobling til arbeidsoppdrag, konvertering fra tilbud,
+  fakturakobling og bro fra eksterne ordrer med synlig ordrenummer/kilde på
+  oppdraget. Nye sider under `/ordre` og API under `/api/ordre`.
+- **Varetelling:** tellelister per lokasjon, telling med oppslag/strekkode,
+  avviksrapport, låsing og justering av lagerbeholdning med revisjonsspor.
+- **Årsregnskap:** resultatregnskap, balanse, redigerbare noter og
+  årsrapport-PDF per regnskapsår, med finalisering og uforanderlig snapshot.
+- **EHF/Peppol og API:** EHF Billing 3.0/Peppol BIS 3.0-XML for faktura og
+  kreditnota (eksport/API, sending skjer eksternt), samt begrenset v1-API for
+  faktura: list, hent og registrer betaling med idempotens og nye scopes.
+- **Innstillinger og fallback:** redigerbare MVA-satser, valutaer og
+  leverandørfelter under merkevare/fakturainnstillinger; tilbud, faktura,
+  ordre og regnskap forblir valgfrie moduler, og kjerneflyten virker uten dem.
+
 ## 0.9.24 — 2026-12-19
 
 ### Pause og avbryt for kjøring og tidskontroll (2026-12-19)

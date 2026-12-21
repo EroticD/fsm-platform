@@ -36,6 +36,8 @@ export const MODULE_KEYS = [
   "inventory",
   "fieldExpenses",
   "bi",
+  "orders",
+  "accounting",
 ] as const;
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];
@@ -320,6 +322,26 @@ export const MODULES: readonly ModuleDefinition[] = [
     apiPrefixes: ["/api/lonnsomhet", "/api/rapportbygger"],
     workers: [],
   }),
+  definition("orders", {
+    dependencies: [],
+    core: false,
+    status: "active",
+    nav: ["orders"],
+    settingsTabs: [],
+    routes: ["/ordre"],
+    apiPrefixes: ["/api/ordre"],
+    workers: [],
+  }),
+  definition("accounting", {
+    dependencies: [],
+    core: false,
+    status: "active",
+    nav: ["accounting"],
+    settingsTabs: [],
+    routes: ["/regnskap"],
+    apiPrefixes: ["/api/regnskap"],
+    workers: [],
+  }),
 ];
 
 export const MODULE_BY_KEY: Readonly<Record<ModuleKey, ModuleDefinition>> =
@@ -511,6 +533,10 @@ const ROUTE_MODULE_PREFIXES: ReadonlyArray<readonly [string, ModuleKey]> = [
   ["/api/upload", "documents"],
   ["/api/v1/quotes", "quotes"],
   ["/api/v1/inventory", "inventory"],
+  ["/ordre", "orders"],
+  ["/api/ordre", "orders"],
+  ["/regnskap", "accounting"],
+  ["/api/regnskap", "accounting"],
   ["/meldinger", "sms"],
   ["/api/webhooks/sms", "sms"],
   ["/kart", "map"],

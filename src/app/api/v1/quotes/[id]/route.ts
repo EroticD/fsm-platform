@@ -24,6 +24,11 @@ const PATCH_FIELDS = new Set([
   "validUntil",
   "notes",
   "vatRate",
+  "taxRateId",
+  "currency",
+  "exchangeRate",
+  "discountPercent",
+  "discountAmount",
   "lines",
 ]);
 
@@ -145,6 +150,16 @@ export async function PATCH(
         : "",
     notes: hasOwn(body, "notes") ? body.notes : (quote.notes ?? ""),
     vatRate: hasOwn(body, "vatRate") ? body.vatRate : quote.vatRate.toString(),
+    currency: hasOwn(body, "currency") ? body.currency : (quote.currency ?? "NOK"),
+    exchangeRate: hasOwn(body, "exchangeRate")
+      ? body.exchangeRate
+      : (quote.exchangeRate?.toString() ?? "1"),
+    discountPercent: hasOwn(body, "discountPercent")
+      ? body.discountPercent
+      : (quote.discountPercent?.toString() ?? "0"),
+    discountAmount: hasOwn(body, "discountAmount")
+      ? body.discountAmount
+      : (quote.discountAmount?.toString() ?? "0"),
     lines: hasOwn(body, "lines")
       ? body.lines
       : quote.lines.map((line) => ({
@@ -152,7 +167,10 @@ export async function PATCH(
           quantity: line.quantity.toString(),
           unit: line.unit,
           unitPrice: line.unitPrice.toString(),
+          discountPercent: line.discountPercent?.toString() ?? "0",
+          discountAmount: line.discountAmount?.toString() ?? "0",
           vatRate: line.vatRate.toString(),
+          taxRateId: line.taxRateId ?? "",
         })),
   };
 

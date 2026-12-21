@@ -24,6 +24,11 @@ const CREATE_FIELDS = new Set([
   "validUntil",
   "notes",
   "vatRate",
+  "taxRateId",
+  "currency",
+  "exchangeRate",
+  "discountPercent",
+  "discountAmount",
   "lines",
 ]);
 
@@ -148,6 +153,11 @@ export async function POST(request: Request) {
     validUntil: parsed.data.validUntil,
     notes: parsed.data.notes,
     vatRate: parsed.data.vatRate,
+    taxRateId: parsed.data.taxRateId,
+    currency: parsed.data.currency,
+    exchangeRate: parsed.data.exchangeRate,
+    discountPercent: parsed.data.discountPercent,
+    discountAmount: parsed.data.discountAmount,
     lines: parsed.data.lines,
   });
   if (!result.ok) {

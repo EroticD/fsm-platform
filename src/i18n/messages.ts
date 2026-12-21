@@ -137,6 +137,22 @@ import visitTimeControlsNb from "../../messages/fragments/visit-time-controls.nb
 import visitTimeControlsEn from "../../messages/fragments/visit-time-controls.en.json";
 import visitTimeControlsPl from "../../messages/fragments/visit-time-controls.pl.json";
 import visitTimeControlsDe from "../../messages/fragments/visit-time-controls.de.json";
+import quoteMinimumNb from "../../messages/fragments/quote-minimum.nb.json";
+import quoteMinimumEn from "../../messages/fragments/quote-minimum.en.json";
+import quoteMinimumPl from "../../messages/fragments/quote-minimum.pl.json";
+import quoteMinimumDe from "../../messages/fragments/quote-minimum.de.json";
+import invoiceMinimumNb from "../../messages/fragments/invoice-minimum.nb.json";
+import invoiceMinimumEn from "../../messages/fragments/invoice-minimum.en.json";
+import invoiceMinimumPl from "../../messages/fragments/invoice-minimum.pl.json";
+import invoiceMinimumDe from "../../messages/fragments/invoice-minimum.de.json";
+import ordersMinimumNb from "../../messages/fragments/orders-minimum.nb.json";
+import ordersMinimumEn from "../../messages/fragments/orders-minimum.en.json";
+import ordersMinimumPl from "../../messages/fragments/orders-minimum.pl.json";
+import ordersMinimumDe from "../../messages/fragments/orders-minimum.de.json";
+import accountingMinimumNb from "../../messages/fragments/accounting-minimum.nb.json";
+import accountingMinimumEn from "../../messages/fragments/accounting-minimum.en.json";
+import accountingMinimumPl from "../../messages/fragments/accounting-minimum.pl.json";
+import accountingMinimumDe from "../../messages/fragments/accounting-minimum.de.json";
 
 type Messages = Record<string, unknown>;
 
@@ -205,6 +221,10 @@ const nbFragments = mergeAll([
   maintenanceNb,
   auditP2Nb,
   visitTimeControlsNb,
+  quoteMinimumNb,
+  invoiceMinimumNb,
+  ordersMinimumNb,
+  accountingMinimumNb,
 ]);
 
 const enFragments = mergeAll([
@@ -248,6 +268,10 @@ const enFragments = mergeAll([
   maintenanceEn,
   auditP2En,
   visitTimeControlsEn,
+  quoteMinimumEn,
+  invoiceMinimumEn,
+  ordersMinimumEn,
+  accountingMinimumEn,
 ]);
 
 /**
@@ -283,6 +307,10 @@ const plFragments = mergeAll([
   maintenancePl,
   auditP2Pl,
   visitTimeControlsPl,
+  quoteMinimumPl,
+  invoiceMinimumPl,
+  ordersMinimumPl,
+  accountingMinimumPl,
 ]);
 const deFragments = mergeAll([
   componentsDe,
@@ -312,6 +340,10 @@ const deFragments = mergeAll([
   maintenanceDe,
   auditP2De,
   visitTimeControlsDe,
+  quoteMinimumDe,
+  invoiceMinimumDe,
+  ordersMinimumDe,
+  accountingMinimumDe,
 ]);
 
 export const messages = {

@@ -1,0 +1,42 @@
+{
+  "quotes": {
+    "lines": {
+      "discountPercent": "Discount %",
+      "discountAmount": "Discount"
+    },
+    "form": {
+      "currency": "Currency",
+      "exchangeRate": "Rate to NOK",
+      "exchangeRateHint": "The rate is stored on the quote and used for the NOK conversion.",
+      "discountPercent": "Document discount %",
+      "discountAmount": "Document discount",
+      "discountHint": "The discount is applied before VAT and distributed proportionally across lines."
+    },
+    "detail": {
+      "currency": "Currency",
+      "exchangeRate": "Rate to NOK",
+      "discountTotal": "Discount",
+      "totalNok": "Total in NOK",
+      "vatBreakdown": "VAT breakdown",
+      "taxableAmount": "Taxable",
+      "vatAmount": "VAT",
+      "accepted": "Accepted",
+      "acceptedBy": "Accepted by",
+      "acceptedComment": "Comment",
+      "rejected": "Rejected",
+      "rejectedBy": "Rejected by",
+      "newVersion": "New version",
+      "revising": "Creating new version …",
+      "pdf": "PDF",
+      "createOrder": "Create sales order",
+      "snapshot": "Readable snapshot",
+      "priceBookMode": "For matching lines",
+      "priceBookModeSkip": "Keep manual line",
+      "priceBookModeOverwrite": "Overwrite from price book",
+      "priceBookModeAppend": "Add as new line"
+    },
+    "print": {
+      "vatBreakdown": "VAT breakdown"
+    }
+  }
+}

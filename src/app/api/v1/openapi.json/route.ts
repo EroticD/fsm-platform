@@ -70,6 +70,11 @@ export const openApiDocument = {
         "Tilbud med serverberegnede linjer og totaler. Krever modulen `quotes`.",
     },
     {
+      name: "Invoices",
+      description:
+        "Fakturaer, fakturalinjer og betalingsregistrering. Krever modulen `invoicing`.",
+    },
+    {
       name: "Orders",
       description:
         "Idempotent innmelding av ordrer fra andre ordresystemer. Mapping til oppdrag.",
@@ -1694,6 +1699,199 @@ export const openApiDocument = {
           "403": { $ref: "#/components/responses/Forbidden" },
           "404": { $ref: "#/components/responses/NotFound" },
           "409": { $ref: "#/components/responses/Conflict" },
+          "429": { $ref: "#/components/responses/RateLimited" },
+        },
+      },
+    },
+    "/invoices": {
+      get: {
+        tags: ["Invoices"],
+        operationId: "listInvoices",
+        summary: "List fakturaer",
+        description:
+          "Fakturaer i brukerens avdelings- eller kundeomfang. Krever " +
+          "modulen `invoicing` og scope `invoices:read`. Beløp returneres " +
+          "som desimalstrenger og kan være `null` når feltnivå-RBAC maskerer dem.",
+        parameters: [
+          { $ref: "#/components/parameters/Page" },
+          { $ref: "#/components/parameters/Limit" },
+          {
+            name: "status",
+            in: "query",
+            description: "Filtrer på fakturastatus.",
+            schema: {
+              type: "string",
+              enum: [
+                "DRAFT",
+                "SENT",
+                "PARTIALLY_PAID",
+                "PAID",
+                "OVERDUE",
+                "CREDITED",
+              ],
+            },
+          },
+          {
+            name: "customerId",
+            in: "query",
+            description: "Filtrer på kunde.",
+            schema: { type: "string" },
+          },
+          {
+            name: "q",
+            in: "query",
+            description:
+              "Fritekstsøk i fakturanummer, kundenavn, oppdragstittel og linjebeskrivelse.",
+            schema: { type: "string" },
+          },
+          {
+            name: "overdue",
+            in: "query",
+            description: "Bare forfalte fakturaer (`1` eller `true`).",
+            schema: { type: "string" },
+          },
+          {
+            name: "from",
+            in: "query",
+            description: "Utstedelsesdato fra og med (`YYYY-MM-DD`).",
+            schema: { type: "string", format: "date" },
+          },
+          {
+            name: "to",
+            in: "query",
+            description: "Utstedelsesdato til og med (`YYYY-MM-DD`).",
+            schema: { type: "string", format: "date" },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Side med fakturaer.",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/InvoiceList" },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "429": { $ref: "#/components/responses/RateLimited" },
+        },
+      },
+    },
+    "/invoices/{id}": {
+      parameters: [{ $ref: "#/components/parameters/Id" }],
+      get: {
+        tags: ["Invoices"],
+        operationId: "getInvoice",
+        summary: "Hent faktura",
+        description:
+          "Henter én faktura med linjer, betalinger og kreditnotaer. " +
+          "Fakturaer utenfor brukerens avdeling eller kunde gir 404.",
+        responses: {
+          "200": {
+            description: "Fakturaen.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: {
+                    data: { $ref: "#/components/schemas/InvoiceDetail" },
+                  },
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "429": { $ref: "#/components/responses/RateLimited" },
+        },
+      },
+    },
+    "/invoices/{id}/payments": {
+      parameters: [{ $ref: "#/components/parameters/Id" }],
+      post: {
+        tags: ["Invoices"],
+        operationId: "registerInvoicePayment",
+        summary: "Registrer betaling",
+        description:
+          "Registrerer en manuell betaling på en sendt faktura. Krever " +
+          "`invoices:write` og `customers.manage`. `idempotencyKey` i body " +
+          "eller `Idempotency-Key`-headeren er påkrevd: samme nøkkel på samme " +
+          "faktura returnerer samme betaling med 200 og `Idempotent-Replay: true`, " +
+          "aldri et dobbeltbeløp. Nye betalinger gir 201.",
+        parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/InvoicePaymentCreate" },
+              examples: {
+                partial: {
+                  summary: "Delbetaling med idempotensnøkkel",
+                  value: {
+                    amount: "500",
+                    paidAt: "2026-03-10",
+                    method: "BANK_TRANSFER",
+                    reference: "OCR",
+                    idempotencyKey: "pay-2026-03-10-1",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Betalingen er registrert.",
+            headers: {
+              Location: {
+                description: "URI til fakturaen.",
+                schema: { type: "string" },
+              },
+            },
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: {
+                    data: { $ref: "#/components/schemas/InvoicePaymentResult" },
+                  },
+                },
+              },
+            },
+          },
+          "200": {
+            description: "Idempotent replay av en allerede registrert betaling.",
+            headers: {
+              "Idempotent-Replay": {
+                description: "Satt til `true` ved replay.",
+                schema: { type: "string" },
+              },
+            },
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: {
+                    data: { $ref: "#/components/schemas/InvoicePaymentResult" },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "401": { $ref: "#/components/responses/Unauthorized" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/Conflict" },
+          "413": { $ref: "#/components/responses/PayloadTooLarge" },
+          "422": { $ref: "#/components/responses/ValidationError" },
           "429": { $ref: "#/components/responses/RateLimited" },
         },
       },
@@ -3942,6 +4140,265 @@ export const openApiDocument = {
             items: { $ref: "#/components/schemas/QuoteSummary" },
           },
           meta: { $ref: "#/components/schemas/Meta" },
+        },
+      },
+      InvoiceListItem: {
+        type: "object",
+        required: ["id", "status", "currency", "customer"],
+        properties: {
+          id: { type: "string" },
+          invoiceNumber: nullableString,
+          status: {
+            type: "string",
+            enum: [
+              "DRAFT",
+              "SENT",
+              "PARTIALLY_PAID",
+              "PAID",
+              "OVERDUE",
+              "CREDITED",
+            ],
+          },
+          issueDate: { type: ["string", "null"], format: "date" },
+          dueDate: { type: ["string", "null"], format: "date" },
+          currency: { type: "string", example: "NOK" },
+          total: { type: ["string", "null"], description: "Total inkl. mva." },
+          paidTotal: { type: ["string", "null"] },
+          creditedTotal: { type: ["string", "null"] },
+          outstanding: { type: ["string", "null"] },
+          customer: { $ref: "#/components/schemas/Ref" },
+          workOrder: {
+            oneOf: [
+              {
+                type: "object",
+                properties: {
+                  id: { type: "string" },
+                  title: { type: "string" },
+                },
+              },
+              { type: "null" },
+            ],
+          },
+          description: nullableString,
+          redactedFields: {
+            type: "array",
+            items: { type: "string" },
+          },
+        },
+      },
+      InvoiceLine: {
+        type: "object",
+        required: ["id", "description"],
+        properties: {
+          id: { type: "string" },
+          sortOrder: { type: "integer", minimum: 0 },
+          description: { type: "string" },
+          quantity: { type: ["string", "null"] },
+          unit: { type: "string" },
+          unitPrice: { type: ["string", "null"] },
+          discountPercent: { type: ["string", "null"] },
+          discountAmount: { type: ["string", "null"] },
+          vatRate: { type: ["string", "null"] },
+          lineTotal: { type: ["string", "null"] },
+          lineVat: { type: ["string", "null"] },
+        },
+      },
+      InvoiceDetail: {
+        type: "object",
+        required: ["id", "status", "currency", "lines"],
+        properties: {
+          id: { type: "string" },
+          invoiceNumber: nullableString,
+          status: {
+            type: "string",
+            enum: [
+              "DRAFT",
+              "SENT",
+              "PARTIALLY_PAID",
+              "PAID",
+              "OVERDUE",
+              "CREDITED",
+            ],
+          },
+          currency: { type: "string", example: "NOK" },
+          exchangeRate: { type: ["string", "null"] },
+          subtotal: { type: ["string", "null"] },
+          discountPercent: { type: ["string", "null"] },
+          discountAmount: { type: ["string", "null"] },
+          discountTotal: { type: ["string", "null"] },
+          vatTotal: { type: ["string", "null"] },
+          total: { type: ["string", "null"] },
+          paidTotal: { type: ["string", "null"] },
+          creditedTotal: { type: ["string", "null"] },
+          outstanding: { type: ["string", "null"] },
+          vatRate: { type: ["string", "null"] },
+          issueDate: { type: ["string", "null"], format: "date" },
+          dueDate: { type: ["string", "null"], format: "date" },
+          notes: nullableString,
+          kid: nullableString,
+          customer: { $ref: "#/components/schemas/Ref" },
+          contact: {
+            oneOf: [
+              {
+                type: "object",
+                properties: {
+                  id: { type: "string" },
+                  name: { type: "string" },
+                  email: nullableString,
+                  phone: nullableString,
+                },
+              },
+              { type: "null" },
+            ],
+          },
+          department: { $ref: "#/components/schemas/Ref" },
+          workOrder: {
+            oneOf: [
+              {
+                type: "object",
+                properties: {
+                  id: { type: "string" },
+                  title: { type: "string" },
+                  reference: nullableString,
+                  status: { type: "string" },
+                },
+              },
+              { type: "null" },
+            ],
+          },
+          report: {
+            oneOf: [
+              {
+                type: "object",
+                properties: {
+                  id: { type: "string" },
+                  name: { type: "string" },
+                  reportNumber: nullableString,
+                },
+              },
+              { type: "null" },
+            ],
+          },
+          quote: {
+            oneOf: [
+              {
+                type: "object",
+                properties: {
+                  id: { type: "string" },
+                  quoteNumber: nullableString,
+                  title: { type: "string" },
+                },
+              },
+              { type: "null" },
+            ],
+          },
+          lines: {
+            type: "array",
+            items: { $ref: "#/components/schemas/InvoiceLine" },
+          },
+          payments: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                amount: { type: ["string", "null"] },
+                paidAt: { type: ["string", "null"], format: "date" },
+                method: { type: "string" },
+                reference: nullableString,
+                note: nullableString,
+                createdAt: nullableDateTime,
+                reversedAt: nullableDateTime,
+                reversalReason: nullableString,
+              },
+            },
+          },
+          creditNotes: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                creditNoteNumber: { type: "string" },
+                amount: { type: ["string", "null"] },
+                vatAmount: { type: ["string", "null"] },
+                total: { type: ["string", "null"] },
+                reason: nullableString,
+                issuedAt: { type: ["string", "null"], format: "date" },
+                currency: { type: "string" },
+              },
+            },
+          },
+          sentAt: nullableDateTime,
+          paidAt: nullableDateTime,
+          creditedAt: nullableDateTime,
+          createdAt: { type: "string", format: "date-time" },
+          updatedAt: { type: "string", format: "date-time" },
+          redactedFields: {
+            type: "array",
+            items: { type: "string" },
+          },
+        },
+      },
+      InvoiceList: {
+        type: "object",
+        required: ["data", "meta"],
+        properties: {
+          data: {
+            type: "array",
+            items: { $ref: "#/components/schemas/InvoiceListItem" },
+          },
+          meta: { $ref: "#/components/schemas/Meta" },
+        },
+      },
+      InvoicePaymentCreate: {
+        type: "object",
+        required: ["amount"],
+        properties: {
+          amount: {
+            type: ["string", "number"],
+            description: "Betalingsbeløp i fakturaens valuta.",
+            example: "500",
+          },
+          paidAt: {
+            type: "string",
+            format: "date",
+            description: "Betalingsdato (`YYYY-MM-DD`). Standard er i dag.",
+          },
+          method: {
+            type: "string",
+            enum: ["BANK_TRANSFER", "CASH", "OTHER", "ONLINE"],
+            default: "BANK_TRANSFER",
+          },
+          reference: { type: "string", maxLength: 200 },
+          note: { type: "string", maxLength: 2000 },
+          idempotencyKey: {
+            type: "string",
+            maxLength: 100,
+            description:
+              "Idempotensnøkkel. Kan også sendes som `Idempotency-Key`-header.",
+          },
+        },
+        additionalProperties: false,
+      },
+      InvoicePaymentResult: {
+        type: "object",
+        required: ["paymentId", "invoiceId", "duplicate", "status"],
+        properties: {
+          paymentId: { type: "string" },
+          invoiceId: { type: "string" },
+          duplicate: { type: "boolean" },
+          status: {
+            type: "string",
+            enum: [
+              "DRAFT",
+              "SENT",
+              "PARTIALLY_PAID",
+              "PAID",
+              "OVERDUE",
+              "CREDITED",
+            ],
+          },
         },
       },
       ExternalOrderLineInput: {

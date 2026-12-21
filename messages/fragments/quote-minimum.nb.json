@@ -1,0 +1,42 @@
+{
+  "quotes": {
+    "lines": {
+      "discountPercent": "Rabatt %",
+      "discountAmount": "Rabatt"
+    },
+    "form": {
+      "currency": "Valuta",
+      "exchangeRate": "Kurs til NOK",
+      "exchangeRateHint": "Kursen lagres på tilbudet og brukes til NOK-omregning.",
+      "discountPercent": "Dokumentrabatt %",
+      "discountAmount": "Dokumentrabatt",
+      "discountHint": "Rabatt trekkes fra før MVA og fordeles forholdsmessig på linjene."
+    },
+    "detail": {
+      "currency": "Valuta",
+      "exchangeRate": "Kurs til NOK",
+      "discountTotal": "Rabatt",
+      "totalNok": "Totalt i NOK",
+      "vatBreakdown": "MVA-spesifikasjon",
+      "taxableAmount": "Grunnlag",
+      "vatAmount": "MVA",
+      "accepted": "Godkjent",
+      "acceptedBy": "Godkjent av",
+      "acceptedComment": "Kommentar",
+      "rejected": "Avslått",
+      "rejectedBy": "Avslått av",
+      "newVersion": "Ny versjon",
+      "revising": "Lager ny versjon …",
+      "pdf": "PDF",
+      "createOrder": "Lag salgsordre",
+      "snapshot": "Lesbart øyeblikksbilde",
+      "priceBookMode": "Ved samme linje",
+      "priceBookModeSkip": "Behold manuell linje",
+      "priceBookModeOverwrite": "Overskriv med prisbok",
+      "priceBookModeAppend": "Legg til som ny linje"
+    },
+    "print": {
+      "vatBreakdown": "MVA-spesifikasjon"
+    }
+  }
+}

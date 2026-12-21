@@ -232,7 +232,7 @@ export default async function QuotesPage({
                 </p>
               </div>
               <div className="text-right">
-                <p className="type-ui">{formatAmount(quote.total, "NOK")}</p>
+                <p className="type-ui">{formatAmount(quote.total, quote.currency ?? "NOK")}</p>
                 <p className="type-meta text-[var(--muted,#62685f)]">
                   {t("quotes.list.updated", { date: formatDateLocalized(quote.updatedAt, locale) })}
                 </p>

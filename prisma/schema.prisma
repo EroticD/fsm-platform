@@ -64,6 +64,7 @@ model Department {
   reminderRules      ReminderRule[]
   reminderDispatches ReminderDispatch[]
   quotes             Quote[]
+  salesOrders        SalesOrder[]
   invoices           Invoice[]
 
   @@index([isActive])
@@ -376,6 +377,7 @@ model Customer {
   products            Product[]
   contracts           Contract[]
   workOrder           WorkOrder[]
+  salesOrders         SalesOrder[]
   bookingRequests     BookingRequest[]
   sites               CustomerSite[]
   bookingHolds        BookingHold[]
@@ -440,10 +442,11 @@ model Contact {
   customerId String
   customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
 
-  workOrder WorkOrder[]
-  comments  Comment[]
-  users     User[]
-  contracts Contract[]
+  workOrder   WorkOrder[]
+  salesOrders SalesOrder[]
+  comments    Comment[]
+  users       User[]
+  contracts   Contract[]
 
   /// Språket kontaktpersonen skal få SMS på. Standard er norsk.
   locale             String              @default("nb")
@@ -841,6 +844,8 @@ model PriceBookItem {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @default(now()) @updatedAt
 
+  salesOrderLines SalesOrderLine[]
+
   @@index([priceBookId, tier, sortOrder])
   @@index([inventoryItemId])
 }
@@ -1161,6 +1166,10 @@ model WorkOrder {
   /// Innmeldt ordre fra et eksternt ordresystem. Unik per kilde og ekstern id.
   externalOrder ExternalOrder?
 
+  /// Salgsordre oppdraget inngår i. Én ordre kan samle flere arbeidsoppdrag.
+  salesOrderId String?
+  salesOrder   SalesOrder? @relation(fields: [salesOrderId], references: [id], onDelete: SetNull)
+
   @@unique([departmentId, orderNumberNormalized])
   // Hindrer at to samtidige kjøringer lager samme serviceavtale-oppdrag.
   @@unique([contractId, scheduledFor])
@@ -1175,6 +1184,7 @@ model WorkOrder {
   @@index([orderNumberNormalized])
   @@index([scheduledTo])
   @@index([deletedAt])
+  @@index([salesOrderId])
   @@index([departmentId, status, scheduledFor])
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "WorkOrder_title_trgm")
 }
@@ -1201,10 +1211,14 @@ model ExternalOrder {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @default(now()) @updatedAt
 
+  salesOrderId String?     @unique
+  salesOrder   SalesOrder? @relation(fields: [salesOrderId], references: [id], onDelete: SetNull)
+
   @@unique([source, externalId])
   @@unique([source, idempotencyKey])
   @@index([workOrderId])
   @@index([source, receivedAt])
+  @@index([salesOrderId])
 }
 
 /// En planlagt, tildelbar tidsblokk i et oppdrag. Et oppdrag kan ha flere
@@ -2382,11 +2396,27 @@ model SearchLog {
 }
 
 model Branding {
-  id           String   @id @default(cuid())
-  companyName  String   @default("Min Bedrift")
+  id           String  @id @default(cuid())
+  companyName  String  @default("Min Bedrift")
   logoUrl      String?
-  primaryColor String   @default("#2563eb")
-  updatedAt    DateTime @updatedAt
+  primaryColor String  @default("#2563eb")
+
+  // Leverandør/selger på lovlige dokumenter (faktura, kreditnota, tilbud).
+  orgNumber     String?
+  address       String?
+  postalCode    String?
+  city          String?
+  country       String  @default("NO")
+  email         String?
+  phone         String?
+  website       String?
+  bankAccount   String?
+  iban          String?
+  bic           String?
+  invoiceFooter String?
+  vatRegistered Boolean @default(true)
+
+  updatedAt DateTime @updatedAt
 }
 
 model Comment {
@@ -2712,6 +2742,79 @@ enum PaymentLinkStatus {
   EXPIRED
 }
 
+enum SalesOrderStatus {
+  DRAFT
+  SENT
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum RefundStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+}
+
+enum RefundMethod {
+  BANK_TRANSFER
+  CARD
+  VIPPS
+  OTHER
+}
+
+enum DunningEventType {
+  REMINDER
+  COLLECTION_NOTICE
+}
+
+enum DunningChannel {
+  EMAIL
+  SMS
+}
+
+/// Redigerbare MVA-satser. `vatCode` er EHF-kategorien (S/E/Z/AE/G/K), mens
+/// `vatReturnCode` og `externalCode` brukes mot regnskapsleverandør.
+model TaxRate {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  name          String
+  rate          Decimal  @db.Decimal(5, 2)
+  countryCode   String   @default("NO")
+  vatCode       String   @default("S")
+  vatReturnCode String?
+  externalCode  String?
+  isDefault     Boolean  @default(false)
+  active        Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
+
+  quoteLines        QuoteLine[]
+  invoiceLines      InvoiceLine[]
+  salesOrderLines   SalesOrderLine[]
+  creditNoteLines   CreditNoteLine[]
+  journalEntryLines JournalEntryLine[]
+
+  @@index([active, sortOrder])
+}
+
+/// Valuta med kurs til NOK. Kursen lagres også på dokumentet ved utstedelse.
+model Currency {
+  code              String   @id
+  name              String
+  symbol            String
+  decimals          Int      @default(2)
+  active            Boolean  @default(true)
+  sortOrder         Int      @default(0)
+  exchangeRateToNok Decimal  @default(1) @db.Decimal(18, 8)
+  updatedAt         DateTime @updatedAt
+
+  @@index([active, sortOrder])
+}
+
 /// Ett tilbud med linjer og en revisjonshistorikk. Versjonen økes hver gang
 /// tilbudet sendes eller klones, slik at kunden alltid kan knyttes til en
 /// bestemt utgave.
@@ -2743,11 +2846,15 @@ model Quote {
   departmentId String
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
 
-  currency String  @default("NOK")
-  subtotal Decimal @default(0) @db.Decimal(12, 2)
-  vatTotal Decimal @default(0) @db.Decimal(12, 2)
-  total    Decimal @default(0) @db.Decimal(12, 2)
-  vatRate  Decimal @default(25) @db.Decimal(5, 2)
+  currency        String  @default("NOK")
+  exchangeRate    Decimal @default(1) @db.Decimal(18, 8)
+  subtotal        Decimal @default(0) @db.Decimal(12, 2)
+  discountPercent Decimal @default(0) @db.Decimal(5, 2)
+  discountAmount  Decimal @default(0) @db.Decimal(12, 2)
+  discountTotal   Decimal @default(0) @db.Decimal(12, 2)
+  vatTotal        Decimal @default(0) @db.Decimal(12, 2)
+  total           Decimal @default(0) @db.Decimal(12, 2)
+  vatRate         Decimal @default(25) @db.Decimal(5, 2)
 
   validUntil DateTime? @db.Date
   notes      String?
@@ -2761,22 +2868,29 @@ model Quote {
   tokenExpiresAt DateTime?
   tokenUsedAt    DateTime?
 
-  sentAt         DateTime?
-  acceptedAt     DateTime?
-  rejectedAt     DateTime?
-  rejectedReason String?
+  sentAt          DateTime?
+  acceptedAt      DateTime?
+  acceptedBy      String?
+  acceptedComment String?
+  rejectedAt      DateTime?
+  rejectedBy      String?
+  rejectedReason  String?
+  pdfHash         String?
 
   /// Satt når et akseptert tilbud er konvertert til oppdrag. Unik hindrer at
   /// to samtidige konverteringer lager hvert sitt oppdrag.
-  convertedWorkOrderId String?   @unique
-  convertedAt          DateTime?
+  convertedWorkOrderId  String?   @unique
+  convertedAt           DateTime?
+  /// Satt når tilbudet er konvertert til salgsordre.
+  convertedSalesOrderAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  lines    QuoteLine[]
-  versions QuoteVersion[]
-  invoices Invoice[]
+  lines               QuoteLine[]
+  versions            QuoteVersion[]
+  invoices            Invoice[]
+  convertedSalesOrder SalesOrder?
 
   @@index([customerId])
   @@index([departmentId])
@@ -2787,22 +2901,27 @@ model Quote {
 }
 
 model QuoteLine {
-  id          String  @id @default(cuid())
-  quoteId     String
-  quote       Quote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
-  sortOrder   Int     @default(0)
-  description String
-  quantity    Decimal @default(1) @db.Decimal(12, 2)
-  unit        String  @default("stk")
-  unitPrice   Decimal @default(0) @db.Decimal(12, 2)
-  vatRate     Decimal @default(25) @db.Decimal(5, 2)
-  lineTotal   Decimal @default(0) @db.Decimal(12, 2)
-  lineVat     Decimal @default(0) @db.Decimal(12, 2)
+  id              String   @id @default(cuid())
+  quoteId         String
+  quote           Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  sortOrder       Int      @default(0)
+  description     String
+  quantity        Decimal  @default(1) @db.Decimal(12, 2)
+  unit            String   @default("stk")
+  unitPrice       Decimal  @default(0) @db.Decimal(12, 2)
+  discountPercent Decimal  @default(0) @db.Decimal(5, 2)
+  discountAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  vatRate         Decimal  @default(25) @db.Decimal(5, 2)
+  taxRateId       String?
+  taxRate         TaxRate? @relation(fields: [taxRateId], references: [id], onDelete: SetNull)
+  lineTotal       Decimal  @default(0) @db.Decimal(12, 2)
+  lineVat         Decimal  @default(0) @db.Decimal(12, 2)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
   @@index([quoteId, sortOrder])
+  @@index([taxRateId])
 }
 
 /// Uforanderlig snapshot av et tilbud ved innsending eller kloning. Linjene
@@ -2829,6 +2948,84 @@ model QuoteVersion {
   @@index([quoteId, createdAt])
 }
 
+/// Salgsordre med linjer. Samler ett eller flere arbeidsoppdrag og fakturering,
+/// typisk konvertert fra et tilbud.
+model SalesOrder {
+  id          String           @id @default(cuid())
+  orderNumber String           @unique
+  title       String
+  status      SalesOrderStatus @default(DRAFT)
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  contactId  String?
+  contact    Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+
+  quoteId String? @unique
+  quote   Quote?  @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+
+  currency        String  @default("NOK")
+  exchangeRate    Decimal @default(1) @db.Decimal(18, 8)
+  subtotal        Decimal @default(0) @db.Decimal(12, 2)
+  discountPercent Decimal @default(0) @db.Decimal(5, 2)
+  discountAmount  Decimal @default(0) @db.Decimal(12, 2)
+  discountTotal   Decimal @default(0) @db.Decimal(12, 2)
+  vatTotal        Decimal @default(0) @db.Decimal(12, 2)
+  total           Decimal @default(0) @db.Decimal(12, 2)
+  vatRate         Decimal @default(25) @db.Decimal(5, 2)
+
+  notes        String?
+  orderDate    DateTime  @db.Date
+  deliveryDate DateTime? @db.Date
+
+  createdById   String?
+  createdByName String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  lines         SalesOrderLine[]
+  workOrders    WorkOrder[]
+  invoices      Invoice[]
+  externalOrder ExternalOrder?
+
+  @@index([customerId])
+  @@index([departmentId])
+  @@index([status])
+  @@index([orderDate])
+}
+
+model SalesOrderLine {
+  id              String     @id @default(cuid())
+  salesOrderId    String
+  salesOrder      SalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  sortOrder       Int        @default(0)
+  description     String
+  quantity        Decimal    @default(1) @db.Decimal(12, 2)
+  unit            String     @default("stk")
+  unitPrice       Decimal    @default(0) @db.Decimal(12, 2)
+  discountPercent Decimal    @default(0) @db.Decimal(5, 2)
+  discountAmount  Decimal    @default(0) @db.Decimal(12, 2)
+  vatRate         Decimal    @default(25) @db.Decimal(5, 2)
+  taxRateId       String?
+  taxRate         TaxRate?   @relation(fields: [taxRateId], references: [id], onDelete: SetNull)
+  lineTotal       Decimal    @default(0) @db.Decimal(12, 2)
+  lineVat         Decimal    @default(0) @db.Decimal(12, 2)
+
+  priceBookItemId String?
+  priceBookItem   PriceBookItem? @relation(fields: [priceBookItemId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@index([salesOrderId, sortOrder])
+  @@index([taxRateId])
+  @@index([priceBookItemId])
+}
+
 model Invoice {
   id            String        @id @default(cuid())
   /// Tildeles når fakturaen sendes. Unik på tvers av installasjonen.
@@ -2843,21 +3040,27 @@ model Invoice {
   departmentId String
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
 
-  workOrderId String?
-  workOrder   WorkOrder? @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
-  reportId    String?
-  report      Report?    @relation(fields: [reportId], references: [id], onDelete: SetNull)
-  quoteId     String?
-  quote       Quote?     @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  workOrderId  String?
+  workOrder    WorkOrder?  @relation(fields: [workOrderId], references: [id], onDelete: SetNull)
+  reportId     String?
+  report       Report?     @relation(fields: [reportId], references: [id], onDelete: SetNull)
+  quoteId      String?
+  quote        Quote?      @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  salesOrderId String?
+  salesOrder   SalesOrder? @relation(fields: [salesOrderId], references: [id], onDelete: SetNull)
 
-  currency      String  @default("NOK")
-  subtotal      Decimal @default(0) @db.Decimal(12, 2)
-  vatTotal      Decimal @default(0) @db.Decimal(12, 2)
-  total         Decimal @default(0) @db.Decimal(12, 2)
-  paidTotal     Decimal @default(0) @db.Decimal(12, 2)
-  creditedTotal Decimal @default(0) @db.Decimal(12, 2)
-  outstanding   Decimal @default(0) @db.Decimal(12, 2)
-  vatRate       Decimal @default(25) @db.Decimal(5, 2)
+  currency        String  @default("NOK")
+  exchangeRate    Decimal @default(1) @db.Decimal(18, 8)
+  subtotal        Decimal @default(0) @db.Decimal(12, 2)
+  discountPercent Decimal @default(0) @db.Decimal(5, 2)
+  discountAmount  Decimal @default(0) @db.Decimal(12, 2)
+  discountTotal   Decimal @default(0) @db.Decimal(12, 2)
+  vatTotal        Decimal @default(0) @db.Decimal(12, 2)
+  total           Decimal @default(0) @db.Decimal(12, 2)
+  paidTotal       Decimal @default(0) @db.Decimal(12, 2)
+  creditedTotal   Decimal @default(0) @db.Decimal(12, 2)
+  outstanding     Decimal @default(0) @db.Decimal(12, 2)
+  vatRate         Decimal @default(25) @db.Decimal(5, 2)
 
   /// Betalingslenke opprettet hos PSP. Bare URL og leverandørens id lagres –
   /// aldri kortdata eller hemmeligheter. `paymentStatus` speiler lenkens
@@ -2873,6 +3076,12 @@ model Invoice {
   dueDate   DateTime? @db.Date
   notes     String?
 
+  kid            String?   @unique
+  snapshotJson   String?
+  pdfHash        String?
+  pdfPath        String?
+  pdfGeneratedAt DateTime?
+
   sentAt        DateTime?
   paidAt        DateTime?
   creditedAt    DateTime?
@@ -2886,6 +3095,8 @@ model Invoice {
   payments        Payment[]
   creditNotes     CreditNote[]
   accountingSyncs AccountingSync[]
+  dunningEvents   DunningEvent[]
+  refunds         Refund[]
 
   @@index([customerId])
   @@index([departmentId])
@@ -2893,28 +3104,36 @@ model Invoice {
   @@index([dueDate])
   @@index([workOrderId])
   @@index([quoteId])
+  @@index([salesOrderId])
   @@index([createdAt])
   @@index([paymentProvider, paymentLinkId])
   @@index([paymentStatus])
 }
 
 model InvoiceLine {
-  id          String  @id @default(cuid())
-  invoiceId   String
-  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  sortOrder   Int     @default(0)
-  description String
-  quantity    Decimal @default(1) @db.Decimal(12, 2)
-  unit        String  @default("stk")
-  unitPrice   Decimal @default(0) @db.Decimal(12, 2)
-  vatRate     Decimal @default(25) @db.Decimal(5, 2)
-  lineTotal   Decimal @default(0) @db.Decimal(12, 2)
-  lineVat     Decimal @default(0) @db.Decimal(12, 2)
+  id              String   @id @default(cuid())
+  invoiceId       String
+  invoice         Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  sortOrder       Int      @default(0)
+  description     String
+  quantity        Decimal  @default(1) @db.Decimal(12, 2)
+  unit            String   @default("stk")
+  unitPrice       Decimal  @default(0) @db.Decimal(12, 2)
+  discountPercent Decimal  @default(0) @db.Decimal(5, 2)
+  discountAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  vatRate         Decimal  @default(25) @db.Decimal(5, 2)
+  taxRateId       String?
+  taxRate         TaxRate? @relation(fields: [taxRateId], references: [id], onDelete: SetNull)
+  lineTotal       Decimal  @default(0) @db.Decimal(12, 2)
+  lineVat         Decimal  @default(0) @db.Decimal(12, 2)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
+  creditNoteLines CreditNoteLine[]
+
   @@index([invoiceId, sortOrder])
+  @@index([taxRateId])
 }
 
 model Payment {
@@ -2936,6 +3155,11 @@ model Payment {
   provider           String?
   providerEventId    String?
   providerReference  String?
+  /// Reversering av en registrert betaling. Raden beholdes for revisjon.
+  reversedAt         DateTime?
+  reversedById       String?
+  reversedByName     String?
+  reversalReason     String?
   createdAt          DateTime            @default(now())
   accountingPayments AccountingPayment[]
 
@@ -2946,20 +3170,102 @@ model Payment {
 }
 
 model CreditNote {
-  id               String   @id @default(cuid())
-  creditNoteNumber String   @unique
+  id               String    @id @default(cuid())
+  creditNoteNumber String    @unique
   invoiceId        String
-  invoice          Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  amount           Decimal  @db.Decimal(12, 2)
-  vatAmount        Decimal  @db.Decimal(12, 2)
-  total            Decimal  @db.Decimal(12, 2)
+  invoice          Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount           Decimal   @db.Decimal(12, 2)
+  vatAmount        Decimal   @db.Decimal(12, 2)
+  total            Decimal   @db.Decimal(12, 2)
   reason           String?
-  issuedAt         DateTime @db.Date
+  issuedAt         DateTime  @db.Date
+  currency         String    @default("NOK")
+  exchangeRate     Decimal   @default(1) @db.Decimal(18, 8)
+  snapshotJson     String?
+  pdfHash          String?
+  pdfPath          String?
+  pdfGeneratedAt   DateTime?
   createdById      String?
   createdByName    String?
-  createdAt        DateTime @default(now())
+  createdAt        DateTime  @default(now())
+
+  lines                     CreditNoteLine[]
+  refunds                   Refund[]
+  accountingCreditNoteSyncs AccountingCreditNoteSync[]
 
   @@index([invoiceId, issuedAt])
+}
+
+model CreditNoteLine {
+  id            String       @id @default(cuid())
+  creditNoteId  String
+  creditNote    CreditNote   @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
+  invoiceLineId String?
+  invoiceLine   InvoiceLine? @relation(fields: [invoiceLineId], references: [id], onDelete: SetNull)
+  sortOrder     Int          @default(0)
+  description   String
+  quantity      Decimal      @default(1) @db.Decimal(12, 2)
+  unit          String       @default("stk")
+  unitPrice     Decimal      @default(0) @db.Decimal(12, 2)
+  vatRate       Decimal      @default(25) @db.Decimal(5, 2)
+  taxRateId     String?
+  taxRate       TaxRate?     @relation(fields: [taxRateId], references: [id], onDelete: SetNull)
+  lineTotal     Decimal      @default(0) @db.Decimal(12, 2)
+  lineVat       Decimal      @default(0) @db.Decimal(12, 2)
+  createdAt     DateTime     @default(now())
+
+  @@index([creditNoteId, sortOrder])
+  @@index([invoiceLineId])
+  @@index([taxRateId])
+}
+
+/// Refusjon knyttet til en kreditnota. Refusjonen registreres som egen
+/// utbetaling/PSP-status, også når fakturaen allerede er betalt.
+model Refund {
+  id                String       @id @default(cuid())
+  creditNoteId      String
+  creditNote        CreditNote   @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
+  invoiceId         String
+  invoice           Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount            Decimal      @db.Decimal(12, 2)
+  method            RefundMethod
+  status            RefundStatus @default(PENDING)
+  reference         String?
+  note              String?
+  provider          String?
+  providerReference String?
+  paidAt            DateTime?    @db.Date
+  createdById       String?
+  createdByName     String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @default(now()) @updatedAt
+
+  @@index([creditNoteId])
+  @@index([invoiceId])
+  @@index([status])
+}
+
+/// Purring eller inkassovarsel sendt for en faktura. Hver sending loggføres
+/// med kanal, nivå og eventuelle gebyrer/renter.
+model DunningEvent {
+  id            String           @id @default(cuid())
+  invoiceId     String
+  invoice       Invoice          @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  type          DunningEventType
+  channel       DunningChannel
+  level         Int              @default(1)
+  sentAt        DateTime         @default(now())
+  dueDate       DateTime?        @db.Date
+  fee           Decimal          @default(0) @db.Decimal(12, 2)
+  interest      Decimal          @default(0) @db.Decimal(12, 2)
+  recipient     String?
+  subject       String?
+  body          String?
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime         @default(now())
+
+  @@index([invoiceId, type, level])
 }
 
 /// Én rad med faktureringsinnstillinger. MVA-satsen er redigerbar, men
@@ -2974,6 +3280,14 @@ model BillingSettings {
   nextInvoiceNumber     Int      @default(1)
   creditNotePrefix      String   @default("K")
   nextCreditNoteNumber  Int      @default(1)
+  salesOrderPrefix      String   @default("SO")
+  nextSalesOrderNumber  Int      @default(1)
+  dunningEnabled        Boolean  @default(true)
+  firstReminderDays     Int      @default(3)
+  secondReminderDays    Int      @default(10)
+  collectionNoticeDays  Int      @default(14)
+  reminderFee           Decimal  @default(0) @db.Decimal(12, 2)
+  lateInterestRate      Decimal  @default(0) @db.Decimal(5, 2)
   updatedAt             DateTime @default(now()) @updatedAt
   updatedById           String?
 }
@@ -2996,16 +3310,20 @@ enum AccountingSyncStatus {
 /// hemmelighetene kommer fra miljøet; raden styrer om synk er slått på og
 /// husker siste test/synk for administratorpanelet.
 model AccountingSettings {
-  id            String    @id @default("default")
-  provider      String    @default("csv")
-  enabled       Boolean   @default(false)
-  lastTestedAt  DateTime?
-  lastTestOk    Boolean?
-  lastTestError String?
-  lastSyncAt    DateTime?
-  lastSyncError String?
-  updatedAt     DateTime  @default(now()) @updatedAt
-  updatedById   String?
+  id                 String    @id @default("default")
+  provider           String    @default("csv")
+  enabled            Boolean   @default(false)
+  backgroundSync     Boolean   @default(false)
+  lastReconcileAt    DateTime?
+  lastReconcileError String?
+  vatMappingJson     String?
+  lastTestedAt       DateTime?
+  lastTestOk         Boolean?
+  lastTestError      String?
+  lastSyncAt         DateTime?
+  lastSyncError      String?
+  updatedAt          DateTime  @default(now()) @updatedAt
+  updatedById        String?
 }
 
 /// Kobling mellom en kunde i FSM og samme kunde hos regnskapsleverandøren.
@@ -3074,6 +3392,215 @@ model AccountingPayment {
 }
 
 // ---------------------------------------------------------------------------
+// Norsk regnskapsmodul: kontoplan, bilag/hovedbok, bankavstemming og årsregnskap
+// ---------------------------------------------------------------------------
+
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+enum JournalEntryType {
+  OPENING
+  INVOICE
+  CREDIT_NOTE
+  PAYMENT
+  REFUND
+  MANUAL
+  STOCK_ADJUSTMENT
+  VAT_SETTLEMENT
+  CLOSING
+}
+
+enum JournalEntryStatus {
+  DRAFT
+  POSTED
+  REVERSED
+}
+
+enum FiscalYearStatus {
+  OPEN
+  CLOSED
+}
+
+enum BankTransactionStatus {
+  UNMATCHED
+  MATCHED
+  IGNORED
+}
+
+model LedgerAccount {
+  id            String            @id @default(cuid())
+  accountNumber String            @unique
+  name          String
+  type          LedgerAccountType
+  isActive      Boolean           @default(true)
+  sortOrder     Int               @default(0)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @default(now()) @updatedAt
+
+  journalLines JournalEntryLine[]
+  bankAccounts BankAccount[]
+
+  @@index([type])
+  @@index([isActive, sortOrder])
+}
+
+model FiscalYear {
+  id           String           @id @default(cuid())
+  year         Int              @unique
+  startDate    DateTime         @db.Date
+  endDate      DateTime         @db.Date
+  status       FiscalYearStatus @default(OPEN)
+  closedAt     DateTime?
+  closedById   String?
+  closedByName String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @default(now()) @updatedAt
+
+  journalEntries JournalEntry[]
+  annualReport   AnnualReport?
+
+  @@index([status])
+}
+
+model JournalEntry {
+  id              String             @id @default(cuid())
+  entryNumber     String             @unique
+  fiscalYearId    String
+  fiscalYear      FiscalYear         @relation(fields: [fiscalYearId], references: [id], onDelete: Restrict)
+  date            DateTime           @db.Date
+  description     String
+  type            JournalEntryType
+  status          JournalEntryStatus @default(POSTED)
+  sourceType      String?
+  sourceId        String?
+  sourceReference String?
+  reversalOfId    String?
+  reversalOf      JournalEntry?      @relation("JournalEntryReversal", fields: [reversalOfId], references: [id], onDelete: SetNull)
+  reversals       JournalEntry[]     @relation("JournalEntryReversal")
+  postedAt        DateTime?
+  createdById     String?
+  createdByName   String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @default(now()) @updatedAt
+
+  lines JournalEntryLine[]
+
+  @@index([fiscalYearId, date])
+  @@index([sourceType, sourceId])
+  @@index([status])
+  @@index([reversalOfId])
+}
+
+model JournalEntryLine {
+  id           String        @id @default(cuid())
+  entryId      String
+  entry        JournalEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  accountId    String
+  account      LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  description  String?
+  debit        Decimal       @default(0) @db.Decimal(12, 2)
+  credit       Decimal       @default(0) @db.Decimal(12, 2)
+  taxRateId    String?
+  taxRate      TaxRate?      @relation(fields: [taxRateId], references: [id], onDelete: SetNull)
+  vatRate      Decimal?      @db.Decimal(5, 2)
+  departmentId String?
+  sortOrder    Int           @default(0)
+
+  @@index([entryId, sortOrder])
+  @@index([accountId])
+  @@index([taxRateId])
+  @@index([departmentId])
+}
+
+model BankAccount {
+  id              String         @id @default(cuid())
+  name            String
+  accountNumber   String?
+  ledgerAccountId String?
+  ledgerAccount   LedgerAccount? @relation(fields: [ledgerAccountId], references: [id], onDelete: SetNull)
+  currency        String         @default("NOK")
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt
+
+  transactions BankTransaction[]
+
+  @@index([ledgerAccountId])
+  @@index([isActive])
+}
+
+model BankTransaction {
+  id               String                @id @default(cuid())
+  bankAccountId    String
+  bankAccount      BankAccount           @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+  transactionDate  DateTime              @db.Date
+  valueDate        DateTime?             @db.Date
+  description      String
+  reference        String?
+  kid              String?
+  amount           Decimal               @db.Decimal(12, 2)
+  currency         String                @default("NOK")
+  status           BankTransactionStatus @default(UNMATCHED)
+  matchedInvoiceId String?
+  matchedPaymentId String?
+  matchedEntryId   String?
+  note             String?
+  rawJson          String?
+  importedAt       DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  @@index([status, transactionDate])
+  @@index([kid])
+  @@index([matchedInvoiceId])
+  @@index([bankAccountId, transactionDate])
+}
+
+/// Synkstatus for en kreditnota mot én regnskapsleverandør. Idempotensnøkkelen
+/// hindrer at samme kreditnota bokføres to ganger.
+model AccountingCreditNoteSync {
+  id             String               @id @default(cuid())
+  creditNoteId   String
+  creditNote     CreditNote           @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
+  provider       String
+  status         AccountingSyncStatus @default(PENDING)
+  idempotencyKey String               @unique
+  externalId     String?
+  attemptCount   Int                  @default(0)
+  lastAttemptAt  DateTime?
+  lastError      String?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @default(now()) @updatedAt
+
+  @@unique([creditNoteId, provider])
+  @@index([provider, status])
+  @@index([lastAttemptAt])
+}
+
+/// Årsregnskap for et regnskapsår. Snapshotet fryser tallene ved generering.
+model AnnualReport {
+  id              String     @id @default(cuid())
+  fiscalYearId    String     @unique
+  fiscalYear      FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  status          String     @default("DRAFT")
+  generatedAt     DateTime   @default(now())
+  generatedById   String?
+  generatedByName String?
+  snapshotJson    String
+  notesJson       String?
+  pdfPath         String?
+  pdfHash         String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @default(now()) @updatedAt
+
+  @@index([status])
+}
+
+// ---------------------------------------------------------------------------
 // OPS-05: Lager og reservedeler
 // ---------------------------------------------------------------------------
 
@@ -3107,6 +3634,14 @@ enum PurchaseOrderStatus {
   CANCELLED
 }
 
+enum StockCountStatus {
+  DRAFT
+  COUNTING
+  COMPLETED
+  LOCKED
+  CANCELLED
+}
+
 model InventoryLocation {
   id   String                @id @default(cuid())
   name String
@@ -3129,6 +3664,7 @@ model InventoryLocation {
   returnLines    SupplierReturnLine[]
   serials        InventorySerial[]
   reorderRules   ReorderRule[]
+  stockCounts    StockCount[]
 
   @@index([departmentId])
   @@index([assignedUserId])
@@ -3162,9 +3698,52 @@ model InventoryItem {
   returnLines        SupplierReturnLine[]
   serials            InventorySerial[]
   reorderRule        ReorderRule?
+  stockCountLines    StockCountLine[]
 
   @@index([active])
   @@index([name])
+}
+
+/// Varetelling per lokasjon. Tellelisten låses når tellingen er fullført, og
+/// justeringer lagrer årsak/revisjonsspor.
+model StockCount {
+  id            String             @id @default(cuid())
+  countNumber   String             @unique
+  locationId    String?
+  location      InventoryLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  status        StockCountStatus   @default(DRAFT)
+  notes         String?
+  startedAt     DateTime?
+  completedAt   DateTime?
+  lockedAt      DateTime?
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @default(now()) @updatedAt
+
+  lines StockCountLine[]
+
+  @@index([locationId])
+  @@index([status])
+}
+
+model StockCountLine {
+  id            String        @id @default(cuid())
+  countId       String
+  count         StockCount    @relation(fields: [countId], references: [id], onDelete: Cascade)
+  itemId        String
+  item          InventoryItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  expectedQty   Decimal       @db.Decimal(12, 3)
+  countedQty    Decimal?      @db.Decimal(12, 3)
+  differenceQty Decimal?      @db.Decimal(12, 3)
+  comment       String?
+  countedById   String?
+  countedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @default(now()) @updatedAt
+
+  @@unique([countId, itemId])
+  @@index([itemId])
 }
 
 model StockLevel {

@@ -13,6 +13,7 @@ import { hasPermission } from "@/lib/permissions";
 import { getActiveDepartments } from "@/lib/departments";
 import { addDaysUtc, todayUtc, toDateOnly } from "@/lib/dates";
 import { getBillingSettings } from "@/server/invoices";
+import { getQuoteBillingOptions } from "@/server/quotes";
 import QuoteForm from "../quote-form";
 import { createQuoteAction } from "../actions";
 import { quoteErrorKey } from "../feedback";
@@ -30,34 +31,43 @@ export default async function NewQuotePage({
   const t = await getTranslations("common");
   const params = await searchParams;
   const settings = await getBillingSettings();
-  const [customers, workOrders, contracts, products, departments] = await Promise.all([
-    prisma.customer.findMany({
-      where: { deletedAt: null },
-      orderBy: { name: "asc" },
-      take: 500,
-      select: { id: true, name: true, customerNumber: true },
-    }),
-    prisma.workOrder.findMany({
-      where: { deletedAt: null },
-      orderBy: { createdAt: "desc" },
-      take: 100,
-      select: { id: true, title: true, reference: true },
-    }),
-    prisma.contract.findMany({
-      orderBy: { title: "asc" },
-      take: 100,
-      select: { id: true, title: true, customerId: true },
-    }),
-    prisma.product.findMany({
-      orderBy: { model: "asc" },
-      take: 100,
-      select: { id: true, model: true, customerId: true },
-    }),
-    user.role === "ADMIN" ? getActiveDepartments() : Promise.resolve([]),
-  ]);
+  const isAdmin = user.role === "ADMIN";
+  const departmentScope = isAdmin ? {} : { departmentId: user.departmentId ?? "__none__" };
+  const [customers, workOrders, contracts, products, departments, billingOptions] =
+    await Promise.all([
+      prisma.customer.findMany({
+        where: { deletedAt: null, ...departmentScope },
+        orderBy: { name: "asc" },
+        take: 500,
+        select: { id: true, name: true, customerNumber: true },
+      }),
+      prisma.workOrder.findMany({
+        where: { deletedAt: null, ...departmentScope },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: { id: true, title: true, reference: true },
+      }),
+      prisma.contract.findMany({
+        where: isAdmin ? undefined : { departmentId: user.departmentId ?? "__none__" },
+        orderBy: { title: "asc" },
+        take: 100,
+        select: { id: true, title: true, customerId: true },
+      }),
+      prisma.product.findMany({
+        where: isAdmin
+          ? undefined
+          : { customer: { departmentId: user.departmentId ?? "__none__", deletedAt: null } },
+        orderBy: { model: "asc" },
+        take: 100,
+        select: { id: true, model: true, customerId: true },
+      }),
+      isAdmin ? getActiveDepartments() : Promise.resolve([]),
+      getQuoteBillingOptions(),
+    ]);
 
   const validUntil = toDateOnly(addDaysUtc(todayUtc(), settings.quoteValidityDays));
   const errorMessage = params.error ? t(quoteErrorKey(params.error) ?? "quotes.errors.generic") : null;
+  const defaultCurrency = billingOptions.currencies.find((currency) => currency.code === "NOK");
 
   return (
     <PageShell size="narrow">
@@ -90,6 +100,10 @@ export default async function NewQuotePage({
           departmentId: user.departmentId ?? "",
           validUntil,
           vatRate: settings.vatRate.toFixed(2),
+          currency: "NOK",
+          exchangeRate: defaultCurrency?.exchangeRateToNok ?? "1",
+          discountPercent: "0",
+          discountAmount: "",
           notes: "",
           lines: [],
         }}
@@ -100,7 +114,9 @@ export default async function NewQuotePage({
           contracts,
           products,
           departments,
-          isAdmin: user.role === "ADMIN",
+          taxRates: billingOptions.taxRates,
+          currencies: billingOptions.currencies,
+          isAdmin,
         }}
       />
     </PageShell>

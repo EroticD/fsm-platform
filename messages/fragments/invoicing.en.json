@@ -110,7 +110,6 @@
       "paid": "Paid",
       "credited": "Credited",
       "outstanding": "Outstanding",
-      "status": "Status",
       "edit": "Edit draft",
       "send": "Send invoice",
       "sending": "Sending …",
@@ -137,7 +136,6 @@
       "back": "Back",
       "print": "Print",
       "document": "Invoice",
-      "companyFallback": "My company",
       "paymentTitle": "Payment",
       "paymentHint": "Payment is made by bank transfer using {reference} as the reference. If the invoice has a payment link, it can also be paid by card or Vipps."
     },

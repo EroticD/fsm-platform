@@ -3,10 +3,13 @@ import {
   AccountingError,
   decimalAmount,
   type AccountingConnectionResult,
+  type AccountingCreditNoteInput,
   type AccountingCustomerInput,
   type AccountingInvoiceInput,
   type AccountingPaymentInput,
   type AccountingProvider,
+  type AccountingReconcileResult,
+  type AccountingRefundInput,
   type AccountingSyncResult,
 } from "./types";
 import {
@@ -196,6 +199,91 @@ export const tripletexProvider: AccountingProvider = {
       externalId: body?.value?.id?.toString() ?? `tripletex-payment-${input.id}`,
       externalNumber: null,
       mode: "api",
+    };
+  },
+
+  async syncCreditNote(input: AccountingCreditNoteInput): Promise<AccountingSyncResult> {
+    if (!configured()) throw new AccountingError("Tripletex is not configured", "not_configured");
+    if (!input.externalInvoiceId) {
+      throw new AccountingError("Tripletex invoice id is missing", "invalid_payload");
+    }
+    const response = await accountingRequest(
+      "Tripletex",
+      `${baseUrl()}/invoice/${encodeURIComponent(input.externalInvoiceId)}/:creditNote`,
+      {
+        method: "PUT",
+        headers: headers(`fsm-credit-note-${input.id}`),
+        body: JSON.stringify({
+          invoiceDate: input.issueDate,
+          comment: (input.reason ?? `Kreditnota ${input.creditNoteNumber}`).slice(0, 500),
+          orderLines: input.lines.map((line) => ({
+            description: line.description.slice(0, 200),
+            count: Number(line.quantity),
+            unitPriceExcludingVatCurrency: decimalAmount(line.unitPrice),
+            vatType: {
+              id: Number(envValue("TRIPLETEX_VAT_TYPE_ID") || "3"),
+              ...(line.externalVatCode ? { externalCode: line.externalVatCode } : {}),
+            },
+          })),
+        }),
+      },
+    );
+    const body = await jsonOrNull<TripletexValue<{ id?: number | string }>>(response);
+    const externalId = body?.value?.id?.toString() ?? null;
+    if (!externalId) {
+      throw new AccountingError("Tripletex returned no credit note id", "provider_error", true);
+    }
+    return { externalId, externalNumber: input.creditNoteNumber, mode: "api" };
+  },
+
+  async recordRefund(input: AccountingRefundInput): Promise<AccountingSyncResult> {
+    if (!configured()) throw new AccountingError("Tripletex is not configured", "not_configured");
+    const response = await accountingRequest("Tripletex", `${baseUrl()}/bankJournal`, {
+      method: "POST",
+      headers: headers(`fsm-refund-${input.id}`),
+      body: JSON.stringify({
+        date: input.paidAt,
+        description: `Refusjon kreditnota ${input.creditNoteNumber ?? input.creditNoteId}`.slice(0, 200),
+        amount: decimalAmount(input.amount),
+        reference: input.reference ?? input.creditNoteNumber ?? input.creditNoteId,
+      }),
+    });
+    const body = await jsonOrNull<TripletexValue<{ id?: number | string }>>(response);
+    return {
+      externalId: body?.value?.id?.toString() ?? `tripletex-refund-${input.id}`,
+      externalNumber: null,
+      mode: "api",
+    };
+  },
+
+  async reconcileInvoice(externalInvoiceId: string): Promise<AccountingReconcileResult> {
+    if (!configured()) throw new AccountingError("Tripletex is not configured", "not_configured");
+    const response = await accountingRequest(
+      "Tripletex",
+      `${baseUrl()}/invoice/${encodeURIComponent(externalInvoiceId)}?fields=*`,
+      { method: "GET", headers: headers() },
+    );
+    const body = await jsonOrNull<
+      TripletexValue<{
+        invoiceNumber?: number | string;
+        amountOutstanding?: number;
+        amountOutstandingTotal?: number;
+        status?: string;
+      }>
+    >(response);
+    const value = body?.value;
+    if (!value) return { supported: true, status: "UNKNOWN" };
+    const outstanding = value.amountOutstanding ?? value.amountOutstandingTotal;
+    const statusText = String(value.status ?? "").toLowerCase();
+    const paid = outstanding === 0 || ["paid", "settled"].includes(statusText);
+    const overdue = ["overdue", "reminder", "collection"].includes(statusText);
+    return {
+      supported: true,
+      status: paid ? "PAID" : overdue ? "OVERDUE" : "OPEN",
+      externalNumber:
+        value.invoiceNumber === undefined || value.invoiceNumber === null
+          ? null
+          : String(value.invoiceNumber),
     };
   },
 };

@@ -16,7 +16,9 @@ import {
   EMAIL_EVENT_KEYS,
   EMAIL_EVENT_MODULES,
   EMAIL_TEST_TEMPLATE,
+  isEmailDunningTemplate,
   isEmailEventKey,
+  type EmailDunningTemplate,
   type EmailEventKey,
   type EmailTemplateKey,
   type EmailTemplatePayload,
@@ -451,6 +453,13 @@ export async function requeueStaleEmailMessages(
 }
 
 async function templateModuleAvailable(template: string): Promise<boolean> {
+  if (isEmailDunningTemplate(template)) {
+    try {
+      return await moduleEnabled("invoicing");
+    } catch {
+      return false;
+    }
+  }
   if (!isEmailEventKey(template)) return template === EMAIL_TEST_TEMPLATE;
   const moduleKey = EMAIL_EVENT_MODULES[template];
   if (moduleKey === "core") return true;
@@ -911,6 +920,47 @@ export async function enqueuePaymentReceivedEmail(
       customerName: input.customerName,
       reference: input.invoiceNumber,
       amount: formatAmount(input.amount, input.currency || "NOK"),
+      link: `/kundeportal/faktura/${encodeURIComponent(input.invoiceId)}`,
+    },
+  });
+}
+
+export type DunningEmailInput = {
+  invoiceId: string;
+  invoiceNumber: string;
+  type: EmailDunningTemplate;
+  customerId: string;
+  contactId?: string | null;
+  customerName?: string | null;
+  amount: { toString(): string } | number | string;
+  currency?: string;
+  dueDate?: Date | string | null;
+  deadline?: Date | string | null;
+  note?: string | null;
+  level: number;
+};
+
+/**
+ * Enqueuer purring eller inkassovarsel. Malene er egne dunning-maler utenfor
+ * `EmailSettings`-hendelsene, og idempotensnøkkelen gjør gjentatte sveip trygge.
+ */
+export async function enqueueDunningEmail(
+  input: DunningEmailInput,
+): Promise<EmailEnqueueResult> {
+  const recipient = await resolveEmailRecipient(input);
+  if (!recipient) return { queued: false, id: null, reason: "no_recipient" };
+  return safeEnqueue({
+    to: recipient.email,
+    template: input.type,
+    locale: recipient.locale,
+    idempotencyKey: `dunning:${input.type}:${input.invoiceId}:${input.level}`,
+    payload: {
+      title: input.invoiceNumber,
+      customerName: input.customerName,
+      reference: input.invoiceNumber,
+      amount: formatAmount(input.amount, input.currency || "NOK"),
+      dueDate: formatDateLocalized(input.deadline ?? input.dueDate, recipient.locale),
+      note: input.note ?? null,
       link: `/kundeportal/faktura/${encodeURIComponent(input.invoiceId)}`,
     },
   });

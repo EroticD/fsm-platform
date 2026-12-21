@@ -19,7 +19,9 @@
       "vatRate": "VAT %",
       "total": "Total",
       "add": "Add line",
-      "remove": "Remove"
+      "remove": "Remove",
+      "discountPercent": "Discount %",
+      "discountAmount": "Discount"
     },
     "list": {
       "title": "Quotes",
@@ -74,7 +76,13 @@
       "notes": "Notes",
       "linesTitle": "Lines",
       "linesHint": "Describe what is offered. Each line may use a different VAT rate.",
-      "saving": "Saving …"
+      "saving": "Saving …",
+      "currency": "Currency",
+      "exchangeRate": "Rate to NOK",
+      "exchangeRateHint": "The rate is stored on the quote and used for the NOK conversion.",
+      "discountPercent": "Document discount %",
+      "discountAmount": "Document discount",
+      "discountHint": "The discount is applied before VAT and distributed proportionally across lines."
     },
     "detail": {
       "noNumber": "No quote number",
@@ -97,7 +105,6 @@
       "openWorkOrder": "Open work order",
       "lines": "Quote lines",
       "subtotal": "Net",
-      "vat": "VAT ({rate} %)",
       "vatTotal": "VAT",
       "total": "Total",
       "actions": "Actions",
@@ -113,7 +120,27 @@
       "noHistory": "No versions have been saved yet.",
       "rejectedReason": "The customer rejected it: {reason}",
       "invoices": "Invoices",
-      "draftInvoice": "Draft invoice"
+      "draftInvoice": "Draft invoice",
+      "currency": "Currency",
+      "exchangeRate": "Rate to NOK",
+      "discountTotal": "Discount",
+      "totalNok": "Total in NOK",
+      "vatBreakdown": "VAT breakdown",
+      "taxableAmount": "Taxable",
+      "vatAmount": "VAT",
+      "accepted": "Accepted",
+      "acceptedBy": "Accepted by",
+      "acceptedComment": "Comment",
+      "rejected": "Rejected",
+      "rejectedBy": "Rejected by",
+      "newVersion": "New version",
+      "revising": "Creating new version …",
+      "pdf": "PDF",
+      "snapshot": "Readable snapshot",
+      "priceBookMode": "For matching lines",
+      "priceBookModeSkip": "Keep manual line",
+      "priceBookModeOverwrite": "Overwrite from price book",
+      "priceBookModeAppend": "Add as new line"
     },
     "print": {
       "action": "Print / PDF",
@@ -126,7 +153,8 @@
       "department": "Department",
       "status": "Status",
       "notes": "Notes",
-      "terms": "This is a quote, not an invoice. The quote is valid until {date}."
+      "terms": "This is a quote, not an invoice. The quote is valid until {date}.",
+      "vatBreakdown": "VAT breakdown"
     },
     "approval": {
       "title": "Approve quote",

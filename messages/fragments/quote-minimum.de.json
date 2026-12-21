@@ -1,0 +1,42 @@
+{
+  "quotes": {
+    "lines": {
+      "discountPercent": "Rabatt %",
+      "discountAmount": "Rabatt"
+    },
+    "form": {
+      "currency": "Währung",
+      "exchangeRate": "Kurs zu NOK",
+      "exchangeRateHint": "Der Kurs wird im Angebot gespeichert und für die NOK-Umrechnung verwendet.",
+      "discountPercent": "Dokumentrabatt %",
+      "discountAmount": "Dokumentrabatt",
+      "discountHint": "Der Rabatt wird vor der MwSt. abgezogen und anteilig auf die Positionen verteilt."
+    },
+    "detail": {
+      "currency": "Währung",
+      "exchangeRate": "Kurs zu NOK",
+      "discountTotal": "Rabatt",
+      "totalNok": "Gesamt in NOK",
+      "vatBreakdown": "MwSt.-Aufschlüsselung",
+      "taxableAmount": "Bemessungsgrundlage",
+      "vatAmount": "MwSt.",
+      "accepted": "Angenommen",
+      "acceptedBy": "Angenommen von",
+      "acceptedComment": "Kommentar",
+      "rejected": "Abgelehnt",
+      "rejectedBy": "Abgelehnt von",
+      "newVersion": "Neue Version",
+      "revising": "Neue Version wird erstellt …",
+      "pdf": "PDF",
+      "createOrder": "Verkaufsauftrag erstellen",
+      "snapshot": "Lesbarer Schnappschuss",
+      "priceBookMode": "Bei gleicher Position",
+      "priceBookModeSkip": "Manuelle Position behalten",
+      "priceBookModeOverwrite": "Aus Preisbuch überschreiben",
+      "priceBookModeAppend": "Als neue Position hinzufügen"
+    },
+    "print": {
+      "vatBreakdown": "MwSt.-Aufschlüsselung"
+    }
+  }
+}

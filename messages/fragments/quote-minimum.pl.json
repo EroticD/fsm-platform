@@ -1,0 +1,42 @@
+{
+  "quotes": {
+    "lines": {
+      "discountPercent": "Rabat %",
+      "discountAmount": "Rabat"
+    },
+    "form": {
+      "currency": "Waluta",
+      "exchangeRate": "Kurs do NOK",
+      "exchangeRateHint": "Kurs jest zapisywany w ofercie i używany do przeliczenia na NOK.",
+      "discountPercent": "Rabat dokumentu %",
+      "discountAmount": "Rabat dokumentu",
+      "discountHint": "Rabat jest odejmowany przed VAT i rozdzielany proporcjonalnie na pozycje."
+    },
+    "detail": {
+      "currency": "Waluta",
+      "exchangeRate": "Kurs do NOK",
+      "discountTotal": "Rabat",
+      "totalNok": "Razem w NOK",
+      "vatBreakdown": "Specyfikacja VAT",
+      "taxableAmount": "Podstawa",
+      "vatAmount": "VAT",
+      "accepted": "Zaakceptowana",
+      "acceptedBy": "Zaakceptowana przez",
+      "acceptedComment": "Komentarz",
+      "rejected": "Odrzucona",
+      "rejectedBy": "Odrzucona przez",
+      "newVersion": "Nowa wersja",
+      "revising": "Tworzenie nowej wersji …",
+      "pdf": "PDF",
+      "createOrder": "Utwórz zamówienie sprzedaży",
+      "snapshot": "Czytelny zrzut",
+      "priceBookMode": "Dla pasujących pozycji",
+      "priceBookModeSkip": "Zachowaj ręczną pozycję",
+      "priceBookModeOverwrite": "Nadpisz z cennika",
+      "priceBookModeAppend": "Dodaj jako nową pozycję"
+    },
+    "print": {
+      "vatBreakdown": "Specyfikacja VAT"
+    }
+  }
+}

@@ -10,13 +10,17 @@ import {
   markOverdueInvoices,
   registerCreditNote,
   registerPayment,
+  reversePayment,
   sendInvoice,
   updateBillingSettings,
   updateInvoice,
+  updateRefundStatus,
   type InvoiceInput,
 } from "@/server/invoices";
 import { createInvoicePaymentLink } from "@/server/payments";
 import { syncInvoiceToAccounting } from "@/server/accounting";
+import { runDunningSweep } from "@/server/dunning";
+import { saveCurrency, saveTaxRate } from "@/server/billing-config";
 
 function linesFrom(formData: FormData): unknown {
   const raw = formData.get("lines");
@@ -42,11 +46,16 @@ function inputFrom(formData: FormData): InvoiceInput {
     workOrderId: formData.get("workOrderId"),
     reportId: formData.get("reportId"),
     quoteId: formData.get("quoteId"),
+    salesOrderId: formData.get("salesOrderId"),
     departmentId: formData.get("departmentId"),
     issueDate: formData.get("issueDate"),
     dueDate: formData.get("dueDate"),
     notes: formData.get("notes"),
     vatRate: formData.get("vatRate"),
+    currency: formData.get("currency"),
+    exchangeRate: formData.get("exchangeRate"),
+    discountPercent: formData.get("discountPercent"),
+    discountAmount: formData.get("discountAmount"),
     lines: linesFrom(formData),
   };
 }
@@ -152,6 +161,10 @@ export async function registerCreditNoteAction(formData: FormData) {
     amount: formData.get("amount"),
     reason: formData.get("reason"),
     issuedAt: formData.get("issuedAt"),
+    idempotencyKey: formData.get("idempotencyKey") || randomUUID(),
+    refundMethod: formData.get("refundMethod"),
+    refundReference: formData.get("refundReference"),
+    refundNote: formData.get("refundNote"),
   });
   if (!result.ok) {
     redirect(`/faktura/${encodeURIComponent(invoiceId)}?error=${encodeURIComponent(resultCode(result))}`);
@@ -159,6 +172,51 @@ export async function registerCreditNoteAction(formData: FormData) {
   revalidatePath("/faktura");
   revalidatePath(`/faktura/${invoiceId}`);
   redirect(`/faktura/${encodeURIComponent(invoiceId)}?credit=1`);
+}
+
+export async function reversePaymentAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/api/auth/signin");
+  const invoiceId = String(formData.get("invoiceId") ?? formData.get("id") ?? "");
+  const paymentId = String(formData.get("paymentId") ?? "");
+  const result = await reversePayment(user, paymentId, {
+    reason: formData.get("reason"),
+  });
+  if (!result.ok) {
+    redirect(`/faktura/${encodeURIComponent(invoiceId)}?error=${encodeURIComponent(resultCode(result))}`);
+  }
+  revalidatePath("/faktura");
+  revalidatePath(`/faktura/${invoiceId}`);
+  redirect(`/faktura/${encodeURIComponent(invoiceId)}?reversed=1`);
+}
+
+export async function updateRefundAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/api/auth/signin");
+  const invoiceId = String(formData.get("invoiceId") ?? "");
+  const refundId = String(formData.get("refundId") ?? "");
+  const result = await updateRefundStatus(user, refundId, {
+    status: formData.get("status"),
+    method: formData.get("method"),
+    reference: formData.get("reference"),
+    note: formData.get("note"),
+    paidAt: formData.get("paidAt"),
+  });
+  if (!result.ok) {
+    redirect(`/faktura/${encodeURIComponent(invoiceId)}?error=${encodeURIComponent(resultCode(result))}`);
+  }
+  revalidatePath("/faktura");
+  revalidatePath(`/faktura/${invoiceId}`);
+  redirect(`/faktura/${encodeURIComponent(invoiceId)}?refund=1`);
+}
+
+export async function runDunningAction() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/api/auth/signin");
+  if (user.role !== "ADMIN" || !hasPermission(user, "settings.manage")) redirect("/");
+  const result = await runDunningSweep();
+  revalidatePath("/faktura");
+  redirect(`/faktura?dunning=${result.reminders + result.collectionNotices}`);
 }
 
 export async function markOverdueAction() {
@@ -180,10 +238,60 @@ export async function updateBillingSettingsAction(formData: FormData) {
     approvalTokenTtlHours: formData.get("approvalTokenTtlHours"),
     invoicePrefix: formData.get("invoicePrefix"),
     creditNotePrefix: formData.get("creditNotePrefix"),
+    dunningEnabled: formData.get("dunningEnabled"),
+    firstReminderDays: formData.get("firstReminderDays"),
+    secondReminderDays: formData.get("secondReminderDays"),
+    collectionNoticeDays: formData.get("collectionNoticeDays"),
+    reminderFee: formData.get("reminderFee"),
+    lateInterestRate: formData.get("lateInterestRate"),
   });
   if (!result.ok) {
     redirect(`/faktura/innstillinger?error=${encodeURIComponent(resultCode(result))}`);
   }
   revalidatePath("/faktura/innstillinger");
   redirect("/faktura/innstillinger?saved=1");
+}
+
+export async function saveTaxRateAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/api/auth/signin");
+  if (user.role !== "ADMIN" || !hasPermission(user, "settings.manage")) redirect("/faktura");
+  const result = await saveTaxRate(user, {
+    id: formData.get("id") || undefined,
+    code: formData.get("code"),
+    name: formData.get("name"),
+    rate: formData.get("rate"),
+    countryCode: formData.get("countryCode"),
+    vatCode: formData.get("vatCode"),
+    vatReturnCode: formData.get("vatReturnCode"),
+    externalCode: formData.get("externalCode"),
+    isDefault: formData.get("isDefault") === "on" || formData.get("isDefault") === "true",
+    active: formData.get("active") === "on" || formData.get("active") === "true",
+    sortOrder: formData.get("sortOrder"),
+  });
+  if (!result.ok) {
+    redirect(`/faktura/innstillinger?error=${encodeURIComponent(resultCode(result))}#tax-rates`);
+  }
+  revalidatePath("/faktura/innstillinger");
+  redirect("/faktura/innstillinger?taxSaved=1#tax-rates");
+}
+
+export async function saveCurrencyAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/api/auth/signin");
+  if (user.role !== "ADMIN" || !hasPermission(user, "settings.manage")) redirect("/faktura");
+  const result = await saveCurrency(user, {
+    code: formData.get("code"),
+    name: formData.get("name"),
+    symbol: formData.get("symbol"),
+    decimals: formData.get("decimals"),
+    active: formData.get("active") === "on" || formData.get("active") === "true",
+    sortOrder: formData.get("sortOrder"),
+    exchangeRateToNok: formData.get("exchangeRateToNok"),
+  });
+  if (!result.ok) {
+    redirect(`/faktura/innstillinger?error=${encodeURIComponent(resultCode(result))}#currencies`);
+  }
+  revalidatePath("/faktura/innstillinger");
+  redirect("/faktura/innstillinger?currencySaved=1#currencies");
 }

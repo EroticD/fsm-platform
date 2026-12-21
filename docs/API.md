@@ -63,6 +63,7 @@ enn `GET`/`HEAD` – selv om eieren har rettigheten.
 | `documents:read` | Dokumenter |
 | `quotes:read` / `quotes:write` | Tilbud og sending (modulen `quotes`) |
 | `orders:read` / `orders:write` | Innmeldte ordrer fra andre systemer |
+| `invoices:read` / `invoices:write` | Fakturaer og betalingsregistrering (modulen `invoicing`) |
 | `inventory:read` / `inventory:write` | Lager, beholdning og reservasjoner (modulen `inventory`) |
 
 Nøkler opprettet før scopes ble innført har tom liste og regnes som «alle
@@ -103,6 +104,8 @@ endepunkt krever:
 | `GET /orders`, `GET /orders/{id}` | `workorders.view` + oppdraget i brukerens omfang |
 | `POST /orders` | `workorders.create` + kunden i brukerens avdeling |
 | `PATCH /orders/{id}` | `workorders.update` (kansellering krever `workorders.edit`) |
+| `GET /invoices`, `GET /invoices/{id}` | `customers.view`, `customers.manage` eller `workorders.view` |
+| `POST /invoices/{id}/payments` | `customers.manage` |
 | `GET /inventory/items`, `/{id}`, `/locations`, `/stock` | `equipment.view` |
 | `POST /inventory/reservations`, `.../release`, `.../consume` | `workorders.update` eller `equipment.manage` |
 
@@ -233,6 +236,9 @@ avdelings- eller kundeomfanget, slik at API-et ikke røper at det finnes.
 | `GET` | `/quotes/{id}` | `quotes:read` | Tilbud med linjer og versjoner |
 | `PATCH` | `/quotes/{id}` | `quotes:write` | Oppdatere kladd |
 | `POST` | `/quotes/{id}/send` | `quotes:write` | Sende tilbud til kunden |
+| `GET` | `/invoices` | `invoices:read` | Fakturaliste med filtre og paginering |
+| `GET` | `/invoices/{id}` | `invoices:read` | Faktura med linjer og betalinger |
+| `POST` | `/invoices/{id}/payments` | `invoices:write` | Registrere betaling med idempotens |
 | `GET` | `/orders` | `orders:read` | Innmeldte ordrer |
 | `POST` | `/orders` | `orders:write` | Idempotent innmelding av ordre |
 | `GET` | `/orders/{id}` | `orders:read` | Ordre med payload og oppdrag |
@@ -1106,6 +1112,100 @@ en ny ressurs, så svaret er `200` – ikke `201`.
 
 ```json
 { "data": { "id": "cm_quote", "status": "SENT", "version": 1 } }
+```
+
+---
+
+## Faktura
+
+Fakturaendepunktene er begrenset til lesing, status og betalingsregistrering.
+De krever modulen `invoicing`; er den av, svarer de `404`. Beløp returneres som
+desimalstrenger og kan være `null` når feltnivå-RBAC maskerer dem. Fakturaer
+utenfor brukerens avdelings- eller kundeomfang gir `404`. EHF XML eksporteres
+via de interne rutene `/api/faktura/{id}/ehf` og
+`/api/faktura/credit-notes/{id}/ehf` med vanlig øktinnlogging.
+
+### `GET /invoices`
+
+| Parameter | Type | Beskrivelse |
+| --- | --- | --- |
+| `page` | heltall | Side, standard 1 |
+| `limit` | heltall | Rader per side, maks 100 |
+| `status` | streng | `DRAFT`, `SENT`, `PARTIALLY_PAID`, `PAID`, `OVERDUE` eller `CREDITED` |
+| `customerId` | streng | Filtrer på kunde |
+| `q` | streng | Søk i fakturanummer, kundenavn, oppdragstittel og linjebeskrivelse |
+| `overdue` | streng | `1` eller `true` for bare forfalte fakturaer |
+| `from` | dato | Utstedelsesdato fra og med (`YYYY-MM-DD`) |
+| `to` | dato | Utstedelsesdato til og med (`YYYY-MM-DD`) |
+
+```bash
+curl -s "$FSM_BASE_URL/api/v1/invoices?status=SENT&limit=25" \
+  -H "Authorization: Bearer $FSM_API_KEY"
+```
+
+### `GET /invoices/{id}`
+
+Returnerer fakturaen med linjer, betalinger og kreditnotaer. Maskerte
+beløpsfelt er `null` og listes i `redactedFields`.
+
+```json
+{
+  "data": {
+    "id": "cm_invoice",
+    "invoiceNumber": "F-2026-0001",
+    "status": "SENT",
+    "currency": "NOK",
+    "subtotal": "1000.00",
+    "vatTotal": "250.00",
+    "total": "1250.00",
+    "outstanding": "1250.00",
+    "issueDate": "2026-03-01",
+    "dueDate": "2026-03-15",
+    "lines": [
+      {
+        "description": "Arbeid",
+        "quantity": "1.00",
+        "unit": "time",
+        "unitPrice": "1000.00",
+        "vatRate": "25.00",
+        "lineTotal": "1000.00",
+        "lineVat": "250.00"
+      }
+    ]
+  }
+}
+```
+
+### `POST /invoices/{id}/payments`
+
+Registrerer en manuell betaling. `idempotencyKey` i body eller headeren
+`Idempotency-Key` er påkrevd. En ny betaling gir `201 Created` med
+`Location: /api/v1/invoices/{id}`. Gjentatt kall med samme nøkkel på samme
+faktura gir `200` med `Idempotent-Replay: true` og samme betalingsrad, aldri et
+dobbeltbeløp. Ukjent felt og klientberegnede totaler avvises med `400`.
+
+```bash
+curl -s -X POST "$FSM_BASE_URL/api/v1/invoices/cm_invoice/payments" \
+  -H "Authorization: Bearer $FSM_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: pay-2026-03-10-1" \
+  -d '{
+    "amount": "500",
+    "paidAt": "2026-03-10",
+    "method": "BANK_TRANSFER",
+    "reference": "OCR"
+  }'
+```
+
+```json
+{
+  "data": {
+    "paymentId": "cm_payment",
+    "invoiceId": "cm_invoice",
+    "duplicate": false,
+    "status": "PARTIALLY_PAID"
+  }
+}
 ```
 
 ---

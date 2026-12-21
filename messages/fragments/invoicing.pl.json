@@ -110,7 +110,6 @@
       "paid": "Zapłacono",
       "credited": "Skorygowano",
       "outstanding": "Do zapłaty",
-      "status": "Status",
       "edit": "Edytuj szkic",
       "send": "Wyślij fakturę",
       "sending": "Wysyłanie …",
@@ -137,7 +136,6 @@
       "back": "Wróć",
       "print": "Drukuj",
       "document": "Faktura",
-      "companyFallback": "Moja firma",
       "paymentTitle": "Płatność",
       "paymentHint": "Płatność odbywa się przelewem bankowym z {reference} jako tytułem. Jeśli faktura ma link do płatności, można zapłacić także kartą lub przez Vipps."
     },

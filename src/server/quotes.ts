@@ -17,12 +17,19 @@ import {
   MAX_QUANTITY,
   MAX_UNIT_PRICE,
   calculateDocument,
+  normalizeDiscountAmount,
+  normalizeDiscountPercent,
+  normalizeExchangeRate,
   normalizeVatRate,
   parseMoney,
+  roundMoney,
   type RawLine,
+  type VatBreakdownEntry,
 } from "@/lib/billing";
 import { assertModule } from "./modules";
 import { enqueueQuoteSentEmail } from "./email-outbox";
+import { ensureBillingDefaults } from "./billing-config";
+import { vatBreakdownFromLines } from "@/lib/quote-utils";
 import { loadPriceBookForQuote } from "./price-books";
 import {
   can,
@@ -64,6 +71,10 @@ export type QuoteLineInput = {
   unit?: unknown;
   unitPrice?: unknown;
   vatRate?: unknown;
+  discountPercent?: unknown;
+  discountAmount?: unknown;
+  taxRateId?: unknown;
+  priceBookItemId?: unknown;
 };
 
 export type QuoteInput = {
@@ -78,7 +89,84 @@ export type QuoteInput = {
   validUntil?: unknown;
   notes?: unknown;
   vatRate?: unknown;
+  taxRateId?: unknown;
+  currency?: unknown;
+  exchangeRate?: unknown;
+  discountPercent?: unknown;
+  discountAmount?: unknown;
   lines?: unknown;
+};
+
+export type QuoteSnapshotLine = {
+  description: string;
+  quantity: string;
+  unit: string;
+  unitPrice: string;
+  vatRate: string;
+  discountPercent: string;
+  discountAmount: string;
+  taxRateId: string | null;
+  taxRateCode: string | null;
+  taxRateName: string | null;
+  vatCode: string | null;
+  lineTotal: string;
+  lineVat: string;
+  priceBookItemId?: string | null;
+};
+
+export type QuoteSnapshot = {
+  quoteId?: string;
+  quoteNumber: string | null;
+  title: string;
+  status: QuoteStatus;
+  version: number;
+  seller: Record<string, unknown> | null;
+  customer: Record<string, unknown> | null;
+  customerName: string | null;
+  contact: Record<string, unknown> | null;
+  workOrder?: Record<string, unknown> | null;
+  contract?: Record<string, unknown> | null;
+  product?: Record<string, unknown> | null;
+  department?: { id: string; name: string } | null;
+  currency: string;
+  exchangeRate: string;
+  discountPercent: string;
+  discountAmount: string;
+  discountTotal: string;
+  vatRate: string;
+  subtotal: string;
+  vatTotal: string;
+  total: string;
+  totalNok: string;
+  vatBreakdown: VatBreakdownEntry[];
+  validUntil: string | null;
+  notes: string | null;
+  terms: { validUntil: string | null; notes: string | null; invoiceFooter?: string | null };
+  lines: QuoteSnapshotLine[];
+  acceptedBy?: string | null;
+  acceptedComment?: string | null;
+  acceptedAt?: string | null;
+  rejectedBy?: string | null;
+  rejectedReason?: string | null;
+  rejectedAt?: string | null;
+};
+
+export type QuoteVersionSummary = {
+  id: string;
+  version: number;
+  status: QuoteStatus;
+  title: string;
+  subtotal: Prisma.Decimal;
+  vatTotal: Prisma.Decimal;
+  total: Prisma.Decimal;
+  vatRate: Prisma.Decimal;
+  validUntil: Date | null;
+  notes: string | null;
+  createdById: string | null;
+  createdByName: string | null;
+  createdAt: Date;
+  snapshotJson: string | null;
+  snapshot: QuoteSnapshot | null;
 };
 
 export type QuoteListItem = {
@@ -87,13 +175,57 @@ export type QuoteListItem = {
   title: string;
   status: QuoteStatus;
   version: number;
+  currency: string;
+  exchangeRate: Prisma.Decimal;
+  subtotal: Prisma.Decimal;
+  discountPercent: Prisma.Decimal;
+  discountAmount: Prisma.Decimal;
+  discountTotal: Prisma.Decimal;
+  vatTotal: Prisma.Decimal;
   total: Prisma.Decimal;
+  vatRate: Prisma.Decimal;
+  totalNok: string;
   validUntil: Date | null;
   updatedAt: Date;
   customer: { id: string; name: string } | null;
+  versions: QuoteVersionSummary[];
 };
 
 export type QuoteDetail = NonNullable<Awaited<ReturnType<typeof getQuote>> extends ServiceResult<infer T> ? T : never>;
+
+/**
+ * Utløp er en avledet tilstand for sendte tilbud. Beregningen brukes både ved
+ * lesing og før godkjenning/avvisning, slik at UI, API og portalen alltid er
+ * enige om at et tilbud med passert gyldighet er `EXPIRED`.
+ */
+export function effectiveQuoteStatus(
+  status: QuoteStatus,
+  validUntil: Date | null,
+  now = todayUtc(),
+): QuoteStatus {
+  if (status === "SENT" && validUntil && validUntil.getTime() < now.getTime()) {
+    return "EXPIRED";
+  }
+  return status;
+}
+
+export { vatBreakdownFromLines } from "@/lib/quote-utils";
+
+export function parseQuoteSnapshot(value: unknown): QuoteSnapshot | null {
+  if (typeof value !== "string" || !value.trim()) {
+    return typeof value === "object" && value !== null
+      ? (value as QuoteSnapshot)
+      : null;
+  }
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return parsed && typeof parsed === "object"
+      ? (parsed as QuoteSnapshot)
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 function id(value: unknown): string {
   return cleanText(value, { maxLength: LIMITS.line });
@@ -188,15 +320,197 @@ async function getSettings() {
   });
 }
 
+type LoadedTaxRate = {
+  id: string;
+  code: string;
+  name: string;
+  rate: Prisma.Decimal;
+  vatCode: string;
+};
+
+type LoadedCurrency = {
+  code: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  exchangeRateToNok: Prisma.Decimal;
+};
+
+/**
+ * Henter aktive MVA-satser fra `TaxRate`. Standardradene opprettes idempotent
+ * dersom tabellen er tom, slik at nye installasjoner får de norske satsene.
+ * Feiler oppslaget (f.eks. i enhetstester uten full Prisma-mock) faller vi
+ * tilbake til tom liste og lar dokumentets `vatRate` gjelde.
+ */
+async function loadActiveTaxRates(): Promise<LoadedTaxRate[]> {
+  try {
+    if (!prisma.taxRate || typeof prisma.taxRate.findMany !== "function") {
+      return [];
+    }
+    let rows = await prisma.taxRate.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
+    });
+    if (rows.length === 0) {
+      try {
+        await ensureBillingDefaults();
+        rows = await prisma.taxRate.findMany({
+          where: { active: true },
+          orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
+        });
+      } catch {
+        return [];
+      }
+    }
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      rate: new Prisma.Decimal(row.rate),
+      vatCode: row.vatCode,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function loadActiveCurrencies(): Promise<LoadedCurrency[]> {
+  try {
+    if (!prisma.currency || typeof prisma.currency.findMany !== "function") {
+      return [];
+    }
+    let rows = await prisma.currency.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
+    });
+    if (rows.length === 0) {
+      try {
+        await ensureBillingDefaults();
+        rows = await prisma.currency.findMany({
+          where: { active: true },
+          orderBy: [{ sortOrder: "asc" }, { code: "asc" }],
+        });
+      } catch {
+        return [];
+      }
+    }
+    return rows.map((row) => ({
+      code: row.code,
+      name: row.name,
+      symbol: row.symbol,
+      decimals: row.decimals,
+      exchangeRateToNok: new Prisma.Decimal(row.exchangeRateToNok),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+/** Valg til skjemaene for nytt/rediger-tilbud. */
+export async function getQuoteBillingOptions(): Promise<{
+  taxRates: Array<{ id: string; code: string; name: string; rate: string; vatCode: string }>;
+  currencies: Array<{
+    code: string;
+    name: string;
+    symbol: string;
+    decimals: number;
+    exchangeRateToNok: string;
+  }>;
+}> {
+  const [taxRates, currencies] = await Promise.all([
+    loadActiveTaxRates(),
+    loadActiveCurrencies(),
+  ]);
+  return {
+    taxRates: taxRates.map((rate) => ({
+      id: rate.id,
+      code: rate.code,
+      name: rate.name,
+      rate: rate.rate.toFixed(2),
+      vatCode: rate.vatCode,
+    })),
+    currencies: currencies.map((currency) => ({
+      code: currency.code,
+      name: currency.name,
+      symbol: currency.symbol,
+      decimals: currency.decimals,
+      exchangeRateToNok: currency.exchangeRateToNok.toFixed(8),
+    })),
+  };
+}
+
 type NormalizedLine = {
   description: string;
   quantity: Prisma.Decimal;
   unit: string;
   unitPrice: Prisma.Decimal;
   vatRate: Prisma.Decimal;
+  discountPercent: Prisma.Decimal;
+  discountAmount: Prisma.Decimal;
+  taxRateId: string | null;
+  priceBookItemId: string | null;
+  vatCode: string | null;
 };
 
-function normalizeLines(raw: unknown, fallbackVatRate: unknown): NormalizedLine[] | null {
+function resolveFallbackVatRate(
+  input: QuoteInput,
+  settingsVatRate: unknown,
+  taxRates: LoadedTaxRate[],
+): Prisma.Decimal | null {
+  const requestedTaxRateId = optionalId(input.taxRateId);
+  if (requestedTaxRateId) {
+    const match = taxRates.find((rate) => rate.id === requestedTaxRateId);
+    if (!match && taxRates.length > 0) return null;
+    if (match) return new Prisma.Decimal(normalizeVatRate(match.rate, Number(normalizeVatRate(settingsVatRate))));
+  }
+  return new Prisma.Decimal(
+    normalizeVatRate(input.vatRate, Number(normalizeVatRate(settingsVatRate))),
+  );
+}
+
+async function resolveDocumentCurrency(
+  input: QuoteInput,
+  fallback?: { currency: string; exchangeRate: Prisma.Decimal },
+): Promise<{ currency: string; exchangeRate: Prisma.Decimal } | { error: "invalid" }> {
+  const currencies = await loadActiveCurrencies();
+  const raw =
+    input.currency === undefined || input.currency === null || String(input.currency).trim() === ""
+      ? (fallback?.currency ?? "NOK")
+      : String(input.currency).trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(raw)) return { error: "invalid" };
+  const config = currencies.find((currency) => currency.code === raw);
+  if (raw !== "NOK" && currencies.length > 0 && !config) {
+    return { error: "invalid" };
+  }
+
+  if (raw === "NOK") {
+    return { currency: raw, exchangeRate: new Prisma.Decimal(1) };
+  }
+
+  const hasExplicitRate =
+    input.exchangeRate !== undefined &&
+    input.exchangeRate !== null &&
+    String(input.exchangeRate).trim() !== "";
+  if (hasExplicitRate) {
+    return {
+      currency: raw,
+      exchangeRate: normalizeExchangeRate(input.exchangeRate),
+    };
+  }
+  if (fallback && fallback.currency === raw) {
+    return { currency: raw, exchangeRate: normalizeExchangeRate(fallback.exchangeRate) };
+  }
+  if (config) {
+    return { currency: raw, exchangeRate: normalizeExchangeRate(config.exchangeRateToNok) };
+  }
+  return { currency: raw, exchangeRate: new Prisma.Decimal(1) };
+}
+
+function normalizeLines(
+  raw: unknown,
+  fallbackVatRate: unknown,
+  taxRates: LoadedTaxRate[],
+): NormalizedLine[] | null {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_LINES) return null;
   const result: NormalizedLine[] = [];
   for (const entry of raw) {
@@ -208,13 +522,47 @@ function normalizeLines(raw: unknown, fallbackVatRate: unknown): NormalizedLine[
     if (!description || !quantity || !unitPrice) return null;
     if (quantity.lte(0) || quantity.gt(MAX_QUANTITY)) return null;
     if (unitPrice.lt(0) || unitPrice.gt(MAX_UNIT_PRICE)) return null;
-    const vatRate = new Prisma.Decimal(normalizeVatRate(line.vatRate, Number(normalizeVatRate(fallbackVatRate))));
+
+    const requestedTaxRateId = optionalId(line.taxRateId);
+    const matchedTaxRate = requestedTaxRateId
+      ? taxRates.find((rate) => rate.id === requestedTaxRateId) ?? null
+      : null;
+    if (requestedTaxRateId && !matchedTaxRate && taxRates.length > 0) return null;
+
+    const fallback = new Prisma.Decimal(
+      normalizeVatRate(fallbackVatRate, Number(normalizeVatRate(fallbackVatRate))),
+    );
+    let vatRate: Prisma.Decimal;
+    let taxRateId: string | null = matchedTaxRate?.id ?? null;
+    let vatCode: string | null = matchedTaxRate?.vatCode ?? null;
+    if (matchedTaxRate) {
+      vatRate = new Prisma.Decimal(
+        normalizeVatRate(matchedTaxRate.rate, Number(fallback)),
+      );
+    } else if (requestedTaxRateId) {
+      vatRate = new Prisma.Decimal(normalizeVatRate(line.vatRate, Number(fallback)));
+      taxRateId = requestedTaxRateId;
+    } else {
+      vatRate = new Prisma.Decimal(normalizeVatRate(line.vatRate, Number(fallback)));
+      // Knytt linjen til en aktiv sats med samme prosent når den finnes.
+      const byRate = taxRates.find((rate) => rate.rate.eq(vatRate));
+      if (byRate) {
+        taxRateId = byRate.id;
+        vatCode = byRate.vatCode;
+      }
+    }
+
     result.push({
       description,
       quantity,
       unit: cleanText(line.unit, { maxLength: LIMITS.short }) || "stk",
       unitPrice,
       vatRate,
+      discountPercent: normalizeDiscountPercent(line.discountPercent),
+      discountAmount: normalizeDiscountAmount(line.discountAmount),
+      taxRateId,
+      priceBookItemId: optionalId(line.priceBookItemId),
+      vatCode,
     });
   }
   return result;
@@ -227,6 +575,10 @@ function toRawLines(lines: NormalizedLine[]): RawLine[] {
     unit: line.unit,
     unitPrice: line.unitPrice,
     vatRate: line.vatRate,
+    discountPercent: line.discountPercent,
+    discountAmount: line.discountAmount,
+    taxRateId: line.taxRateId,
+    vatCode: line.vatCode,
   }));
 }
 
@@ -276,13 +628,20 @@ async function resolveLinks(
     }
   | { error: "invalid" | "not_found" }
 > {
+  const admin = isAdminActor(actor);
+  const actorDepartmentId = actor.departmentId;
+  if (!admin && !actorDepartmentId) return { error: "invalid" };
   const customerId = optionalId(input.customerId);
   let customerName = cleanText(input.customerName, { maxLength: LIMITS.title }) || null;
   let customerDepartmentId: string | null = null;
 
   if (customerId) {
     const customer = await prisma.customer.findFirst({
-      where: { id: customerId, deletedAt: null },
+      where: {
+        id: customerId,
+        deletedAt: null,
+        ...(admin ? {} : { departmentId: actorDepartmentId }),
+      },
       select: { id: true, name: true, departmentId: true },
     });
     if (!customer) return { error: "not_found" };
@@ -295,7 +654,11 @@ async function resolveLinks(
   let workOrderContactId: string | null = null;
   if (workOrderId) {
     const workOrder = await prisma.workOrder.findFirst({
-      where: { id: workOrderId, deletedAt: null },
+      where: {
+        id: workOrderId,
+        deletedAt: null,
+        ...(admin ? {} : { departmentId: actorDepartmentId ?? "__none__" }),
+      },
       select: { id: true, customerId: true, contactId: true },
     });
     if (!workOrder) return { error: "not_found" };
@@ -310,7 +673,11 @@ async function resolveLinks(
   }
   if (!customerName && resolvedCustomerId) {
     const customer = await prisma.customer.findFirst({
-      where: { id: resolvedCustomerId, deletedAt: null },
+      where: {
+        id: resolvedCustomerId,
+        deletedAt: null,
+        ...(admin ? {} : { departmentId: actorDepartmentId }),
+      },
       select: { name: true, departmentId: true },
     });
     if (!customer) return { error: "not_found" };
@@ -323,7 +690,11 @@ async function resolveLinks(
   if (contactId) {
     if (!resolvedCustomerId) return { error: "invalid" };
     const contact = await prisma.contact.findFirst({
-      where: { id: contactId, customerId: resolvedCustomerId },
+      where: {
+        id: contactId,
+        customerId: resolvedCustomerId,
+        ...(admin ? {} : { customer: { departmentId: actorDepartmentId, deletedAt: null } }),
+      },
       select: { id: true },
     });
     if (!contact) return { error: "invalid" };
@@ -333,7 +704,11 @@ async function resolveLinks(
   if (contractId) {
     if (!resolvedCustomerId) return { error: "invalid" };
     const contract = await prisma.contract.findFirst({
-      where: { id: contractId, customerId: resolvedCustomerId },
+      where: {
+        id: contractId,
+        customerId: resolvedCustomerId,
+        ...(admin ? {} : { departmentId: actorDepartmentId ?? "__none__" }),
+      },
       select: { id: true },
     });
     if (!contract) return { error: "invalid" };
@@ -343,7 +718,13 @@ async function resolveLinks(
   if (productId) {
     if (!resolvedCustomerId) return { error: "invalid" };
     const product = await prisma.product.findFirst({
-      where: { id: productId, customerId: resolvedCustomerId },
+      where: {
+        id: productId,
+        customerId: resolvedCustomerId,
+        ...(admin
+          ? {}
+          : { customer: { departmentId: actorDepartmentId, deletedAt: null } }),
+      },
       select: { id: true },
     });
     if (!product) return { error: "invalid" };
@@ -372,21 +753,35 @@ async function writeLines(
   tx: Prisma.TransactionClient,
   quoteId: string,
   calculated: ReturnType<typeof calculateDocument>,
+  sources: NormalizedLine[] = [],
 ): Promise<void> {
   await tx.quoteLine.deleteMany({ where: { quoteId } });
   if (calculated.lines.length === 0) return;
-  await tx.quoteLine.createMany({
-    data: calculated.lines.map((line) => ({
+  const supportsPriceBookItem =
+    "priceBookItemId" in (Prisma.QuoteLineScalarFieldEnum as Record<string, string>);
+  const data = calculated.lines.map((line, index) => {
+    const source = sources[index];
+    const row: Record<string, unknown> = {
       quoteId,
       sortOrder: line.sortOrder,
       description: line.description,
       quantity: new Prisma.Decimal(line.quantity),
       unit: line.unit,
       unitPrice: new Prisma.Decimal(line.unitPrice),
+      discountPercent: new Prisma.Decimal(line.discountPercent),
+      discountAmount: new Prisma.Decimal(line.discountAmount),
       vatRate: new Prisma.Decimal(line.vatRate),
+      taxRateId: line.taxRateId,
       lineTotal: new Prisma.Decimal(line.lineTotal),
       lineVat: new Prisma.Decimal(line.lineVat),
-    })),
+    };
+    if (supportsPriceBookItem && source?.priceBookItemId) {
+      row.priceBookItemId = source.priceBookItemId;
+    }
+    return row;
+  });
+  await tx.quoteLine.createMany({
+    data: data as Prisma.QuoteLineCreateManyInput[],
   });
 }
 
@@ -401,9 +796,13 @@ export async function createQuote(
   const title = cleanText(input.title, { maxLength: LIMITS.title });
   if (!title) return fail("invalid");
   const settings = await getSettings();
-  const vatRate = normalizeVatRate(input.vatRate, Number(settings.vatRate));
-  const lines = normalizeLines(input.lines, vatRate);
+  const taxRates = await loadActiveTaxRates();
+  const vatRate = resolveFallbackVatRate(input, settings.vatRate, taxRates);
+  if (!vatRate) return fail("invalid");
+  const lines = normalizeLines(input.lines, vatRate, taxRates);
   if (!lines) return fail("invalid");
+  const currencyResult = await resolveDocumentCurrency(input);
+  if ("error" in currencyResult) return fail("invalid");
   const links = await resolveLinks(actor, input);
   if ("error" in links) return fail(links.error);
 
@@ -414,7 +813,14 @@ export async function createQuote(
     : addDaysUtc(todayUtc(), validityDays);
   if (!validUntil) return fail("invalid");
 
-  const calculated = calculateDocument(toRawLines(lines), vatRate);
+  const discountPercent = normalizeDiscountPercent(input.discountPercent);
+  const discountAmount = normalizeDiscountAmount(input.discountAmount);
+  const calculated = calculateDocument(toRawLines(lines), vatRate, {
+    discountPercent,
+    discountAmount,
+    currency: currencyResult.currency,
+    exchangeRate: currencyResult.exchangeRate,
+  });
   try {
     const created = await prisma.$transaction(async (tx) => {
       const quote = await tx.quote.create({
@@ -422,8 +828,12 @@ export async function createQuote(
           quoteNumber: generateQuoteNumber(),
           title,
           ...links,
-          currency: "NOK",
+          currency: currencyResult.currency,
+          exchangeRate: currencyResult.exchangeRate,
           subtotal: new Prisma.Decimal(calculated.subtotal),
+          discountPercent,
+          discountAmount: discountAmount,
+          discountTotal: new Prisma.Decimal(calculated.discountTotal),
           vatTotal: new Prisma.Decimal(calculated.vatTotal),
           total: new Prisma.Decimal(calculated.total),
           vatRate: new Prisma.Decimal(vatRate),
@@ -434,7 +844,7 @@ export async function createQuote(
         },
         select: { id: true, quoteNumber: true },
       });
-      await writeLines(tx, quote.id, calculated);
+      await writeLines(tx, quote.id, calculated, lines);
       await audit(tx, {
         entityType: "Quote",
         entityId: quote.id,
@@ -444,6 +854,9 @@ export async function createQuote(
           customerId: links.customerId,
           departmentId: links.departmentId,
           total: calculated.total,
+          currency: calculated.currency,
+          exchangeRate: calculated.exchangeRate,
+          discountTotal: calculated.discountTotal,
         },
       });
       return quote;
@@ -468,7 +881,15 @@ export async function updateQuote(
 
   const existing = await prisma.quote.findFirst({
     where: { id: cleanId, AND: [quoteScopeFor(actor)] },
-    select: { id: true, status: true, customerId: true },
+    select: {
+      id: true,
+      status: true,
+      customerId: true,
+      currency: true,
+      exchangeRate: true,
+      discountPercent: true,
+      discountAmount: true,
+    },
   });
   if (!existing) return fail("not_found");
   if (existing.status !== "DRAFT") return fail("conflict", { code: "quote.locked" satisfies ErrorCode });
@@ -476,9 +897,22 @@ export async function updateQuote(
   const title = cleanText(input.title, { maxLength: LIMITS.title });
   if (!title) return fail("invalid");
   const settings = await getSettings();
-  const vatRate = normalizeVatRate(input.vatRate, Number(settings.vatRate));
-  const lines = normalizeLines(input.lines, vatRate);
+  const taxRates = await loadActiveTaxRates();
+  const vatRate = resolveFallbackVatRate(input, settings.vatRate, taxRates);
+  if (!vatRate) return fail("invalid");
+  const lines = normalizeLines(input.lines, vatRate, taxRates);
   if (!lines) return fail("invalid");
+  const currencyResult = await resolveDocumentCurrency(
+    {
+      ...input,
+      currency: input.currency ?? existing.currency,
+    },
+    {
+      currency: existing.currency,
+      exchangeRate: new Prisma.Decimal(existing.exchangeRate),
+    },
+  );
+  if ("error" in currencyResult) return fail("invalid");
   const links = await resolveLinks(actor, {
     ...input,
     // Bevar kunden dersom skjemaet ikke sender den med.
@@ -493,14 +927,34 @@ export async function updateQuote(
     : addDaysUtc(todayUtc(), validityDays);
   if (!validUntil) return fail("invalid");
 
-  const calculated = calculateDocument(toRawLines(lines), vatRate);
+  const discountPercentInput =
+    input.discountPercent === undefined
+      ? existing.discountPercent
+      : input.discountPercent;
+  const discountAmountInput =
+    input.discountAmount === undefined
+      ? existing.discountAmount
+      : input.discountAmount;
+  const discountPercent = normalizeDiscountPercent(discountPercentInput);
+  const discountAmount = normalizeDiscountAmount(discountAmountInput);
+  const calculated = calculateDocument(toRawLines(lines), vatRate, {
+    discountPercent,
+    discountAmount,
+    currency: currencyResult.currency,
+    exchangeRate: currencyResult.exchangeRate,
+  });
   await prisma.$transaction(async (tx) => {
     const updated = await tx.quote.updateMany({
       where: { id: cleanId, status: "DRAFT" },
       data: {
         title,
         ...links,
+        currency: currencyResult.currency,
+        exchangeRate: currencyResult.exchangeRate,
         subtotal: new Prisma.Decimal(calculated.subtotal),
+        discountPercent,
+        discountAmount,
+        discountTotal: new Prisma.Decimal(calculated.discountTotal),
         vatTotal: new Prisma.Decimal(calculated.vatTotal),
         total: new Prisma.Decimal(calculated.total),
         vatRate: new Prisma.Decimal(vatRate),
@@ -509,13 +963,19 @@ export async function updateQuote(
       },
     });
     if (updated.count === 0) return;
-    await writeLines(tx, cleanId, calculated);
+    await writeLines(tx, cleanId, calculated, lines);
     await audit(tx, {
       entityType: "Quote",
       entityId: cleanId,
       action: `Oppdaterte tilbudet ${title}`,
       actor: toAuditActor(actor),
-      metadata: { total: calculated.total, vatRate },
+      metadata: {
+        total: calculated.total,
+        vatRate,
+        currency: calculated.currency,
+        exchangeRate: calculated.exchangeRate,
+        discountTotal: calculated.discountTotal,
+      },
     });
   });
   return ok({ id: cleanId });
@@ -524,6 +984,12 @@ export async function updateQuote(
 export type ApplyPriceBookInput = {
   priceBookId?: unknown;
   tier?: unknown;
+  /**
+   * Hva som skjer når en prisboklinje har samme beskrivelse som en eksisterende
+   * linje. `skip` (standard) bevarer manuelle linjer, `overwrite` oppdaterer
+   * dem eksplisitt, og `append` legger inn en ny linje ved siden av.
+   */
+  mode?: unknown;
 };
 
 /**
@@ -531,9 +997,10 @@ export type ApplyPriceBookInput = {
  *
  * Eksisterende linjer beholdes og regnes om med samme MVA-logikk som
  * `updateQuote`/`createQuote` via `calculateDocument` og `writeLines`. En linje
- * med samme beskrivelse oppdateres i stedet for å dupliseres, slik at samme
- * prisbok kan legges inn flere ganger uten å blåse opp tilbudet. Tilbudets
- * avdelingssperre og lås (bare DRAFT) gjelder som for andre tilbudsendringer.
+ * med samme beskrivelse overskrives ikke stille: standard er å hoppe over den
+ * og rapportere `skippedLines`, mens `mode: "overwrite"` må velges eksplisitt.
+ * Valget dokumenteres i revisjonsloggen. Tilbudets avdelingssperre og lås
+ * (bare DRAFT) gjelder som for andre tilbudsendringer.
  */
 export async function applyPriceBookToQuote(
   actor: ServiceActor,
@@ -544,6 +1011,7 @@ export async function applyPriceBookToQuote(
     quoteId: string;
     addedLines: number;
     updatedLines: number;
+    skippedLines: number;
     totalLines: number;
     total: string;
   }>
@@ -555,6 +1023,12 @@ export async function applyPriceBookToQuote(
   const cleanId = id(quoteId);
   if (!cleanId) return fail("not_found");
 
+  const modeRaw = cleanText(input.mode, { maxLength: LIMITS.short }).toLowerCase() || "skip";
+  if (!["skip", "overwrite", "append"].includes(modeRaw)) {
+    return fail("invalid");
+  }
+  const mode = modeRaw as "skip" | "overwrite" | "append";
+
   const existing = await prisma.quote.findFirst({
     where: { id: cleanId, AND: [quoteScopeFor(actor)] },
     select: {
@@ -562,7 +1036,10 @@ export async function applyPriceBookToQuote(
       status: true,
       title: true,
       currency: true,
+      exchangeRate: true,
       vatRate: true,
+      discountPercent: true,
+      discountAmount: true,
       lines: { orderBy: { sortOrder: "asc" } },
     },
   });
@@ -583,19 +1060,34 @@ export async function applyPriceBookToQuote(
     return fail("conflict", { code: "pricebook.currency" satisfies ErrorCode });
   }
 
+  const taxRates = await loadActiveTaxRates();
   const fallbackVatRate = new Prisma.Decimal(
     normalizeVatRate(existing.vatRate),
   );
+  const fallbackTaxRate =
+    taxRates.find((rate) => rate.rate.eq(fallbackVatRate)) ?? null;
   const lines: NormalizedLine[] = existing.lines.map((line) => ({
     description: line.description,
     quantity: new Prisma.Decimal(line.quantity),
     unit: line.unit,
     unitPrice: new Prisma.Decimal(line.unitPrice),
     vatRate: new Prisma.Decimal(line.vatRate),
+    discountPercent: normalizeDiscountPercent(
+      (line as { discountPercent?: unknown }).discountPercent,
+    ),
+    discountAmount: normalizeDiscountAmount(
+      (line as { discountAmount?: unknown }).discountAmount,
+    ),
+    taxRateId: (line as { taxRateId?: string | null }).taxRateId ?? null,
+    priceBookItemId:
+      (line as { priceBookItemId?: string | null }).priceBookItemId ?? null,
+    vatCode: null,
   }));
 
   let addedLines = 0;
   let updatedLines = 0;
+  let skippedLines = 0;
+  const skippedDescriptions: string[] = [];
   for (const item of items) {
     const label = cleanText(item.label, { maxLength: LIMITS.title });
     if (!label) continue;
@@ -604,7 +1096,7 @@ export async function applyPriceBookToQuote(
     });
     // QuoteLine har bare ett beskrivelsesfelt. Etiketten og beskrivelsen fra
     // prisboken flettes derfor sammen her, og samme streng brukes som nøkkel
-    // når linjen oppdateres ved en ny innsetting.
+    // når linjen sammenlignes med eksisterende linjer.
     const description = (itemDescription
       ? `${label} – ${itemDescription}`
       : label
@@ -622,13 +1114,33 @@ export async function applyPriceBookToQuote(
       (line) => line.description === description,
     );
     if (existingIndex >= 0) {
-      lines[existingIndex] = {
-        ...lines[existingIndex],
-        unit,
-        quantity,
-        unitPrice,
-      };
-      updatedLines += 1;
+      if (mode === "overwrite") {
+        lines[existingIndex] = {
+          ...lines[existingIndex],
+          unit,
+          quantity,
+          unitPrice,
+          priceBookItemId: item.id,
+        };
+        updatedLines += 1;
+      } else if (mode === "append") {
+        lines.push({
+          description,
+          quantity,
+          unit,
+          unitPrice,
+          vatRate: fallbackVatRate,
+          discountPercent: new Prisma.Decimal(0),
+          discountAmount: new Prisma.Decimal(0),
+          taxRateId: fallbackTaxRate?.id ?? null,
+          priceBookItemId: item.id,
+          vatCode: fallbackTaxRate?.vatCode ?? null,
+        });
+        addedLines += 1;
+      } else {
+        skippedLines += 1;
+        skippedDescriptions.push(description);
+      }
     } else {
       lines.push({
         description,
@@ -636,25 +1148,36 @@ export async function applyPriceBookToQuote(
         unit,
         unitPrice,
         vatRate: fallbackVatRate,
+        discountPercent: new Prisma.Decimal(0),
+        discountAmount: new Prisma.Decimal(0),
+        taxRateId: fallbackTaxRate?.id ?? null,
+        priceBookItemId: item.id,
+        vatCode: fallbackTaxRate?.vatCode ?? null,
       });
       addedLines += 1;
     }
   }
 
   if (lines.length === 0 || lines.length > MAX_LINES) return fail("invalid");
-  const calculated = calculateDocument(toRawLines(lines), existing.vatRate);
+  const calculated = calculateDocument(toRawLines(lines), existing.vatRate, {
+    discountPercent: existing.discountPercent,
+    discountAmount: existing.discountAmount,
+    currency: existing.currency,
+    exchangeRate: existing.exchangeRate,
+  });
 
   const committed = await prisma.$transaction(async (tx) => {
     const updated = await tx.quote.updateMany({
       where: { id: cleanId, status: "DRAFT" },
       data: {
         subtotal: new Prisma.Decimal(calculated.subtotal),
+        discountTotal: new Prisma.Decimal(calculated.discountTotal),
         vatTotal: new Prisma.Decimal(calculated.vatTotal),
         total: new Prisma.Decimal(calculated.total),
       },
     });
     if (updated.count === 0) return false;
-    await writeLines(tx, cleanId, calculated);
+    await writeLines(tx, cleanId, calculated, lines);
     await audit(tx, {
       entityType: "Quote",
       entityId: cleanId,
@@ -667,8 +1190,12 @@ export async function applyPriceBookToQuote(
       metadata: {
         priceBookId: book.id,
         tier: book.tier ?? "ALL",
+        mode,
         addedLines,
         updatedLines,
+        skippedLines,
+        skippedDescriptions,
+        priceBookItemIds: items.map((item) => item.id),
         total: calculated.total,
       },
     });
@@ -682,6 +1209,7 @@ export async function applyPriceBookToQuote(
     quoteId: cleanId,
     addedLines,
     updatedLines,
+    skippedLines,
     totalLines: calculated.lines.length,
     total: calculated.total,
   });
@@ -691,55 +1219,163 @@ async function snapshotQuote(
   tx: Prisma.TransactionClient,
   quoteId: string,
   actor: ServiceActor,
+  options: { status?: QuoteStatus; updateExisting?: boolean } = {},
 ): Promise<void> {
   const quote = await tx.quote.findUnique({
     where: { id: quoteId },
     include: {
-      lines: { orderBy: { sortOrder: "asc" } },
-      customer: { select: { name: true, customerNumber: true, orgNumber: true } },
-      contact: { select: { name: true, email: true, phone: true } },
-      product: { select: { model: true, serialNumber: true } },
+      lines: {
+        orderBy: { sortOrder: "asc" },
+        include: {
+          taxRate: { select: { code: true, name: true, vatCode: true } },
+        },
+      },
+      customer: {
+        select: {
+          id: true,
+          name: true,
+          customerNumber: true,
+          orgNumber: true,
+          address: true,
+          postalCode: true,
+          city: true,
+          email: true,
+          phone: true,
+        },
+      },
+      contact: { select: { id: true, name: true, email: true, phone: true } },
+      workOrder: { select: { id: true, title: true, reference: true } },
+      contract: { select: { id: true, title: true } },
+      product: { select: { id: true, model: true, serialNumber: true } },
+      department: { select: { id: true, name: true } },
     },
   });
   if (!quote) return;
+
+  let seller: Record<string, unknown> | null = null;
+  try {
+    const brandingClient = tx.branding as
+      | { findFirst?: (args: unknown) => Promise<Record<string, unknown> | null> }
+      | undefined;
+    if (brandingClient && typeof brandingClient.findFirst === "function") {
+      seller = await brandingClient.findFirst({
+        select: {
+          companyName: true,
+          logoUrl: true,
+          orgNumber: true,
+          address: true,
+          postalCode: true,
+          city: true,
+          country: true,
+          email: true,
+          phone: true,
+          website: true,
+          bankAccount: true,
+          iban: true,
+          bic: true,
+          invoiceFooter: true,
+          vatRegistered: true,
+        },
+      });
+    }
+  } catch {
+    seller = null;
+  }
+
+  const status = options.status ?? quote.status;
+  const decimalOf = (value: unknown): Prisma.Decimal => {
+    if (value === null || value === undefined) return new Prisma.Decimal(0);
+    return new Prisma.Decimal((value as { toString(): string }).toString());
+  };
+  const validUntil = quote.validUntil ? toDateOnly(quote.validUntil) : null;
+  const exchangeRate = decimalOf(quote.exchangeRate ?? 1);
+  const totalNok = roundMoney(decimalOf(quote.total).mul(exchangeRate)).toFixed(2);
+  const vatBreakdown = vatBreakdownFromLines(quote.lines ?? []);
+  const invoiceFooter =
+    typeof seller?.invoiceFooter === "string" ? seller.invoiceFooter : null;
+
+  const snapshot: QuoteSnapshot = {
+    quoteId: quote.id,
+    quoteNumber: quote.quoteNumber,
+    title: quote.title,
+    status,
+    version: quote.version,
+    seller,
+    customer: quote.customer,
+    customerName: quote.customerName ?? quote.customer?.name ?? null,
+    contact: quote.contact,
+    workOrder: quote.workOrder,
+    contract: quote.contract,
+    product: quote.product,
+    department: quote.department,
+    currency: quote.currency ?? "NOK",
+    exchangeRate: exchangeRate.toFixed(8),
+    discountPercent: decimalOf(quote.discountPercent).toFixed(2),
+    discountAmount: decimalOf(quote.discountAmount).toFixed(2),
+    discountTotal: decimalOf(quote.discountTotal).toFixed(2),
+    vatRate: decimalOf(quote.vatRate).toFixed(2),
+    subtotal: decimalOf(quote.subtotal).toFixed(2),
+    vatTotal: decimalOf(quote.vatTotal).toFixed(2),
+    total: decimalOf(quote.total).toFixed(2),
+    totalNok,
+    vatBreakdown,
+    validUntil,
+    notes: quote.notes,
+    terms: { validUntil, notes: quote.notes, invoiceFooter },
+    lines: (quote.lines ?? []).map((line) => ({
+      description: line.description,
+      quantity: decimalOf(line.quantity).toFixed(2),
+      unit: line.unit,
+      unitPrice: decimalOf(line.unitPrice).toFixed(2),
+      vatRate: decimalOf(line.vatRate).toFixed(2),
+      discountPercent: decimalOf(line.discountPercent).toFixed(2),
+      discountAmount: decimalOf(line.discountAmount).toFixed(2),
+      taxRateId: line.taxRateId ?? null,
+      taxRateCode: line.taxRate?.code ?? null,
+      taxRateName: line.taxRate?.name ?? null,
+      vatCode: line.taxRate?.vatCode ?? null,
+      lineTotal: decimalOf(line.lineTotal).toFixed(2),
+      lineVat: decimalOf(line.lineVat).toFixed(2),
+      priceBookItemId:
+        (line as { priceBookItemId?: string | null }).priceBookItemId ?? null,
+    })),
+    acceptedBy: quote.acceptedBy,
+    acceptedComment: quote.acceptedComment,
+    acceptedAt: quote.acceptedAt ? quote.acceptedAt.toISOString() : null,
+    rejectedBy: quote.rejectedBy,
+    rejectedReason: quote.rejectedReason,
+    rejectedAt: quote.rejectedAt ? quote.rejectedAt.toISOString() : null,
+  };
+
+  const snapshotJson = JSON.stringify(snapshot);
   const exists = await tx.quoteVersion.findUnique({
     where: { quoteId_version: { quoteId, version: quote.version } },
     select: { id: true },
   });
-  if (exists) return;
-  const snapshot = {
-    quoteNumber: quote.quoteNumber,
+  const versionData = {
+    status,
     title: quote.title,
-    customer: quote.customer,
-    customerName: quote.customerName,
-    contact: quote.contact,
-    product: quote.product,
-    validUntil: quote.validUntil ? toDateOnly(quote.validUntil) : null,
+    snapshotJson,
+    subtotal: decimalOf(quote.subtotal),
+    vatTotal: decimalOf(quote.vatTotal),
+    total: decimalOf(quote.total),
+    vatRate: decimalOf(quote.vatRate),
+    validUntil: quote.validUntil,
     notes: quote.notes,
-    currency: quote.currency,
-    lines: quote.lines.map((line) => ({
-      description: line.description,
-      quantity: line.quantity.toFixed(2),
-      unit: line.unit,
-      unitPrice: line.unitPrice.toFixed(2),
-      vatRate: line.vatRate.toFixed(2),
-      lineTotal: line.lineTotal.toFixed(2),
-      lineVat: line.lineVat.toFixed(2),
-    })),
   };
+  if (exists) {
+    if (!options.updateExisting) return;
+    await tx.quoteVersion.update({
+      where: { id: exists.id },
+      data: versionData,
+    });
+    return;
+  }
   await tx.quoteVersion.create({
     data: {
       quoteId,
       version: quote.version,
-      status: quote.status,
-      title: quote.title,
-      snapshotJson: JSON.stringify(snapshot),
-      subtotal: quote.subtotal,
-      vatTotal: quote.vatTotal,
-      total: quote.total,
-      vatRate: quote.vatRate,
-      validUntil: quote.validUntil,
-      notes: quote.notes,
+      ...versionData,
       createdById: actor.id,
       createdByName: actor.name || actor.email || null,
     },
@@ -797,22 +1433,23 @@ export async function sendQuote(
   const settings = await getSettings();
 
   try {
+    const nextVersion = quote.version + 1;
     const result = await prisma.$transaction(async (tx) => {
-      await snapshotQuote(tx, cleanId, actor);
-      const token = await issueToken(tx, cleanId, settings.approvalTokenTtlHours);
       const updated = await tx.quote.updateMany({
         where: { id: cleanId, status: "DRAFT" },
-        data: { status: "SENT", sentAt: new Date() },
+        data: { status: "SENT", sentAt: new Date(), version: { increment: 1 } },
       });
       if (updated.count === 0) return null;
+      await snapshotQuote(tx, cleanId, actor, { status: "SENT", updateExisting: true });
+      const token = await issueToken(tx, cleanId, settings.approvalTokenTtlHours);
       await audit(tx, {
         entityType: "Quote",
         entityId: cleanId,
         action: `Sendte tilbudet ${quote.title}`,
         actor: toAuditActor(actor),
-        metadata: { version: quote.version },
+        metadata: { version: nextVersion, previousVersion: quote.version },
       });
-      return { token, version: quote.version };
+      return { token, version: nextVersion };
     });
     if (!result) return fail("conflict", { code: "quote.notDraft" satisfies ErrorCode });
 
@@ -850,10 +1487,16 @@ export async function reissueQuoteToken(
   const cleanId = id(quoteId);
   const quote = await prisma.quote.findFirst({
     where: { id: cleanId, AND: [quoteScopeFor(actor)] },
-    select: { id: true, status: true },
+    select: { id: true, status: true, validUntil: true },
   });
   if (!quote) return fail("not_found");
-  if (quote.status !== "SENT") return fail("conflict", { code: "quote.notSent" satisfies ErrorCode });
+  const effective = effectiveQuoteStatus(quote.status, quote.validUntil);
+  if (effective === "EXPIRED") {
+    return fail("conflict", { code: "quote.expired" satisfies ErrorCode });
+  }
+  if (effective !== "SENT") {
+    return fail("conflict", { code: "quote.notSent" satisfies ErrorCode });
+  }
   const settings = await getSettings();
   const token = await prisma.$transaction(async (tx) => {
     const value = await issueToken(tx, cleanId, settings.approvalTokenTtlHours);
@@ -885,7 +1528,7 @@ export async function createQuoteVersion(
   if (quote.status !== "DRAFT") return fail("conflict", { code: "quote.locked" satisfies ErrorCode });
 
   const next = await prisma.$transaction(async (tx) => {
-    await snapshotQuote(tx, cleanId, actor);
+    await snapshotQuote(tx, cleanId, actor, { updateExisting: true });
     const updated = await tx.quote.update({
       where: { id: cleanId },
       data: { version: { increment: 1 } },
@@ -896,11 +1539,89 @@ export async function createQuoteVersion(
       entityId: cleanId,
       action: `Lagret versjon ${quote.version} av tilbudet ${quote.title}`,
       actor: toAuditActor(actor),
+      actionCode: "quote.version.created",
       metadata: { version: quote.version, nextVersion: updated.version },
     });
     return updated.version;
   });
   return ok({ version: next });
+}
+
+/**
+ * Oppretter en ny kladd fra et sendt, utløpt eller avslått tilbud (8A).
+ *
+ * Forrige versjon sikres som snapshot før versjonsnummeret økes, gammel
+ * godkjenningslenke ugyldiggjøres og aksept-/avvisningsdata nullstilles.
+ * Funksjonen sender ikke tilbudet; brukeren må sende den nye kladden selv.
+ */
+export async function reviseQuote(
+  actor: ServiceActor,
+  quoteId: string,
+): Promise<ServiceResult<{ id: string; version: number }>> {
+  await assertModule("quotes");
+  const denied = requireManage(actor);
+  if (denied) return denied;
+  const cleanId = id(quoteId);
+  if (!cleanId) return fail("not_found");
+
+  const quote = await prisma.quote.findFirst({
+    where: { id: cleanId, AND: [quoteScopeFor(actor)] },
+    select: {
+      id: true,
+      status: true,
+      version: true,
+      title: true,
+      validUntil: true,
+    },
+  });
+  if (!quote) return fail("not_found");
+  const effective = effectiveQuoteStatus(quote.status, quote.validUntil);
+  if (effective !== "SENT" && effective !== "EXPIRED" && effective !== "REJECTED") {
+    return fail("conflict", { code: "quote.notSent" satisfies ErrorCode });
+  }
+
+  const version = await prisma.$transaction(async (tx) => {
+    await snapshotQuote(tx, cleanId, actor, {
+      status: effective,
+      updateExisting: true,
+    });
+    const updated = await tx.quote.update({
+      where: { id: cleanId },
+      data: {
+        status: "DRAFT",
+        version: { increment: 1 },
+        sentAt: null,
+        acceptedAt: null,
+        acceptedBy: null,
+        acceptedComment: null,
+        rejectedAt: null,
+        rejectedBy: null,
+        rejectedReason: null,
+        tokenHash: null,
+        tokenExpiresAt: null,
+        tokenUsedAt: null,
+        pdfHash: null,
+      },
+      select: { version: true },
+    });
+    await audit(tx, {
+      entityType: "Quote",
+      entityId: cleanId,
+      action: `Opprettet ny versjon ${updated.version} av tilbudet ${quote.title}`.slice(
+        0,
+        200,
+      ),
+      actor: toAuditActor(actor),
+      actionCode: "quote.revised",
+      metadata: {
+        previousVersion: quote.version,
+        previousStatus: effective,
+        version: updated.version,
+      },
+    });
+    return updated.version;
+  });
+  return ok({ id: cleanId, version });
 }
 
 export async function cloneQuote(
@@ -932,7 +1653,11 @@ export async function cloneQuote(
         productId: source.productId,
         departmentId: source.departmentId,
         currency: source.currency,
+        exchangeRate: source.exchangeRate,
         subtotal: source.subtotal,
+        discountPercent: source.discountPercent,
+        discountAmount: source.discountAmount,
+        discountTotal: source.discountTotal,
         vatTotal: source.vatTotal,
         total: source.total,
         vatRate: source.vatRate,
@@ -947,7 +1672,10 @@ export async function cloneQuote(
             quantity: line.quantity,
             unit: line.unit,
             unitPrice: line.unitPrice,
+            discountPercent: line.discountPercent,
+            discountAmount: line.discountAmount,
             vatRate: line.vatRate,
+            taxRateId: line.taxRateId,
             lineTotal: line.lineTotal,
             lineVat: line.lineVat,
           })),
@@ -1018,11 +1746,14 @@ export async function acceptQuoteByToken(
       return fail("conflict", { code: "quote.expired" satisfies ErrorCode });
     }
 
+    const comment = cleanText(options.comment, { maxLength: LIMITS.text }) || null;
     await tx.quote.update({
       where: { id: quote.id },
       data: {
         status: "ACCEPTED",
         acceptedAt: new Date(),
+        acceptedBy: name,
+        acceptedComment: comment,
         tokenUsedAt: new Date(),
       },
     });
@@ -1033,7 +1764,7 @@ export async function acceptQuoteByToken(
       actor: { ...GENERIC_PORTAL_ACTOR, name },
       metadata: {
         acceptedBy: name,
-        comment: cleanText(options.comment, { maxLength: LIMITS.text }) || null,
+        comment,
       },
     });
     return ok({ quoteId: quote.id, status: "ACCEPTED" as const, alreadyAccepted: false });
@@ -1058,6 +1789,7 @@ export async function rejectQuoteByToken(
         id: true,
         title: true,
         status: true,
+        validUntil: true,
         tokenExpiresAt: true,
         tokenUsedAt: true,
       },
@@ -1072,12 +1804,20 @@ export async function rejectQuoteByToken(
     if (!quote.tokenExpiresAt || quote.tokenExpiresAt.getTime() <= Date.now()) {
       return fail("conflict", { code: "token.expired" satisfies ErrorCode });
     }
+    if (quote.validUntil && quote.validUntil.getTime() < todayUtc().getTime()) {
+      await tx.quote.update({
+        where: { id: quote.id },
+        data: { status: "EXPIRED" },
+      });
+      return fail("conflict", { code: "quote.expired" satisfies ErrorCode });
+    }
 
     await tx.quote.update({
       where: { id: quote.id },
       data: {
         status: "REJECTED",
         rejectedAt: new Date(),
+        rejectedBy: name,
         rejectedReason: reason,
         tokenUsedAt: new Date(),
       },
@@ -1107,10 +1847,19 @@ export async function getQuoteByToken(token: string): Promise<ServiceResult<{
   tokenExpired: boolean;
   canDecide: boolean;
   currency: string;
+  exchangeRate: Prisma.Decimal;
+  discountPercent: Prisma.Decimal;
+  discountAmount: Prisma.Decimal;
+  discountTotal: Prisma.Decimal;
   subtotal: Prisma.Decimal;
   vatTotal: Prisma.Decimal;
   total: Prisma.Decimal;
+  vatBreakdown: VatBreakdownEntry[];
   notes: string | null;
+  acceptedBy: string | null;
+  acceptedComment: string | null;
+  rejectedBy: string | null;
+  rejectedReason: string | null;
   lines: Array<{
     id: string;
     description: string;
@@ -1118,6 +1867,8 @@ export async function getQuoteByToken(token: string): Promise<ServiceResult<{
     unit: string;
     unitPrice: Prisma.Decimal;
     vatRate: Prisma.Decimal;
+    discountPercent: Prisma.Decimal;
+    discountAmount: Prisma.Decimal;
     lineTotal: Prisma.Decimal;
     lineVat: Prisma.Decimal;
   }>;
@@ -1134,12 +1885,10 @@ export async function getQuoteByToken(token: string): Promise<ServiceResult<{
     },
   });
   if (!quote) return fail("not_found");
-  const status: QuoteStatusValue =
-    quote.status === "SENT" &&
-    quote.validUntil &&
-    quote.validUntil.getTime() < todayUtc().getTime()
-      ? "EXPIRED"
-      : (quote.status as QuoteStatusValue);
+  const status: QuoteStatusValue = effectiveQuoteStatus(
+    quote.status,
+    quote.validUntil,
+  ) as QuoteStatusValue;
   const tokenExpired =
     !quote.tokenExpiresAt || quote.tokenExpiresAt.getTime() <= Date.now();
   return ok({
@@ -1155,10 +1904,19 @@ export async function getQuoteByToken(token: string): Promise<ServiceResult<{
     tokenExpired,
     canDecide: status === "SENT" && !quote.tokenUsedAt && !tokenExpired,
     currency: quote.currency,
+    exchangeRate: quote.exchangeRate,
+    discountPercent: quote.discountPercent,
+    discountAmount: quote.discountAmount,
+    discountTotal: quote.discountTotal,
     subtotal: quote.subtotal,
     vatTotal: quote.vatTotal,
     total: quote.total,
+    vatBreakdown: vatBreakdownFromLines(quote.lines),
     notes: quote.notes,
+    acceptedBy: quote.acceptedBy,
+    acceptedComment: quote.acceptedComment,
+    rejectedBy: quote.rejectedBy,
+    rejectedReason: quote.rejectedReason,
     lines: quote.lines.map((line) => ({
       id: line.id,
       description: line.description,
@@ -1166,6 +1924,8 @@ export async function getQuoteByToken(token: string): Promise<ServiceResult<{
       unit: line.unit,
       unitPrice: line.unitPrice,
       vatRate: line.vatRate,
+      discountPercent: line.discountPercent,
+      discountAmount: line.discountAmount,
       lineTotal: line.lineTotal,
       lineVat: line.lineVat,
     })),
@@ -1186,7 +1946,21 @@ export async function listQuotes(
   const where: Prisma.QuoteWhereInput = {
     AND: [
       scope,
-      options.status ? { status: options.status } : {},
+      options.status === "EXPIRED"
+        ? {
+            OR: [
+              { status: "EXPIRED" },
+              { status: "SENT", validUntil: { lt: todayUtc() } },
+            ],
+          }
+        : options.status === "SENT"
+          ? {
+              status: "SENT",
+              OR: [{ validUntil: null }, { validUntil: { gte: todayUtc() } }],
+            }
+          : options.status
+            ? { status: options.status }
+            : {},
       customerId ? { customerId } : {},
       query
         ? {
@@ -1212,15 +1986,69 @@ export async function listQuotes(
         title: true,
         status: true,
         version: true,
+        currency: true,
+        exchangeRate: true,
+        subtotal: true,
+        discountPercent: true,
+        discountAmount: true,
+        discountTotal: true,
+        vatTotal: true,
         total: true,
+        vatRate: true,
         validUntil: true,
         updatedAt: true,
         customer: { select: { id: true, name: true } },
+        versions: {
+          orderBy: { version: "desc" },
+          select: {
+            id: true,
+            version: true,
+            status: true,
+            title: true,
+            snapshotJson: true,
+            subtotal: true,
+            vatTotal: true,
+            total: true,
+            vatRate: true,
+            validUntil: true,
+            notes: true,
+            createdById: true,
+            createdByName: true,
+            createdAt: true,
+          },
+        },
       },
     }),
     prisma.quote.count({ where }),
   ]);
-  return ok({ quotes, total });
+  const items: QuoteListItem[] = quotes.map((quote) => {
+    const exchangeRate = new Prisma.Decimal(quote.exchangeRate);
+    return {
+      id: quote.id,
+      quoteNumber: quote.quoteNumber,
+      title: quote.title,
+      status: effectiveQuoteStatus(quote.status, quote.validUntil),
+      version: quote.version,
+      currency: quote.currency,
+      exchangeRate,
+      subtotal: quote.subtotal,
+      discountPercent: quote.discountPercent,
+      discountAmount: quote.discountAmount,
+      discountTotal: quote.discountTotal,
+      vatTotal: quote.vatTotal,
+      total: quote.total,
+      vatRate: quote.vatRate,
+      totalNok: roundMoney(new Prisma.Decimal(quote.total).mul(exchangeRate)).toFixed(2),
+      validUntil: quote.validUntil,
+      updatedAt: quote.updatedAt,
+      customer: quote.customer,
+      versions: quote.versions.map((version) => ({
+        ...version,
+        snapshot: parseQuoteSnapshot(version.snapshotJson),
+      })),
+    };
+  });
+  return ok({ quotes: items, total });
 }
 
 export async function getQuote(actor: ServiceActor, quoteId: string) {
@@ -1230,7 +2058,12 @@ export async function getQuote(actor: ServiceActor, quoteId: string) {
   const quote = await prisma.quote.findFirst({
     where: { id: cleanId, AND: [quoteScopeFor(actor)] },
     include: {
-      lines: { orderBy: { sortOrder: "asc" } },
+      lines: {
+        orderBy: { sortOrder: "asc" },
+        include: {
+          taxRate: { select: { id: true, code: true, name: true, rate: true, vatCode: true } },
+        },
+      },
       customer: {
         select: {
           id: true,
@@ -1249,12 +2082,41 @@ export async function getQuote(actor: ServiceActor, quoteId: string) {
       contract: { select: { id: true, title: true } },
       product: { select: { id: true, model: true, serialNumber: true } },
       department: { select: { id: true, name: true } },
-      versions: { orderBy: { version: "desc" }, select: { id: true, version: true, status: true, total: true, createdAt: true } },
+      versions: {
+        orderBy: { version: "desc" },
+        select: {
+          id: true,
+          version: true,
+          status: true,
+          title: true,
+          snapshotJson: true,
+          subtotal: true,
+          vatTotal: true,
+          total: true,
+          vatRate: true,
+          validUntil: true,
+          notes: true,
+          createdById: true,
+          createdByName: true,
+          createdAt: true,
+        },
+      },
       invoices: { select: { id: true, invoiceNumber: true, status: true, total: true } },
     },
   });
   if (!quote) return fail("not_found");
-  return ok(quote);
+  const exchangeRate = new Prisma.Decimal(quote.exchangeRate);
+  const versions: QuoteVersionSummary[] = quote.versions.map((version) => ({
+    ...version,
+    snapshot: parseQuoteSnapshot(version.snapshotJson),
+  }));
+  return ok({
+    ...quote,
+    status: effectiveQuoteStatus(quote.status, quote.validUntil),
+    totalNok: roundMoney(new Prisma.Decimal(quote.total).mul(exchangeRate)).toFixed(2),
+    vatBreakdown: vatBreakdownFromLines(quote.lines),
+    versions,
+  });
 }
 
 /**

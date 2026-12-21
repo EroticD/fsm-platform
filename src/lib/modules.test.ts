@@ -47,6 +47,8 @@ describe("modulkatalogen", () => {
       "inventory",
       "fieldExpenses",
       "bi",
+      "orders",
+      "accounting",
     ]) {
       expect(isModuleKey(key)).toBe(true);
     }
@@ -105,6 +107,10 @@ describe("modulkatalogen", () => {
     expect(moduleForPath("/api/v1/quotes/q1")).toBe("quotes");
     expect(moduleForPath("/api/v1/inventory/items")).toBe("inventory");
     expect(moduleForPath("/api/v1/orders")).toBe("api");
+    expect(moduleForPath("/ordre/abc")).toBe("orders");
+    expect(moduleForPath("/api/ordre/abc")).toBe("orders");
+    expect(moduleForPath("/regnskap/bilag")).toBe("accounting");
+    expect(moduleForPath("/api/regnskap/mva")).toBe("accounting");
     expect(moduleForPath("/oppdrag/abc")).toBeNull();
   });
 

@@ -126,12 +126,28 @@ export const STAFF_NAV: NavItem[] = [
     module: "quotes",
   },
   {
+    href: "/ordre",
+    labelKey: "orders",
+    icon: "clipboard",
+    requires: "workorders.view",
+    section: "menu",
+    module: "orders",
+  },
+  {
     href: "/faktura",
     labelKey: "invoices",
     icon: "chart",
     requires: "workorders.view",
     section: "menu",
     module: "invoicing",
+  },
+  {
+    href: "/regnskap",
+    labelKey: "accounting",
+    icon: "chart",
+    requires: ["customers.manage", "settings.manage"],
+    section: "menu",
+    module: "accounting",
   },
   {
     href: "/lager",

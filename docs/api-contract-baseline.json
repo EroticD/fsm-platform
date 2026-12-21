@@ -321,6 +321,62 @@
         ]
       }
     },
+    "/invoices": {
+      "GET": {
+        "parameters": [
+          "customerId",
+          "from",
+          "limit",
+          "overdue",
+          "page",
+          "q",
+          "status",
+          "to"
+        ],
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "429"
+        ]
+      }
+    },
+    "/invoices/{id}": {
+      "GET": {
+        "parameters": [
+          "id"
+        ],
+        "responses": [
+          "200",
+          "401",
+          "403",
+          "404",
+          "429"
+        ]
+      }
+    },
+    "/invoices/{id}/payments": {
+      "POST": {
+        "parameters": [
+          "Idempotency-Key",
+          "id"
+        ],
+        "responses": [
+          "200",
+          "201",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "413",
+          "422",
+          "429"
+        ]
+      }
+    },
     "/maintenance-plans": {
       "GET": {
         "parameters": [
