@@ -88,6 +88,7 @@ services:
       APP_URL: https://demo.eqal.no
       TZ: Europe/Oslo
       AUTH_TRUST_HOST: "true"
+      REQUIRE_2FA_ROLES: ${REQUIRE_2FA_ROLES:-}
       # Caddy står på samme vert og overskriver X-Forwarded-* før appen.
       TRUST_PROXY: "true"
       TRUST_PROXY_HOPS: "1"

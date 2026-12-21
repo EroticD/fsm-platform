@@ -5,6 +5,14 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.5 — 2026-12-21
+
+- Docker Compose sender nå `REQUIRE_2FA_ROLES` videre til appen, slik at
+  produksjon og kundeinstallasjoner kan pålegge to-trinns verifisering for
+  privilegerte roller.
+- `scripts/backup-freshness.sh` bruker alle filnavnmønstre når den finner nyeste
+  backup, slik at krypterte `.age`-backuper blir gjenkjent og kontrollert.
+
 ## 0.11.4 — 2026-12-21
 
 - **Sikkerhet og kvalitet:** lukket åpne CodeQL- og avhengighetsfunn.

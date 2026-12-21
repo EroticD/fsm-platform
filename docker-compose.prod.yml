@@ -71,6 +71,7 @@ services:
       APP_URL: ${APP_URL:?Sett APP_URL til https://...}
       TZ: Europe/Oslo
       AUTH_TRUST_HOST: "true"
+      REQUIRE_2FA_ROLES: ${REQUIRE_2FA_ROLES:-}
       TRUST_PROXY: ${TRUST_PROXY:-false}
       # Antall betrodde proxyer. Påkrevd eksplisitt når TRUST_PROXY=true.
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-}

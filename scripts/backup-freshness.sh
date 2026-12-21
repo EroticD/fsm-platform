@@ -55,7 +55,7 @@ printf '%s' "$MAX_AGE_HOURS" | grep -Eq '^[1-9][0-9]*$' || {
 }
 
 newest() {
-  local pattern="$1"
+  local pattern="$*"
   # shellcheck disable=SC2086 # Bevisst glob-ekspansjon.
   ls -1t $pattern 2>/dev/null | head -n 1 || true
 }
