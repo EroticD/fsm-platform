@@ -216,6 +216,108 @@ describe("innstillingstjenesten – logo må eies av avsenderen", () => {
   });
 });
 
+describe("innstillingstjenesten – leverandørfelter på merkevare", () => {
+  it("lagrer og normaliserer alle leverandørfelter", async () => {
+    const result = await saveBranding(admin(), {
+      companyName: "Elektro AS",
+      orgNumber: "NO 923 609 016 MVA",
+      vatRegistered: ["true"],
+      address: "Storgata 1",
+      postalCode: "0155",
+      city: "Oslo",
+      country: "no",
+      email: "post@elektro.no",
+      phone: "+47 22 33 44 55",
+      website: "elektro.no",
+      bankAccount: "1234.56.78903",
+      iban: "NO93 8601 1117 947",
+      bic: "dnbanokk",
+      invoiceFooter: "Takk for din bestilling.\nMVA inkludert.",
+    });
+
+    expect(result).toEqual({ ok: true, data: { id: "branding-1" } });
+    expect(mocks.prisma.branding.update).toHaveBeenCalledWith({
+      where: { id: "branding-1" },
+      data: expect.objectContaining({
+        orgNumber: "923609016",
+        vatRegistered: true,
+        address: "Storgata 1",
+        postalCode: "0155",
+        city: "Oslo",
+        country: "NO",
+        email: "post@elektro.no",
+        phone: "+47 22 33 44 55",
+        website: "https://elektro.no",
+        bankAccount: "12345678903",
+        iban: "NO9386011117947",
+        bic: "DNBANOKK",
+        invoiceFooter: "Takk for din bestilling.\nMVA inkludert.",
+      }),
+    });
+  });
+
+  it("beholder eksisterende leverandørfelter når de ikke sendes med", async () => {
+    mocks.prisma.branding.findFirst.mockResolvedValue({
+      id: "branding-1",
+      country: "SE",
+      vatRegistered: false,
+      address: "Gammel gate 2",
+      orgNumber: "923609016",
+    });
+
+    const result = await saveBranding(admin(), {
+      companyName: "Nytt navn",
+      primaryColor: "#2563eb",
+    });
+
+    expect(result.ok).toBe(true);
+    const data = (mocks.prisma.branding.update.mock.calls[0][0] as {
+      data: Record<string, unknown>;
+    }).data;
+    expect(data.country).toBe("SE");
+    expect(data.vatRegistered).toBe(false);
+    expect(data).not.toHaveProperty("address");
+    expect(data).not.toHaveProperty("orgNumber");
+  });
+
+  it("slår av vatRegistered når avkrysningsfeltet er false", async () => {
+    await saveBranding(admin(), {
+      companyName: "Elektro AS",
+      vatRegistered: ["false"],
+    });
+    expect(mocks.prisma.branding.update).toHaveBeenCalledWith({
+      where: { id: "branding-1" },
+      data: expect.objectContaining({ vatRegistered: false }),
+    });
+  });
+
+  it("avviser ugyldig org.nummer, e-post, land, bankkonto, IBAN, BIC og nettsted", async () => {
+    const cases: Array<Record<string, unknown>> = [
+      { orgNumber: "123456789" },
+      { email: "ikke-en-epost" },
+      { country: "NORGE" },
+      { bankAccount: "1234" },
+      { iban: "1234" },
+      { bic: "X" },
+      { website: "ftp://example.com" },
+    ];
+    for (const input of cases) {
+      const result = await saveBranding(admin(), {
+        companyName: "Elektro AS",
+        ...input,
+      });
+      expect(result.ok, JSON.stringify(input)).toBe(false);
+    }
+    expect(mocks.prisma.branding.update).not.toHaveBeenCalled();
+
+    const org = await saveBranding(admin(), {
+      companyName: "Elektro AS",
+      orgNumber: "123456789",
+    });
+    expect(org).toEqual({ ok: false, reason: "invalid_org_number" });
+  });
+});
+
 describe("innstillingstjenesten – maler", () => {
   it("lagrer rapportnavn og slår av enhetskravet", async () => {
     const result = await createTemplate(office(), {

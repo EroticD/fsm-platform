@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "accounting": "Księgowość"
+  },
+  "settings": {
+    "modules": {
+      "items": {
+        "accounting": {
+          "label": "Księgowość",
+          "description": "Plan kont, dowody księgowe, księga główna, deklaracja VAT, uzgadnianie bankowe, pakiet audytowy i sprawozdanie roczne."
+        }
+      }
+    }
+  }
+}

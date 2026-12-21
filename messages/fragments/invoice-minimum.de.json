@@ -1,0 +1,116 @@
+{
+  "invoicing": {
+    "lines": {
+      "discountPercent": "Rabatt %",
+      "discountAmount": "Rabatt"
+    },
+    "form": {
+      "salesOrder": "Verkaufsauftrag",
+      "noSalesOrder": "Nicht mit einem Auftrag verknüpft",
+      "currency": "Währung",
+      "exchangeRate": "Kurs zu NOK",
+      "documentDiscountPercent": "Dokumentrabatt %",
+      "documentDiscountAmount": "Dokumentrabatt",
+      "suggestionsTitle": "Rechnungsgrundlage aus Arbeitsauftrag",
+      "suggestionsHint": "Stunden, Materialien, Auslagen und Berichtszeilen aus einem abgeschlossenen Arbeitsauftrag als bearbeitbare Vorschläge laden.",
+      "loadSuggestions": "Vorschläge laden",
+      "noReport": "Nicht mit einem Bericht verknüpft",
+      "suggestionsLoaded": "{time} Stunden, {materials} Materialien, {expenses} Auslagen und {reports} Berichtszeilen geladen. Zeilen vor dem Speichern anpassen.",
+      "suggestionsEmpty": "Keine Vorschläge für diesen Arbeitsauftrag gefunden."
+    },
+    "detail": {
+      "downloadPdf": "PDF herunterladen",
+      "creditNotePdf": "PDF",
+      "printCreditNote": "Drucken",
+      "refunds": "Erstattungen",
+      "refundMethod": "Erstattungsmethode",
+      "refundReference": "Erstattungsreferenz",
+      "refundSaved": "Die Erstattung wurde aktualisiert.",
+      "refundStatus": "Erstattungsstatus",
+      "updateRefund": "Erstattung aktualisieren",
+      "reversed": "Storniert",
+      "reversedReason": "Grund",
+      "reversedSaved": "Die Zahlung wurde storniert.",
+      "reversalReason": "Grund der Stornierung",
+      "reversePayment": "Zahlung stornieren",
+      "dunning": "Mahnungen und Mahnbescheide",
+      "interest": "Zinsen"
+    },
+    "refundMethods": {
+      "BANK_TRANSFER": "Banküberweisung",
+      "CARD": "Karte",
+      "VIPPS": "Vipps",
+      "OTHER": "Sonstiges"
+    },
+    "refundStatuses": {
+      "PENDING": "Ausstehend",
+      "PAID": "Bezahlt",
+      "FAILED": "Fehlgeschlagen",
+      "CANCELLED": "Storniert"
+    },
+    "dunningTypes": {
+      "REMINDER": "Zahlungserinnerung",
+      "COLLECTION_NOTICE": "Mahnung"
+    },
+    "dunningChannels": {
+      "EMAIL": "E-Mail",
+      "SMS": "SMS"
+    },
+    "settings": {
+      "enabled": "Ein",
+      "disabled": "Aus",
+      "taxRateSaved": "Der MwSt.-Satz wurde gespeichert.",
+      "currencySaved": "Die Währung wurde gespeichert.",
+      "dunningTitle": "Mahnwesen und Inkasso",
+      "dunningEnabled": "Mahnserie aktiv",
+      "firstReminderDays": "Erste Mahnung (Tage nach Fälligkeit)",
+      "secondReminderDays": "Zweite Mahnung (Tage nach Fälligkeit)",
+      "collectionNoticeDays": "Mahnbescheid (Tage nach Fälligkeit, min. 14)",
+      "reminderFee": "Mahngebühr",
+      "lateInterestRate": "Verzugszins (% pro Jahr)",
+      "dunningHint": "Ein Mahnbescheid enthält immer mindestens 14 Tage Zahlungsfrist. Gebühren und Zinsen werden bei jeder Mahnung protokolliert.",
+      "taxRatesTitle": "MwSt.-Sätze",
+      "taxRatesHint": "Globale Sätze mit EHF-Kategorie und externem Buchhaltungscode. Der Standardsatz wird für neue Zeilen verwendet.",
+      "code": "Code",
+      "name": "Name",
+      "rate": "Satz %",
+      "vatCode": "MwSt.-Code",
+      "externalCode": "Externer Code",
+      "default": "Standard",
+      "active": "Aktiv",
+      "saveTaxRate": "Satz speichern",
+      "addTaxRate": "MwSt.-Satz hinzufügen",
+      "currenciesTitle": "Währungen",
+      "currenciesHint": "Der Kurs zu NOK wird bei Ausstellung im Dokument gespeichert.",
+      "currencyCode": "Währungscode",
+      "symbol": "Symbol",
+      "exchangeRateToNok": "Kurs zu NOK",
+      "decimals": "Dezimalstellen",
+      "saveCurrency": "Währung speichern",
+      "addCurrency": "Währung hinzufügen"
+    },
+    "accounting": {
+      "backgroundSync": "Hintergrund-Sync",
+      "lastReconcile": "Letzte Abstimmung",
+      "enableBackgroundSync": "Hintergrund-Sync aktivieren",
+      "disableBackgroundSync": "Hintergrund-Sync deaktivieren"
+    },
+    "print": {
+      "creditNoteDocument": "Gutschrift",
+      "originalInvoice": "Originalrechnung",
+      "vatNumber": "USt-IdNr.",
+      "bankAccount": "Bankkonto",
+      "buyer": "Käufer",
+      "kid": "KID",
+      "quote": "Angebot",
+      "order": "Auftrag",
+      "workOrder": "Arbeitsauftrag",
+      "report": "Bericht",
+      "vatCode": "MwSt.-Code",
+      "vatBreakdown": "MwSt.-Aufstellung",
+      "taxable": "Bemessung",
+      "discountTotal": "Rabatt gesamt",
+      "totalNok": "Gesamt in NOK"
+    }
+  }
+}

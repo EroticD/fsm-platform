@@ -10,6 +10,7 @@ import {
   updateExternalOrder,
 } from "@/server/external-orders";
 import { createQuote, getQuote, listQuotes, sendQuote, updateQuote } from "@/server/quotes";
+import { createSalesOrderFromQuote } from "@/server/sales-orders";
 import {
   adjustStock,
   consumeReservation,
@@ -72,6 +73,7 @@ describeIntegration(
     beforeAll(async () => {
       await setModule("quotes", true);
       await setModule("inventory", true);
+      await setModule("orders", true);
 
       const deptA = await prisma.department.create({
         data: { name: unique("IT-api-A"), isActive: true },
@@ -122,6 +124,9 @@ describeIntegration(
 
     afterAll(async () => {
       await prisma.externalOrder.deleteMany({ where: { source } });
+      await prisma.salesOrder.deleteMany({
+        where: { customerId: { in: [customerA, customerB] } },
+      });
       await prisma.quote.deleteMany({ where: { createdById: officeA.id } });
       await prisma.inventoryReservation.deleteMany({
         where: { locationId },
@@ -143,6 +148,7 @@ describeIntegration(
       });
       await setModule("quotes", true);
       await setModule("inventory", true);
+      await setModule("orders", true);
     });
 
     it("oppretter ekstern ordre én gang og replay-er samme ordre", async () => {
@@ -169,6 +175,8 @@ describeIntegration(
       expect(first.ok).toBe(true);
       if (!first.ok) throw new Error(first.reason);
       expect(first.data.replay).toBe(false);
+      expect(first.data.salesOrderId).toBeTruthy();
+      expect(first.data.orderNumber).toMatch(/^SO-\d{4}-\d{5}$/);
       createdWorkOrderIds.push(first.data.workOrderId);
 
       const replay = await createExternalOrder(officeA, input);
@@ -177,6 +185,8 @@ describeIntegration(
       expect(replay.data.replay).toBe(true);
       expect(replay.data.id).toBe(first.data.id);
       expect(replay.data.workOrderId).toBe(first.data.workOrderId);
+      expect(replay.data.salesOrderId).toBe(first.data.salesOrderId);
+      expect(replay.data.orderNumber).toBe(first.data.orderNumber);
 
       expect(
         await prisma.externalOrder.count({ where: { source, externalId } }),
@@ -187,8 +197,14 @@ describeIntegration(
         select: {
           priority: true,
           payload: true,
+          salesOrderId: true,
           workOrder: {
-            select: { title: true, description: true, customerId: true },
+            select: {
+              title: true,
+              description: true,
+              customerId: true,
+              salesOrderId: true,
+            },
           },
         },
       });
@@ -196,6 +212,23 @@ describeIntegration(
       expect(stored?.payload).toEqual({ erpStatus: "CONFIRMED" });
       expect(stored?.workOrder.customerId).toBe(customerA);
       expect(stored?.workOrder.description).toContain("Servicebesøk");
+      expect(stored?.salesOrderId).toBe(first.data.salesOrderId);
+      expect(stored?.workOrder.salesOrderId).toBe(first.data.salesOrderId);
+
+      const salesOrder = await prisma.salesOrder.findUnique({
+        where: { id: first.data.salesOrderId ?? "" },
+        include: { lines: true },
+      });
+      expect(salesOrder?.orderNumber).toBe(first.data.orderNumber);
+      expect(salesOrder?.title).toBe("Akutt service");
+      expect(salesOrder?.customerId).toBe(customerA);
+      expect(salesOrder?.departmentId).toBe(departmentA);
+      expect(salesOrder?.status).toBe("CONFIRMED");
+      expect(salesOrder?.subtotal.toFixed(2)).toBe("1250.00");
+      expect(salesOrder?.vatTotal.toFixed(2)).toBe("312.50");
+      expect(salesOrder?.total.toFixed(2)).toBe("1562.50");
+      expect(salesOrder?.lines).toHaveLength(1);
+      expect(salesOrder?.lines[0]?.description).toBe("Servicebesøk");
 
       const audit = await prisma.auditLog.findFirst({
         where: { entityType: "ExternalOrder", entityId: first.data.id },
@@ -313,11 +346,49 @@ describeIntegration(
     it("sender tilbudet og fryser versjonen", async () => {
       const sent = await sendQuote(officeA, quoteId);
       expect(sent.ok).toBe(true);
-      if (sent.ok) expect(sent.data.version).toBe(1);
+      if (sent.ok) expect(sent.data.version).toBe(2);
 
       const detail = await getQuote(officeA, quoteId);
       expect(detail.ok).toBe(true);
-      if (detail.ok) expect(detail.data.status).toBe("SENT");
+      if (detail.ok) {
+        expect(detail.data.status).toBe("SENT");
+        const frozen = detail.data.versions.find((version) => version.version === 2);
+        expect(frozen?.status).toBe("SENT");
+        expect(frozen?.snapshot?.lines).toHaveLength(1);
+        expect(frozen?.snapshot?.currency).toBe("NOK");
+      }
+    });
+
+    it("konverterer tilbudet til salgsordre og er idempotent", async () => {
+      const first = await createSalesOrderFromQuote(officeA, quoteId);
+      expect(first.ok).toBe(true);
+      if (!first.ok) throw new Error(first.reason);
+      expect(first.data.replay).toBe(false);
+      expect(first.data.orderNumber).toMatch(/^SO-\d{4}-\d{5}$/);
+
+      const stored = await prisma.salesOrder.findUnique({
+        where: { id: first.data.id },
+        include: { lines: true },
+      });
+      expect(stored?.quoteId).toBe(quoteId);
+      expect(stored?.customerId).toBe(customerA);
+      expect(stored?.subtotal.toFixed(2)).toBe("300.00");
+      expect(stored?.vatTotal.toFixed(2)).toBe("75.00");
+      expect(stored?.total.toFixed(2)).toBe("375.00");
+      expect(stored?.lines).toHaveLength(1);
+
+      const quote = await prisma.quote.findUnique({
+        where: { id: quoteId },
+        select: { convertedSalesOrderAt: true },
+      });
+      expect(quote?.convertedSalesOrderAt).toBeInstanceOf(Date);
+
+      const replay = await createSalesOrderFromQuote(officeA, quoteId);
+      expect(replay.ok).toBe(true);
+      if (replay.ok) {
+        expect(replay.data.replay).toBe(true);
+        expect(replay.data.id).toBe(first.data.id);
+      }
     });
 
     it("reserverer, forbruker og avviser negativ beholdning", async () => {

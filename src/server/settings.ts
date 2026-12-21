@@ -4,8 +4,17 @@ import type { Prisma, WorkStatus } from "@prisma/client";
 import prisma from "@/lib/prisma";
 import { audit, auditRequestContext, auditStandalone } from "@/lib/audit";
 import { isSafeLogoUrl } from "@/lib/logo";
+import { isValidOrgNumber, normalizeOrgNumber } from "@/lib/brreg";
 import { isBrandingLogoForActor } from "@/lib/upload-ownership";
-import { LIMITS, cleanColor, cleanStatus, cleanText, cleanUrl } from "@/lib/sanitize";
+import {
+  LIMITS,
+  cleanColor,
+  cleanEmail,
+  cleanPhone,
+  cleanStatus,
+  cleanText,
+  cleanUrl,
+} from "@/lib/sanitize";
 import { cleanTemplateFieldsJson } from "@/lib/template-fields";
 import { resolveTemplateClassification } from "@/lib/template-category";
 import {
@@ -311,7 +320,29 @@ export type BrandingInput = {
   companyName?: unknown;
   primaryColor?: unknown;
   logoUrl?: unknown;
+  orgNumber?: unknown;
+  vatRegistered?: unknown;
+  address?: unknown;
+  postalCode?: unknown;
+  city?: unknown;
+  country?: unknown;
+  email?: unknown;
+  phone?: unknown;
+  website?: unknown;
+  bankAccount?: unknown;
+  iban?: unknown;
+  bic?: unknown;
+  invoiceFooter?: unknown;
 };
+
+function optionalBrandingText(
+  value: unknown,
+  maxLength: number,
+  multiline = false,
+): string | null | undefined {
+  if (value === undefined) return undefined;
+  return cleanText(value, { maxLength, multiline }) || null;
+}
 
 export async function saveBranding(
   actor: ServiceActor,
@@ -339,14 +370,136 @@ export async function saveBranding(
 
   const existing = await prisma.branding.findFirst();
 
+  // Leverandørfelter på lovlige dokumenter (faktura, kreditnota, tilbud).
+  let orgNumber: string | null | undefined;
+  if (input.orgNumber !== undefined) {
+    const text = cleanText(input.orgNumber, { maxLength: 30 });
+    if (!text) {
+      orgNumber = null;
+    } else {
+      const normalized = normalizeOrgNumber(text);
+      if (!normalized || !isValidOrgNumber(normalized)) {
+        return fail("invalid_org_number");
+      }
+      orgNumber = normalized;
+    }
+  }
+
+  const address = optionalBrandingText(input.address, LIMITS.line);
+  const postalCode = optionalBrandingText(input.postalCode, 20);
+  const city = optionalBrandingText(input.city, LIMITS.short);
+
+  let country: string | undefined;
+  if (input.country !== undefined) {
+    const text = cleanText(input.country, { maxLength: LIMITS.short }).toUpperCase();
+    if (!text) country = "NO";
+    else if (!/^[A-Z]{2}$/.test(text)) return fail("invalid");
+    else country = text;
+  }
+
+  let email: string | null | undefined;
+  if (input.email !== undefined) {
+    const text = cleanText(input.email, { maxLength: 254 });
+    if (!text) {
+      email = null;
+    } else {
+      const cleaned = cleanEmail(text);
+      if (!cleaned) return fail("invalid");
+      email = cleaned;
+    }
+  }
+
+  let phone: string | null | undefined;
+  if (input.phone !== undefined) {
+    phone = cleanPhone(input.phone) || null;
+  }
+
+  let website: string | null | undefined;
+  if (input.website !== undefined) {
+    const text = cleanText(input.website, { maxLength: LIMITS.line });
+    if (!text) {
+      website = null;
+    } else {
+      if (/^[a-z][a-z0-9+.-]*:\/\//i.test(text) && !/^https?:\/\//i.test(text)) {
+        return fail("invalid");
+      }
+      const candidate = /^https?:\/\//i.test(text) ? text : `https://${text}`;
+      const cleaned = cleanUrl(candidate);
+      if (!cleaned || !/^https?:\/\//i.test(cleaned)) return fail("invalid");
+      website = cleaned;
+    }
+  }
+
+  let bankAccount: string | null | undefined;
+  if (input.bankAccount !== undefined) {
+    const digits = cleanText(input.bankAccount, { maxLength: 40 }).replace(/[\s.-]/g, "");
+    if (!digits) {
+      bankAccount = null;
+    } else {
+      if (!/^\d{11}$/.test(digits)) return fail("invalid");
+      bankAccount = digits;
+    }
+  }
+
+  let iban: string | null | undefined;
+  if (input.iban !== undefined) {
+    const cleaned = cleanText(input.iban, { maxLength: 40 })
+      .replace(/\s+/g, "")
+      .toUpperCase();
+    if (!cleaned) {
+      iban = null;
+    } else {
+      if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(cleaned)) return fail("invalid");
+      iban = cleaned;
+    }
+  }
+
+  let bic: string | null | undefined;
+  if (input.bic !== undefined) {
+    const cleaned = cleanText(input.bic, { maxLength: 11 })
+      .replace(/\s+/g, "")
+      .toUpperCase();
+    if (!cleaned) {
+      bic = null;
+    } else {
+      if (!/^[A-Z0-9]{8}(?:[A-Z0-9]{3})?$/.test(cleaned)) return fail("invalid");
+      bic = cleaned;
+    }
+  }
+
+  const invoiceFooter = optionalBrandingText(input.invoiceFooter, LIMITS.text, true);
+  const vatRegistered =
+    input.vatRegistered === undefined
+      ? (existing?.vatRegistered ?? true)
+      : checkboxValue(input.vatRegistered, true);
+
+  const data = {
+    companyName,
+    primaryColor,
+    logoUrl: logoUrl || null,
+    ...(orgNumber === undefined ? {} : { orgNumber }),
+    vatRegistered,
+    ...(address === undefined ? {} : { address }),
+    ...(postalCode === undefined ? {} : { postalCode }),
+    ...(city === undefined ? {} : { city }),
+    country: country ?? existing?.country ?? "NO",
+    ...(email === undefined ? {} : { email }),
+    ...(phone === undefined ? {} : { phone }),
+    ...(website === undefined ? {} : { website }),
+    ...(bankAccount === undefined ? {} : { bankAccount }),
+    ...(iban === undefined ? {} : { iban }),
+    ...(bic === undefined ? {} : { bic }),
+    ...(invoiceFooter === undefined ? {} : { invoiceFooter }),
+  };
+
   const branding = await prisma.$transaction(async (tx) => {
     const saved = existing
       ? await tx.branding.update({
           where: { id: existing.id },
-          data: { companyName, primaryColor, logoUrl: logoUrl || null },
+          data,
         })
       : await tx.branding.create({
-          data: { companyName, primaryColor, logoUrl: logoUrl || null },
+          data,
         });
 
     await audit(tx, {

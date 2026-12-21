@@ -12,6 +12,7 @@ import {
   createQuoteVersion,
   rejectQuoteByToken,
   reissueQuoteToken,
+  reviseQuote,
   sendQuote,
   updateQuote,
   type QuoteInput,
@@ -47,6 +48,11 @@ function inputFrom(formData: FormData): QuoteInput {
     validUntil: formData.get("validUntil"),
     notes: formData.get("notes"),
     vatRate: formData.get("vatRate"),
+    taxRateId: formData.get("taxRateId"),
+    currency: formData.get("currency"),
+    exchangeRate: formData.get("exchangeRate"),
+    discountPercent: formData.get("discountPercent"),
+    discountAmount: formData.get("discountAmount"),
     lines: linesFrom(formData),
   };
 }
@@ -113,9 +119,11 @@ export async function applyPriceBookAction(formData: FormData) {
   if (!user) redirect("/api/auth/signin");
   const quoteId = String(formData.get("id") ?? "");
   const tier = formData.get("tier");
+  const mode = formData.get("mode");
   const result = await applyPriceBookToQuote(user, quoteId, {
     priceBookId: formData.get("priceBookId"),
     tier: typeof tier === "string" && tier !== "" ? tier : undefined,
+    mode: typeof mode === "string" && mode !== "" ? mode : undefined,
   });
   if (!result.ok) {
     redirect(`/tilbud/${encodeURIComponent(quoteId)}?error=${encodeURIComponent(resultCode(result))}`);
@@ -135,6 +143,19 @@ export async function createQuoteVersionAction(formData: FormData) {
   }
   revalidatePath(`/tilbud/${quoteId}`);
   redirect(`/tilbud/${encodeURIComponent(quoteId)}?versioned=1`);
+}
+
+export async function reviseQuoteAction(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/api/auth/signin");
+  const quoteId = String(formData.get("id") ?? "");
+  const result = await reviseQuote(user, quoteId);
+  if (!result.ok) {
+    redirect(`/tilbud/${encodeURIComponent(quoteId)}?error=${encodeURIComponent(resultCode(result))}`);
+  }
+  revalidatePath("/tilbud");
+  revalidatePath(`/tilbud/${quoteId}`);
+  redirect(`/tilbud/${encodeURIComponent(quoteId)}/rediger?revised=1`);
 }
 
 export async function cloneQuoteAction(formData: FormData) {

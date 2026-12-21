@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "orders": "Verkaufsaufträge"
+  },
+  "settings": {
+    "modules": {
+      "items": {
+        "orders": {
+          "label": "Verkaufsaufträge",
+          "description": "Verkaufsaufträge mit Positionen, Rabatten, MwSt. und Währung, verknüpft mit einem oder mehreren Arbeitsaufträgen und Rechnungen."
+        }
+      }
+    }
+  }
+}

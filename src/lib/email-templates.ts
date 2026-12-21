@@ -57,6 +57,8 @@ const COPY: Record<EmailLocale, Copy> = {
       bookingConfirmed: "Bookingen er bekreftet: {title}",
       bookingCancelled: "Bookingen er kansellert: {title}",
       workOrderAssigned: "Du er tildelt et oppdrag: {title}",
+      invoiceReminder: "Purring – faktura {reference}",
+      collectionNotice: "Inkassovarsel – faktura {reference}",
       test: "Test-e-post fra {company}",
     },
     headings: {
@@ -67,6 +69,8 @@ const COPY: Record<EmailLocale, Copy> = {
       bookingConfirmed: "Booking bekreftet",
       bookingCancelled: "Booking kansellert",
       workOrderAssigned: "Nytt oppdrag tildelt deg",
+      invoiceReminder: "Purring",
+      collectionNotice: "Inkassovarsel",
       test: "Test-e-post",
     },
     intros: {
@@ -84,6 +88,10 @@ const COPY: Record<EmailLocale, Copy> = {
         "Bookingen er kansellert. Ta kontakt med oss hvis dette ikke er riktig.",
       workOrderAssigned:
         "Du er satt som montør på oppdraget. Se detaljene i feltappen.",
+      invoiceReminder:
+        "Fakturaen forfaller til betaling. Se detaljene nedenfor og betal innen fristen.",
+      collectionNotice:
+        "Fakturaen er fortsatt ubetalt. Dersom betaling ikke mottas innen fristen nedenfor, går saken videre til inkasso.",
       test: "Dette er en test fra e-postinnstillingene. SMTP og utboksen virker.",
     },
     labels: {
@@ -111,6 +119,8 @@ const COPY: Record<EmailLocale, Copy> = {
       bookingConfirmed: "Your booking is confirmed: {title}",
       bookingCancelled: "Your booking is cancelled: {title}",
       workOrderAssigned: "You have been assigned a job: {title}",
+      invoiceReminder: "Reminder – invoice {reference}",
+      collectionNotice: "Collection notice – invoice {reference}",
       test: "Test e-mail from {company}",
     },
     headings: {
@@ -121,6 +131,8 @@ const COPY: Record<EmailLocale, Copy> = {
       bookingConfirmed: "Booking confirmed",
       bookingCancelled: "Booking cancelled",
       workOrderAssigned: "New job assigned to you",
+      invoiceReminder: "Reminder",
+      collectionNotice: "Collection notice",
       test: "Test e-mail",
     },
     intros: {
@@ -138,6 +150,10 @@ const COPY: Record<EmailLocale, Copy> = {
         "The booking has been cancelled. Please contact us if this is not correct.",
       workOrderAssigned:
         "You have been assigned as technician on the job. See the details in the field app.",
+      invoiceReminder:
+        "The invoice is due for payment. See the details below and pay within the deadline.",
+      collectionNotice:
+        "The invoice is still unpaid. If payment is not received by the deadline below, the case will be sent to collection.",
       test: "This is a test from the e-mail settings. SMTP and the outbox are working.",
     },
     labels: {
@@ -165,6 +181,8 @@ const COPY: Record<EmailLocale, Copy> = {
       bookingConfirmed: "Rezerwacja potwierdzona: {title}",
       bookingCancelled: "Rezerwacja anulowana: {title}",
       workOrderAssigned: "Przydzielono Ci zlecenie: {title}",
+      invoiceReminder: "Przypomnienie – faktura {reference}",
+      collectionNotice: "Wezwanie do zapłaty – faktura {reference}",
       test: "Wiadomość testowa od {company}",
     },
     headings: {
@@ -175,6 +193,8 @@ const COPY: Record<EmailLocale, Copy> = {
       bookingConfirmed: "Rezerwacja potwierdzona",
       bookingCancelled: "Rezerwacja anulowana",
       workOrderAssigned: "Nowe zlecenie dla Ciebie",
+      invoiceReminder: "Przypomnienie",
+      collectionNotice: "Wezwanie do zapłaty",
       test: "Wiadomość testowa",
     },
     intros: {
@@ -192,6 +212,10 @@ const COPY: Record<EmailLocale, Copy> = {
         "Rezerwacja została anulowana. Skontaktuj się z nami, jeśli to pomyłka.",
       workOrderAssigned:
         "Przydzielono Ci zlecenie jako technikowi. Szczegóły znajdziesz w aplikacji terenowej.",
+      invoiceReminder:
+        "Faktura oczekuje na płatność. Szczegóły poniżej – opłać ją w podanym terminie.",
+      collectionNotice:
+        "Faktura nadal nie została opłacona. Jeśli płatność nie wpłynie do podanego terminu, sprawa zostanie przekazana do windykacji.",
       test: "To jest test z ustawień e-mail. SMTP i skrzynka wychodząca działają.",
     },
     labels: {
@@ -219,6 +243,8 @@ const COPY: Record<EmailLocale, Copy> = {
       bookingConfirmed: "Ihre Buchung ist bestätigt: {title}",
       bookingCancelled: "Ihre Buchung wurde storniert: {title}",
       workOrderAssigned: "Ihnen wurde ein Auftrag zugewiesen: {title}",
+      invoiceReminder: "Zahlungserinnerung – Rechnung {reference}",
+      collectionNotice: "Mahnung – Rechnung {reference}",
       test: "Test-E-Mail von {company}",
     },
     headings: {
@@ -229,6 +255,8 @@ const COPY: Record<EmailLocale, Copy> = {
       bookingConfirmed: "Buchung bestätigt",
       bookingCancelled: "Buchung storniert",
       workOrderAssigned: "Neuer Auftrag für Sie",
+      invoiceReminder: "Zahlungserinnerung",
+      collectionNotice: "Mahnung",
       test: "Test-E-Mail",
     },
     intros: {
@@ -246,6 +274,10 @@ const COPY: Record<EmailLocale, Copy> = {
         "Die Buchung wurde storniert. Bitte kontaktieren Sie uns, falls dies nicht korrekt ist.",
       workOrderAssigned:
         "Sie wurden als Techniker für den Auftrag eingetragen. Details finden Sie in der Feld-App.",
+      invoiceReminder:
+        "Die Rechnung ist zur Zahlung fällig. Details finden Sie unten – bitte zahlen Sie innerhalb der Frist.",
+      collectionNotice:
+        "Die Rechnung ist weiterhin unbezahlt. Geht die Zahlung nicht innerhalb der unten genannten Frist ein, wird der Fall an ein Inkassounternehmen übergeben.",
       test: "Dies ist ein Test aus den E-Mail-Einstellungen. SMTP und der Postausgang funktionieren.",
     },
     labels: {

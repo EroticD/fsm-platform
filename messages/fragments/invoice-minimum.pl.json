@@ -1,0 +1,116 @@
+{
+  "invoicing": {
+    "lines": {
+      "discountPercent": "Rabat %",
+      "discountAmount": "Rabat"
+    },
+    "form": {
+      "salesOrder": "Zamówienie sprzedaży",
+      "noSalesOrder": "Brak powiązania z zamówieniem",
+      "currency": "Waluta",
+      "exchangeRate": "Kurs do NOK",
+      "documentDiscountPercent": "Rabat dokumentu %",
+      "documentDiscountAmount": "Rabat dokumentu",
+      "suggestionsTitle": "Podstawa faktury ze zlecenia",
+      "suggestionsHint": "Pobierz godziny, materiały, wydatki i linie raportu z zakończonego zlecenia jako edytowalne propozycje.",
+      "loadSuggestions": "Pobierz propozycje",
+      "noReport": "Brak powiązania z raportem",
+      "suggestionsLoaded": "Pobrano {time} godz., {materials} materiałów, {expenses} wydatków i {reports} linii raportu. Dostosuj linie przed zapisaniem.",
+      "suggestionsEmpty": "Nie znaleziono propozycji dla tego zlecenia."
+    },
+    "detail": {
+      "downloadPdf": "Pobierz PDF",
+      "creditNotePdf": "PDF",
+      "printCreditNote": "Drukuj",
+      "refunds": "Zwroty",
+      "refundMethod": "Metoda zwrotu",
+      "refundReference": "Referencja zwrotu",
+      "refundSaved": "Zwrot został zaktualizowany.",
+      "refundStatus": "Status zwrotu",
+      "updateRefund": "Zaktualizuj zwrot",
+      "reversed": "Odwrócona",
+      "reversedReason": "Powód",
+      "reversedSaved": "Płatność została odwrócona.",
+      "reversalReason": "Powód odwrócenia",
+      "reversePayment": "Odwróć płatność",
+      "dunning": "Przypomnienia i wezwania do zapłaty",
+      "interest": "Odsetki"
+    },
+    "refundMethods": {
+      "BANK_TRANSFER": "Przelew bankowy",
+      "CARD": "Karta",
+      "VIPPS": "Vipps",
+      "OTHER": "Inne"
+    },
+    "refundStatuses": {
+      "PENDING": "Oczekuje",
+      "PAID": "Wypłacono",
+      "FAILED": "Niepowodzenie",
+      "CANCELLED": "Anulowano"
+    },
+    "dunningTypes": {
+      "REMINDER": "Przypomnienie",
+      "COLLECTION_NOTICE": "Wezwanie do zapłaty"
+    },
+    "dunningChannels": {
+      "EMAIL": "E-mail",
+      "SMS": "SMS"
+    },
+    "settings": {
+      "enabled": "Wł.",
+      "disabled": "Wył.",
+      "taxRateSaved": "Stawka VAT została zapisana.",
+      "currencySaved": "Waluta została zapisana.",
+      "dunningTitle": "Przypomnienia i windykacja",
+      "dunningEnabled": "Seria przypomnień aktywna",
+      "firstReminderDays": "Pierwsze przypomnienie (dni po terminie)",
+      "secondReminderDays": "Drugie przypomnienie (dni po terminie)",
+      "collectionNoticeDays": "Wezwanie do zapłaty (dni po terminie, min. 14)",
+      "reminderFee": "Opłata za przypomnienie",
+      "lateInterestRate": "Odsetki za opóźnienie (% rocznie)",
+      "dunningHint": "Wezwanie do zapłaty zawsze zawiera co najmniej 14 dni na płatność. Opłaty i odsetki są rejestrowane przy każdym przypomnieniu.",
+      "taxRatesTitle": "Stawki VAT",
+      "taxRatesHint": "Globalne stawki z kategorią EHF i zewnętrznym kodem księgowym. Domyślna stawka jest używana na nowych liniach.",
+      "code": "Kod",
+      "name": "Nazwa",
+      "rate": "Stawka %",
+      "vatCode": "Kod VAT",
+      "externalCode": "Kod zewnętrzny",
+      "default": "Domyślna",
+      "active": "Aktywna",
+      "saveTaxRate": "Zapisz stawkę",
+      "addTaxRate": "Dodaj stawkę VAT",
+      "currenciesTitle": "Waluty",
+      "currenciesHint": "Kurs do NOK jest zapisywany w dokumencie przy wystawieniu.",
+      "currencyCode": "Kod waluty",
+      "symbol": "Symbol",
+      "exchangeRateToNok": "Kurs do NOK",
+      "decimals": "Miejsca dziesiętne",
+      "saveCurrency": "Zapisz walutę",
+      "addCurrency": "Dodaj walutę"
+    },
+    "accounting": {
+      "backgroundSync": "Synchronizacja w tle",
+      "lastReconcile": "Ostatnie uzgodnienie",
+      "enableBackgroundSync": "Włącz synchronizację w tle",
+      "disableBackgroundSync": "Wyłącz synchronizację w tle"
+    },
+    "print": {
+      "creditNoteDocument": "Faktura korygująca",
+      "originalInvoice": "Pierwotna faktura",
+      "vatNumber": "Nr VAT",
+      "bankAccount": "Konto bankowe",
+      "buyer": "Nabywca",
+      "kid": "KID",
+      "quote": "Oferta",
+      "order": "Zamówienie",
+      "workOrder": "Zlecenie",
+      "report": "Raport",
+      "vatCode": "Kod VAT",
+      "vatBreakdown": "Specyfikacja VAT",
+      "taxable": "Podstawa",
+      "discountTotal": "Rabat łącznie",
+      "totalNok": "Razem w NOK"
+    }
+  }
+}

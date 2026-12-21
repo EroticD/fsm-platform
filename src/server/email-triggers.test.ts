@@ -131,7 +131,7 @@ describe("tilbudstrigger", () => {
     expect(mocks.enqueueQuoteSentEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         quoteId: "q-1",
-        version: 3,
+        version: 4,
         title: "Årlig service",
         reference: "T-100",
         customerName: "Kunde AS",

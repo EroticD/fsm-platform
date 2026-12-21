@@ -1,0 +1,116 @@
+{
+  "invoicing": {
+    "lines": {
+      "discountPercent": "Discount %",
+      "discountAmount": "Discount"
+    },
+    "form": {
+      "salesOrder": "Sales order",
+      "noSalesOrder": "Not linked to an order",
+      "currency": "Currency",
+      "exchangeRate": "Rate to NOK",
+      "documentDiscountPercent": "Document discount %",
+      "documentDiscountAmount": "Document discount",
+      "suggestionsTitle": "Invoice basis from work order",
+      "suggestionsHint": "Fetch hours, materials, expenses and report lines from a completed work order as editable suggestions.",
+      "loadSuggestions": "Load suggestions",
+      "noReport": "Not linked to a report",
+      "suggestionsLoaded": "Loaded {time} hours, {materials} materials, {expenses} expenses and {reports} report lines. Adjust the lines before saving.",
+      "suggestionsEmpty": "No suggestions found for this work order."
+    },
+    "detail": {
+      "downloadPdf": "Download PDF",
+      "creditNotePdf": "PDF",
+      "printCreditNote": "Print",
+      "refunds": "Refunds",
+      "refundMethod": "Refund method",
+      "refundReference": "Refund reference",
+      "refundSaved": "The refund was updated.",
+      "refundStatus": "Refund status",
+      "updateRefund": "Update refund",
+      "reversed": "Reversed",
+      "reversedReason": "Reason",
+      "reversedSaved": "The payment was reversed.",
+      "reversalReason": "Reason for reversal",
+      "reversePayment": "Reverse payment",
+      "dunning": "Reminders and collection notices",
+      "interest": "Interest"
+    },
+    "refundMethods": {
+      "BANK_TRANSFER": "Bank transfer",
+      "CARD": "Card",
+      "VIPPS": "Vipps",
+      "OTHER": "Other"
+    },
+    "refundStatuses": {
+      "PENDING": "Pending",
+      "PAID": "Paid",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled"
+    },
+    "dunningTypes": {
+      "REMINDER": "Reminder",
+      "COLLECTION_NOTICE": "Collection notice"
+    },
+    "dunningChannels": {
+      "EMAIL": "E-mail",
+      "SMS": "SMS"
+    },
+    "settings": {
+      "enabled": "On",
+      "disabled": "Off",
+      "taxRateSaved": "The VAT rate was saved.",
+      "currencySaved": "The currency was saved.",
+      "dunningTitle": "Reminders and collection",
+      "dunningEnabled": "Reminder series active",
+      "firstReminderDays": "First reminder (days after due date)",
+      "secondReminderDays": "Second reminder (days after due date)",
+      "collectionNoticeDays": "Collection notice (days after due date, min. 14)",
+      "reminderFee": "Reminder fee",
+      "lateInterestRate": "Late interest rate (% per year)",
+      "dunningHint": "Collection notices always include at least 14 days to pay. Fees and interest are logged on each reminder.",
+      "taxRatesTitle": "VAT rates",
+      "taxRatesHint": "Global rates with EHF category and external accounting code. The default rate is used on new lines.",
+      "code": "Code",
+      "name": "Name",
+      "rate": "Rate %",
+      "vatCode": "VAT code",
+      "externalCode": "External code",
+      "default": "Default",
+      "active": "Active",
+      "saveTaxRate": "Save rate",
+      "addTaxRate": "Add VAT rate",
+      "currenciesTitle": "Currencies",
+      "currenciesHint": "The rate to NOK is stored on the document at issuance.",
+      "currencyCode": "Currency code",
+      "symbol": "Symbol",
+      "exchangeRateToNok": "Rate to NOK",
+      "decimals": "Decimals",
+      "saveCurrency": "Save currency",
+      "addCurrency": "Add currency"
+    },
+    "accounting": {
+      "backgroundSync": "Background sync",
+      "lastReconcile": "Last reconciliation",
+      "enableBackgroundSync": "Enable background sync",
+      "disableBackgroundSync": "Disable background sync"
+    },
+    "print": {
+      "creditNoteDocument": "Credit note",
+      "originalInvoice": "Original invoice",
+      "vatNumber": "VAT no.",
+      "bankAccount": "Bank account",
+      "buyer": "Buyer",
+      "kid": "KID",
+      "quote": "Quote",
+      "order": "Order",
+      "workOrder": "Work order",
+      "report": "Report",
+      "vatCode": "VAT code",
+      "vatBreakdown": "VAT specification",
+      "taxable": "Taxable",
+      "discountTotal": "Total discount",
+      "totalNok": "Total in NOK"
+    }
+  }
+}

@@ -13,7 +13,7 @@ import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { getActiveDepartments } from "@/lib/departments";
 import { toDateOnly } from "@/lib/dates";
-import { getQuote } from "@/server/quotes";
+import { getQuote, getQuoteBillingOptions } from "@/server/quotes";
 import QuoteForm from "../../quote-form";
 import { updateQuoteAction } from "../../actions";
 
@@ -37,40 +37,51 @@ export default async function EditQuotePage({
   if (quote.status !== "DRAFT") redirect(`/tilbud/${quote.id}`);
 
   const t = await getTranslations("common");
-  const [customers, contacts, workOrders, contracts, products, departments] = await Promise.all([
-    prisma.customer.findMany({
-      where: { deletedAt: null },
-      orderBy: { name: "asc" },
-      take: 500,
-      select: { id: true, name: true, customerNumber: true },
-    }),
-    prisma.contact.findMany({
-      where: {
-        customerId: quote.customerId ?? "",
-        customer: { deletedAt: null },
-      },
-      orderBy: { name: "asc" },
-      take: 500,
-      select: { id: true, name: true, role: true, customerId: true },
-    }),
-    prisma.workOrder.findMany({
-      where: { deletedAt: null },
-      orderBy: { createdAt: "desc" },
-      take: 100,
-      select: { id: true, title: true, reference: true },
-    }),
-    prisma.contract.findMany({
-      orderBy: { title: "asc" },
-      take: 100,
-      select: { id: true, title: true, customerId: true },
-    }),
-    prisma.product.findMany({
-      orderBy: { model: "asc" },
-      take: 100,
-      select: { id: true, model: true, customerId: true },
-    }),
-    user.role === "ADMIN" ? getActiveDepartments() : Promise.resolve([]),
-  ]);
+  const isAdmin = user.role === "ADMIN";
+  const departmentScope = isAdmin ? {} : { departmentId: user.departmentId ?? "__none__" };
+  const [customers, contacts, workOrders, contracts, products, departments, billingOptions] =
+    await Promise.all([
+      prisma.customer.findMany({
+        where: { deletedAt: null, ...departmentScope },
+        orderBy: { name: "asc" },
+        take: 500,
+        select: { id: true, name: true, customerNumber: true },
+      }),
+      prisma.contact.findMany({
+        where: {
+          customerId: quote.customerId ?? "",
+          customer: {
+            deletedAt: null,
+            ...(isAdmin ? {} : { departmentId: user.departmentId ?? "__none__" }),
+          },
+        },
+        orderBy: { name: "asc" },
+        take: 500,
+        select: { id: true, name: true, role: true, customerId: true },
+      }),
+      prisma.workOrder.findMany({
+        where: { deletedAt: null, ...departmentScope },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: { id: true, title: true, reference: true },
+      }),
+      prisma.contract.findMany({
+        where: isAdmin ? undefined : { departmentId: user.departmentId ?? "__none__" },
+        orderBy: { title: "asc" },
+        take: 100,
+        select: { id: true, title: true, customerId: true },
+      }),
+      prisma.product.findMany({
+        where: isAdmin
+          ? undefined
+          : { customer: { departmentId: user.departmentId ?? "__none__", deletedAt: null } },
+        orderBy: { model: "asc" },
+        take: 100,
+        select: { id: true, model: true, customerId: true },
+      }),
+      isAdmin ? getActiveDepartments() : Promise.resolve([]),
+      getQuoteBillingOptions(),
+    ]);
 
   return (
     <PageShell size="narrow">
@@ -106,6 +117,10 @@ export default async function EditQuotePage({
           departmentId: quote.departmentId,
           validUntil: quote.validUntil ? toDateOnly(quote.validUntil) : "",
           vatRate: quote.vatRate.toFixed(2),
+          currency: quote.currency,
+          exchangeRate: quote.exchangeRate.toFixed(8),
+          discountPercent: quote.discountPercent.toFixed(2),
+          discountAmount: quote.discountAmount.isZero() ? "" : quote.discountAmount.toFixed(2),
           notes: quote.notes ?? "",
           lines: quote.lines.map((line) => ({
             description: line.description,
@@ -113,6 +128,9 @@ export default async function EditQuotePage({
             unit: line.unit,
             unitPrice: line.unitPrice.toFixed(2),
             vatRate: line.vatRate.toFixed(2),
+            discountPercent: line.discountPercent.toFixed(2),
+            discountAmount: line.discountAmount.isZero() ? "" : line.discountAmount.toFixed(2),
+            taxRateId: line.taxRateId ?? "",
           })),
         }}
         options={{
@@ -127,7 +145,9 @@ export default async function EditQuotePage({
           contracts,
           products,
           departments,
-          isAdmin: user.role === "ADMIN",
+          taxRates: billingOptions.taxRates,
+          currencies: billingOptions.currencies,
+          isAdmin,
         }}
       />
     </PageShell>

@@ -133,6 +133,7 @@ describe("applyPriceBookToQuote – gjenbruk av prisbok i tilbud", () => {
         quoteId: "q1",
         addedLines: 1,
         updatedLines: 0,
+        skippedLines: 0,
         totalLines: 2,
         total: "3875.00",
       },
@@ -182,7 +183,7 @@ describe("applyPriceBookToQuote – gjenbruk av prisbok i tilbud", () => {
     );
   });
 
-  it("oppdaterer eksisterende linje med samme etikett og beskrivelse i stedet for å duplisere", async () => {
+  it("bevarer manuelle linjer med samme beskrivelse som standard (skip)", async () => {
     mocks.prisma.quote.findFirst.mockResolvedValue(
       quoteRow({
         lines: [
@@ -205,7 +206,43 @@ describe("applyPriceBookToQuote – gjenbruk av prisbok i tilbud", () => {
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.data.addedLines).toBe(0);
+      expect(result.data.updatedLines).toBe(0);
+      expect(result.data.skippedLines).toBe(1);
+      expect(result.data.totalLines).toBe(1);
+    }
+    const created = mocks.tx.quoteLine.createMany.mock.calls[0][0].data;
+    expect(created).toHaveLength(1);
+    expect(created[0].unitPrice.toFixed(2)).toBe("1000.00");
+    expect(created[0].quantity.toFixed(2)).toBe("1.00");
+    expect(created[0].vatRate.toFixed(2)).toBe("15.00");
+  });
+
+  it("overskriver eksisterende linje bare når mode er overwrite", async () => {
+    mocks.prisma.quote.findFirst.mockResolvedValue(
+      quoteRow({
+        lines: [
+          {
+            id: "line-1",
+            description: "Pumpe – Energiklasse A",
+            quantity: new Prisma.Decimal("1"),
+            unit: "stk",
+            unitPrice: new Prisma.Decimal("1000"),
+            vatRate: new Prisma.Decimal("15"),
+            sortOrder: 0,
+          },
+        ],
+      }),
+    );
+    const result = await applyPriceBookToQuote(actor(), "q1", {
+      priceBookId: "pb1",
+      tier: "GOOD",
+      mode: "overwrite",
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.addedLines).toBe(0);
       expect(result.data.updatedLines).toBe(1);
+      expect(result.data.skippedLines).toBe(0);
       expect(result.data.totalLines).toBe(1);
     }
     const created = mocks.tx.quoteLine.createMany.mock.calls[0][0].data;

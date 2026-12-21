@@ -95,6 +95,27 @@ export default async function AccountingSettings() {
             ) : null}
           </dd>
         </div>
+        <div>
+          <dt className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
+            {t("invoicing.accounting.backgroundSync")}
+          </dt>
+          <dd>
+            {view.settings.backgroundSync
+              ? t("invoicing.settings.enabled")
+              : t("invoicing.settings.disabled")}
+            {view.settings.lastReconcileAt ? (
+              <span className="block text-xs text-[var(--muted,#62685f)]">
+                {t("invoicing.accounting.lastReconcile")}:{" "}
+                {view.settings.lastReconcileAt.toISOString().slice(0, 10)}
+              </span>
+            ) : null}
+            {view.settings.lastReconcileError ? (
+              <span className="block text-xs font-bold text-[var(--risk-text,#b42318)]">
+                {view.settings.lastReconcileError}
+              </span>
+            ) : null}
+          </dd>
+        </div>
       </dl>
 
       <div className="flex flex-wrap gap-2">
@@ -107,6 +128,17 @@ export default async function AccountingSettings() {
             {view.settings.enabled
               ? t("invoicing.accounting.disable")
               : t("invoicing.accounting.enable")}
+          </SubmitButton>
+        </form>
+        <form action={updateAccountingSettingsAction}>
+          <input type="hidden" name="backgroundSync" value={view.settings.backgroundSync ? "false" : "true"} />
+          <SubmitButton
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold"
+            pendingLabel={t("invoicing.accounting.saving")}
+          >
+            {view.settings.backgroundSync
+              ? t("invoicing.accounting.disableBackgroundSync")
+              : t("invoicing.accounting.enableBackgroundSync")}
           </SubmitButton>
         </form>
         <form action={testAccountingConnectionAction}>

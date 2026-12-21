@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "orders": "Sales orders"
+  },
+  "settings": {
+    "modules": {
+      "items": {
+        "orders": {
+          "label": "Sales orders",
+          "description": "Sales orders with lines, discounts, VAT and currency, linked to one or more work orders and invoices."
+        }
+      }
+    }
+  }
+}

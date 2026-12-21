@@ -19,10 +19,15 @@ export type InvoiceFormDefaults = {
   workOrderId: string;
   reportId: string;
   quoteId: string;
+  salesOrderId: string;
   departmentId: string;
   issueDate: string;
   dueDate: string;
   vatRate: string;
+  currency: string;
+  exchangeRate: string;
+  discountPercent: string;
+  discountAmount: string;
   notes: string;
   lines: EditableLine[];
 };
@@ -33,7 +38,10 @@ export type InvoiceFormOptions = {
   workOrders: Array<{ id: string; title: string; reference: string }>;
   reports: Array<{ id: string; name: string | null; reportNumber: string | null; workOrderTitle: string }>;
   quotes: Array<{ id: string; title: string; quoteNumber: string | null; customerName: string }>;
+  salesOrders: Array<{ id: string; orderNumber: string; title: string; customerName: string }>;
   departments: Array<{ id: string; name: string }>;
+  taxRates: Array<{ id: string; code: string | null; name: string; rate: string | number }>;
+  currencies: Array<{ code: string; name: string; symbol: string }>;
   isAdmin: boolean;
 };
 
@@ -110,6 +118,17 @@ export default async function InvoiceForm({
               ))}
             </select>
           </label>
+          <label>
+            <span className={LABEL}>{t("invoicing.form.salesOrder")}</span>
+            <select name="salesOrderId" defaultValue={defaults.salesOrderId} className={INPUT}>
+              <option value="">{t("invoicing.form.noSalesOrder")}</option>
+              {options.salesOrders.map((order) => (
+                <option key={order.id} value={order.id}>
+                  {order.orderNumber} · {order.title} · {order.customerName}
+                </option>
+              ))}
+            </select>
+          </label>
           {options.isAdmin ? (
             <label>
               <span className={LABEL}>{t("invoicing.form.department")}</span>
@@ -135,6 +154,54 @@ export default async function InvoiceForm({
             <span className={LABEL}>{t("invoicing.form.vatRate")}</span>
             <input type="number" name="vatRate" min="0" max="100" step="0.01" defaultValue={defaults.vatRate} className={INPUT} />
           </label>
+          <label>
+            <span className={LABEL}>{t("invoicing.form.currency")}</span>
+            <select name="currency" defaultValue={defaults.currency || "NOK"} className={INPUT}>
+              {options.currencies.length === 0 ? (
+                <option value="NOK">NOK</option>
+              ) : (
+                options.currencies.map((currency) => (
+                  <option key={currency.code} value={currency.code}>
+                    {currency.code} · {currency.name}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+          <label>
+            <span className={LABEL}>{t("invoicing.form.exchangeRate")}</span>
+            <input
+              type="number"
+              name="exchangeRate"
+              min="0"
+              step="0.00000001"
+              defaultValue={defaults.exchangeRate || "1"}
+              className={INPUT}
+            />
+          </label>
+          <label>
+            <span className={LABEL}>{t("invoicing.form.documentDiscountPercent")}</span>
+            <input
+              type="number"
+              name="discountPercent"
+              min="0"
+              max="100"
+              step="0.01"
+              defaultValue={defaults.discountPercent || "0"}
+              className={INPUT}
+            />
+          </label>
+          <label>
+            <span className={LABEL}>{t("invoicing.form.documentDiscountAmount")}</span>
+            <input
+              type="number"
+              name="discountAmount"
+              min="0"
+              step="0.01"
+              defaultValue={defaults.discountAmount || ""}
+              className={INPUT}
+            />
+          </label>
           <label className="sm:col-span-2">
             <span className={LABEL}>{t("invoicing.form.notes")}</span>
             <textarea name="notes" defaultValue={defaults.notes} rows={3} className={INPUT} />
@@ -153,6 +220,7 @@ export default async function InvoiceForm({
           <LineItemsEditor
             initialLines={defaults.lines}
             vatRate={defaults.vatRate}
+            taxRates={options.taxRates}
             labels={{
               lineFormat: t("invoicing.lines.line", { number: "§" }),
               description: t("invoicing.lines.description"),
@@ -162,6 +230,8 @@ export default async function InvoiceForm({
               vatRate: t("invoicing.lines.vatRate"),
               add: t("invoicing.lines.add"),
               remove: t("invoicing.lines.remove"),
+              discountPercent: t("invoicing.lines.discountPercent"),
+              discountAmount: t("invoicing.lines.discountAmount"),
             }}
           />
         </div>

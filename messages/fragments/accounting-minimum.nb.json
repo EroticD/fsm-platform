@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "accounting": "Regnskap"
+  },
+  "settings": {
+    "modules": {
+      "items": {
+        "accounting": {
+          "label": "Regnskap",
+          "description": "Kontoplan, bilag, hovedbok, MVA-melding, bankavstemming, revisjonspakke og årsregnskap."
+        }
+      }
+    }
+  }
+}

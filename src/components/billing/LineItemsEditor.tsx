@@ -9,6 +9,16 @@ export type EditableLine = {
   unit: string;
   unitPrice: string;
   vatRate: string;
+  discountPercent?: string;
+  discountAmount?: string;
+  taxRateId?: string;
+};
+
+export type TaxRateOption = {
+  id: string;
+  code?: string | null;
+  name: string;
+  rate: string | number;
 };
 
 const EMPTY_LINE: EditableLine = {
@@ -17,6 +27,9 @@ const EMPTY_LINE: EditableLine = {
   unit: "stk",
   unitPrice: "",
   vatRate: "25",
+  discountPercent: "0",
+  discountAmount: "",
+  taxRateId: "",
 };
 
 const INPUT =
@@ -26,6 +39,10 @@ const INPUT =
  * Redigerbare linjer for tilbud og fakturaer. Komponenten sender én skjult
  * JSON-verdi til server-handlingen; tjenestelaget regner alltid beløpene på
  * nytt og stoler ikke på det klienten viser.
+ *
+ * `taxRates` er valgfri: når den mangler vises det vanlige tallfeltet for
+ * MVA-sats, slik at eldre skjemaer virker uendret. Rabattfeltene er også
+ * valgfrie (standard 0 / tomt).
  */
 export type LineEditorLabels = {
   /** Mal med «§» der linjenummeret skal inn, f.eks. «Linje §». */
@@ -37,26 +54,45 @@ export type LineEditorLabels = {
   vatRate: string;
   add: string;
   remove: string;
+  discountPercent?: string;
+  discountAmount?: string;
 };
+
+function withDefaults(line: EditableLine): EditableLine {
+  return {
+    ...line,
+    discountPercent: line.discountPercent ?? "0",
+    discountAmount: line.discountAmount ?? "",
+    taxRateId: line.taxRateId ?? "",
+  };
+}
 
 export default function LineItemsEditor({
   labels,
   initialLines,
   vatRate = "25",
+  taxRates,
 }: {
   labels: LineEditorLabels;
   initialLines: EditableLine[];
   vatRate?: string;
+  taxRates?: TaxRateOption[];
 }) {
   const [lines, setLines] = useState<EditableLine[]>(
     initialLines.length > 0
-      ? initialLines
+      ? initialLines.map(withDefaults)
       : [{ ...EMPTY_LINE, vatRate }],
   );
 
   const update = (index: number, key: keyof EditableLine, value: string) => {
     setLines((current) =>
       current.map((line, i) => (i === index ? { ...line, [key]: value } : line)),
+    );
+  };
+
+  const patch = (index: number, values: Partial<EditableLine>) => {
+    setLines((current) =>
+      current.map((line, i) => (i === index ? { ...line, ...values } : line)),
     );
   };
 
@@ -68,6 +104,16 @@ export default function LineItemsEditor({
     setLines((current) =>
       current.length === 1 ? current : current.filter((_, i) => i !== index),
     );
+  };
+
+  const hasTaxRates = Array.isArray(taxRates) && taxRates.length > 0;
+
+  const selectedTaxRateId = (line: EditableLine): string => {
+    if (line.taxRateId) return line.taxRateId;
+    if (!hasTaxRates) return "";
+    const lineRate = Number(String(line.vatRate).replace(",", "."));
+    const match = taxRates!.find((rate) => Number(rate.rate) === lineRate);
+    return match?.id ?? "";
   };
 
   return (
@@ -135,29 +181,90 @@ export default function LineItemsEditor({
             </label>
             <label className="sm:col-span-1">
               <span className="mb-1 block text-xs font-bold">{labels.vatRate}</span>
+              {hasTaxRates ? (
+                <select
+                  aria-label={labels.vatRate}
+                  data-line-tax-rate={index}
+                  value={selectedTaxRateId(line)}
+                  onChange={(event) => {
+                    const selected = taxRates!.find(
+                      (rate) => rate.id === event.target.value,
+                    );
+                    patch(index, {
+                      taxRateId: event.target.value,
+                      vatRate: selected ? String(selected.rate) : line.vatRate,
+                    });
+                  }}
+                  className={INPUT}
+                >
+                  <option value="">—</option>
+                  {taxRates!.map((rate) => (
+                    <option key={rate.id} value={rate.id}>
+                      {rate.code ? `${rate.code} – ` : ""}
+                      {rate.name} ({rate.rate} %)
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={line.vatRate}
+                  onChange={(event) => update(index, "vatRate", event.target.value)}
+                  className={INPUT}
+                  required
+                />
+              )}
+            </label>
+          </div>
+          <div className="mt-2 grid gap-2 sm:grid-cols-12">
+            <label className="sm:col-span-3">
+              <span className="mb-1 block text-xs font-bold">
+                {labels.discountPercent ?? "Rabatt %"}
+              </span>
               <input
                 type="number"
                 inputMode="decimal"
                 min="0"
                 max="100"
                 step="0.01"
-                value={line.vatRate}
-                onChange={(event) => update(index, "vatRate", event.target.value)}
+                value={line.discountPercent ?? "0"}
+                onChange={(event) =>
+                  update(index, "discountPercent", event.target.value)
+                }
                 className={INPUT}
-                required
               />
             </label>
-          </div>
-          <div className="mt-2 flex justify-end">
-            <button
-              type="button"
-              onClick={() => remove(index)}
-              disabled={lines.length === 1}
-              className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-[var(--line,#dedcd1)] px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Icon name="trash" className="h-4 w-4" />
-              {labels.remove}
-            </button>
+            <label className="sm:col-span-3">
+              <span className="mb-1 block text-xs font-bold">
+                {labels.discountAmount ?? "Rabatt"}
+              </span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                value={line.discountAmount ?? ""}
+                onChange={(event) =>
+                  update(index, "discountAmount", event.target.value)
+                }
+                className={INPUT}
+              />
+            </label>
+            <div className="flex items-end justify-end sm:col-span-6">
+              <button
+                type="button"
+                onClick={() => remove(index)}
+                disabled={lines.length === 1}
+                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-[var(--line,#dedcd1)] px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Icon name="trash" className="h-4 w-4" />
+                {labels.remove}
+              </button>
+            </div>
           </div>
         </fieldset>
       ))}

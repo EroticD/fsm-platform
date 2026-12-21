@@ -29,10 +29,26 @@ export async function saveBrandingAction(formData: FormData) {
     companyName: formData.get("companyName"),
     primaryColor: formData.get("primaryColor"),
     logoUrl: formData.get("logoUrl"),
+    orgNumber: formData.get("orgNumber"),
+    vatRegistered: formData.getAll("vatRegistered"),
+    address: formData.get("address"),
+    postalCode: formData.get("postalCode"),
+    city: formData.get("city"),
+    country: formData.get("country"),
+    email: formData.get("email"),
+    phone: formData.get("phone"),
+    website: formData.get("website"),
+    bankAccount: formData.get("bankAccount"),
+    iban: formData.get("iban"),
+    bic: formData.get("bic"),
+    invoiceFooter: formData.get("invoiceFooter"),
   });
   if (!result.ok) {
     if (result.reason === "invalid_logo") {
       redirect("/innstillinger?tab=merkevare&error=logo");
+    }
+    if (result.reason === "invalid_org_number" || result.reason === "invalid") {
+      redirect("/innstillinger?tab=merkevare&error=branding");
     }
     return;
   }

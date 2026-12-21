@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "accounting": "Buchhaltung"
+  },
+  "settings": {
+    "modules": {
+      "items": {
+        "accounting": {
+          "label": "Buchhaltung",
+          "description": "Kontenplan, Belege, Hauptbuch, Umsatzsteuererklärung, Bankabstimmung, Prüfungspaket und Jahresabschluss."
+        }
+      }
+    }
+  }
+}

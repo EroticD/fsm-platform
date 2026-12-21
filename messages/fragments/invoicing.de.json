@@ -110,7 +110,6 @@
       "paid": "Bezahlt",
       "credited": "Gutgeschrieben",
       "outstanding": "Offen",
-      "status": "Status",
       "edit": "Entwurf bearbeiten",
       "send": "Rechnung senden",
       "sending": "Wird gesendet …",
@@ -137,7 +136,6 @@
       "back": "Zurück",
       "print": "Drucken",
       "document": "Rechnung",
-      "companyFallback": "Meine Firma",
       "paymentTitle": "Zahlung",
       "paymentHint": "Die Zahlung erfolgt per Banküberweisung mit {reference} als Referenz. Hat die Rechnung einen Zahlungslink, kann auch per Karte oder Vipps bezahlt werden."
     },

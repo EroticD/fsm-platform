@@ -64,6 +64,8 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
   brukere: "nav.users",
   faktura: "nav.invoices",
   tilbud: "nav.quotes",
+  ordre: "nav.orders",
+  regnskap: "nav.accounting",
   lager: "nav.inventory",
   utlegg: "nav.expenses",
   avtaler: "nav.contracts",

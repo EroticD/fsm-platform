@@ -3,10 +3,13 @@ import {
   AccountingError,
   decimalAmount,
   type AccountingConnectionResult,
+  type AccountingCreditNoteInput,
   type AccountingCustomerInput,
   type AccountingInvoiceInput,
   type AccountingPaymentInput,
   type AccountingProvider,
+  type AccountingReconcileResult,
+  type AccountingRefundInput,
   type AccountingSyncResult,
 } from "./types";
 import {
@@ -177,7 +180,7 @@ async function createInvoice(
           Description: line.description.slice(0, 200),
           Quantity: Number(line.quantity),
           UnitPrice: decimalAmount(line.unitPrice),
-          VatCode: vatCode,
+          VatCode: line.externalVatCode ?? vatCode,
         })),
       }),
     },
@@ -276,6 +279,112 @@ export const powerOfficeProvider: AccountingProvider = {
       externalId: idOf(body) ?? `poweroffice-payment-${input.id}`,
       externalNumber: null,
       mode: "api",
+    };
+  },
+
+  async syncCreditNote(input: AccountingCreditNoteInput): Promise<AccountingSyncResult> {
+    if (!configured()) {
+      throw new AccountingError("PowerOffice is not configured", "not_configured");
+    }
+    const creditPath =
+      envValue("POWEROFFICE_CREDIT_NOTES_PATH") || "/OutgoingInvoices/CreditNotes";
+    const response = await accountingRequest(
+      "PowerOffice",
+      `${baseUrl()}${creditPath}`,
+      {
+        method: "POST",
+        headers: await headers(`fsm-credit-note-${input.id}`),
+        body: JSON.stringify({
+          InvoiceId: input.externalInvoiceId,
+          CreditNoteDate: input.issueDate,
+          CurrencyCode: input.currency,
+          Description: (input.reason ?? `Kreditnota ${input.creditNoteNumber}`).slice(0, 200),
+          OrderLines: input.lines.map((line) => ({
+            Description: line.description.slice(0, 200),
+            Quantity: Number(line.quantity),
+            UnitPrice: decimalAmount(line.unitPrice),
+            VatCode: line.externalVatCode ?? (envValue("POWEROFFICE_VAT_CODE") || "25"),
+          })),
+        }),
+      },
+    );
+    const body = await jsonOrNull<Record<string, unknown>>(response);
+    const externalId = idOf(body);
+    if (!externalId) {
+      throw new AccountingError("PowerOffice returned no credit note id", "provider_error", true);
+    }
+    return { externalId, externalNumber: input.creditNoteNumber, mode: "api" };
+  },
+
+  async recordRefund(input: AccountingRefundInput): Promise<AccountingSyncResult> {
+    if (!configured()) {
+      throw new AccountingError("PowerOffice is not configured", "not_configured");
+    }
+    const debitAccount = envValue("POWEROFFICE_PAYMENT_DEBIT_ACCOUNT_ID");
+    const creditAccount = envValue("POWEROFFICE_PAYMENT_CREDIT_ACCOUNT_ID");
+    if (!debitAccount || !creditAccount) {
+      throw new AccountingError(
+        "PowerOffice payment accounts are not configured",
+        "not_configured",
+      );
+    }
+    const amount = decimalAmount(input.amount);
+    const response = await accountingRequest(
+      "PowerOffice",
+      `${baseUrl()}${path("payments")}`,
+      {
+        method: "POST",
+        headers: await headers(`fsm-refund-${input.id}`),
+        body: JSON.stringify({
+          VoucherDate: input.paidAt,
+          Description: `Refusjon kreditnota ${input.creditNoteNumber ?? input.creditNoteId}`.slice(0, 200),
+          Lines: [
+            {
+              AccountId: Number(creditAccount),
+              Amount: amount,
+              Description: `Refusjon ${input.invoiceNumber ?? input.invoiceId}`.slice(0, 200),
+              CustomMatchingReference: input.invoiceNumber ?? input.invoiceId,
+            },
+            {
+              AccountId: Number(debitAccount),
+              Amount: -amount,
+              Description: `Refusjon ${input.invoiceNumber ?? input.invoiceId}`.slice(0, 200),
+            },
+          ],
+        }),
+      },
+    );
+    const body = await jsonOrNull<Record<string, unknown>>(response);
+    return {
+      externalId: idOf(body) ?? `poweroffice-refund-${input.id}`,
+      externalNumber: null,
+      mode: "api",
+    };
+  },
+
+  async reconcileInvoice(externalInvoiceId: string): Promise<AccountingReconcileResult> {
+    if (!configured()) {
+      throw new AccountingError("PowerOffice is not configured", "not_configured");
+    }
+    const response = await accountingRequest(
+      "PowerOffice",
+      `${baseUrl()}${path("invoices")}/${encodeURIComponent(externalInvoiceId)}`,
+      { method: "GET", headers: await headers() },
+    );
+    const body = await jsonOrNull<Record<string, unknown>>(response);
+    if (!body) return { supported: true, status: "UNKNOWN" };
+    const statusText = String(body.Status ?? body.status ?? "").toLowerCase();
+    const outstanding = body.OutstandingAmount ?? body.outstandingAmount;
+    const paid =
+      (typeof outstanding === "number" && outstanding === 0) ||
+      ["paid", "settled"].includes(statusText);
+    const overdue = ["overdue", "reminder", "collection"].includes(statusText);
+    const invoiceNo = body.InvoiceNo ?? body.invoiceNumber;
+    return {
+      supported: true,
+      status: paid ? "PAID" : overdue ? "OVERDUE" : "OPEN",
+      externalNumber:
+        invoiceNo === undefined || invoiceNo === null ? null : String(invoiceNo),
     };
   },
 };

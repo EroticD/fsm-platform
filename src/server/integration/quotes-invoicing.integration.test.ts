@@ -327,7 +327,9 @@ describeIntegration("tilbud og fakturering mot ekte PostgreSQL", () => {
     const accepted = await prisma.quote.findUniqueOrThrow({ where: { id: quoteId } });
     expect(accepted.status).toBe("ACCEPTED");
     expect(accepted.acceptedAt).not.toBeNull();
-    expect(accepted.version).toBe(2);
+    expect(accepted.version).toBe(3);
+    expect(accepted.acceptedBy).toBe("Kunde Kontakt");
+    expect(accepted.acceptedComment).toBe("Godkjent");
 
     const converted = await convertQuoteToWorkOrder(adminActor(), quoteId);
     expect(converted.ok).toBe(true);

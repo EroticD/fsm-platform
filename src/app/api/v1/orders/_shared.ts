@@ -18,6 +18,7 @@ export function serializeExternalOrder(order: ExternalOrderView) {
     site: order.site,
     totals: order.totals,
     lines: order.lines,
+    salesOrder: order.salesOrder,
     workOrder: order.workOrder,
   };
 }

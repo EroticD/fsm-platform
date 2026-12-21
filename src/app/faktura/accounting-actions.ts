@@ -20,6 +20,12 @@ export async function updateAccountingSettingsAction(formData: FormData) {
   if (!user) redirect("/api/auth/signin");
   const result = await updateAccountingSettings(user, {
     enabled: formData.get("enabled"),
+    ...(formData.get("backgroundSync") !== null
+      ? { backgroundSync: formData.get("backgroundSync") }
+      : {}),
+    ...(formData.get("vatMappingJson") !== null
+      ? { vatMappingJson: formData.get("vatMappingJson") }
+      : {}),
   });
   if (!result.ok) {
     redirect(`/faktura/innstillinger?error=${encodeURIComponent(code(result))}`);

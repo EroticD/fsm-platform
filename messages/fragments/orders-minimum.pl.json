@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "orders": "Zamówienia sprzedaży"
+  },
+  "settings": {
+    "modules": {
+      "items": {
+        "orders": {
+          "label": "Zamówienia sprzedaży",
+          "description": "Zamówienia sprzedaży z pozycjami, rabatami, VAT i walutą, powiązane z jednym lub wieloma zleceniami pracy i fakturami."
+        }
+      }
+    }
+  }
+}

@@ -91,6 +91,8 @@ export default async function QuoteApprovalPage({
               <tr className="text-xs uppercase text-[var(--muted,#62685f)]">
                 <th className="pb-2">{t("quotes.lines.description")}</th>
                 <th className="pb-2 text-right">{t("quotes.lines.quantity")}</th>
+                <th className="pb-2 text-right">{t("quotes.lines.discountPercent")}</th>
+                <th className="pb-2 text-right">{t("quotes.lines.vatRate")}</th>
                 <th className="pb-2 text-right">{t("quotes.lines.total")}</th>
               </tr>
             </thead>
@@ -99,6 +101,14 @@ export default async function QuoteApprovalPage({
                 <tr key={line.id} className="border-t border-[var(--line,#dedcd1)]">
                   <td className="py-2">{line.description}</td>
                   <td className="py-2 text-right">{line.quantity.toFixed(2)} {line.unit}</td>
+                  <td className="py-2 text-right">
+                    {Number(line.discountPercent ?? 0) > 0
+                      ? `${Number(line.discountPercent).toFixed(2)} %`
+                      : Number(line.discountAmount ?? 0) > 0
+                        ? formatAmount(line.discountAmount, quote.currency)
+                        : "—"}
+                  </td>
+                  <td className="py-2 text-right">{line.vatRate.toFixed(2)} %</td>
                   <td className="py-2 text-right font-bold">{formatAmount(line.lineTotal, quote.currency)}</td>
                 </tr>
               ))}
@@ -106,9 +116,38 @@ export default async function QuoteApprovalPage({
           </table>
           <dl className="ml-auto mt-4 max-w-xs space-y-1 text-sm">
             <div className="flex justify-between"><dt>{t("quotes.detail.subtotal")}</dt><dd>{formatAmount(quote.subtotal, quote.currency)}</dd></div>
+            {Number(quote.discountTotal ?? 0) > 0 ? (
+              <div className="flex justify-between">
+                <dt>{t("quotes.detail.discountTotal")}</dt>
+                <dd>-{formatAmount(quote.discountTotal, quote.currency)}</dd>
+              </div>
+            ) : null}
             <div className="flex justify-between"><dt>{t("quotes.detail.vatTotal")}</dt><dd>{formatAmount(quote.vatTotal, quote.currency)}</dd></div>
             <div className="flex justify-between border-t border-[var(--ink,#101310)] pt-1 text-base font-black"><dt>{t("quotes.detail.total")}</dt><dd>{formatAmount(quote.total, quote.currency)}</dd></div>
           </dl>
+          {(quote.vatBreakdown ?? []).length > 0 ? (
+            <div className="mt-3 text-xs">
+              <p className="font-bold uppercase text-[var(--muted,#62685f)]">{t("quotes.detail.vatBreakdown")}</p>
+              {(quote.vatBreakdown ?? []).map((entry) => (
+                <p key={entry.vatRate}>
+                  {entry.vatRate} %: {formatAmount(entry.taxableAmount, quote.currency)} ·{" "}
+                  {formatAmount(entry.vatAmount, quote.currency)}
+                </p>
+              ))}
+            </div>
+          ) : null}
+          {quote.acceptedBy ? (
+            <p className="mt-3 text-xs">
+              {t("quotes.detail.acceptedBy")}: {quote.acceptedBy}
+              {quote.acceptedComment ? ` · ${quote.acceptedComment}` : ""}
+            </p>
+          ) : null}
+          {quote.rejectedBy ? (
+            <p className="mt-3 text-xs">
+              {t("quotes.detail.rejectedBy")}: {quote.rejectedBy}
+              {quote.rejectedReason ? ` · ${quote.rejectedReason}` : ""}
+            </p>
+          ) : null}
           {quote.notes ? (
             <div className="mt-4 whitespace-pre-wrap rounded-xl bg-[var(--paper,#f2efe6)] p-3 text-sm">{quote.notes}</div>
           ) : null}

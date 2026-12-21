@@ -77,6 +77,12 @@ const order = {
       lineVat: "312.50",
     },
   ],
+  salesOrder: {
+    id: "so1",
+    orderNumber: "SO-2026-00001",
+    status: "CONFIRMED",
+    title: "Akutt service",
+  },
   workOrder: {
     id: "wo1",
     reference: "O-261112-A1B2C3D4",
@@ -115,7 +121,14 @@ beforeEach(() => {
   });
   mocks.createExternalOrder.mockResolvedValue({
     ok: true,
-    data: { id: "eo1", workOrderId: "wo1", reference: "O-1", replay: false },
+    data: {
+      id: "eo1",
+      workOrderId: "wo1",
+      reference: "O-1",
+      replay: false,
+      salesOrderId: "so1",
+      orderNumber: "SO-2026-00001",
+    },
   });
   mocks.getExternalOrder.mockResolvedValue({ ok: true, data: order });
 });
@@ -141,6 +154,22 @@ describe("GET /api/v1/orders", () => {
       expect.objectContaining({ id: "u1" }),
       { page: 1, limit: 5, source: "erp", status: "PENDING" },
     );
+  });
+
+  it("tar med koblet salgsordre i API-responsen", async () => {
+    mocks.listExternalOrders.mockResolvedValue({
+      ok: true,
+      data: { orders: [order], total: 1 },
+    });
+    const response = await GET(request());
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    expect(payload.data[0].salesOrder).toEqual({
+      id: "so1",
+      orderNumber: "SO-2026-00001",
+      status: "CONFIRMED",
+      title: "Akutt service",
+    });
   });
 });
 

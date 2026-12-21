@@ -9,11 +9,11 @@
 
 | Felt | Verdi |
 | --- | --- |
-| Dato | 2026-12-19 |
-| Kodegren | `master` og `dev` @ `v0.9.24` |
-| Versjon | 0.9.24 (`v0.9.24`) |
-| Repository | 131 Prisma-modeller, 28 enums, 100 `page.tsx`, 106 API-ruter, 22 moduler |
-| Tester | 446 testfiler, 4 218 enhetstester, 14 E2E-spesifikasjoner |
+| Dato | 2026-12-21 |
+| Kodegren | `master` og `dev` @ `v0.10.0` |
+| Versjon | 0.10.0 (`v0.10.0`) |
+| Repository | 148 Prisma-modeller, 39 enums, 114 `page.tsx`, 131 API-ruter, 24 moduler |
+| Tester | 478 testfiler, 4 430 enhetstester, 14 E2E-spesifikasjoner |
 | P0 | Ingen åpne P0 |
 | P1 | 7 produksjons-/governanceoppgaver |
 | P2 | 7 integrasjonsoppgaver |

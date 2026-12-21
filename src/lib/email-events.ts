@@ -20,7 +20,28 @@ export type EmailEventKey = (typeof EMAIL_EVENT_KEYS)[number];
 /** Test-e-post er en egen mal, ikke en automatisk hendelse. */
 export const EMAIL_TEST_TEMPLATE = "test";
 
-export type EmailTemplateKey = EmailEventKey | typeof EMAIL_TEST_TEMPLATE;
+/**
+ * Purre- og inkassovarsel er egne maler, men ikke egne av/på-hendelser i
+ * `EmailSettings` (som har faste boolske kolonner per hendelse). De følger
+ * faktureringsmodulen.
+ */
+export const EMAIL_DUNNING_TEMPLATES = [
+  "invoiceReminder",
+  "collectionNotice",
+] as const;
+
+export type EmailDunningTemplate = (typeof EMAIL_DUNNING_TEMPLATES)[number];
+
+export type EmailTemplateKey =
+  | EmailEventKey
+  | typeof EMAIL_TEST_TEMPLATE
+  | EmailDunningTemplate;
+
+export function isEmailDunningTemplate(
+  value: string,
+): value is EmailDunningTemplate {
+  return (EMAIL_DUNNING_TEMPLATES as readonly string[]).includes(value);
+}
 
 export const EMAIL_EVENT_MODULES: Record<
   EmailEventKey,

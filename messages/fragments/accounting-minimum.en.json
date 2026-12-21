@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "accounting": "Accounting"
+  },
+  "settings": {
+    "modules": {
+      "items": {
+        "accounting": {
+          "label": "Accounting",
+          "description": "Chart of accounts, vouchers, general ledger, VAT return, bank reconciliation, audit package and annual accounts."
+        }
+      }
+    }
+  }
+}

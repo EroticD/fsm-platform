@@ -1,0 +1,15 @@
+{
+  "nav": {
+    "orders": "Salgsordre"
+  },
+  "settings": {
+    "modules": {
+      "items": {
+        "orders": {
+          "label": "Salgsordre",
+          "description": "Salgsordrer med linjer, rabatt, MVA og valuta, koblet til ett eller flere arbeidsoppdrag og fakturaer."
+        }
+      }
+    }
+  }
+}

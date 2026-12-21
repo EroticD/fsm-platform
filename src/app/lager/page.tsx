@@ -92,6 +92,12 @@ export default async function InventoryPage({
             >
               {t("inventory.purchasing.link")}
             </Link>
+            <Link
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
+              href="/lager/varetelling"
+            >
+              {t("inventory.stockCount.title")}
+            </Link>
           </>
         }
       />

@@ -110,7 +110,6 @@
       "paid": "Betalt",
       "credited": "Kreditert",
       "outstanding": "Utestående",
-      "status": "Status",
       "edit": "Rediger kladd",
       "send": "Send faktura",
       "sending": "Sender …",
@@ -137,7 +136,6 @@
       "back": "Tilbake",
       "print": "Skriv ut",
       "document": "Faktura",
-      "companyFallback": "Min bedrift",
       "paymentTitle": "Betaling",
       "paymentHint": "Betaling skjer via bankoverføring med {reference} som referanse. Hvis fakturaen har en betalingslenke, kan den også betales med kort eller Vipps."
     },

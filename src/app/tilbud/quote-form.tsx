@@ -23,6 +23,10 @@ export type QuoteFormDefaults = {
   departmentId: string;
   validUntil: string;
   vatRate: string;
+  currency: string;
+  exchangeRate: string;
+  discountPercent: string;
+  discountAmount: string;
   notes: string;
   lines: EditableLine[];
 };
@@ -34,6 +38,14 @@ export type QuoteFormOptions = {
   contracts: Array<{ id: string; title: string; customerId: string }>;
   products: Array<{ id: string; model: string; customerId: string }>;
   departments: Array<{ id: string; name: string }>;
+  taxRates: Array<{ id: string; code: string; name: string; rate: string }>;
+  currencies: Array<{
+    code: string;
+    name: string;
+    symbol: string;
+    decimals: number;
+    exchangeRateToNok: string;
+  }>;
   isAdmin: boolean;
 };
 
@@ -140,6 +152,60 @@ export default async function QuoteForm({
               className={INPUT}
             />
           </label>
+          <label>
+            <span className={LABEL}>{t("quotes.form.currency")}</span>
+            <select name="currency" defaultValue={defaults.currency || "NOK"} className={INPUT}>
+              {options.currencies.length > 0 ? (
+                options.currencies.map((currency) => (
+                  <option key={currency.code} value={currency.code}>
+                    {currency.code} – {currency.name}
+                  </option>
+                ))
+              ) : (
+                <option value="NOK">NOK – Norske kroner</option>
+              )}
+            </select>
+          </label>
+          <label>
+            <span className={LABEL}>{t("quotes.form.exchangeRate")}</span>
+            <input
+              type="number"
+              name="exchangeRate"
+              min="0"
+              step="0.00000001"
+              defaultValue={defaults.exchangeRate || "1"}
+              className={INPUT}
+            />
+            <span className="mt-1 block text-xs text-[var(--muted,#62685f)]">
+              {t("quotes.form.exchangeRateHint")}
+            </span>
+          </label>
+          <label>
+            <span className={LABEL}>{t("quotes.form.discountPercent")}</span>
+            <input
+              type="number"
+              name="discountPercent"
+              min="0"
+              max="100"
+              step="0.01"
+              defaultValue={defaults.discountPercent || "0"}
+              className={INPUT}
+            />
+          </label>
+          <label>
+            <span className={LABEL}>{t("quotes.form.discountAmount")}</span>
+            <input
+              type="number"
+              name="discountAmount"
+              min="0"
+              step="0.01"
+              defaultValue={defaults.discountAmount || ""}
+              className={INPUT}
+            />
+            <span className="mt-1 block text-xs text-[var(--muted,#62685f)]">
+              {t("quotes.form.discountHint")}
+            </span>
+          </label>
           <label className="sm:col-span-2">
             <span className={LABEL}>{t("quotes.form.notes")}</span>
             <textarea name="notes" defaultValue={defaults.notes} rows={4} className={INPUT} />
@@ -158,6 +224,7 @@ export default async function QuoteForm({
           <LineItemsEditor
             initialLines={defaults.lines}
             vatRate={defaults.vatRate}
+            taxRates={options.taxRates}
             labels={{
               lineFormat: t("quotes.lines.line", { number: "§" }),
               description: t("quotes.lines.description"),
@@ -165,6 +232,8 @@ export default async function QuoteForm({
               unit: t("quotes.lines.unit"),
               unitPrice: t("quotes.lines.unitPrice"),
               vatRate: t("quotes.lines.vatRate"),
+              discountPercent: t("quotes.lines.discountPercent"),
+              discountAmount: t("quotes.lines.discountAmount"),
               add: t("quotes.lines.add"),
               remove: t("quotes.lines.remove"),
             }}

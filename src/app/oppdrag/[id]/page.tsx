@@ -454,6 +454,12 @@ export default async function AdminWorkOrderPage({
       workComments: { orderBy: { createdAt: "desc" } },
       attachments: { orderBy: { id: "desc" } },
       product: true,
+      salesOrder: {
+        select: { id: true, orderNumber: true, title: true, status: true },
+      },
+      externalOrder: {
+        select: { id: true, source: true, externalId: true, priority: true },
+      },
       visits: {
         select: {
           id: true,
@@ -837,6 +843,19 @@ export default async function AdminWorkOrderPage({
           {workOrder.orderNumber ? (
             <span className="rounded border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-1.5 py-0.5">
               {t("orders.list.orderNumber")} {workOrder.orderNumber}
+            </span>
+          ) : null}
+          {workOrder.salesOrder ? (
+            <Link
+              href={`/ordre/${workOrder.salesOrder.id}`}
+              className="rounded border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-1.5 py-0.5 font-bold hover:underline"
+            >
+              Salgsordre {workOrder.salesOrder.orderNumber}
+            </Link>
+          ) : null}
+          {workOrder.externalOrder ? (
+            <span className="rounded border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-1.5 py-0.5">
+              Kilde {workOrder.externalOrder.source} · {workOrder.externalOrder.externalId}
             </span>
           ) : null}
         </p>
