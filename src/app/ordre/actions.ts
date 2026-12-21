@@ -7,6 +7,7 @@ import { moduleEnabled } from "@/server/modules";
 import { ORDERS_MODULE } from "@/lib/sales-order";
 import {
   createSalesOrder,
+  createSalesOrderAndWorkOrderFromQuote,
   createSalesOrderFromQuote,
   createWorkOrderForSalesOrder,
   linkWorkOrderToSalesOrder,
@@ -153,4 +154,22 @@ export async function convertQuoteToSalesOrderAction(formData: FormData) {
   revalidatePath("/ordre");
   revalidatePath(`/tilbud/${quoteId}`);
   redirect(`/ordre/${result.data.id}`);
+}
+
+/**
+ * Primærhandling for aksepterte tilbud: oppretter salgsordre og
+ * arbeidsoppdrag i én operasjon og lander på ordren med oppdraget synlig.
+ */
+export async function convertQuoteToOrderAndWorkOrderAction(formData: FormData) {
+  const user = await requireActor();
+  const quoteId = String(formData.get("quoteId") ?? formData.get("id") ?? "");
+  const result = await createSalesOrderAndWorkOrderFromQuote(user, quoteId);
+  if (!result.ok) {
+    redirect(`/tilbud/${encodeURIComponent(quoteId)}?error=${encodeURIComponent(resultCode(result))}`);
+  }
+  revalidatePath("/ordre");
+  revalidatePath(`/ordre/${result.data.salesOrderId}`);
+  revalidatePath(`/oppdrag/${result.data.workOrderId}`);
+  revalidatePath(`/tilbud/${quoteId}`);
+  redirect(`/ordre/${result.data.salesOrderId}?workorder=1`);
 }

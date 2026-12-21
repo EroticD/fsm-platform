@@ -12,8 +12,8 @@ const mocks = vi.hoisted(() => {
       findFirst: vi.fn(),
     },
     salesOrderLine: { deleteMany: vi.fn(), createMany: vi.fn() },
-    quote: { update: vi.fn() },
-    workOrder: { update: vi.fn(), findUnique: vi.fn() },
+    quote: { update: vi.fn(), findFirst: vi.fn() },
+    workOrder: { update: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
     customer: { findFirst: vi.fn(), create: vi.fn() },
     contact: { findFirst: vi.fn() },
     externalOrder: { findFirst: vi.fn(), create: vi.fn() },
@@ -61,6 +61,7 @@ vi.mock("@/lib/departments", () => ({
 
 import {
   createSalesOrder,
+  createSalesOrderAndWorkOrderFromQuote,
   createSalesOrderForExternalOrder,
   createSalesOrderFromQuote,
   createWorkOrderForSalesOrder,
@@ -416,6 +417,150 @@ describe("konvertering fra tilbud", () => {
     }
     expect(mocks.prisma.quote.findFirst).not.toHaveBeenCalled();
     expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("samlet konvertering fra tilbud", () => {
+  it("oppretter salgsordre og arbeidsoppdrag i én operasjon", async () => {
+    mocks.tx.quote.findFirst.mockResolvedValue({
+      id: "quote-1",
+      quoteNumber: "T-261221-000001",
+      title: "Serviceavtale",
+      status: "ACCEPTED",
+      customerId: "cust-a",
+      customerName: null,
+      contactId: null,
+      productId: null,
+      departmentId: "dep-a",
+      currency: "NOK",
+      exchangeRate: decimal(1),
+      discountPercent: decimal(0),
+      discountAmount: decimal(0),
+      vatRate: decimal(25),
+      notes: null,
+      convertedWorkOrderId: null,
+      convertedAt: null,
+      convertedSalesOrderAt: null,
+      lines: [
+        {
+          description: "Arbeid",
+          quantity: decimal(2),
+          unit: "time",
+          unitPrice: decimal(500),
+          vatRate: decimal(25),
+          discountPercent: decimal(0),
+          discountAmount: decimal(0),
+          taxRateId: null,
+          priceBookItemId: null,
+        },
+      ],
+    });
+    mocks.tx.customer.findFirst.mockResolvedValue({ id: "cust-a" });
+    mocks.tx.salesOrder.findUnique.mockResolvedValue(null);
+    mocks.tx.billingSettings.upsert.mockResolvedValue({
+      salesOrderPrefix: "SO",
+      nextSalesOrderNumber: 2,
+    });
+    mocks.tx.salesOrder.create.mockResolvedValue({
+      id: "so1",
+      orderNumber: "SO-2026-00001",
+      customerId: "cust-a",
+      departmentId: "dep-a",
+    });
+    mocks.tx.workOrder.create.mockResolvedValue({
+      id: "wo1",
+      reference: "O-261221-ABCDEF12",
+    });
+
+    const result = await createSalesOrderAndWorkOrderFromQuote(actor(), "quote-1");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data).toMatchObject({
+      salesOrderId: "so1",
+      orderNumber: "SO-2026-00001",
+      workOrderId: "wo1",
+      replay: false,
+    });
+    const workOrderData = mocks.tx.workOrder.create.mock.calls[0][0].data;
+    expect(workOrderData.salesOrderId).toBe("so1");
+    expect(workOrderData.status).toBe("PENDING");
+    const quoteUpdate = mocks.tx.quote.update.mock.calls[0][0].data;
+    expect(quoteUpdate.convertedWorkOrderId).toBe("wo1");
+    expect(quoteUpdate.convertedSalesOrderAt).toBeInstanceOf(Date);
+  });
+
+  it("er idempotent når ordre og oppdrag allerede finnes", async () => {
+    mocks.tx.quote.findFirst.mockResolvedValue({
+      id: "quote-1",
+      title: "Serviceavtale",
+      status: "ACCEPTED",
+      customerId: "cust-a",
+      customerName: null,
+      contactId: null,
+      productId: null,
+      departmentId: "dep-a",
+      currency: "NOK",
+      exchangeRate: decimal(1),
+      discountPercent: decimal(0),
+      discountAmount: decimal(0),
+      vatRate: decimal(25),
+      notes: null,
+      convertedWorkOrderId: "wo1",
+      convertedAt: new Date("2026-12-21"),
+      convertedSalesOrderAt: new Date("2026-12-21"),
+      lines: [],
+    });
+    mocks.tx.salesOrder.findUnique.mockResolvedValue({
+      id: "so1",
+      orderNumber: "SO-2026-00001",
+      customerId: "cust-a",
+      departmentId: "dep-a",
+    });
+    mocks.tx.workOrder.findUnique.mockResolvedValue({
+      id: "wo1",
+      reference: "O-261221-ABCDEF12",
+      salesOrderId: "so1",
+    });
+
+    const result = await createSalesOrderAndWorkOrderFromQuote(actor(), "quote-1");
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.data.replay).toBe(true);
+    expect(mocks.tx.salesOrder.create).not.toHaveBeenCalled();
+    expect(mocks.tx.workOrder.create).not.toHaveBeenCalled();
+  });
+
+  it("avviser tilbud som ikke er akseptert", async () => {
+    mocks.tx.quote.findFirst.mockResolvedValue({
+      id: "quote-1",
+      title: "Serviceavtale",
+      status: "SENT",
+      customerId: "cust-a",
+      customerName: null,
+      contactId: null,
+      productId: null,
+      departmentId: "dep-a",
+      currency: "NOK",
+      exchangeRate: decimal(1),
+      discountPercent: decimal(0),
+      discountAmount: decimal(0),
+      vatRate: decimal(25),
+      notes: null,
+      convertedWorkOrderId: null,
+      convertedAt: null,
+      convertedSalesOrderAt: null,
+      lines: [],
+    });
+
+    const result = await createSalesOrderAndWorkOrderFromQuote(actor(), "quote-1");
+
+    expect(result).toMatchObject({
+      ok: false,
+      reason: "conflict",
+      details: { code: "quote.notAccepted" },
+    });
   });
 });
 

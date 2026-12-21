@@ -5,6 +5,27 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.0 — 2026-12-21
+
+- **Tilbud → ordre + arbeidsordre i én operasjon:** aksepterte tilbud har én
+  primærknapp «Opprett Ordre & Arbeidsordre». Den oppretter salgsordre og
+  arbeidsoppdrag i én transaksjon, kobler dem sammen og oppdaterer tilbudet.
+  Operasjonen er idempotent dersom ett eller begge ledd allerede finnes, og
+  avviser tilbud som ikke er akseptert. Tilbudssiden viser lenke til både
+  salgsordren og arbeidsoppdraget.
+- **Arbeidsordre fra ordre:** ordresiden har en tydelig primærhandling for å
+  opprette og koble arbeidsoppdrag når ordren mangler det, i tillegg til å lenke
+  eksisterende oppdrag.
+- **UX-samsvar med Laws of UX:** ordre-, regnskaps- og varetellingssidene bruker
+  nå plattformens felles komponenter og tokens: PageShell, PageHeader, Card,
+  Field/Input/Select/Textarea, Button/buttonClassName, ErrorBanner, EmptyState,
+  StatusBadge og office-table. Ett tydelig primærvalg per flate (Von Restorff),
+  samme utseende for samme rolle (Similarity), tydelig gruppering (Common
+  Region) og 44 px trykkflater (Fitts). Ordresiden har fått riktig PageShell-
+  ramme også på detaljsiden.
+- Nye oversettelsesnøkler for samlet konvertering og salgsordrelenke på
+  nb/en/pl/de.
+
 ## 0.10.3 — 2026-12-21
 
 - Rettet brødsmulestier for de nye sidene: bilag, kontoplan, MVA, bank,

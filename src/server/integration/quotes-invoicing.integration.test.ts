@@ -16,6 +16,9 @@ import {
   updateQuote,
 } from "@/server/quotes";
 import {
+  createSalesOrderAndWorkOrderFromQuote,
+} from "@/server/sales-orders";
+import {
   createInvoice,
   exportInvoicesCsv,
   getPortalInvoice,
@@ -42,6 +45,7 @@ let adminUserId = "";
 const createdQuoteIds: string[] = [];
 const createdInvoiceIds: string[] = [];
 const createdWorkOrderIds: string[] = [];
+const createdSalesOrderIds: string[] = [];
 
 const officeActor: ServiceActor = {
   id: "it-billing-office",
@@ -219,10 +223,19 @@ describeIntegration("tilbud og fakturering mot ekte PostgreSQL", () => {
       update: { enabled: true },
       create: { key: "invoicing", enabled: true },
     });
+    await prisma.moduleState.upsert({
+      where: { key: "orders" },
+      update: { enabled: true },
+      create: { key: "orders", enabled: true },
+    });
     invalidateModuleCache();
   });
 
   afterAll(async () => {
+    await prisma.salesOrderLine.deleteMany({
+      where: { salesOrderId: { in: createdSalesOrderIds } },
+    });
+    await prisma.salesOrder.deleteMany({ where: { id: { in: createdSalesOrderIds } } });
     await prisma.payment.deleteMany({ where: { invoiceId: { in: createdInvoiceIds } } });
     await prisma.creditNote.deleteMany({ where: { invoiceId: { in: createdInvoiceIds } } });
     await prisma.invoice.deleteMany({ where: { id: { in: createdInvoiceIds } } });
@@ -240,6 +253,59 @@ describeIntegration("tilbud og fakturering mot ekte PostgreSQL", () => {
       data: { vatRate: 25, invoiceDueDays: 14, quoteValidityDays: 30, approvalTokenTtlHours: 72 },
     }).catch(() => undefined);
     invalidateModuleCache();
+  });
+
+  it("konverterer akseptert tilbud til både salgsordre og arbeidsoppdrag i én operasjon", async () => {
+    const quoteId = await createDraftQuote();
+    await sendAndAccept(quoteId);
+
+    const first = await createSalesOrderAndWorkOrderFromQuote(officeActor, quoteId);
+    expect(first.ok).toBe(true);
+    if (!first.ok) throw new Error(first.reason);
+    createdSalesOrderIds.push(first.data.salesOrderId);
+    createdWorkOrderIds.push(first.data.workOrderId);
+    expect(first.data.replay).toBe(false);
+
+    const workOrder = await prisma.workOrder.findUniqueOrThrow({
+      where: { id: first.data.workOrderId },
+      select: { salesOrderId: true, status: true, customerId: true },
+    });
+    expect(workOrder.salesOrderId).toBe(first.data.salesOrderId);
+    expect(workOrder.status).toBe("PENDING");
+    expect(workOrder.customerId).toBe(customerAId);
+
+    const order = await prisma.salesOrder.findUniqueOrThrow({
+      where: { id: first.data.salesOrderId },
+      select: { quoteId: true, status: true, lines: { select: { id: true } } },
+    });
+    expect(order.quoteId).toBe(quoteId);
+    expect(order.status).toBe("DRAFT");
+    expect(order.lines.length).toBeGreaterThan(0);
+
+    const quote = await prisma.quote.findUniqueOrThrow({
+      where: { id: quoteId },
+      select: {
+        convertedWorkOrderId: true,
+        convertedSalesOrderAt: true,
+        convertedAt: true,
+      },
+    });
+    expect(quote.convertedWorkOrderId).toBe(first.data.workOrderId);
+    expect(quote.convertedSalesOrderAt).not.toBeNull();
+    expect(quote.convertedAt).not.toBeNull();
+
+    const second = await createSalesOrderAndWorkOrderFromQuote(officeActor, quoteId);
+    expect(second.ok).toBe(true);
+    if (!second.ok) throw new Error(second.reason);
+    expect(second.data.replay).toBe(true);
+    expect(second.data.salesOrderId).toBe(first.data.salesOrderId);
+    expect(second.data.workOrderId).toBe(first.data.workOrderId);
+    expect(
+      await prisma.salesOrder.count({ where: { quoteId } }),
+    ).toBe(1);
+    expect(
+      await prisma.workOrder.count({ where: { salesOrderId: first.data.salesOrderId } }),
+    ).toBe(1);
   });
 
   it("beregner totaler og MVA på serveren", async () => {

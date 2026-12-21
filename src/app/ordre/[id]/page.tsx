@@ -2,6 +2,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { requireModulePage } from "@/lib/module-guards";
+import PageHeader from "@/components/PageHeader";
+import PageShell from "@/components/PageShell";
+import Card from "@/components/ui/Card";
+import ErrorBanner from "@/components/ErrorBanner";
+import Icon from "@/components/icons";
+import { buttonClassName } from "@/components/ui/Button";
+import { controlClassName } from "@/components/ui/controlStyles";
 import { ORDERS_MODULE, nextSalesOrderStatuses } from "@/lib/sales-order";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
@@ -138,14 +145,17 @@ export default async function SalesOrderDetailPage({
     })),
   };
 
+  const canCreateWorkOrderNow =
+    canCreateWorkOrder && order.status !== "CANCELLED" && order.status !== "COMPLETED";
+
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--muted,#62685f)]">
-            {t("ordersMinimum.detail.eyebrow", { orderNumber: order.orderNumber })}
-          </p>
-          <h1 className="text-2xl font-black">{order.title}</h1>
+    <PageShell size="narrow">
+      <div className="space-y-4">
+      <PageHeader
+        eyebrow={t("ordersMinimum.detail.eyebrow", { orderNumber: order.orderNumber })}
+        title={order.title}
+        icon={<Icon name="clipboard" className="h-5 w-5" />}
+        subtitle={
           <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--muted,#62685f)]">
             <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-0.5 text-xs font-bold text-[var(--ink,#101310)]">
               {statusLabel(order.status)}
@@ -175,42 +185,51 @@ export default async function SalesOrderDetailPage({
               </>
             ) : null}
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {canManage ? (
-            <Link
-              href={`/faktura/ny?salesOrderId=${order.id}`}
-              className="rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold"
-            >
-              {t("ordersMinimum.detail.newInvoice")}
+        }
+        actions={
+          <>
+            {canCreateWorkOrderNow && order.workOrders.length === 0 ? (
+              <Link
+                href="#nytt-arbeidsoppdrag"
+                className={buttonClassName({ variant: "primary" })}
+              >
+                <Icon name="plus" className="h-4 w-4" />
+                {t("ordersMinimum.detail.workOrders.create")}
+              </Link>
+            ) : null}
+            {canManage ? (
+              <Link
+                href={`/faktura/ny?salesOrderId=${order.id}`}
+                className={buttonClassName({
+                  variant:
+                    canCreateWorkOrderNow && order.workOrders.length === 0
+                      ? "secondary"
+                      : "primary",
+                })}
+              >
+                {t("ordersMinimum.detail.newInvoice")}
+              </Link>
+            ) : null}
+            <Link href="/ordre" className={buttonClassName({ variant: "secondary" })}>
+              {t("ordersMinimum.backToList")}
             </Link>
-          ) : null}
-          <Link
-            href="/ordre"
-            className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold"
-          >
-            {t("ordersMinimum.backToList")}
-          </Link>
-        </div>
-      </header>
+          </>
+        }
+      />
 
-      {errorKey ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#e0b4a8] bg-[#fdf0ec] px-4 py-3 text-sm font-bold text-[#8a2a12]"
-        >
-          {t(errorKey)}
-        </p>
-      ) : null}
+      {errorKey ? <ErrorBanner message={t(errorKey)} /> : null}
       {successKey ? (
-        <p className="rounded-xl border border-[#b7d7a8] bg-[#eef7d6] px-4 py-3 text-sm font-bold text-[#283509]">
+        <p
+          role="status"
+          className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-4 py-3 text-sm font-bold"
+        >
           {t(successKey)}
         </p>
       ) : null}
 
       {canManage && nextStatuses.length > 0 ? (
-        <section className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3">
-          <span className="text-xs font-black uppercase tracking-wide text-[var(--muted,#62685f)]">
+        <Card as="section" className="flex flex-wrap items-center gap-2 p-3">
+          <span className="type-eyebrow text-[var(--muted,#62685f)]">
             {t("ordersMinimum.detail.status")}
           </span>
           {nextStatuses.map((next) => {
@@ -221,11 +240,10 @@ export default async function SalesOrderDetailPage({
                 <input type="hidden" name="status" value={next} />
                 <button
                   type="submit"
-                  className={
-                    next === "CANCELLED"
-                      ? "rounded-[10px] border border-[var(--risk-text,#b42318)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]"
-                      : "rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
-                  }
+                  className={buttonClassName({
+                    variant: next === "CANCELLED" ? "danger-outline" : "secondary",
+                    size: "sm",
+                  })}
                 >
                   {actionKey
                     ? t(actionKey)
@@ -234,12 +252,12 @@ export default async function SalesOrderDetailPage({
               </form>
             );
           })}
-        </section>
+        </Card>
       ) : null}
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
+        <div className="office-card p-4">
+          <p className="type-eyebrow text-[var(--muted,#62685f)]">
             {t("ordersMinimum.detail.customer")}
           </p>
           <Link href={`/kunder/${order.customer.id}`} className="text-sm font-bold hover:underline">
@@ -249,7 +267,7 @@ export default async function SalesOrderDetailPage({
             <p className="text-xs text-[var(--muted,#62685f)]">{order.contact.name}</p>
           ) : null}
         </div>
-        <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
+        <div className="office-card p-4">
           <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
             {t("ordersMinimum.detail.orderDate")}
           </p>
@@ -262,7 +280,7 @@ export default async function SalesOrderDetailPage({
             </p>
           ) : null}
         </div>
-        <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
+        <div className="office-card p-4">
           <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
             {t("ordersMinimum.detail.total")}
           </p>
@@ -274,7 +292,7 @@ export default async function SalesOrderDetailPage({
             })}
           </p>
         </div>
-        <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
+        <div className="office-card p-4">
           <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
             {t("ordersMinimum.detail.links")}
           </p>
@@ -292,8 +310,8 @@ export default async function SalesOrderDetailPage({
         </div>
       </section>
 
-      <section className="overflow-x-auto rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)]">
-        <table className="w-full text-left text-sm">
+      <Card as="section" className="overflow-x-auto p-0">
+        <table className="office-table w-full text-left text-sm">
           <thead>
             <tr className="border-b border-[var(--line,#dedcd1)] text-xs uppercase text-[var(--muted,#62685f)]">
               <th className="p-3">{t("ordersMinimum.detail.lineColumns.description")}</th>
@@ -357,10 +375,10 @@ export default async function SalesOrderDetailPage({
             </tr>
           </tfoot>
         </table>
-      </section>
+      </Card>
 
       {order.notes ? (
-        <section className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
+        <section className="office-card p-4">
           <h2 className="text-xs font-black uppercase tracking-wide text-[var(--muted,#62685f)]">
             {t("ordersMinimum.detail.notes")}
           </h2>
@@ -368,8 +386,8 @@ export default async function SalesOrderDetailPage({
         </section>
       ) : null}
 
-      <section className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-        <h2 className="text-sm font-black uppercase tracking-wide">
+      <Card as="section" className="p-4">
+        <h2 className="type-eyebrow">
           {t("ordersMinimum.detail.workOrders.title")}
         </h2>
         {order.workOrders.length === 0 ? (
@@ -395,7 +413,7 @@ export default async function SalesOrderDetailPage({
                     <input type="hidden" name="workOrderId" value={workOrder.id} />
                     <button
                       type="submit"
-                      className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-1.5 text-xs font-bold"
+                      className={buttonClassName({ variant: "ghost", size: "sm" })}
                     >
                       {t("ordersMinimum.detail.workOrders.remove")}
                     </button>
@@ -416,7 +434,7 @@ export default async function SalesOrderDetailPage({
               <select
                 name="workOrderId"
                 required
-                className="min-h-10 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
+                className={controlClassName("min-h-11")}
               >
                 <option value="">{t("ordersMinimum.detail.workOrders.choose")}</option>
                 {linkableWorkOrders.map((workOrder) => (
@@ -428,7 +446,7 @@ export default async function SalesOrderDetailPage({
             </label>
             <button
               type="submit"
-              className="min-h-10 rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
             >
               {t("ordersMinimum.detail.workOrders.link")}
             </button>
@@ -436,7 +454,11 @@ export default async function SalesOrderDetailPage({
         ) : null}
 
         {canCreateWorkOrder && order.status !== "CANCELLED" && order.status !== "COMPLETED" ? (
-          <form action={createWorkOrderAction} className="mt-4 space-y-2 rounded-xl border border-[var(--line,#dedcd1)] p-3">
+          <form
+            id="nytt-arbeidsoppdrag"
+            action={createWorkOrderAction}
+            className="mt-4 scroll-mt-24 space-y-2 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3"
+          >
             <input type="hidden" name="id" value={order.id} />
             <p className="text-xs font-black uppercase tracking-wide text-[var(--muted,#62685f)]">
               {t("ordersMinimum.detail.workOrders.createTitle")}
@@ -449,7 +471,7 @@ export default async function SalesOrderDetailPage({
                   defaultValue={order.title}
                   required
                   maxLength={200}
-                  className="min-h-10 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
+                  className={controlClassName("min-h-11")}
                 />
               </label>
               <label className="text-xs font-bold">
@@ -458,23 +480,23 @@ export default async function SalesOrderDetailPage({
                   type="date"
                   name="scheduledFor"
                   defaultValue={(order.deliveryDate ?? order.orderDate).toISOString().slice(0, 10)}
-                  className="min-h-10 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
+                  className={controlClassName("min-h-11")}
                 />
               </label>
             </div>
             <button
               type="submit"
-              className="min-h-10 rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
+              className={buttonClassName({ variant: "primary", size: "sm" })}
             >
               {t("ordersMinimum.detail.workOrders.create")}
             </button>
           </form>
         ) : null}
-      </section>
+      </Card>
 
-      <section className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
+      <Card as="section" className="p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-black uppercase tracking-wide">
+          <h2 className="type-eyebrow">
             {t("ordersMinimum.detail.invoices.title")}
           </h2>
           {canManage ? (
@@ -507,7 +529,7 @@ export default async function SalesOrderDetailPage({
             ))}
           </ul>
         )}
-      </section>
+      </Card>
 
       {editable ? (
         <section className="space-y-2">
@@ -550,6 +572,7 @@ export default async function SalesOrderDetailPage({
           />
         </section>
       ) : null}
-    </div>
+      </div>
+    </PageShell>
   );
 }

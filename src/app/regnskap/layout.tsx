@@ -3,6 +3,8 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { requireModulePage } from "@/lib/module-guards";
 import { ACCOUNTING_MODULE } from "@/lib/ledger";
+import PageShell from "@/components/PageShell";
+import { buttonClassName } from "@/components/ui/Button";
 
 const LINKS: Array<{ href: string; key: string }> = [
   { href: "/regnskap", key: "accountingUi.layout.nav.overview" },
@@ -19,24 +21,22 @@ export default async function AccountingLayout({ children }: { children: ReactNo
   await requireModulePage(ACCOUNTING_MODULE);
   const t = await getTranslations("common");
   return (
-    <div className="office-app office-page">
-      <div className="mx-auto max-w-6xl space-y-4">
-        <nav
-          aria-label={t("accountingUi.common.accounting")}
-          className="flex flex-wrap gap-1.5 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-2"
-        >
-          {LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="inline-flex min-h-10 items-center rounded-[10px] px-3 py-1.5 text-xs font-bold text-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)]"
-            >
-              {t(link.key)}
-            </Link>
-          ))}
-        </nav>
-        {children}
-      </div>
-    </div>
+    <PageShell>
+      <nav
+        aria-label={t("accountingUi.common.accounting")}
+        className="office-card flex flex-wrap gap-1.5 p-2"
+      >
+        {LINKS.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            className={buttonClassName({ variant: "ghost", size: "sm" })}
+          >
+            {t(link.key)}
+          </Link>
+        ))}
+      </nav>
+      <div className="space-y-4">{children}</div>
+    </PageShell>
   );
 }
