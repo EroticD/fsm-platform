@@ -192,9 +192,7 @@ async function ensureRoleUser(spec: (typeof DEMO_USERS)[keyof typeof DEMO_USERS]
       emailVerified: new Date(),
     },
   });
-  CREATED.push(
-    `${spec.role.toLowerCase()}: ${created.email} (passord ${spec.password})`,
-  );
+  CREATED.push(`${spec.role.toLowerCase()}: ${created.email}`);
   return created;
 }
 

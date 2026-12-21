@@ -50,14 +50,38 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
+function stripHtmlTags(value) {
+  let output = "";
+  let index = 0;
+  while (index < value.length) {
+    if (value[index] === "<") {
+      const next = value[index + 1] ?? "";
+      if (next === "/" || /[a-zA-Z]/.test(next)) {
+        const end = value.indexOf(">", index + 1);
+        if (end !== -1) {
+          index = end + 1;
+          continue;
+        }
+      }
+    }
+    output += value[index];
+    index += 1;
+  }
+  return output;
+}
+
 function stripInlineMarkdown(value) {
-  return value
+  let result = value
     .replace(/`([^`]+)`/g, "$1")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
     .replace(/\*([^*]+)\*/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, "")
-    .trim();
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+  let previous = "";
+  do {
+    previous = result;
+    result = stripHtmlTags(result);
+  } while (result !== previous);
+  return result.trim();
 }
 
 function slugify(value) {

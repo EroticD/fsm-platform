@@ -11,7 +11,7 @@ describe("work-order-reference", () => {
     // 30. oktober 2026 kl. 23:30 UTC er 31. oktober i Oslo (CET, UTC+1).
     const reference = generateWorkOrderReference(
       new Date("2026-10-30T23:30:00.000Z"),
-      () => Buffer.from([0, 1, 2, 3, 4, 5, 6, 7]),
+      () => Buffer.from([0, 7, 14, 21, 28, 35, 42, 49]),
     );
 
     expect(reference).toBe("O-261031-ABCDEFGH");

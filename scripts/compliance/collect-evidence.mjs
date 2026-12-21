@@ -1274,6 +1274,7 @@ function safeExists(relativePath) {
 
 function cell(value) {
   return String(value ?? "")
+    .replace(/\\/g, "\\\\")
     .replace(/\|/g, "\\|")
     .replace(/\r?\n/g, " ")
     .trim();
