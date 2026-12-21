@@ -5,6 +5,12 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.6 — 2026-12-21
+
+- Sikkerhetsoppdatering: `mysql2` overstyres til `^3.27.0` for å lukke
+  GHSA-f763-mv98-7rv9 (SQL-injeksjon i `mysql2` 3.24.6 og eldre) som kom via
+  `prisma`. `npm audit` er igjen 0 sårbarheter.
+
 ## 0.11.5 — 2026-12-21
 
 - Docker Compose sender nå `REQUIRE_2FA_ROLES` videre til appen, slik at

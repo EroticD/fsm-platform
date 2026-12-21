@@ -1,6 +1,6 @@
 # Oppslag, begreper og feilsøking
 
-*Gjelder FSM-plattformen versjon 0.11.5, 21. desember 2026.*
+*Gjelder FSM-plattformen versjon 0.11.6, 21. desember 2026.*
 
 Dette kapitlet forklarer rettigheter, statuser og begreper på tvers av rollene, viser hvordan funksjonene henger sammen, og hjelper deg å finne hvor du skal lete når noe mangler.
 
