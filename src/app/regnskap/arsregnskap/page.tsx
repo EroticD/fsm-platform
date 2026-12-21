@@ -1,6 +1,6 @@
-// i18n-ignore-file: årsregnskapssiden bruker norske regnskapsbegreper direkte.
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
@@ -25,9 +25,10 @@ import {
   saveAnnualReportNotesAction,
 } from "./actions";
 
-export const metadata: Metadata = {
-  title: "Årsregnskap",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("common");
+  return { title: t("annualAccountsUi.meta.title") };
+}
 
 const ACCOUNTING_MODULE = "accounting" as ModuleKey;
 
@@ -45,25 +46,32 @@ function param(value: string | string[] | undefined): string {
   return value ?? "";
 }
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("nb-NO", {
+function intlLocale(locale: string): string {
+  const base = locale.split("-")[0];
+  if (base === "en") return "en-GB";
+  if (base === "pl") return "pl-PL";
+  if (base === "de") return "de-DE";
+  return "nb-NO";
+}
+
+function formatNumber(value: number, locale: string): string {
+  return new Intl.NumberFormat(intlLocale(locale), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
 }
 
-function formatNok(value: number): string {
-  return `${formatNumber(value)} kr`;
+function formatNok(value: number, locale: string, currency: string): string {
+  return `${formatNumber(value, locale)} ${currency}`;
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  forbidden: "Du har ikke tilgang til årsregnskapet.",
-  not_found: "Fant ikke regnskapsåret.",
-  invalid: "Ugyldig forespørsel.",
-  conflict: "Handlingen kan ikke utføres nå.",
-  finalized: "Årsrapporten er finalisert og kan ikke endres.",
-  unbalanced:
-    "Balanse balanserer ikke. Rett opp posteringene før rapporten finaliseres.",
+const ERROR_KEYS: Record<string, string> = {
+  forbidden: "annualAccountsUi.errors.forbidden",
+  not_found: "annualAccountsUi.errors.notFound",
+  invalid: "annualAccountsUi.errors.invalid",
+  conflict: "annualAccountsUi.errors.conflict",
+  finalized: "annualAccountsUi.errors.finalized",
+  unbalanced: "annualAccountsUi.errors.unbalanced",
 };
 
 function StatementSection({
@@ -71,17 +79,23 @@ function StatementSection({
   lines,
   totalLabel,
   total,
+  locale,
+  currency,
+  noEntries,
 }: {
   title: string;
   lines: StatementLine[];
   totalLabel?: string;
   total?: number;
+  locale: string;
+  currency: string;
+  noEntries: string;
 }) {
   return (
     <div className="space-y-1">
       <h3 className="type-eyebrow text-[var(--muted,#62685f)]">{title}</h3>
       {lines.length === 0 ? (
-        <p className="text-sm text-[var(--muted,#62685f)]">Ingen posteringer.</p>
+        <p className="text-sm text-[var(--muted,#62685f)]">{noEntries}</p>
       ) : (
         <ul className="divide-y divide-[var(--line,#dedcd1)]">
           {lines.map((line) => (
@@ -96,7 +110,7 @@ function StatementSection({
                 {line.name}
               </span>
               <span className="whitespace-nowrap font-medium tabular-nums">
-                {formatNok(line.amount)}
+                {formatNok(line.amount, locale, currency)}
               </span>
             </li>
           ))}
@@ -106,7 +120,7 @@ function StatementSection({
         <div className="flex items-baseline justify-between gap-4 border-t-2 border-[var(--ink,#101310)] pt-2 text-sm font-bold">
           <span>{totalLabel}</span>
           <span className="whitespace-nowrap tabular-nums">
-            {formatNok(total)}
+            {formatNok(total, locale, currency)}
           </span>
         </div>
       ) : null}
@@ -124,6 +138,8 @@ export default async function AnnualAccountsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireAccountingModulePage();
+  const t = await getTranslations("common");
+  const locale = await getLocale();
   const user = await getCurrentUser();
   if (!user) redirect("/api/auth/signin");
   if (!canAccessAnnualAccounts(user)) redirect("/");
@@ -139,7 +155,7 @@ export default async function AnnualAccountsPage({
 
   const errorKey = param(params.error);
   const errorMessage = errorKey
-    ? (ERROR_MESSAGES[errorKey] ?? "Kunne ikke fullføre handlingen.")
+    ? t(ERROR_KEYS[errorKey] ?? "annualAccountsUi.feedback.defaultError")
     : null;
   const saved = param(params.saved) === "1";
   const justFinalized = param(params.finalized) === "1";
@@ -147,9 +163,9 @@ export default async function AnnualAccountsPage({
   return (
     <PageShell>
       <PageHeader
-        eyebrow="Regnskap"
-        title="Årsregnskap"
-        subtitle="Resultatregnskap, balanse, noter og årsrapport per regnskapsår."
+        eyebrow={t("annualAccountsUi.eyebrow")}
+        title={t("annualAccountsUi.title")}
+        subtitle={t("annualAccountsUi.subtitle")}
         icon={<Icon name="file" className="h-5 w-5" />}
         actions={
           selected ? (
@@ -158,7 +174,7 @@ export default async function AnnualAccountsPage({
               className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
             >
               <Icon name="file" className="h-4 w-4" />
-              Last ned PDF
+              {t("annualAccountsUi.downloadPdf")}
             </a>
           ) : null
         }
@@ -170,7 +186,7 @@ export default async function AnnualAccountsPage({
           role="status"
           className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]"
         >
-          Notene er lagret.
+          {t("annualAccountsUi.feedback.saved")}
         </p>
       ) : null}
       {justFinalized ? (
@@ -178,21 +194,22 @@ export default async function AnnualAccountsPage({
           role="status"
           className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]"
         >
-          Årsrapporten er finalisert. Tallene og notene er nå låst.
+          {t("annualAccountsUi.feedback.finalized")}
         </p>
       ) : null}
 
       {fiscalYears.length === 0 ? (
         <EmptyState
           icon={<Icon name="file" className="h-6 w-6" />}
-          title="Ingen regnskapsår"
-          description="Opprett et regnskapsår i regnskapsmodulen før årsregnskapet kan genereres."
+          title={t("annualAccountsUi.empty.title")}
+          description={t("annualAccountsUi.empty.description")}
         />
       ) : selected ? (
         <AnnualAccountsContent
           user={user}
           fiscalYears={fiscalYears}
           selectedId={selected.id}
+          locale={locale}
         />
       ) : null}
     </PageShell>
@@ -203,27 +220,39 @@ async function AnnualAccountsContent({
   user,
   fiscalYears,
   selectedId,
+  locale,
 }: {
   user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
   fiscalYears: FiscalYearSummary[];
   selectedId: string;
+  locale: string;
 }) {
+  const t = await getTranslations("common");
+  const currency = t("annualAccountsUi.currency");
   const result = await getAnnualAccounts(user, selectedId);
   if (!result.ok) {
-    return (
-      <ErrorBanner message="Kunne ikke hente årsregnskapet for valgt regnskapsår." />
-    );
+    return <ErrorBanner message={t("annualAccountsUi.feedback.loadError")} />;
   }
   const view = result.data;
   const { fiscalYear, snapshot, notes, finalized, balanced } = view;
   const { incomeStatement, balanceSheet } = snapshot;
+  const yearStatus =
+    fiscalYear.status === "CLOSED"
+      ? t("annualAccountsUi.status.closed")
+      : t("annualAccountsUi.status.open");
 
   return (
     <div className="space-y-4">
       <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:p-5">
-        <form method="get" action="/regnskap/arsregnskap" className="flex flex-wrap items-end gap-2">
+        <form
+          method="get"
+          action="/regnskap/arsregnskap"
+          className="flex flex-wrap items-end gap-2"
+        >
           <label className="min-w-44">
-            <span className={LABEL}>Regnskapsår</span>
+            <span className={LABEL}>
+              {t("annualAccountsUi.selector.yearLabel")}
+            </span>
             <select
               name="year"
               defaultValue={fiscalYear.id}
@@ -233,21 +262,21 @@ async function AnnualAccountsContent({
                 <option key={year.id} value={year.id}>
                   {year.year}
                   {year.reportStatus === "FINALIZED"
-                    ? " · finalisert"
+                    ? t("annualAccountsUi.selector.finalizedSuffix")
                     : year.status === "CLOSED"
-                      ? " · lukket"
+                      ? t("annualAccountsUi.selector.closedSuffix")
                       : ""}
                 </option>
               ))}
             </select>
           </label>
           <SubmitButton className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-4 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]">
-            Vis
+            {t("annualAccountsUi.selector.show")}
           </SubmitButton>
         </form>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-1 font-bold">
-            Regnskapsår: {fiscalYear.status === "CLOSED" ? "Lukket" : "Åpen"}
+            {t("annualAccountsUi.selector.yearBadge", { status: yearStatus })}
           </span>
           <span
             className={`rounded-full border px-2.5 py-1 font-bold ${
@@ -256,7 +285,9 @@ async function AnnualAccountsContent({
                 : "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
             }`}
           >
-            {finalized ? "Finalisert" : "Utkast"}
+            {finalized
+              ? t("annualAccountsUi.badge.finalized")
+              : t("annualAccountsUi.badge.draft")}
           </span>
           <span className="text-[var(--muted,#62685f)]">
             {toDateOnly(fiscalYear.startDate)} – {toDateOnly(fiscalYear.endDate)}
@@ -266,71 +297,106 @@ async function AnnualAccountsContent({
 
       {!balanced ? (
         <ErrorBanner
-          message={`Balanse balanserer ikke (avvik ${formatNok(balanceSheet.difference)}). Kontroller hovedboken før finalisering.`}
+          message={t("annualAccountsUi.feedback.unbalanced", {
+            difference: formatNok(balanceSheet.difference, locale, currency),
+          })}
         />
       ) : null}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <Card className="space-y-4 p-4 sm:p-5">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="type-title-3">Resultatregnskap {fiscalYear.year}</h2>
+            <h2 className="type-title-3">
+              {t("annualAccountsUi.statements.incomeTitle", {
+                year: fiscalYear.year,
+              })}
+            </h2>
           </div>
           <StatementSection
-            title="Inntekter"
+            title={t("annualAccountsUi.statements.income")}
             lines={incomeStatement.incomeLines}
-            totalLabel="Sum inntekter"
+            totalLabel={t("annualAccountsUi.statements.totalIncome")}
             total={incomeStatement.totalIncome}
+            locale={locale}
+            currency={currency}
+            noEntries={t("annualAccountsUi.statements.noEntries")}
           />
           <StatementSection
-            title="Kostnader"
+            title={t("annualAccountsUi.statements.expenses")}
             lines={incomeStatement.expenseLines}
-            totalLabel="Sum kostnader"
+            totalLabel={t("annualAccountsUi.statements.totalExpenses")}
             total={incomeStatement.totalExpenses}
+            locale={locale}
+            currency={currency}
+            noEntries={t("annualAccountsUi.statements.noEntries")}
           />
           <div className="flex items-baseline justify-between gap-4 rounded-xl bg-[var(--paper,#f2efe6)] px-3 py-2.5 text-sm font-bold">
-            <span>Årsresultat</span>
+            <span>{t("annualAccountsUi.statements.result")}</span>
             <span className="whitespace-nowrap tabular-nums">
-              {formatNok(incomeStatement.result)}
+              {formatNok(incomeStatement.result, locale, currency)}
             </span>
           </div>
         </Card>
 
         <Card className="space-y-4 p-4 sm:p-5">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="type-title-3">Balanse {fiscalYear.year}</h2>
+            <h2 className="type-title-3">
+              {t("annualAccountsUi.statements.balanceTitle", {
+                year: fiscalYear.year,
+              })}
+            </h2>
           </div>
           <StatementSection
-            title="Eiendeler"
+            title={t("annualAccountsUi.statements.assets")}
             lines={balanceSheet.assetLines}
-            totalLabel="Sum eiendeler"
+            totalLabel={t("annualAccountsUi.statements.totalAssets")}
             total={balanceSheet.totalAssets}
+            locale={locale}
+            currency={currency}
+            noEntries={t("annualAccountsUi.statements.noEntries")}
           />
           <StatementSection
-            title="Gjeld"
+            title={t("annualAccountsUi.statements.liabilities")}
             lines={balanceSheet.liabilityLines}
-            totalLabel="Sum gjeld"
+            totalLabel={t("annualAccountsUi.statements.totalLiabilities")}
             total={balanceSheet.totalLiabilities}
+            locale={locale}
+            currency={currency}
+            noEntries={t("annualAccountsUi.statements.noEntries")}
           />
           <StatementSection
-            title="Egenkapital"
+            title={t("annualAccountsUi.statements.equity")}
             lines={balanceSheet.equityLines}
+            locale={locale}
+            currency={currency}
+            noEntries={t("annualAccountsUi.statements.noEntries")}
           />
           <div className="flex items-baseline justify-between gap-4 border-t border-[var(--line,#dedcd1)] pt-1 text-sm">
-            <span>Årsresultat</span>
+            <span>{t("annualAccountsUi.statements.annualResult")}</span>
             <span className="whitespace-nowrap tabular-nums">
-              {formatNok(balanceSheet.result)}
+              {formatNok(balanceSheet.result, locale, currency)}
             </span>
           </div>
           <div className="flex items-baseline justify-between gap-4 border-t-2 border-[var(--ink,#101310)] pt-2 text-sm font-bold">
-            <span>Sum egenkapital</span>
+            <span>{t("annualAccountsUi.statements.totalEquity")}</span>
             <span className="whitespace-nowrap tabular-nums">
-              {formatNok(balanceSheet.totalEquity + balanceSheet.result)}
+              {formatNok(
+                balanceSheet.totalEquity + balanceSheet.result,
+                locale,
+                currency,
+              )}
             </span>
           </div>
           <div className="flex items-baseline justify-between gap-4 border-t-2 border-[var(--ink,#101310)] pt-2 text-sm font-bold">
-            <span>Sum gjeld og egenkapital</span>
+            <span>
+              {t("annualAccountsUi.statements.totalEquityAndLiabilities")}
+            </span>
             <span className="whitespace-nowrap tabular-nums">
-              {formatNok(balanceSheet.totalEquityAndLiabilities)}
+              {formatNok(
+                balanceSheet.totalEquityAndLiabilities,
+                locale,
+                currency,
+              )}
             </span>
           </div>
           <p
@@ -339,31 +405,43 @@ async function AnnualAccountsContent({
             }`}
           >
             {balanced
-              ? "Balanse balanserer."
-              : `Avvik: ${formatNok(balanceSheet.difference)}`}
+              ? t("annualAccountsUi.feedback.balanced")
+              : t("annualAccountsUi.feedback.unbalancedShort", {
+                  difference: formatNok(
+                    balanceSheet.difference,
+                    locale,
+                    currency,
+                  ),
+                })}
           </p>
         </Card>
       </div>
 
       <Card className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="type-title-3">Noter</h2>
+          <h2 className="type-title-3">{t("annualAccountsUi.notes.title")}</h2>
           <span className="text-xs text-[var(--muted,#62685f)]">
             {finalized
-              ? "Notene er låst i det finaliserte snapshotet."
-              : "Notene lagres som utkast og fryses når årsrapporten finaliseres."}
+              ? t("annualAccountsUi.notes.lockedHint")
+              : t("annualAccountsUi.notes.draftHint")}
           </span>
         </div>
         {finalized ? (
           <div className="grid gap-4 sm:grid-cols-2">
             <NoteReadonly
-              title="Regnskapsprinsipper"
+              title={t("annualAccountsUi.notes.accountingPrinciples")}
               text={notes.accountingPrinciples}
             />
-            <NoteReadonly title="Fortsett drift" text={notes.goingConcern} />
-            <NoteReadonly title="Ansatte" text={notes.employees} />
             <NoteReadonly
-              title="Hendelser etter balansedagen"
+              title={t("annualAccountsUi.notes.goingConcern")}
+              text={notes.goingConcern}
+            />
+            <NoteReadonly
+              title={t("annualAccountsUi.notes.employees")}
+              text={notes.employees}
+            />
+            <NoteReadonly
+              title={t("annualAccountsUi.notes.eventsAfterBalanceDate")}
               text={notes.eventsAfterBalanceDate}
             />
           </div>
@@ -372,7 +450,9 @@ async function AnnualAccountsContent({
             <input type="hidden" name="fiscalYearId" value={fiscalYear.id} />
             <div className="grid gap-4 sm:grid-cols-2">
               <label>
-                <span className={LABEL}>Regnskapsprinsipper</span>
+                <span className={LABEL}>
+                  {t("annualAccountsUi.notes.accountingPrinciples")}
+                </span>
                 <textarea
                   name="accountingPrinciples"
                   defaultValue={notes.accountingPrinciples}
@@ -381,7 +461,9 @@ async function AnnualAccountsContent({
                 />
               </label>
               <label>
-                <span className={LABEL}>Fortsett drift</span>
+                <span className={LABEL}>
+                  {t("annualAccountsUi.notes.goingConcern")}
+                </span>
                 <textarea
                   name="goingConcern"
                   defaultValue={notes.goingConcern}
@@ -390,7 +472,9 @@ async function AnnualAccountsContent({
                 />
               </label>
               <label>
-                <span className={LABEL}>Ansatte</span>
+                <span className={LABEL}>
+                  {t("annualAccountsUi.notes.employees")}
+                </span>
                 <textarea
                   name="employees"
                   defaultValue={notes.employees}
@@ -400,7 +484,7 @@ async function AnnualAccountsContent({
               </label>
               <label>
                 <span className={LABEL}>
-                  Hendelser etter balansedagen
+                  {t("annualAccountsUi.notes.eventsAfterBalanceDate")}
                 </span>
                 <textarea
                   name="eventsAfterBalanceDate"
@@ -412,10 +496,10 @@ async function AnnualAccountsContent({
             </div>
             <SubmitButton
               className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] px-4 py-2 text-xs font-bold"
-              pendingLabel="Lagrer …"
+              pendingLabel={t("annualAccountsUi.notes.saving")}
             >
               <Icon name="check" className="h-4 w-4" />
-              Lagre noter
+              {t("annualAccountsUi.notes.save")}
             </SubmitButton>
           </form>
         )}
@@ -424,12 +508,15 @@ async function AnnualAccountsContent({
       <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="text-sm text-[var(--muted,#62685f)]">
           {finalized
-            ? `Finalisert ${toDateOnly(view.report?.generatedAt ?? new Date())}${
-                view.report?.generatedByName
-                  ? ` av ${view.report.generatedByName}`
-                  : ""
-              }. Snapshotet er uforanderlig.`
-            : "Finalisering fryser resultat, balanse og noter i et uforanderlig snapshot."}
+            ? view.report?.generatedByName
+              ? t("annualAccountsUi.finalization.finalizedWithUser", {
+                  date: toDateOnly(view.report?.generatedAt ?? new Date()),
+                  name: view.report.generatedByName,
+                })
+              : t("annualAccountsUi.finalization.finalizedWithoutUser", {
+                  date: toDateOnly(view.report?.generatedAt ?? new Date()),
+                })
+            : t("annualAccountsUi.finalization.draftInfo")}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <a
@@ -437,18 +524,20 @@ async function AnnualAccountsContent({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] px-4 py-2 text-xs font-bold hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
           >
             <Icon name="file" className="h-4 w-4" />
-            {finalized ? "Last ned årsrapport" : "Last ned utkast (PDF)"}
+            {finalized
+              ? t("annualAccountsUi.finalization.downloadFinal")
+              : t("annualAccountsUi.finalization.downloadDraft")}
           </a>
           {!finalized ? (
             <form action={finalizeAnnualReportAction}>
               <input type="hidden" name="fiscalYearId" value={fiscalYear.id} />
               <SubmitButton
                 disabled={!balanced}
-                pendingLabel="Finaliserer …"
+                pendingLabel={t("annualAccountsUi.finalization.finalizing")}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-4 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
               >
                 <Icon name="check" className="h-4 w-4" />
-                Finaliser årsrapport
+                {t("annualAccountsUi.finalization.finalize")}
               </SubmitButton>
             </form>
           ) : null}
@@ -456,9 +545,9 @@ async function AnnualAccountsContent({
       </Card>
 
       <p className="text-xs text-[var(--muted,#62685f)]">
-        Tilbake til{" "}
+        {t("annualAccountsUi.back.prefix")}{" "}
         <Link href="/regnskap" className="underline">
-          regnskapet
+          {t("annualAccountsUi.back.link")}
         </Link>
         .
       </p>

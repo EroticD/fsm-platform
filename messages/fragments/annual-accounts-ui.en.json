@@ -1,0 +1,90 @@
+{
+  "annualAccountsUi": {
+    "meta": {
+      "title": "Annual accounts"
+    },
+    "eyebrow": "Accounting",
+    "title": "Annual accounts",
+    "subtitle": "Income statement, balance sheet, notes and annual report per fiscal year.",
+    "downloadPdf": "Download PDF",
+    "currency": "NOK",
+    "feedback": {
+      "saved": "The notes have been saved.",
+      "finalized": "The annual report is finalized. The figures and notes are now locked.",
+      "defaultError": "Could not complete the action.",
+      "loadError": "Could not load the annual accounts for the selected fiscal year.",
+      "unbalanced": "The balance sheet does not balance (difference {difference}). Check the general ledger before finalizing.",
+      "unbalancedShort": "Difference: {difference}",
+      "balanced": "The balance sheet balances."
+    },
+    "errors": {
+      "forbidden": "You do not have access to the annual accounts.",
+      "notFound": "Fiscal year not found.",
+      "invalid": "Invalid request.",
+      "conflict": "The action cannot be performed right now.",
+      "finalized": "The annual report is finalized and cannot be changed.",
+      "unbalanced": "The balance sheet does not balance. Correct the entries before finalizing the report."
+    },
+    "empty": {
+      "title": "No fiscal years",
+      "description": "Create a fiscal year in the accounting module before the annual accounts can be generated."
+    },
+    "selector": {
+      "yearLabel": "Fiscal year",
+      "finalizedSuffix": " · finalized",
+      "closedSuffix": " · closed",
+      "show": "Show",
+      "yearBadge": "Fiscal year: {status}"
+    },
+    "status": {
+      "closed": "Closed",
+      "open": "Open"
+    },
+    "badge": {
+      "finalized": "Finalized",
+      "draft": "Draft"
+    },
+    "statements": {
+      "incomeTitle": "Income statement {year}",
+      "balanceTitle": "Balance sheet {year}",
+      "income": "Income",
+      "expenses": "Expenses",
+      "totalIncome": "Total income",
+      "totalExpenses": "Total expenses",
+      "result": "Net result",
+      "assets": "Assets",
+      "liabilities": "Liabilities",
+      "equity": "Equity",
+      "totalAssets": "Total assets",
+      "totalLiabilities": "Total liabilities",
+      "totalEquity": "Total equity",
+      "annualResult": "Net result",
+      "totalEquityAndLiabilities": "Total liabilities and equity",
+      "noEntries": "No entries."
+    },
+    "notes": {
+      "title": "Notes",
+      "lockedHint": "The notes are locked in the finalized snapshot.",
+      "draftHint": "The notes are saved as a draft and frozen when the annual report is finalized.",
+      "accountingPrinciples": "Accounting principles",
+      "goingConcern": "Going concern",
+      "employees": "Employees",
+      "eventsAfterBalanceDate": "Events after the balance sheet date",
+      "save": "Save notes",
+      "saving": "Saving …"
+    },
+    "finalization": {
+      "finalizedWithUser": "Finalized {date} by {name}. The snapshot is immutable.",
+      "finalizedWithoutUser": "Finalized {date}. The snapshot is immutable.",
+      "draftInfo": "Finalizing freezes the income statement, balance sheet and notes in an immutable snapshot.",
+      "downloadFinal": "Download annual report",
+      "downloadDraft": "Download draft (PDF)",
+      "finalize": "Finalize annual report",
+      "finalizing": "Finalizing …"
+    },
+    "back": {
+      "prefix": "Back to",
+      "link": "accounting"
+    }
+  }
+}

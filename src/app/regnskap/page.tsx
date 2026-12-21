@@ -1,6 +1,6 @@
-// i18n-ignore-file: regnskapsflatene er nye og tekstene legges i katalog av hovedagenten.
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { requireModulePage } from "@/lib/module-guards";
@@ -16,6 +16,7 @@ function money(value: unknown): string {
 
 export default async function AccountingOverviewPage() {
   await requireModulePage(ACCOUNTING_MODULE);
+  const t = await getTranslations("common");
   const user = await getCurrentUser();
   if (!user) redirect("/api/auth/signin");
   if (!hasPermission(user, "customers.view") && !hasPermission(user, "customers.manage")) {
@@ -33,68 +34,68 @@ export default async function AccountingOverviewPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--muted,#62685f)]">Regnskap</p>
-          <h1 className="text-2xl font-black">Oversikt {data.year}</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--muted,#62685f)]">{t("accountingUi.common.accounting")}</p>
+          <h1 className="text-2xl font-black">{t("accountingUi.overview.title", { year: data.year })}</h1>
           <p className="text-sm text-[var(--muted,#62685f)]">
-            Kontoplan, hovedbok, MVA, bankavstemming og revisjonspakke i én modul.
+            {t("accountingUi.overview.subtitle")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link className="rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]" href="/regnskap/bilag/ny">
-            Nytt bilag
+            {t("accountingUi.overview.newEntry")}
           </Link>
           <Link className="rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold" href="/regnskap/revisjon">
-            Revisjonspakke
+            {t("accountingUi.overview.auditPackage")}
           </Link>
         </div>
       </header>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">Regnskapsår</p>
+          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">{t("accountingUi.overview.fiscalYear")}</p>
           <p className="text-2xl font-black">{data.fiscalYear?.year ?? data.year}</p>
-          <p className="text-xs">{data.fiscalYear?.status === "CLOSED" ? "Lukket (periodelås)" : "Åpent"}</p>
+          <p className="text-xs">{data.fiscalYear?.status === "CLOSED" ? t("accountingUi.overview.closedLocked") : t("accountingUi.overview.open")}</p>
         </div>
         <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">Kontoer</p>
+          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">{t("accountingUi.overview.accountsLabel")}</p>
           <p className="text-2xl font-black">{data.accountsCount}</p>
-          <Link className="text-xs font-bold underline" href="/regnskap/kontoplan">Se kontoplan</Link>
+          <Link className="text-xs font-bold underline" href="/regnskap/kontoplan">{t("accountingUi.overview.viewChart")}</Link>
         </div>
         <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">Bilag i år</p>
+          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">{t("accountingUi.overview.entriesThisYear")}</p>
           <p className="text-2xl font-black">{data.entriesCount}</p>
-          <Link className="text-xs font-bold underline" href="/regnskap/bilag">Se bilag</Link>
+          <Link className="text-xs font-bold underline" href="/regnskap/bilag">{t("accountingUi.overview.viewEntries")}</Link>
         </div>
         <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">Bank til avstemming</p>
+          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">{t("accountingUi.overview.bankToReconcile")}</p>
           <p className="text-2xl font-black">{data.unmatchedBank}</p>
-          <Link className="text-xs font-bold underline" href="/regnskap/bank">Åpne bank</Link>
+          <Link className="text-xs font-bold underline" href="/regnskap/bank">{t("accountingUi.overview.openBank")}</Link>
         </div>
       </section>
 
       <section className="grid gap-3 lg:grid-cols-2">
         <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <h2 className="mb-2 text-sm font-black uppercase tracking-wide">Saldo per kontogruppe</h2>
+          <h2 className="mb-2 text-sm font-black uppercase tracking-wide">{t("accountingUi.overview.balanceByGroup")}</h2>
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[var(--line,#dedcd1)] text-xs uppercase text-[var(--muted,#62685f)]">
-                <th className="py-1">Gruppe</th>
-                <th className="py-1 text-right">Debet</th>
-                <th className="py-1 text-right">Kredit</th>
+                <th className="py-1">{t("accountingUi.overview.colGroup")}</th>
+                <th className="py-1 text-right">{t("accountingUi.common.debit")}</th>
+                <th className="py-1 text-right">{t("accountingUi.common.credit")}</th>
               </tr>
             </thead>
             <tbody>
               {[
-                { label: "Eiendeler", rows: assets },
-                { label: "Gjeld og egenkapital", rows: liabilities },
-                { label: "Inntekter", rows: income },
-                { label: "Kostnader", rows: expense },
+                { key: "accountingUi.overview.groups.assets", rows: assets },
+                { key: "accountingUi.overview.groups.liabilitiesEquity", rows: liabilities },
+                { key: "accountingUi.overview.groups.income", rows: income },
+                { key: "accountingUi.overview.groups.expenses", rows: expense },
               ].map((group) => {
                 const debit = group.rows.reduce((sum, row) => sum + Number(row.debit), 0);
                 const credit = group.rows.reduce((sum, row) => sum + Number(row.credit), 0);
                 return (
-                  <tr key={group.label} className="border-b border-[var(--line,#dedcd1)] last:border-0">
-                    <td className="py-1.5 font-bold">{group.label}</td>
+                  <tr key={group.key} className="border-b border-[var(--line,#dedcd1)] last:border-0">
+                    <td className="py-1.5 font-bold">{t(group.key)}</td>
                     <td className="py-1.5 text-right tabular-nums">{money(debit)}</td>
                     <td className="py-1.5 text-right tabular-nums">{money(credit)}</td>
                   </tr>
@@ -103,21 +104,21 @@ export default async function AccountingOverviewPage() {
             </tbody>
             <tfoot>
               <tr className="font-black">
-                <td className="pt-2">Sum</td>
+                <td className="pt-2">{t("accountingUi.common.total")}</td>
                 <td className="pt-2 text-right tabular-nums">{money(data.trialBalance.totalDebit)}</td>
                 <td className="pt-2 text-right tabular-nums">{money(data.trialBalance.totalCredit)}</td>
               </tr>
             </tfoot>
           </table>
           <p className="mt-2 text-xs text-[var(--muted,#62685f)]">
-            Konti 1500 kundefordringer, 1920 bank, 2600 utgående MVA, 2700 inngående MVA, 3000 salgsinntekt og 8800 årsresultat inngår i standard kontoplan.
+            {t("accountingUi.overview.standardChartNote")}
           </p>
         </div>
 
         <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <h2 className="mb-2 text-sm font-black uppercase tracking-wide">Siste bilag</h2>
+          <h2 className="mb-2 text-sm font-black uppercase tracking-wide">{t("accountingUi.overview.recentEntries")}</h2>
           {data.recentEntries.length === 0 ? (
-            <p className="text-sm text-[var(--muted,#62685f)]">Ingen bilag bokført ennå.</p>
+            <p className="text-sm text-[var(--muted,#62685f)]">{t("accountingUi.overview.noEntries")}</p>
           ) : (
             <ul className="space-y-2">
               {data.recentEntries.map((entry) => (
@@ -125,7 +126,7 @@ export default async function AccountingOverviewPage() {
                   <div>
                     <p className="text-sm font-bold">{entry.entryNumber}</p>
                     <p className="text-xs text-[var(--muted,#62685f)]">
-                      {formatDateLocalized(entry.date)} · {entry.type} · {entry.description}
+                      {formatDateLocalized(entry.date)} · {t(`accountingUi.common.entryType.${entry.type}`)} · {entry.description}
                     </p>
                   </div>
                   <span className="text-sm font-black tabular-nums">{money(entry.total)}</span>
@@ -137,15 +138,20 @@ export default async function AccountingOverviewPage() {
       </section>
 
       <section className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4 text-sm">
-        <h2 className="mb-2 text-sm font-black uppercase tracking-wide">Hurtiglenker</h2>
+        <h2 className="mb-2 text-sm font-black uppercase tracking-wide">{t("accountingUi.overview.quickLinks")}</h2>
         <div className="flex flex-wrap gap-2">
-          <Link className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold" href="/regnskap/mva">MVA-melding</Link>
-          <Link className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold" href="/regnskap/bank">Bankavstemming og KID</Link>
-          <Link className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold" href="/regnskap/revisjon">Revisjonslogg og eksport</Link>
-          <Link className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold" href="/regnskap/arsregnskap">Årsregnskap</Link>
+          <Link className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold" href="/regnskap/mva">{t("accountingUi.overview.vatReturn")}</Link>
+          <Link className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold" href="/regnskap/bank">{t("accountingUi.overview.bankReconciliationKid")}</Link>
+          <Link className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold" href="/regnskap/revisjon">{t("accountingUi.overview.auditLogExport")}</Link>
+          <Link className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold" href="/regnskap/arsregnskap">{t("accountingUi.overview.annualAccounts")}</Link>
         </div>
         <p className="mt-2 text-xs text-[var(--muted,#62685f)]">
-          Driftskonto bokføres mot {ACCOUNTS.BANK}, kundefordringer mot {ACCOUNTS.RECEIVABLES} og MVA mot {ACCOUNTS.OUTPUT_VAT}/{ACCOUNTS.INPUT_VAT}.
+          {t("accountingUi.overview.postingNote", {
+            bank: ACCOUNTS.BANK,
+            receivables: ACCOUNTS.RECEIVABLES,
+            outputVat: ACCOUNTS.OUTPUT_VAT,
+            inputVat: ACCOUNTS.INPUT_VAT,
+          })}
         </p>
       </section>
     </div>

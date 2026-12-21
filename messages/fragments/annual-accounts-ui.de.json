@@ -1,0 +1,90 @@
+{
+  "annualAccountsUi": {
+    "meta": {
+      "title": "Jahresabschluss"
+    },
+    "eyebrow": "Buchhaltung",
+    "title": "Jahresabschluss",
+    "subtitle": "Erfolgsrechnung, Bilanz, Anhang und Jahresbericht je Geschäftsjahr.",
+    "downloadPdf": "PDF herunterladen",
+    "currency": "NOK",
+    "feedback": {
+      "saved": "Die Notizen wurden gespeichert.",
+      "finalized": "Der Jahresabschluss ist finalisiert. Die Zahlen und Notizen sind jetzt gesperrt.",
+      "defaultError": "Die Aktion konnte nicht abgeschlossen werden.",
+      "loadError": "Der Jahresabschluss für das gewählte Geschäftsjahr konnte nicht geladen werden.",
+      "unbalanced": "Die Bilanz ist nicht ausgeglichen (Differenz {difference}). Prüfen Sie das Hauptbuch vor der Finalisierung.",
+      "unbalancedShort": "Differenz: {difference}",
+      "balanced": "Die Bilanz ist ausgeglichen."
+    },
+    "errors": {
+      "forbidden": "Sie haben keinen Zugriff auf den Jahresabschluss.",
+      "notFound": "Geschäftsjahr nicht gefunden.",
+      "invalid": "Ungültige Anfrage.",
+      "conflict": "Die Aktion kann derzeit nicht ausgeführt werden.",
+      "finalized": "Der Jahresabschluss ist finalisiert und kann nicht geändert werden.",
+      "unbalanced": "Die Bilanz ist nicht ausgeglichen. Korrigieren Sie die Buchungen vor der Finalisierung."
+    },
+    "empty": {
+      "title": "Keine Geschäftsjahre",
+      "description": "Erstellen Sie ein Geschäftsjahr im Buchhaltungsmodul, bevor der Jahresabschluss erzeugt werden kann."
+    },
+    "selector": {
+      "yearLabel": "Geschäftsjahr",
+      "finalizedSuffix": " · finalisiert",
+      "closedSuffix": " · geschlossen",
+      "show": "Anzeigen",
+      "yearBadge": "Geschäftsjahr: {status}"
+    },
+    "status": {
+      "closed": "Geschlossen",
+      "open": "Offen"
+    },
+    "badge": {
+      "finalized": "Finalisiert",
+      "draft": "Entwurf"
+    },
+    "statements": {
+      "incomeTitle": "Erfolgsrechnung {year}",
+      "balanceTitle": "Bilanz {year}",
+      "income": "Erträge",
+      "expenses": "Aufwendungen",
+      "totalIncome": "Summe Erträge",
+      "totalExpenses": "Summe Aufwendungen",
+      "result": "Jahresergebnis",
+      "assets": "Aktiven",
+      "liabilities": "Verbindlichkeiten",
+      "equity": "Eigenkapital",
+      "totalAssets": "Summe Aktiven",
+      "totalLiabilities": "Summe Verbindlichkeiten",
+      "totalEquity": "Summe Eigenkapital",
+      "annualResult": "Jahresergebnis",
+      "totalEquityAndLiabilities": "Summe Verbindlichkeiten und Eigenkapital",
+      "noEntries": "Keine Buchungen."
+    },
+    "notes": {
+      "title": "Anhang",
+      "lockedHint": "Die Notizen sind im finalisierten Snapshot gesperrt.",
+      "draftHint": "Die Notizen werden als Entwurf gespeichert und beim Finalisieren des Jahresberichts eingefroren.",
+      "accountingPrinciples": "Rechnungslegungsgrundsätze",
+      "goingConcern": "Fortführung der Unternehmenstätigkeit",
+      "employees": "Mitarbeiter",
+      "eventsAfterBalanceDate": "Ereignisse nach dem Bilanzstichtag",
+      "save": "Notizen speichern",
+      "saving": "Speichert …"
+    },
+    "finalization": {
+      "finalizedWithUser": "Finalisiert am {date} von {name}. Der Snapshot ist unveränderlich.",
+      "finalizedWithoutUser": "Finalisiert am {date}. Der Snapshot ist unveränderlich.",
+      "draftInfo": "Die Finalisierung friert Erfolgsrechnung, Bilanz und Notizen in einem unveränderlichen Snapshot ein.",
+      "downloadFinal": "Jahresbericht herunterladen",
+      "downloadDraft": "Entwurf herunterladen (PDF)",
+      "finalize": "Jahresbericht finalisieren",
+      "finalizing": "Finalisiert …"
+    },
+    "back": {
+      "prefix": "Zurück zur",
+      "link": "Buchhaltung"
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "annualAccountsUi": {
+    "meta": {
+      "title": "Årsregnskap"
+    },
+    "eyebrow": "Regnskap",
+    "title": "Årsregnskap",
+    "subtitle": "Resultatregnskap, balanse, noter og årsrapport per regnskapsår.",
+    "downloadPdf": "Last ned PDF",
+    "currency": "kr",
+    "feedback": {
+      "saved": "Notene er lagret.",
+      "finalized": "Årsrapporten er finalisert. Tallene og notene er nå låst.",
+      "defaultError": "Kunne ikke fullføre handlingen.",
+      "loadError": "Kunne ikke hente årsregnskapet for valgt regnskapsår.",
+      "unbalanced": "Balanse balanserer ikke (avvik {difference}). Kontroller hovedboken før finalisering.",
+      "unbalancedShort": "Avvik: {difference}",
+      "balanced": "Balanse balanserer."
+    },
+    "errors": {
+      "forbidden": "Du har ikke tilgang til årsregnskapet.",
+      "notFound": "Fant ikke regnskapsåret.",
+      "invalid": "Ugyldig forespørsel.",
+      "conflict": "Handlingen kan ikke utføres nå.",
+      "finalized": "Årsrapporten er finalisert og kan ikke endres.",
+      "unbalanced": "Balanse balanserer ikke. Rett opp posteringene før rapporten finaliseres."
+    },
+    "empty": {
+      "title": "Ingen regnskapsår",
+      "description": "Opprett et regnskapsår i regnskapsmodulen før årsregnskapet kan genereres."
+    },
+    "selector": {
+      "yearLabel": "Regnskapsår",
+      "finalizedSuffix": " · finalisert",
+      "closedSuffix": " · lukket",
+      "show": "Vis",
+      "yearBadge": "Regnskapsår: {status}"
+    },
+    "status": {
+      "closed": "Lukket",
+      "open": "Åpen"
+    },
+    "badge": {
+      "finalized": "Finalisert",
+      "draft": "Utkast"
+    },
+    "statements": {
+      "incomeTitle": "Resultatregnskap {year}",
+      "balanceTitle": "Balanse {year}",
+      "income": "Inntekter",
+      "expenses": "Kostnader",
+      "totalIncome": "Sum inntekter",
+      "totalExpenses": "Sum kostnader",
+      "result": "Årsresultat",
+      "assets": "Eiendeler",
+      "liabilities": "Gjeld",
+      "equity": "Egenkapital",
+      "totalAssets": "Sum eiendeler",
+      "totalLiabilities": "Sum gjeld",
+      "totalEquity": "Sum egenkapital",
+      "annualResult": "Årsresultat",
+      "totalEquityAndLiabilities": "Sum gjeld og egenkapital",
+      "noEntries": "Ingen posteringer."
+    },
+    "notes": {
+      "title": "Noter",
+      "lockedHint": "Notene er låst i det finaliserte snapshotet.",
+      "draftHint": "Notene lagres som utkast og fryses når årsrapporten finaliseres.",
+      "accountingPrinciples": "Regnskapsprinsipper",
+      "goingConcern": "Fortsett drift",
+      "employees": "Ansatte",
+      "eventsAfterBalanceDate": "Hendelser etter balansedagen",
+      "save": "Lagre noter",
+      "saving": "Lagrer …"
+    },
+    "finalization": {
+      "finalizedWithUser": "Finalisert {date} av {name}. Snapshotet er uforanderlig.",
+      "finalizedWithoutUser": "Finalisert {date}. Snapshotet er uforanderlig.",
+      "draftInfo": "Finalisering fryser resultat, balanse og noter i et uforanderlig snapshot.",
+      "downloadFinal": "Last ned årsrapport",
+      "downloadDraft": "Last ned utkast (PDF)",
+      "finalize": "Finaliser årsrapport",
+      "finalizing": "Finaliserer …"
+    },
+    "back": {
+      "prefix": "Tilbake til",
+      "link": "regnskapet"
+    }
+  }
+}

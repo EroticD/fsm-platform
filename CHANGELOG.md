@@ -5,6 +5,13 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.10.2 — 2026-12-21
+
+- Alle nye sider for salgsordre, regnskap, varetelling og årsregnskap er
+  lokalisert med next-intl på nb/en/pl/de. Engelsk er nå standard i demoen også
+  for disse sidene, med egne fragmenter for ordre, regnskap, varetelling og
+  årsregnskap og oversatte feil-/suksessmeldinger.
+
 ## 0.10.1 — 2026-12-21
 
 - Rettet tidsavhengig feil i `runShutdown`: når den globale tidsgrensen er

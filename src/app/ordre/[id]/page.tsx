@@ -1,12 +1,8 @@
-// i18n-ignore-file: ordreflatene er nye og tekstene legges i katalog av hovedagenten.
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireModulePage } from "@/lib/module-guards";
-import {
-  ORDERS_MODULE,
-  nextSalesOrderStatuses,
-  salesOrderStatusLabel,
-} from "@/lib/sales-order";
+import { ORDERS_MODULE, nextSalesOrderStatuses } from "@/lib/sales-order";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { getActiveDepartments } from "@/lib/departments";
@@ -23,14 +19,18 @@ import {
   unlinkWorkOrderAction,
   updateSalesOrderAction,
 } from "../actions";
-import { orderErrorMessage } from "../feedback";
+import {
+  orderErrorMessageKey,
+  orderStatusKey,
+  orderSuccessMessageKey,
+} from "../feedback";
 
-const STATUS_ACTION_LABELS: Record<string, string> = {
-  SENT: "Send ordre",
-  CONFIRMED: "Bekreft ordre",
-  IN_PROGRESS: "Start arbeid",
-  COMPLETED: "Fullfør ordre",
-  CANCELLED: "Kanseller ordre",
+const STATUS_ACTION_KEYS: Record<string, string> = {
+  SENT: "ordersMinimum.detail.statusActions.SENT",
+  CONFIRMED: "ordersMinimum.detail.statusActions.CONFIRMED",
+  IN_PROGRESS: "ordersMinimum.detail.statusActions.IN_PROGRESS",
+  COMPLETED: "ordersMinimum.detail.statusActions.COMPLETED",
+  CANCELLED: "ordersMinimum.detail.statusActions.CANCELLED",
 };
 
 export default async function SalesOrderDetailPage({
@@ -58,6 +58,8 @@ export default async function SalesOrderDetailPage({
     redirect("/");
   }
 
+  const t = await getTranslations("common");
+  const locale = await getLocale();
   const { id } = await params;
   const query = await searchParams;
   const result = await getSalesOrder(user, id);
@@ -101,7 +103,12 @@ export default async function SalesOrderDetailPage({
         : Promise.resolve([]),
     ]);
 
-  const errorMessage = orderErrorMessage(query.error);
+  const statusLabel = (value: string) => {
+    const key = orderStatusKey(value);
+    return key ? t(key) : value;
+  };
+  const errorKey = orderErrorMessageKey(query.error);
+  const successKey = orderSuccessMessageKey(query);
   const nextStatuses = nextSalesOrderStatuses(order.status);
   const defaults: SalesOrderFormDefaults = {
     id: order.id,
@@ -131,29 +138,17 @@ export default async function SalesOrderDetailPage({
     })),
   };
 
-  const successMessage = query.saved
-    ? "Endringene er lagret."
-    : query.status
-      ? "Statusen er oppdatert."
-      : query.linked
-        ? "Oppdraget er koblet til ordren."
-        : query.unlinked
-          ? "Oppdraget er fjernet fra ordren."
-          : query.workorder
-            ? "Nytt oppdrag er opprettet og koblet til ordren."
-            : null;
-
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--muted,#62685f)]">
-            Salgsordre · {order.orderNumber}
+            {t("ordersMinimum.detail.eyebrow", { orderNumber: order.orderNumber })}
           </p>
           <h1 className="text-2xl font-black">{order.title}</h1>
           <p className="flex flex-wrap items-center gap-2 text-sm text-[var(--muted,#62685f)]">
             <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-0.5 text-xs font-bold text-[var(--ink,#101310)]">
-              {salesOrderStatusLabel(order.status)}
+              {statusLabel(order.status)}
             </span>
             <span>{order.customer.name}</span>
             <span>·</span>
@@ -162,7 +157,9 @@ export default async function SalesOrderDetailPage({
               <>
                 <span>·</span>
                 <Link href={`/tilbud/${order.quote.id}`} className="font-bold underline">
-                  Tilbud {order.quote.quoteNumber ?? order.quote.title}
+                  {t("ordersMinimum.detail.quoteLink", {
+                    number: order.quote.quoteNumber ?? order.quote.title,
+                  })}
                 </Link>
               </>
             ) : null}
@@ -170,7 +167,10 @@ export default async function SalesOrderDetailPage({
               <>
                 <span>·</span>
                 <span className="font-bold">
-                  Kilde {order.externalOrder.source} · {order.externalOrder.externalId}
+                  {t("ordersMinimum.detail.source", {
+                    source: order.externalOrder.source,
+                    externalId: order.externalOrder.externalId,
+                  })}
                 </span>
               </>
             ) : null}
@@ -182,59 +182,66 @@ export default async function SalesOrderDetailPage({
               href={`/faktura/ny?salesOrderId=${order.id}`}
               className="rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold"
             >
-              Ny faktura fra ordre
+              {t("ordersMinimum.detail.newInvoice")}
             </Link>
           ) : null}
           <Link
             href="/ordre"
             className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold"
           >
-            Til ordrelisten
+            {t("ordersMinimum.backToList")}
           </Link>
         </div>
       </header>
 
-      {errorMessage ? (
+      {errorKey ? (
         <p
           role="alert"
           className="rounded-xl border border-[#e0b4a8] bg-[#fdf0ec] px-4 py-3 text-sm font-bold text-[#8a2a12]"
         >
-          {errorMessage}
+          {t(errorKey)}
         </p>
       ) : null}
-      {successMessage ? (
+      {successKey ? (
         <p className="rounded-xl border border-[#b7d7a8] bg-[#eef7d6] px-4 py-3 text-sm font-bold text-[#283509]">
-          {successMessage}
+          {t(successKey)}
         </p>
       ) : null}
 
       {canManage && nextStatuses.length > 0 ? (
         <section className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3">
           <span className="text-xs font-black uppercase tracking-wide text-[var(--muted,#62685f)]">
-            Status
+            {t("ordersMinimum.detail.status")}
           </span>
-          {nextStatuses.map((next) => (
-            <form key={next} action={changeSalesOrderStatusAction}>
-              <input type="hidden" name="id" value={order.id} />
-              <input type="hidden" name="status" value={next} />
-              <button
-                type="submit"
-                className={
-                  next === "CANCELLED"
-                    ? "rounded-[10px] border border-[var(--risk-text,#b42318)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]"
-                    : "rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
-                }
-              >
-                {STATUS_ACTION_LABELS[next] ?? `Endre til ${salesOrderStatusLabel(next)}`}
-              </button>
-            </form>
-          ))}
+          {nextStatuses.map((next) => {
+            const actionKey = STATUS_ACTION_KEYS[next];
+            return (
+              <form key={next} action={changeSalesOrderStatusAction}>
+                <input type="hidden" name="id" value={order.id} />
+                <input type="hidden" name="status" value={next} />
+                <button
+                  type="submit"
+                  className={
+                    next === "CANCELLED"
+                      ? "rounded-[10px] border border-[var(--risk-text,#b42318)] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)]"
+                      : "rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
+                  }
+                >
+                  {actionKey
+                    ? t(actionKey)
+                    : t("ordersMinimum.detail.changeStatus", { status: statusLabel(next) })}
+                </button>
+              </form>
+            );
+          })}
         </section>
       ) : null}
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">Kunde</p>
+          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
+            {t("ordersMinimum.detail.customer")}
+          </p>
           <Link href={`/kunder/${order.customer.id}`} className="text-sm font-bold hover:underline">
             {order.customer.name}
           </Link>
@@ -243,25 +250,39 @@ export default async function SalesOrderDetailPage({
           ) : null}
         </div>
         <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">Ordredato</p>
-          <p className="text-sm font-bold">{formatDateLocalized(order.orderDate, "nb")}</p>
+          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
+            {t("ordersMinimum.detail.orderDate")}
+          </p>
+          <p className="text-sm font-bold">{formatDateLocalized(order.orderDate, locale)}</p>
           {order.deliveryDate ? (
             <p className="text-xs text-[var(--muted,#62685f)]">
-              Levering {formatDateLocalized(order.deliveryDate, "nb")}
+              {t("ordersMinimum.detail.delivery", {
+                date: formatDateLocalized(order.deliveryDate, locale),
+              })}
             </p>
           ) : null}
         </div>
         <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">Total</p>
+          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
+            {t("ordersMinimum.detail.total")}
+          </p>
           <p className="text-sm font-black">{formatAmount(order.total, order.currency)}</p>
           <p className="text-xs text-[var(--muted,#62685f)]">
-            Valuta {order.currency} · kurs {order.exchangeRate.toString()}
+            {t("ordersMinimum.detail.currencyRate", {
+              currency: order.currency,
+              rate: order.exchangeRate.toString(),
+            })}
           </p>
         </div>
         <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">Koblinger</p>
+          <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
+            {t("ordersMinimum.detail.links")}
+          </p>
           <p className="text-sm font-bold">
-            {order.workOrders.length} oppdrag · {order.invoices.length} fakturaer
+            {t("ordersMinimum.detail.linksSummary", {
+              workOrders: order.workOrders.length,
+              invoices: order.invoices.length,
+            })}
           </p>
           {order.externalOrder ? (
             <p className="text-xs text-[var(--muted,#62685f)]">
@@ -275,14 +296,14 @@ export default async function SalesOrderDetailPage({
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-[var(--line,#dedcd1)] text-xs uppercase text-[var(--muted,#62685f)]">
-              <th className="p-3">Beskrivelse</th>
-              <th className="p-3 text-right">Mengde</th>
-              <th className="p-3">Enhet</th>
-              <th className="p-3 text-right">Enhetspris</th>
-              <th className="p-3 text-right">Rabatt</th>
-              <th className="p-3 text-right">MVA %</th>
-              <th className="p-3 text-right">Netto</th>
-              <th className="p-3 text-right">MVA</th>
+              <th className="p-3">{t("ordersMinimum.detail.lineColumns.description")}</th>
+              <th className="p-3 text-right">{t("ordersMinimum.detail.lineColumns.quantity")}</th>
+              <th className="p-3">{t("ordersMinimum.detail.lineColumns.unit")}</th>
+              <th className="p-3 text-right">{t("ordersMinimum.detail.lineColumns.unitPrice")}</th>
+              <th className="p-3 text-right">{t("ordersMinimum.detail.lineColumns.discount")}</th>
+              <th className="p-3 text-right">{t("ordersMinimum.detail.lineColumns.vatRate")}</th>
+              <th className="p-3 text-right">{t("ordersMinimum.detail.lineColumns.net")}</th>
+              <th className="p-3 text-right">{t("ordersMinimum.detail.lineColumns.vat")}</th>
             </tr>
           </thead>
           <tbody>
@@ -304,7 +325,7 @@ export default async function SalesOrderDetailPage({
           <tfoot>
             <tr className="border-t border-[var(--line,#dedcd1)] text-sm">
               <td colSpan={6} className="p-3 text-right font-bold">
-                Sum etter rabatt (før MVA)
+                {t("ordersMinimum.detail.totals.subtotal")}
               </td>
               <td colSpan={2} className="p-3 text-right font-bold">
                 {formatAmount(order.subtotal, order.currency)}
@@ -312,7 +333,7 @@ export default async function SalesOrderDetailPage({
             </tr>
             <tr>
               <td colSpan={6} className="p-3 text-right">
-                Rabatt totalt
+                {t("ordersMinimum.detail.totals.discount")}
               </td>
               <td colSpan={2} className="p-3 text-right">
                 {formatAmount(order.discountTotal, order.currency)}
@@ -320,7 +341,7 @@ export default async function SalesOrderDetailPage({
             </tr>
             <tr>
               <td colSpan={6} className="p-3 text-right">
-                MVA
+                {t("ordersMinimum.detail.totals.vat")}
               </td>
               <td colSpan={2} className="p-3 text-right">
                 {formatAmount(order.vatTotal, order.currency)}
@@ -328,7 +349,7 @@ export default async function SalesOrderDetailPage({
             </tr>
             <tr>
               <td colSpan={6} className="p-3 text-right font-black">
-                Totalt
+                {t("ordersMinimum.detail.totals.total")}
               </td>
               <td colSpan={2} className="p-3 text-right font-black">
                 {formatAmount(order.total, order.currency)}
@@ -341,17 +362,19 @@ export default async function SalesOrderDetailPage({
       {order.notes ? (
         <section className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
           <h2 className="text-xs font-black uppercase tracking-wide text-[var(--muted,#62685f)]">
-            Notater
+            {t("ordersMinimum.detail.notes")}
           </h2>
           <p className="mt-2 whitespace-pre-wrap text-sm">{order.notes}</p>
         </section>
       ) : null}
 
       <section className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-        <h2 className="text-sm font-black uppercase tracking-wide">Arbeidsoppdrag</h2>
+        <h2 className="text-sm font-black uppercase tracking-wide">
+          {t("ordersMinimum.detail.workOrders.title")}
+        </h2>
         {order.workOrders.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--muted,#62685f)]">
-            Ingen arbeidsoppdrag er koblet til ordren ennå.
+            {t("ordersMinimum.detail.workOrders.empty")}
           </p>
         ) : (
           <ul className="mt-3 space-y-2">
@@ -374,7 +397,7 @@ export default async function SalesOrderDetailPage({
                       type="submit"
                       className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-1.5 text-xs font-bold"
                     >
-                      Fjern fra ordre
+                      {t("ordersMinimum.detail.workOrders.remove")}
                     </button>
                   </form>
                 ) : null}
@@ -387,13 +410,15 @@ export default async function SalesOrderDetailPage({
           <form action={linkWorkOrderAction} className="mt-4 flex flex-wrap items-end gap-2">
             <input type="hidden" name="id" value={order.id} />
             <label className="min-w-64 flex-1 text-xs font-bold">
-              <span className="mb-1 block">Koble eksisterende oppdrag</span>
+              <span className="mb-1 block">
+                {t("ordersMinimum.detail.workOrders.linkExisting")}
+              </span>
               <select
                 name="workOrderId"
                 required
                 className="min-h-10 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
               >
-                <option value="">Velg oppdrag …</option>
+                <option value="">{t("ordersMinimum.detail.workOrders.choose")}</option>
                 {linkableWorkOrders.map((workOrder) => (
                   <option key={workOrder.id} value={workOrder.id}>
                     {workOrder.reference} · {workOrder.title}
@@ -405,7 +430,7 @@ export default async function SalesOrderDetailPage({
               type="submit"
               className="min-h-10 rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold"
             >
-              Koble til ordre
+              {t("ordersMinimum.detail.workOrders.link")}
             </button>
           </form>
         ) : null}
@@ -414,11 +439,11 @@ export default async function SalesOrderDetailPage({
           <form action={createWorkOrderAction} className="mt-4 space-y-2 rounded-xl border border-[var(--line,#dedcd1)] p-3">
             <input type="hidden" name="id" value={order.id} />
             <p className="text-xs font-black uppercase tracking-wide text-[var(--muted,#62685f)]">
-              Opprett nytt oppdrag fra ordren
+              {t("ordersMinimum.detail.workOrders.createTitle")}
             </p>
             <div className="grid gap-2 sm:grid-cols-3">
               <label className="text-xs font-bold sm:col-span-2">
-                <span className="mb-1 block">Tittel</span>
+                <span className="mb-1 block">{t("ordersMinimum.detail.workOrders.titleLabel")}</span>
                 <input
                   name="title"
                   defaultValue={order.title}
@@ -428,7 +453,7 @@ export default async function SalesOrderDetailPage({
                 />
               </label>
               <label className="text-xs font-bold">
-                <span className="mb-1 block">Planlagt dato</span>
+                <span className="mb-1 block">{t("ordersMinimum.detail.workOrders.scheduledFor")}</span>
                 <input
                   type="date"
                   name="scheduledFor"
@@ -441,7 +466,7 @@ export default async function SalesOrderDetailPage({
               type="submit"
               className="min-h-10 rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
             >
-              Opprett og koble oppdrag
+              {t("ordersMinimum.detail.workOrders.create")}
             </button>
           </form>
         ) : null}
@@ -449,19 +474,21 @@ export default async function SalesOrderDetailPage({
 
       <section className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-black uppercase tracking-wide">Fakturaer</h2>
+          <h2 className="text-sm font-black uppercase tracking-wide">
+            {t("ordersMinimum.detail.invoices.title")}
+          </h2>
           {canManage ? (
             <Link
               href={`/faktura/ny?salesOrderId=${order.id}`}
               className="text-xs font-bold underline"
             >
-              Ny faktura fra ordre
+              {t("ordersMinimum.detail.newInvoice")}
             </Link>
           ) : null}
         </div>
         {order.invoices.length === 0 ? (
           <p className="mt-2 text-sm text-[var(--muted,#62685f)]">
-            Ingen fakturaer er koblet til ordren ennå.
+            {t("ordersMinimum.detail.invoices.empty")}
           </p>
         ) : (
           <ul className="mt-3 space-y-2">
@@ -484,10 +511,12 @@ export default async function SalesOrderDetailPage({
 
       {editable ? (
         <section className="space-y-2">
-          <h2 className="text-sm font-black uppercase tracking-wide">Rediger ordre</h2>
+          <h2 className="text-sm font-black uppercase tracking-wide">
+            {t("ordersMinimum.detail.edit")}
+          </h2>
           <SalesOrderForm
             action={updateSalesOrderAction}
-            submitLabel="Lagre endringer"
+            submitLabel={t("ordersMinimum.detail.save")}
             cancelHref={`/ordre/${order.id}`}
             defaults={defaults}
             options={{

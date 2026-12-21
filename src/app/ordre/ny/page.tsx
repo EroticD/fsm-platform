@@ -1,6 +1,6 @@
-// i18n-ignore-file: ordreflatene er nye og tekstene legges i katalog av hovedagenten.
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { requireModulePage } from "@/lib/module-guards";
 import { ORDERS_MODULE } from "@/lib/sales-order";
 import { getCurrentUser } from "@/lib/session";
@@ -11,7 +11,7 @@ import prisma from "@/lib/prisma";
 import { listCurrencies, listTaxRates } from "@/server/billing-config";
 import SalesOrderForm from "../order-form";
 import { createSalesOrderAction } from "../actions";
-import { orderErrorMessage } from "../feedback";
+import { orderErrorMessageKey } from "../feedback";
 
 export default async function NewSalesOrderPage({
   searchParams,
@@ -23,6 +23,7 @@ export default async function NewSalesOrderPage({
   if (!user) redirect("/api/auth/signin");
   if (!hasPermission(user, "customers.manage")) redirect("/ordre");
 
+  const t = await getTranslations("common");
   const params = await searchParams;
   const [customers, departments, currencies, taxRates] = await Promise.all([
     prisma.customer.findMany({
@@ -35,40 +36,40 @@ export default async function NewSalesOrderPage({
     listCurrencies({ activeOnly: true }),
     listTaxRates({ activeOnly: true }),
   ]);
-  const errorMessage = orderErrorMessage(params.error);
+  const errorKey = orderErrorMessageKey(params.error);
 
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--muted,#62685f)]">
-            Salgsordre
+            {t("nav.orders")}
           </p>
-          <h1 className="text-2xl font-black">Ny salgsordre</h1>
+          <h1 className="text-2xl font-black">{t("ordersMinimum.new.title")}</h1>
           <p className="text-sm text-[var(--muted,#62685f)]">
-            Ordrenummeret tildeles automatisk som SO-ÅÅÅÅ-NNNNN.
+            {t("ordersMinimum.new.description")}
           </p>
         </div>
         <Link
           href="/ordre"
           className="rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold"
         >
-          Til ordrelisten
+          {t("ordersMinimum.backToList")}
         </Link>
       </header>
 
-      {errorMessage ? (
+      {errorKey ? (
         <p
           role="alert"
           className="rounded-xl border border-[#e0b4a8] bg-[#fdf0ec] px-4 py-3 text-sm font-bold text-[#8a2a12]"
         >
-          {errorMessage}
+          {t(errorKey)}
         </p>
       ) : null}
 
       <SalesOrderForm
         action={createSalesOrderAction}
-        submitLabel="Opprett salgsordre"
+        submitLabel={t("ordersMinimum.new.submit")}
         cancelHref="/ordre"
         defaults={{
           title: "",

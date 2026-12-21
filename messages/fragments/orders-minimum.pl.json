@@ -11,5 +11,158 @@
         }
       }
     }
+  },
+  "ordersMinimum": {
+    "backToList": "Wróć do listy zamówień",
+    "layout": {
+      "overview": "Przegląd",
+      "newOrder": "Nowe zamówienie sprzedaży"
+    },
+    "status": {
+      "DRAFT": "Szkic",
+      "SENT": "Wysłane",
+      "CONFIRMED": "Potwierdzone",
+      "IN_PROGRESS": "W realizacji",
+      "COMPLETED": "Zrealizowane",
+      "CANCELLED": "Anulowane"
+    },
+    "errors": {
+      "forbidden": "Brak uprawnień do zmiany zamówień sprzedaży.",
+      "invalid": "Sprawdź pola i spróbuj ponownie.",
+      "notFound": "Zamówienie sprzedaży lub zlecenie pracy nie istnieje.",
+      "conflict": "Tej akcji nie można wykonać w bieżącym statusie zamówienia.",
+      "unknown": "Nie udało się zakończyć akcji. Spróbuj ponownie."
+    },
+    "list": {
+      "title": "Zamówienia sprzedaży",
+      "description": "Zamówienia z pozycjami, rabatami, VAT i walutą. Jedno zamówienie może grupować wiele zleceń pracy i faktur.",
+      "newOrder": "Nowe zamówienie sprzedaży",
+      "searchLabel": "Szukaj",
+      "searchPlaceholder": "Numer zamówienia, tytuł lub klient",
+      "statusLabel": "Status",
+      "allStatuses": "Wszystkie statusy",
+      "search": "Szukaj",
+      "reset": "Wyczyść",
+      "emptyFiltered": "Żadne zamówienie sprzedaży nie pasuje do filtra.",
+      "empty": "Nie zarejestrowano jeszcze żadnych zamówień sprzedaży.",
+      "columns": {
+        "orderNumber": "Numer zamówienia",
+        "title": "Tytuł",
+        "customer": "Klient",
+        "status": "Status",
+        "date": "Data",
+        "total": "Razem",
+        "workOrders": "Zlecenia pracy",
+        "invoices": "Faktury"
+      },
+      "pagination": {
+        "label": "Paginacja",
+        "previous": "← Poprzednia",
+        "next": "Następna →",
+        "page": "Strona {page} z {totalPages}"
+      }
+    },
+    "form": {
+      "detailsTitle": "Szczegóły zamówienia",
+      "title": "Tytuł",
+      "customer": "Klient",
+      "chooseCustomer": "Wybierz klienta",
+      "contact": "Osoba kontaktowa",
+      "noContact": "Brak osoby kontaktowej",
+      "loadingContacts": "Ładowanie kontaktów …",
+      "noContacts": "Klient nie ma kontaktów",
+      "department": "Dział",
+      "defaultDepartment": "Dział domyślny",
+      "orderDate": "Data zamówienia",
+      "deliveryDate": "Data dostawy",
+      "currency": "Waluta",
+      "exchangeRate": "Kurs do NOK",
+      "discountPercent": "Rabat dokumentu %",
+      "discountAmount": "Rabat dokumentu NOK",
+      "vatRate": "Domyślny VAT %",
+      "notes": "Notatki",
+      "linesTitle": "Pozycje",
+      "linesHelp": "Rabaty pozycyjne i dokumentu są odliczane przed VAT. Wszystkie kwoty są ponownie przeliczane na serwerze.",
+      "lineFormat": "Pozycja §",
+      "description": "Opis",
+      "quantity": "Ilość",
+      "unit": "Jednostka",
+      "unitPrice": "Cena jednostkowa",
+      "lineVatRate": "VAT %",
+      "addLine": "Dodaj pozycję",
+      "remove": "Usuń",
+      "lineDiscountPercent": "Rabat %",
+      "lineDiscountAmount": "Rabat NOK",
+      "saving": "Zapisywanie …"
+    },
+    "new": {
+      "title": "Nowe zamówienie sprzedaży",
+      "description": "Numer zamówienia jest nadawany automatycznie jako SO-RRRR-NNNNN.",
+      "submit": "Utwórz zamówienie sprzedaży"
+    },
+    "detail": {
+      "eyebrow": "Zamówienie sprzedaży · {orderNumber}",
+      "quoteLink": "Oferta {number}",
+      "source": "Źródło {source} · {externalId}",
+      "newInvoice": "Nowa faktura z zamówienia",
+      "status": "Status",
+      "changeStatus": "Zmień na {status}",
+      "statusActions": {
+        "SENT": "Wyślij zamówienie",
+        "CONFIRMED": "Potwierdź zamówienie",
+        "IN_PROGRESS": "Rozpocznij pracę",
+        "COMPLETED": "Zakończ zamówienie",
+        "CANCELLED": "Anuluj zamówienie"
+      },
+      "customer": "Klient",
+      "orderDate": "Data zamówienia",
+      "delivery": "Dostawa {date}",
+      "total": "Razem",
+      "currencyRate": "Waluta {currency} · kurs {rate}",
+      "links": "Powiązania",
+      "linksSummary": "Zlecenia pracy: {workOrders} · faktury: {invoices}",
+      "lineColumns": {
+        "description": "Opis",
+        "quantity": "Ilość",
+        "unit": "Jednostka",
+        "unitPrice": "Cena jednostkowa",
+        "discount": "Rabat",
+        "vatRate": "VAT %",
+        "net": "Netto",
+        "vat": "VAT"
+      },
+      "totals": {
+        "subtotal": "Suma po rabacie (przed VAT)",
+        "discount": "Rabat łącznie",
+        "vat": "VAT",
+        "total": "Razem"
+      },
+      "notes": "Notatki",
+      "workOrders": {
+        "title": "Zlecenia pracy",
+        "empty": "Do zamówienia nie powiązano jeszcze żadnych zleceń pracy.",
+        "remove": "Usuń z zamówienia",
+        "linkExisting": "Powiąż istniejące zlecenie pracy",
+        "choose": "Wybierz zlecenie pracy …",
+        "link": "Powiąż z zamówieniem",
+        "createTitle": "Utwórz nowe zlecenie pracy z zamówienia",
+        "titleLabel": "Tytuł",
+        "scheduledFor": "Planowana data",
+        "create": "Utwórz i powiąż zlecenie pracy"
+      },
+      "invoices": {
+        "title": "Faktury",
+        "empty": "Do zamówienia nie powiązano jeszcze żadnych faktur."
+      },
+      "edit": "Edytuj zamówienie",
+      "save": "Zapisz zmiany"
+    },
+    "success": {
+      "saved": "Zmiany zostały zapisane.",
+      "status": "Status został zaktualizowany.",
+      "linked": "Zlecenie pracy zostało powiązane z zamówieniem.",
+      "unlinked": "Zlecenie pracy zostało usunięte z zamówienia.",
+      "workOrder": "Utworzono nowe zlecenie pracy i powiązano je z zamówieniem."
+    }
   }
 }

@@ -1,0 +1,92 @@
+{
+  "stockCountUi": {
+    "title": "Varetelling",
+    "eyebrow": "12A · Varetelling og avvik",
+    "description": "Tellelister per lokasjon, oppslag på SKU eller navn, avviksrapport og justering av beholdning med årsak og revisjonsspor.",
+    "back": "Tilbake til varetelling",
+    "backToInventory": "Tilbake til lager",
+    "new": {
+      "title": "Ny varetelling",
+      "description": "Tellelisten genereres fra beholdningen på valgt lokasjon. Forventet mengde fryses når tellingen opprettes.",
+      "location": "Lokasjon",
+      "chooseLocation": "Velg lokasjon",
+      "noLocations": "Ingen aktive lokasjoner er tilgjengelige.",
+      "notes": "Notat",
+      "notesPlaceholder": "Valgfritt notat om tellingen",
+      "createButton": "Opprett telling"
+    },
+    "list": {
+      "title": "Tellinger",
+      "empty": "Ingen varetellinger er opprettet ennå.",
+      "number": "Nummer",
+      "location": "Lokasjon",
+      "status": "Status",
+      "lines": "Linjer",
+      "deviations": "Avvik",
+      "created": "Opprettet",
+      "createdBy": "Opprettet av",
+      "filterStatus": "Filtrer på status",
+      "allStatuses": "Alle statuser",
+      "apply": "Filtrer"
+    },
+    "status": {
+      "draft": "Utkast",
+      "counting": "Telles",
+      "completed": "Fullført",
+      "locked": "Låst",
+      "cancelled": "Kansellert"
+    },
+    "detail": {
+      "location": "Lokasjon",
+      "notes": "Notat",
+      "noNotes": "Ingen notat.",
+      "created": "Opprettet",
+      "started": "Startet",
+      "completed": "Fullført",
+      "locked": "Låst",
+      "searchPlaceholder": "Søk eller skann SKU/navn",
+      "search": "Søk",
+      "linesTitle": "Telleliste",
+      "noLines": "Tellelisten har ingen linjer.",
+      "noSearchResults": "Ingen linjer samsvarer med søket.",
+      "expected": "Forventet",
+      "counted": "Talt",
+      "difference": "Avvik",
+      "comment": "Kommentar",
+      "commentPlaceholder": "Kommentar til linjen",
+      "saveLine": "Lagre",
+      "uncounted": "Ikke talt",
+      "summary": {
+        "lines": "Linjer",
+        "counted": "Talt",
+        "uncounted": "Ikke talt",
+        "deviations": "Avvik",
+        "totalDifference": "Sum avvik"
+      },
+      "deviationsTitle": "Avviksrapport",
+      "deviationsDescription": "Linjer der talt mengde avviker fra forventet mengde. Avvikene justeres når tellingen fullføres.",
+      "deviationsEmpty": "Ingen avvik er registrert."
+    },
+    "actions": {
+      "start": "Start telling",
+      "startDescription": "Når tellingen er startet kan talte mengder registreres per linje.",
+      "complete": "Fullfør telling",
+      "completeDescription": "Fullføring låser tellelisten og oppretter en lagerjustering for hvert avvik. Dette kan ikke angres.",
+      "reason": "Årsak for justering",
+      "reasonPlaceholder": "F.eks. varetelling eller forklaring på avvik",
+      "confirmComplete": "Fullfør tellingen? Beholdningen justeres for alle avvik og listen låses.",
+      "confirmLock": "Låse varetellingen? Etter låsing kan den ikke endres.",
+      "confirmCancel": "Kansellere varetellingen? Ingen beholdning justeres.",
+      "lock": "Lås telling",
+      "lockDescription": "Låsing gjør den fullførte tellingen endelig og uforanderlig.",
+      "cancel": "Kanseller telling",
+      "cancelDescription": "Kansellering avbryter tellingen uten å justere beholdningen.",
+      "cannotEdit": "Tellelisten kan ikke endres i denne statusen."
+    },
+    "feedback": {
+      "completed": "Tellingen er fullført og avvik er justert.",
+      "locked": "Tellingen er låst.",
+      "cancelled": "Tellingen er kansellert."
+    }
+  }
+}
