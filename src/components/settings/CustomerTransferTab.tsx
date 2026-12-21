@@ -707,8 +707,9 @@ export default function CustomerTransferTab({
           />
         </Field>
 
-        <Field label={t("settings.customerTransfer.import.fileLabel")}>
+        <Field id="customer-transfer-import-file" label={t("settings.customerTransfer.import.fileLabel")}>
           <input
+            id="customer-transfer-import-file"
             ref={fileRef}
             type="file"
             accept=".zip,.fsmenc,application/zip"
