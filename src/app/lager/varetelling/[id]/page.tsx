@@ -24,10 +24,10 @@ import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
-import { brandInset } from "@/components/ui/brandStyles";
 import Icon from "@/components/icons";
 
 function param(value: string | string[] | undefined): string {
@@ -121,12 +121,10 @@ export default async function StockCountDetailPage({
               <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
               {t("stockCountUi.back")}
             </Link>
-            <div className={`${brandInset} px-4 py-2 text-right`}>
-              <p className="type-eyebrow text-muted">
-                {t("stockCountUi.list.status")}
-              </p>
-              <p className="text-lg font-black">{statusLabel}</p>
-            </div>
+            <StatusBadge
+              status={count.status === "COUNTING" ? "IN_PROGRESS" : count.status}
+              label={statusLabel}
+            />
           </>
         }
       />
@@ -352,7 +350,7 @@ export default async function StockCountDetailPage({
               className="w-auto min-w-48"
             />
             <button
-              className={buttonClassName({ variant: "secondary", size: "sm" })}
+              className={buttonClassName({ variant: "secondary" })}
               type="submit"
             >
               {t("stockCountUi.detail.search")}

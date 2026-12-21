@@ -22,6 +22,8 @@ import type { AccessUser } from "@/lib/access";
 import { assertModule } from "./modules";
 import { quoteScopeFor } from "./quotes";
 import { createWorkOrder } from "./work-orders";
+import { generateWorkOrderReference } from "@/lib/work-order-reference";
+import type { ErrorCode } from "@/lib/error-codes";
 import {
   can,
   fail,
@@ -105,6 +107,14 @@ export type CreateSalesOrderResult = {
 export type CreateSalesOrderFromQuoteResult = {
   id: string;
   orderNumber: string;
+  replay: boolean;
+};
+
+export type CreateOrderAndWorkOrderFromQuoteResult = {
+  salesOrderId: string;
+  orderNumber: string;
+  workOrderId: string;
+  reference: string;
   replay: boolean;
 };
 
@@ -769,6 +779,286 @@ export async function createSalesOrderFromQuote(
         select: { id: true, orderNumber: true },
       });
       if (race) return ok({ ...race, replay: true });
+      return fail("conflict");
+    }
+    throw error;
+  }
+}
+
+/**
+ * Akseptert tilbud → salgsordre + arbeidsoppdrag i én transaksjon.
+ *
+ * Dette er primærhandlingen i tilbuds-UI-et: brukeren skal ikke måtte velge
+ * mellom «lag ordre» og «konverter til oppdrag». Begge dokumentene lages med
+ * samme kunde, avdeling og kobling, og operasjonen er idempotent dersom ett av
+ * leddene allerede finnes fra tidligere flyt eller et dobbeltklikk.
+ */
+export async function createSalesOrderAndWorkOrderFromQuote(
+  actor: ServiceActor,
+  quoteId: string,
+): Promise<ServiceResult<CreateOrderAndWorkOrderFromQuoteResult>> {
+  await assertModule(ORDERS_MODULE);
+  const denied = requireManage(actor);
+  if (denied) return denied;
+  if (!isAdminActor(actor) && !can(actor, "workorders.create")) {
+    return fail("forbidden");
+  }
+  const cleanId = id(quoteId);
+  if (!cleanId) return fail("not_found");
+
+  const settings = await prisma.billingSettings.findUnique({
+    where: { id: "default" },
+    select: { vatRate: true },
+  });
+
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const quote = await tx.quote.findFirst({
+        where: { id: cleanId, AND: [quoteScopeFor(actor)] },
+        include: { lines: { orderBy: { sortOrder: "asc" } } },
+      });
+      if (!quote) return { error: "not_found" as const };
+      if (quote.status !== "ACCEPTED") {
+        return { error: "not_accepted" as const };
+      }
+
+      const vatRate = normalizeVatRate(quote.vatRate, Number(settings?.vatRate ?? 25));
+      const rawLines: RawLine[] = quote.lines.map((line) => ({
+        description: line.description,
+        quantity: line.quantity,
+        unit: line.unit,
+        unitPrice: line.unitPrice,
+        vatRate: line.vatRate,
+        discountPercent: line.discountPercent,
+        discountAmount: line.discountAmount,
+        taxRateId: line.taxRateId ?? undefined,
+      }));
+      const lines = normalizeLines(rawLines, vatRate, { allowEmpty: true });
+      if (!lines) return { error: "invalid" as const };
+      const currency = normalizeCurrency(quote.currency);
+      const exchangeRate = normalizeExchangeRate(quote.exchangeRate);
+      const calculated = calculateDocument(rawLines, vatRate, {
+        discountPercent: quote.discountPercent,
+        discountAmount: quote.discountAmount,
+        currency,
+        exchangeRate,
+      });
+
+      let customerId = quote.customerId;
+      if (customerId) {
+        const customer = await tx.customer.findFirst({
+          where: { id: customerId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!customer) customerId = null;
+      }
+
+      let order = await tx.salesOrder.findUnique({
+        where: { quoteId: quote.id },
+        select: {
+          id: true,
+          orderNumber: true,
+          customerId: true,
+          departmentId: true,
+        },
+      });
+      let orderCreated = false;
+
+      if (!order) {
+        if (!customerId) {
+          const customer = await tx.customer.create({
+            data: {
+              name: quote.customerName || quote.title,
+              departmentId: quote.departmentId,
+            },
+            select: { id: true },
+          });
+          customerId = customer.id;
+        }
+        let contactId = quote.contactId;
+        if (contactId) {
+          const contact = await tx.contact.findFirst({
+            where: { id: contactId, customerId },
+            select: { id: true },
+          });
+          if (!contact) contactId = null;
+        }
+        const orderDate = todayUtc();
+        const orderNumber = await allocateSalesOrderNumber(tx, orderDate);
+        const created = await tx.salesOrder.create({
+          data: {
+            orderNumber,
+            title: quote.title,
+            status: "DRAFT",
+            customerId,
+            contactId,
+            departmentId: quote.departmentId,
+            quoteId: quote.id,
+            currency,
+            exchangeRate,
+            ...documentDiscountFields(calculated, quote.discountPercent, quote.discountAmount),
+            vatRate: new Prisma.Decimal(vatRate),
+            notes: quote.notes,
+            orderDate,
+            deliveryDate: null,
+            createdById: actor.id,
+            createdByName: actor.name || actor.email || null,
+          },
+          select: { id: true, orderNumber: true, customerId: true, departmentId: true },
+        });
+        await writeLines(tx, created.id, calculated, lines);
+        await audit(tx, {
+          entityType: "SalesOrder",
+          entityId: created.id,
+          action: `Opprettet salgsordre ${created.orderNumber} fra tilbud ${quote.quoteNumber ?? quote.title}`.slice(
+            0,
+            200,
+          ),
+          actor: toAuditActor(actor),
+          metadata: {
+            quoteId: quote.id,
+            customerId,
+            departmentId: quote.departmentId,
+            total: calculated.total,
+          },
+        });
+        order = created;
+        orderCreated = true;
+      }
+
+      const existingWorkOrderId = quote.convertedWorkOrderId;
+      let workOrder = existingWorkOrderId
+        ? await tx.workOrder.findUnique({
+            where: { id: existingWorkOrderId },
+            select: { id: true, reference: true, salesOrderId: true },
+          })
+        : null;
+      let workOrderCreated = false;
+
+      if (!workOrder) {
+        const description = [
+          quote.notes,
+          quote.lines.length > 0
+            ? quote.lines
+                .map(
+                  (line) =>
+                    `• ${line.description}: ${line.quantity.toString()} ${line.unit} × ${line.unitPrice.toString()}`,
+                )
+                .join("\n")
+            : null,
+        ]
+          .filter(Boolean)
+          .join("\n\n")
+          .slice(0, LIMITS.markdown);
+        const createdWorkOrder = await tx.workOrder.create({
+          data: {
+            title: quote.title,
+            reference: generateWorkOrderReference(),
+            description,
+            departmentId: quote.departmentId,
+            customerId: order.customerId,
+            contactId: quote.contactId ?? undefined,
+            productId: quote.productId ?? undefined,
+            creatorName: actor.name || actor.email || "Kontor",
+            status: "PENDING",
+            salesOrderId: order.id,
+          },
+          select: { id: true, reference: true, salesOrderId: true },
+        });
+        workOrder = createdWorkOrder;
+        workOrderCreated = true;
+        await audit(tx, {
+          entityType: "WorkOrder",
+          entityId: createdWorkOrder.id,
+          action: `Opprettet oppdrag ${createdWorkOrder.reference} fra tilbudet ${quote.quoteNumber ?? quote.title}`.slice(
+            0,
+            200,
+          ),
+          actor: toAuditActor(actor),
+          metadata: {
+            quoteId: quote.id,
+            salesOrderId: order.id,
+            customerId: order.customerId,
+            reference: createdWorkOrder.reference,
+          },
+        });
+      } else if (workOrder.salesOrderId !== order.id) {
+        await tx.workOrder.update({
+          where: { id: workOrder.id },
+          data: { salesOrderId: order.id },
+        });
+      }
+
+      await tx.quote.update({
+        where: { id: quote.id },
+        data: {
+          convertedWorkOrderId: workOrder.id,
+          convertedAt: quote.convertedAt ?? new Date(),
+          convertedSalesOrderAt: quote.convertedSalesOrderAt ?? new Date(),
+        },
+      });
+
+      if (orderCreated || workOrderCreated) {
+        await audit(tx, {
+          entityType: "Quote",
+          entityId: quote.id,
+          action: `Konverterte tilbudet til salgsordre ${order.orderNumber} og oppdrag ${workOrder.reference}`.slice(
+            0,
+            200,
+          ),
+          actor: toAuditActor(actor),
+          metadata: {
+            salesOrderId: order.id,
+            workOrderId: workOrder.id,
+            reference: workOrder.reference,
+          },
+        });
+      }
+
+      return {
+        ok: true as const,
+        salesOrderId: order.id,
+        orderNumber: order.orderNumber,
+        workOrderId: workOrder.id,
+        reference: workOrder.reference,
+        replay: !orderCreated && !workOrderCreated,
+      };
+    });
+
+    if ("error" in result && result.error) {
+      if (result.error === "not_accepted") {
+        return fail("conflict", { code: "quote.notAccepted" satisfies ErrorCode });
+      }
+      return fail(result.error);
+    }
+    return ok(result);
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      const existing = await prisma.salesOrder.findUnique({
+        where: { quoteId: cleanId },
+        select: { id: true, orderNumber: true },
+      });
+      if (existing) {
+        const quote = await prisma.quote.findUnique({
+          where: { id: cleanId },
+          select: { convertedWorkOrderId: true },
+        });
+        const workOrder = quote?.convertedWorkOrderId
+          ? await prisma.workOrder.findUnique({
+              where: { id: quote.convertedWorkOrderId },
+              select: { id: true, reference: true },
+            })
+          : null;
+        if (workOrder) {
+          return ok({
+            salesOrderId: existing.id,
+            orderNumber: existing.orderNumber,
+            workOrderId: workOrder.id,
+            reference: workOrder.reference,
+            replay: true,
+          });
+        }
+      }
       return fail("conflict");
     }
     throw error;

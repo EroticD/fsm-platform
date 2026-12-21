@@ -32,7 +32,7 @@ import {
   reviseQuoteAction,
   sendQuoteAction,
 } from "../actions";
-import { convertQuoteToSalesOrderAction } from "@/app/ordre/actions";
+import { convertQuoteToOrderAndWorkOrderAction } from "@/app/ordre/actions";
 import { moduleEnabled } from "@/server/modules";
 
 export default async function QuoteDetailPage({
@@ -247,6 +247,18 @@ export default async function QuoteDetailPage({
               </dd>
             </div>
           ) : null}
+          {quote.convertedSalesOrder ? (
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+                {t("quotes.detail.salesOrder")}
+              </dt>
+              <dd>
+                <Link href={`/ordre/${quote.convertedSalesOrder.id}`} className="font-bold underline">
+                  {quote.convertedSalesOrder.orderNumber} · {quote.convertedSalesOrder.title}
+                </Link>
+              </dd>
+            </div>
+          ) : null}
           {quote.convertedWorkOrderId ? (
             <div>
               <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
@@ -428,7 +440,7 @@ export default async function QuoteDetailPage({
                 </SubmitButton>
               </form>
             ) : null}
-            {quote.status === "ACCEPTED" && canConvert && !quote.convertedWorkOrderId ? (
+            {quote.status === "ACCEPTED" && canConvert && !ordersEnabled && !quote.convertedWorkOrderId ? (
               <form action={convertQuoteAction}>
                 <input type="hidden" name="id" value={quote.id} />
                 <SubmitButton className={buttonClassName({ variant: "primary" })} pendingLabel={t("quotes.detail.converting")}>
@@ -437,12 +449,15 @@ export default async function QuoteDetailPage({
                 </SubmitButton>
               </form>
             ) : null}
-            {quote.status === "ACCEPTED" && canManage && ordersEnabled ? (
-              <form action={convertQuoteToSalesOrderAction}>
+            {quote.status === "ACCEPTED" &&
+            canConvert &&
+            ordersEnabled &&
+            !(quote.convertedWorkOrderId && quote.convertedSalesOrder) ? (
+              <form action={convertQuoteToOrderAndWorkOrderAction}>
                 <input type="hidden" name="quoteId" value={quote.id} />
                 <SubmitButton className={buttonClassName({ variant: "primary" })} pendingLabel={t("quotes.detail.converting")}>
                   <Icon name="clipboard" className="h-4 w-4" />
-                  {t("quotes.detail.createOrder")}
+                  {t("quotes.detail.createOrderAndWorkOrder")}
                 </SubmitButton>
               </form>
             ) : null}

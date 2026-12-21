@@ -8,6 +8,13 @@ import { toDateOnly } from "@/lib/dates";
 import prisma from "@/lib/prisma";
 import { getTrialBalance, listFiscalYears } from "@/server/accounting-ledger";
 import { closeFiscalYearAction } from "../actions";
+import ErrorBanner from "@/components/ErrorBanner";
+import PageHeader from "@/components/PageHeader";
+import StatusBadge from "@/components/StatusBadge";
+import Card from "@/components/ui/Card";
+import { Field, Select } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
+import { OPEN_CLOSED_BADGE_STATUS, sectionTitle, successNotice } from "../_ui";
 
 function money(value: unknown): string {
   const number = Number(value);
@@ -58,50 +65,47 @@ export default async function AuditPage({
   const baseQuery = `year=${safeYear}`;
 
   return (
-    <div className="space-y-4">
-      <header>
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--muted,#62685f)]">{t("accountingUi.common.accounting")}</p>
-        <h1 className="text-2xl font-black">{t("accountingUi.audit.title")}</h1>
-        <p className="text-sm text-[var(--muted,#62685f)]">
-          {t("accountingUi.audit.subtitle")}
-        </p>
-      </header>
+    <>
+      <PageHeader
+        eyebrow={t("accountingUi.common.accounting")}
+        title={t("accountingUi.audit.title")}
+        subtitle={t("accountingUi.audit.subtitle")}
+      />
 
       {params.meldt === "closed" ? (
-        <p role="status" className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]">
+        <p role="status" className={successNotice}>
           {t("accountingUi.audit.closedFiscalYear")}
         </p>
       ) : null}
-      {params.error ? (
-        <p role="alert" className="rounded-xl border border-[#e0b4a8] bg-[#fdf0ec] px-4 py-3 text-sm font-bold text-[#8a2a12]">{t("accountingUi.common.error", { error: params.error })}</p>
-      ) : null}
+      <ErrorBanner message={params.error ? t("accountingUi.common.error", { error: params.error }) : undefined} />
 
-      <section className="space-y-3 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
+      <Card as="section" className="space-y-3 p-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <form className="flex items-end gap-2" action="/regnskap/revisjon">
-            <label className="text-xs font-bold">
-              <span className="mb-1 block">{t("accountingUi.common.year")}</span>
-              <select name="year" defaultValue={String(safeYear)} className="min-h-10 rounded-lg border border-[var(--line,#dedcd1)] px-2">
+            <Field id="audit-year" label={t("accountingUi.common.year")} className="min-w-28">
+              <Select id="audit-year" name="year" defaultValue={String(safeYear)}>
                 {years.map((value) => (
                   <option key={value} value={value}>{value}</option>
                 ))}
-              </select>
-            </label>
-            <button className="min-h-10 rounded-[10px] border border-[var(--ink,#101310)] px-3 text-xs font-bold" type="submit">{t("accountingUi.audit.selectYear")}</button>
+              </Select>
+            </Field>
+            <button className={buttonClassName({ variant: "secondary" })} type="submit">
+              {t("accountingUi.audit.selectYear")}
+            </button>
           </form>
           <div className="flex flex-wrap gap-2">
-            <a className="rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]" href={`/api/regnskap/revisjonspakke?${baseQuery}&format=zip`}>
+            <a className={buttonClassName({ variant: "primary" })} href={`/api/regnskap/revisjonspakke?${baseQuery}&format=zip`}>
               {t("accountingUi.audit.downloadZip")}
             </a>
-            <a className="rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold" href={`/api/regnskap/revisjonspakke?${baseQuery}&format=json`}>
+            <a className={buttonClassName({ variant: "secondary" })} href={`/api/regnskap/revisjonspakke?${baseQuery}&format=json`}>
               JSON
             </a>
-            <a className="rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold" href={`/api/regnskap/revisjonspakke?${baseQuery}&format=csv&type=hovedbok`}>
+            <a className={buttonClassName({ variant: "secondary" })} href={`/api/regnskap/revisjonspakke?${baseQuery}&format=csv&type=hovedbok`}>
               {t("accountingUi.audit.ledgerCsv")}
             </a>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs font-bold">
+        <div className="flex flex-wrap gap-2">
           {[
             ["mva", "accountingUi.audit.csvTypes.mva"],
             ["bank", "accountingUi.audit.csvTypes.bank"],
@@ -110,126 +114,137 @@ export default async function AuditPage({
             ["revisjonslogg", "accountingUi.audit.csvTypes.auditLog"],
             ["kontoplan", "accountingUi.audit.csvTypes.chart"],
           ].map(([type, key]) => (
-            <a key={type} className="rounded-[10px] border border-[var(--line,#dedcd1)] px-2.5 py-1.5" href={`/api/regnskap/revisjonspakke?${baseQuery}&format=csv&type=${type}`}>
+            <a
+              key={type}
+              className={buttonClassName({ variant: "ghost", size: "sm" })}
+              href={`/api/regnskap/revisjonspakke?${baseQuery}&format=csv&type=${type}`}
+            >
               {t(key)}
             </a>
           ))}
         </div>
-        <p className="text-xs text-[var(--muted,#62685f)]">
+        <p className="text-xs text-muted">
           {t("accountingUi.audit.summary", { year: safeYear, entries: entryCount, accounts: trialBalance.rows.length })}
         </p>
-      </section>
+      </Card>
 
       <section className="grid gap-3 lg:grid-cols-2">
-        <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <h2 className="mb-2 text-sm font-black uppercase tracking-wide">{t("accountingUi.audit.fiscalYearsTitle")}</h2>
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-[var(--line,#dedcd1)] text-xs uppercase text-[var(--muted,#62685f)]">
-                <th className="py-1">{t("accountingUi.common.year")}</th>
-                <th className="py-1">{t("accountingUi.common.status")}</th>
-                <th className="py-1">{t("accountingUi.audit.colClosed")}</th>
-                <th className="py-1">{t("accountingUi.audit.colAction")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {fiscalYears.map((fy) => (
-                <tr key={fy.id} className="border-b border-[var(--line,#dedcd1)] last:border-0">
-                  <td className="py-1.5 font-bold">{fy.year}</td>
-                  <td className="py-1.5">{fy.status === "CLOSED" ? t("accountingUi.audit.statusClosed") : t("accountingUi.audit.statusOpen")}</td>
-                  <td className="py-1.5 text-xs">{fy.closedAt ? toDateOnly(fy.closedAt) : "—"}</td>
-                  <td className="py-1.5">
-                    {canManage && fy.status === "OPEN" ? (
-                      <form action={closeFiscalYearAction}>
-                        <input type="hidden" name="id" value={fy.id} />
-                        <input type="hidden" name="returnTo" value={`/regnskap/revisjon?year=${safeYear}`} />
-                        <button className="min-h-9 rounded-[10px] border border-[var(--ink,#101310)] px-2 text-xs font-bold" type="submit">
-                          {t("accountingUi.audit.closeYear")}
-                        </button>
-                      </form>
-                    ) : (
-                      <span className="text-xs text-[var(--muted,#62685f)]">—</span>
-                    )}
-                  </td>
+        <Card className="p-4">
+          <h2 className={`${sectionTitle} mb-2`}>{t("accountingUi.audit.fiscalYearsTitle")}</h2>
+          <div className="overflow-x-auto">
+            <table className="office-table min-w-[32rem]">
+              <thead>
+                <tr>
+                  <th scope="col">{t("accountingUi.common.year")}</th>
+                  <th scope="col">{t("accountingUi.common.status")}</th>
+                  <th scope="col">{t("accountingUi.audit.colClosed")}</th>
+                  <th scope="col">{t("accountingUi.audit.colAction")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="mt-2 text-xs text-[var(--muted,#62685f)]">
+              </thead>
+              <tbody>
+                {fiscalYears.map((fy) => (
+                  <tr key={fy.id}>
+                    <td className="font-bold">{fy.year}</td>
+                    <td>
+                      <StatusBadge
+                        status={OPEN_CLOSED_BADGE_STATUS[fy.status] ?? fy.status}
+                        label={fy.status === "CLOSED" ? t("accountingUi.audit.statusClosed") : t("accountingUi.audit.statusOpen")}
+                      />
+                    </td>
+                    <td className="text-xs">{fy.closedAt ? toDateOnly(fy.closedAt) : "—"}</td>
+                    <td>
+                      {canManage && fy.status === "OPEN" ? (
+                        <form action={closeFiscalYearAction}>
+                          <input type="hidden" name="id" value={fy.id} />
+                          <input type="hidden" name="returnTo" value={`/regnskap/revisjon?year=${safeYear}`} />
+                          <button className={buttonClassName({ variant: "danger-outline", size: "sm" })} type="submit">
+                            {t("accountingUi.audit.closeYear")}
+                          </button>
+                        </form>
+                      ) : (
+                        <span className="text-xs text-muted">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-muted">
             {t("accountingUi.audit.closedNote")}
           </p>
-        </div>
+        </Card>
 
-        <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-          <h2 className="mb-2 text-sm font-black uppercase tracking-wide">{t("accountingUi.audit.balanceTitle", { year: safeYear })}</h2>
+        <Card className="p-4">
+          <h2 className={`${sectionTitle} mb-2`}>{t("accountingUi.audit.balanceTitle", { year: safeYear })}</h2>
           <div className="max-h-80 overflow-y-auto">
-            <table className="w-full text-left text-sm">
+            <table className="office-table min-w-[32rem]">
               <thead>
-                <tr className="border-b border-[var(--line,#dedcd1)] text-xs uppercase text-[var(--muted,#62685f)]">
-                  <th className="py-1">{t("accountingUi.common.account")}</th>
-                  <th className="py-1 text-right">{t("accountingUi.common.debit")}</th>
-                  <th className="py-1 text-right">{t("accountingUi.common.credit")}</th>
-                  <th className="py-1 text-right">{t("accountingUi.audit.colBalance")}</th>
+                <tr>
+                  <th scope="col">{t("accountingUi.common.account")}</th>
+                  <th scope="col" className="text-right">{t("accountingUi.common.debit")}</th>
+                  <th scope="col" className="text-right">{t("accountingUi.common.credit")}</th>
+                  <th scope="col" className="text-right">{t("accountingUi.audit.colBalance")}</th>
                 </tr>
               </thead>
               <tbody>
                 {trialBalance.rows.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="py-4 text-center text-xs text-[var(--muted,#62685f)]">{t("accountingUi.audit.noEntriesYear")}</td>
+                    <td colSpan={4} className="py-4 text-center text-xs text-muted">{t("accountingUi.audit.noEntriesYear")}</td>
                   </tr>
                 ) : (
                   trialBalance.rows.map((row) => (
-                    <tr key={row.accountId} className="border-b border-[var(--line,#dedcd1)] last:border-0">
-                      <td className="py-1.5">
+                    <tr key={row.accountId}>
+                      <td>
                         <span className="font-mono font-bold">{row.accountNumber}</span> {row.accountName}
                       </td>
-                      <td className="py-1.5 text-right tabular-nums">{money(row.debit)}</td>
-                      <td className="py-1.5 text-right tabular-nums">{money(row.credit)}</td>
-                      <td className="py-1.5 text-right tabular-nums font-bold">{money(row.balance)}</td>
+                      <td className="text-right tabular-nums">{money(row.debit)}</td>
+                      <td className="text-right tabular-nums">{money(row.credit)}</td>
+                      <td className="text-right font-bold tabular-nums">{money(row.balance)}</td>
                     </tr>
                   ))
                 )}
               </tbody>
               <tfoot>
                 <tr className="font-black">
-                  <td className="pt-2">{t("accountingUi.common.total")}</td>
-                  <td className="pt-2 text-right tabular-nums">{money(trialBalance.totalDebit)}</td>
-                  <td className="pt-2 text-right tabular-nums">{money(trialBalance.totalCredit)}</td>
-                  <td className="pt-2" />
+                  <td>{t("accountingUi.common.total")}</td>
+                  <td className="text-right tabular-nums">{money(trialBalance.totalDebit)}</td>
+                  <td className="text-right tabular-nums">{money(trialBalance.totalCredit)}</td>
+                  <td />
                 </tr>
               </tfoot>
             </table>
           </div>
-        </div>
+        </Card>
       </section>
 
-      <section className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4">
-        <h2 className="mb-2 text-sm font-black uppercase tracking-wide">{t("accountingUi.audit.latestAuditLog")}</h2>
+      <Card as="section" className="p-4">
+        <h2 className={`${sectionTitle} mb-2`}>{t("accountingUi.audit.latestAuditLog")}</h2>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="office-table min-w-[44rem]">
             <thead>
-              <tr className="border-b border-[var(--line,#dedcd1)] uppercase text-[var(--muted,#62685f)]">
-                <th className="py-1 pr-3">{t("accountingUi.audit.colSeq")}</th>
-                <th className="py-1 pr-3">{t("accountingUi.audit.colTimestamp")}</th>
-                <th className="py-1 pr-3">{t("accountingUi.audit.colEntity")}</th>
-                <th className="py-1 pr-3">{t("accountingUi.audit.colAction")}</th>
-                <th className="py-1">{t("accountingUi.audit.colUser")}</th>
+              <tr>
+                <th scope="col">{t("accountingUi.audit.colSeq")}</th>
+                <th scope="col">{t("accountingUi.audit.colTimestamp")}</th>
+                <th scope="col">{t("accountingUi.audit.colEntity")}</th>
+                <th scope="col">{t("accountingUi.audit.colAction")}</th>
+                <th scope="col">{t("accountingUi.audit.colUser")}</th>
               </tr>
             </thead>
             <tbody>
               {auditLog.map((row) => (
-                <tr key={row.id} className="border-b border-[var(--line,#dedcd1)] last:border-0">
-                  <td className="py-1 pr-3 font-mono">{row.seq}</td>
-                  <td className="py-1 pr-3 whitespace-nowrap">{row.createdAt.toISOString().slice(0, 19).replace("T", " ")}</td>
-                  <td className="py-1 pr-3">{row.entityType} {row.entityId.slice(0, 10)}</td>
-                  <td className="py-1 pr-3">{row.action}</td>
-                  <td className="py-1">{row.userName ?? "—"}</td>
+                <tr key={row.id}>
+                  <td className="font-mono">{row.seq}</td>
+                  <td className="whitespace-nowrap">{row.createdAt.toISOString().slice(0, 19).replace("T", " ")}</td>
+                  <td>{row.entityType} {row.entityId.slice(0, 10)}</td>
+                  <td>{row.action}</td>
+                  <td>{row.userName ?? "—"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </section>
-    </div>
+      </Card>
+    </>
   );
 }

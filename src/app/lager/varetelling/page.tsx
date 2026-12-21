@@ -15,6 +15,7 @@ import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
@@ -165,7 +166,7 @@ export default async function StockCountsPage({
               ))}
             </Select>
             <button
-              className={buttonClassName({ variant: "secondary", size: "sm" })}
+              className={buttonClassName({ variant: "secondary" })}
               type="submit"
             >
               {t("stockCountUi.list.apply")}
@@ -214,8 +215,11 @@ export default async function StockCountsPage({
                       </Link>
                     </td>
                     <td>{count.locationName ?? "—"}</td>
-                    <td className="text-xs font-bold">
-                      {t(`stockCountUi.status.${count.status.toLowerCase()}`)}
+                    <td>
+                      <StatusBadge
+                        status={count.status === "COUNTING" ? "IN_PROGRESS" : count.status}
+                        label={t(`stockCountUi.status.${count.status.toLowerCase()}`)}
+                      />
                     </td>
                     <td className="text-right tabular-nums">
                       {count.summary.countedCount}/{count.summary.lineCount}

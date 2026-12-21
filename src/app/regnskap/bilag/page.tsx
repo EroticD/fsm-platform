@@ -8,6 +8,13 @@ import { ACCOUNTING_MODULE, JOURNAL_ENTRY_TYPES } from "@/lib/ledger";
 import { toDateOnly } from "@/lib/dates";
 import { listJournalEntries } from "@/server/accounting-ledger";
 import { reverseJournalEntryAction } from "../actions";
+import ErrorBanner from "@/components/ErrorBanner";
+import PageHeader from "@/components/PageHeader";
+import StatusBadge from "@/components/StatusBadge";
+import Card from "@/components/ui/Card";
+import { Field, Input, Select } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
+import { ENTRY_BADGE_STATUS, successNotice } from "../_ui";
 
 function money(value: unknown): string {
   const number = Number(value);
@@ -85,89 +92,86 @@ export default async function JournalEntriesPage({
   };
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--muted,#62685f)]">{t("accountingUi.common.ledger")}</p>
-          <h1 className="text-2xl font-black">{t("accountingUi.entries.title")}</h1>
-          <p className="text-sm text-[var(--muted,#62685f)]">
-            {t("accountingUi.entries.summary", { total })}
-          </p>
-        </div>
-        <Link className="rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]" href="/regnskap/bilag/ny">
-          {t("accountingUi.entries.newEntry")}
-        </Link>
-      </header>
+    <>
+      <PageHeader
+        eyebrow={t("accountingUi.common.ledger")}
+        title={t("accountingUi.entries.title")}
+        subtitle={t("accountingUi.entries.summary", { total })}
+        actions={
+          <Link
+            className={buttonClassName({ variant: "primary" })}
+            href="/regnskap/bilag/ny"
+          >
+            {t("accountingUi.entries.newEntry")}
+          </Link>
+        }
+      />
 
       {params.meldt === "created" ? (
-        <p role="status" className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]">
+        <p role="status" className={successNotice}>
           {t("accountingUi.entries.created", { number: params.bilag ?? "" })}
         </p>
       ) : null}
       {params.meldt === "reversed" ? (
-        <p role="status" className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]">
+        <p role="status" className={successNotice}>
           {t("accountingUi.entries.reversed")}
         </p>
       ) : null}
-      {params.error ? (
-        <p role="alert" className="rounded-xl border border-[#e0b4a8] bg-[#fdf0ec] px-4 py-3 text-sm font-bold text-[#8a2a12]">
-          {t("accountingUi.common.error", { error: params.error })}
-        </p>
-      ) : null}
+      <ErrorBanner message={params.error ? t("accountingUi.common.error", { error: params.error }) : undefined} />
 
-      <form className="flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3" action="/regnskap/bilag">
-        <label className="text-xs font-bold">
-          <span className="block">{t("accountingUi.common.year")}</span>
-          <select name="year" defaultValue={params.year ?? ""} className="min-h-10 rounded-lg border border-[var(--line,#dedcd1)] px-2">
-            <option value="">{t("accountingUi.common.all")}</option>
-            {years.map((year) => (
-              <option key={year} value={year}>{year}</option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs font-bold">
-          <span className="block">{t("accountingUi.common.type")}</span>
-          <select name="type" defaultValue={params.type ?? ""} className="min-h-10 rounded-lg border border-[var(--line,#dedcd1)] px-2">
-            <option value="">{t("accountingUi.common.all")}</option>
-            {JOURNAL_ENTRY_TYPES.map((type) => (
-              <option key={type} value={type}>{TYPE_KEY[type] ? t(TYPE_KEY[type]) : type}</option>
-            ))}
-          </select>
-        </label>
-        <label className="text-xs font-bold">
-          <span className="block">{t("accountingUi.common.status")}</span>
-          <select name="status" defaultValue={params.status ?? ""} className="min-h-10 rounded-lg border border-[var(--line,#dedcd1)] px-2">
-            <option value="">{t("accountingUi.common.all")}</option>
-            <option value="POSTED">{t("accountingUi.common.entryStatus.POSTED")}</option>
-            <option value="DRAFT">{t("accountingUi.common.entryStatus.DRAFT")}</option>
-            <option value="REVERSED">{t("accountingUi.common.entryStatus.REVERSED")}</option>
-          </select>
-        </label>
-        <label className="text-xs font-bold">
-          <span className="block">{t("accountingUi.entries.search")}</span>
-          <input name="q" defaultValue={params.q ?? ""} placeholder={t("accountingUi.entries.searchPlaceholder")} className="min-h-10 rounded-lg border border-[var(--line,#dedcd1)] px-2" />
-        </label>
-        <button className="min-h-10 rounded-[10px] border border-[var(--ink,#101310)] px-3 text-xs font-bold" type="submit">{t("accountingUi.common.filter")}</button>
-      </form>
+      <Card className="p-3">
+        <form className="flex flex-wrap items-end gap-2" action="/regnskap/bilag">
+          <Field id="entries-year" label={t("accountingUi.common.year")} className="min-w-28">
+            <Select id="entries-year" name="year" defaultValue={params.year ?? ""}>
+              <option value="">{t("accountingUi.common.all")}</option>
+              {years.map((year) => (
+                <option key={year} value={year}>{year}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field id="entries-type" label={t("accountingUi.common.type")} className="min-w-40">
+            <Select id="entries-type" name="type" defaultValue={params.type ?? ""}>
+              <option value="">{t("accountingUi.common.all")}</option>
+              {JOURNAL_ENTRY_TYPES.map((type) => (
+                <option key={type} value={type}>{TYPE_KEY[type] ? t(TYPE_KEY[type]) : type}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field id="entries-status" label={t("accountingUi.common.status")} className="min-w-36">
+            <Select id="entries-status" name="status" defaultValue={params.status ?? ""}>
+              <option value="">{t("accountingUi.common.all")}</option>
+              <option value="POSTED">{t("accountingUi.common.entryStatus.POSTED")}</option>
+              <option value="DRAFT">{t("accountingUi.common.entryStatus.DRAFT")}</option>
+              <option value="REVERSED">{t("accountingUi.common.entryStatus.REVERSED")}</option>
+            </Select>
+          </Field>
+          <Field id="entries-q" label={t("accountingUi.entries.search")} className="min-w-52 flex-1">
+            <Input id="entries-q" name="q" defaultValue={params.q ?? ""} placeholder={t("accountingUi.entries.searchPlaceholder")} />
+          </Field>
+          <button className={buttonClassName({ variant: "secondary" })} type="submit">
+            {t("accountingUi.common.filter")}
+          </button>
+        </form>
+      </Card>
 
-      <div className="overflow-x-auto rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)]">
-        <table className="w-full text-left text-sm">
+      <Card className="overflow-x-auto">
+        <table className="office-table min-w-[60rem]">
           <thead>
-            <tr className="border-b border-[var(--line,#dedcd1)] text-xs uppercase text-[var(--muted,#62685f)]">
-              <th className="px-3 py-2">{t("accountingUi.entries.colEntry")}</th>
-              <th className="px-3 py-2">{t("accountingUi.common.date")}</th>
-              <th className="px-3 py-2">{t("accountingUi.common.type")}</th>
-              <th className="px-3 py-2">{t("accountingUi.common.description")}</th>
-              <th className="px-3 py-2">{t("accountingUi.entries.colLines")}</th>
-              <th className="px-3 py-2 text-right">{t("accountingUi.common.debit")}</th>
-              <th className="px-3 py-2">{t("accountingUi.common.status")}</th>
-              <th className="px-3 py-2">{t("accountingUi.entries.colAction")}</th>
+            <tr>
+              <th scope="col">{t("accountingUi.entries.colEntry")}</th>
+              <th scope="col">{t("accountingUi.common.date")}</th>
+              <th scope="col">{t("accountingUi.common.type")}</th>
+              <th scope="col">{t("accountingUi.common.description")}</th>
+              <th scope="col">{t("accountingUi.entries.colLines")}</th>
+              <th scope="col" className="text-right">{t("accountingUi.common.debit")}</th>
+              <th scope="col">{t("accountingUi.common.status")}</th>
+              <th scope="col">{t("accountingUi.entries.colAction")}</th>
             </tr>
           </thead>
           <tbody>
             {entries.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-3 py-6 text-center text-sm text-[var(--muted,#62685f)]">
+                <td colSpan={8} className="py-6 text-center text-sm text-muted">
                   {t("accountingUi.entries.empty")}{" "}
                   <Link className="font-bold underline" href="/regnskap/bilag/ny">{t("accountingUi.entries.emptyCta")}</Link>.
                 </td>
@@ -176,16 +180,16 @@ export default async function JournalEntriesPage({
               entries.map((entry) => {
                 const debitTotal = entry.lines.reduce((sum, line) => sum + Number(line.debit), 0);
                 return (
-                  <tr key={entry.id} className="border-b border-[var(--line,#dedcd1)] last:border-0 align-top">
-                    <td className="px-3 py-2 font-bold">{entry.entryNumber}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{toDateOnly(entry.date)}</td>
-                    <td className="px-3 py-2">{TYPE_KEY[entry.type] ? t(TYPE_KEY[entry.type]) : entry.type}</td>
-                    <td className="px-3 py-2">
+                  <tr key={entry.id} className="align-top">
+                    <td className="font-bold">{entry.entryNumber}</td>
+                    <td className="whitespace-nowrap">{toDateOnly(entry.date)}</td>
+                    <td>{TYPE_KEY[entry.type] ? t(TYPE_KEY[entry.type]) : entry.type}</td>
+                    <td>
                       <p>{entry.description}</p>
                       {entry.sourceReference ? (
-                        <p className="text-xs text-[var(--muted,#62685f)]">{t("accountingUi.entries.sourceRef", { reference: entry.sourceReference })}</p>
+                        <p className="text-xs text-muted">{t("accountingUi.entries.sourceRef", { reference: entry.sourceReference })}</p>
                       ) : null}
-                      <ul className="mt-1 space-y-0.5 text-xs text-[var(--muted,#62685f)]">
+                      <ul className="mt-1 space-y-0.5 text-xs text-muted">
                         {entry.lines.map((line) => (
                           <li key={line.id}>
                             {line.account.accountNumber} {line.account.name}:{" "}
@@ -194,21 +198,31 @@ export default async function JournalEntriesPage({
                         ))}
                       </ul>
                     </td>
-                    <td className="px-3 py-2 text-center">{entry.lines.length}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{money(debitTotal)}</td>
-                    <td className="px-3 py-2">{STATUS_KEY[entry.status] ? t(STATUS_KEY[entry.status]) : entry.status}</td>
-                    <td className="px-3 py-2">
+                    <td className="text-center">{entry.lines.length}</td>
+                    <td className="text-right tabular-nums">{money(debitTotal)}</td>
+                    <td>
+                      <StatusBadge
+                        status={ENTRY_BADGE_STATUS[entry.status] ?? entry.status}
+                        label={STATUS_KEY[entry.status] ? t(STATUS_KEY[entry.status]) : entry.status}
+                      />
+                    </td>
+                    <td>
                       {entry.status === "POSTED" ? (
                         <form action={reverseJournalEntryAction} className="flex flex-col gap-1">
                           <input type="hidden" name="id" value={entry.id} />
                           <input type="hidden" name="returnTo" value={hrefWith({})} />
-                          <input name="reason" placeholder={t("accountingUi.entries.reasonPlaceholder")} className="min-h-9 rounded-lg border border-[var(--line,#dedcd1)] px-2 text-xs" />
-                          <button className="min-h-9 rounded-[10px] border border-[var(--ink,#101310)] px-2 text-xs font-bold" type="submit">
+                          <Input
+                            name="reason"
+                            placeholder={t("accountingUi.entries.reasonPlaceholder")}
+                            aria-label={t("accountingUi.entries.reasonPlaceholder")}
+                            className="min-w-36"
+                          />
+                          <button className={buttonClassName({ variant: "secondary", size: "sm" })} type="submit">
                             {t("accountingUi.entries.reverse")}
                           </button>
                         </form>
                       ) : (
-                        <span className="text-xs text-[var(--muted,#62685f)]">—</span>
+                        <span className="text-xs text-muted">—</span>
                       )}
                     </td>
                   </tr>
@@ -217,25 +231,25 @@ export default async function JournalEntriesPage({
             )}
           </tbody>
         </table>
-      </div>
+      </Card>
 
       {totalPages > 1 ? (
         <nav className="flex items-center justify-between text-xs font-bold">
           <Link
-            className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2"
+            className={buttonClassName({ variant: "secondary", size: "sm" })}
             href={hrefWith({ side: String(Math.max(1, page - 1)) })}
           >
             {t("accountingUi.entries.prev")}
           </Link>
           <span>{t("accountingUi.entries.pageInfo", { page, totalPages })}</span>
           <Link
-            className="rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2"
+            className={buttonClassName({ variant: "secondary", size: "sm" })}
             href={hrefWith({ side: String(Math.min(totalPages, page + 1)) })}
           >
             {t("accountingUi.entries.next")}
           </Link>
         </nav>
       ) : null}
-    </div>
+    </>
   );
 }

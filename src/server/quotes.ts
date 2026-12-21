@@ -2079,6 +2079,9 @@ export async function getQuote(actor: ServiceActor, quoteId: string) {
       },
       contact: { select: { id: true, name: true, email: true, phone: true } },
       workOrder: { select: { id: true, title: true, reference: true, status: true } },
+      convertedSalesOrder: {
+        select: { id: true, orderNumber: true, title: true, status: true },
+      },
       contract: { select: { id: true, title: true } },
       product: { select: { id: true, model: true, serialNumber: true } },
       department: { select: { id: true, name: true } },

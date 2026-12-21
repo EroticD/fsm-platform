@@ -6,8 +6,13 @@ import { requireModulePage } from "@/lib/module-guards";
 import { ACCOUNTING_MODULE, LEDGER_ACCOUNT_TYPES } from "@/lib/ledger";
 import { listLedgerAccounts } from "@/server/accounting-ledger";
 import { saveLedgerAccountAction } from "../actions";
-
-const INPUT = "min-h-10 w-full rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 py-1.5 text-sm";
+import ErrorBanner from "@/components/ErrorBanner";
+import PageHeader from "@/components/PageHeader";
+import StatusBadge from "@/components/StatusBadge";
+import Card from "@/components/ui/Card";
+import { Field, Input, Select } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
+import { successNotice } from "../_ui";
 
 const TYPE_KEY: Record<string, string> = {
   ASSET: "accountingUi.common.accountType.ASSET",
@@ -34,77 +39,77 @@ export default async function ChartOfAccountsPage({
   const canManage = hasPermission(user, "customers.manage");
 
   return (
-    <div className="space-y-4">
-      <header>
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--muted,#62685f)]">{t("accountingUi.common.accounting")}</p>
-        <h1 className="text-2xl font-black">{t("accountingUi.chart.title")}</h1>
-        <p className="text-sm text-[var(--muted,#62685f)]">
-          {t("accountingUi.chart.subtitle")}
-        </p>
-      </header>
+    <>
+      <PageHeader
+        eyebrow={t("accountingUi.common.accounting")}
+        title={t("accountingUi.chart.title")}
+        subtitle={t("accountingUi.chart.subtitle")}
+      />
 
       {params.meldt === "saved" ? (
-        <p role="status" className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]">{t("accountingUi.chart.saved")}</p>
+        <p role="status" className={successNotice}>{t("accountingUi.chart.saved")}</p>
       ) : null}
-      {params.error ? (
-        <p role="alert" className="rounded-xl border border-[#e0b4a8] bg-[#fdf0ec] px-4 py-3 text-sm font-bold text-[#8a2a12]">{t("accountingUi.common.error", { error: params.error })}</p>
-      ) : null}
+      <ErrorBanner message={params.error ? t("accountingUi.common.error", { error: params.error }) : undefined} />
 
       {canManage ? (
-        <form action={saveLedgerAccountAction} className="grid gap-3 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-          <label className="text-xs font-bold">
-            <span className="mb-1 block">{t("accountingUi.chart.accountNumber")}</span>
-            <input name="accountNumber" required pattern="[0-9]{4,8}" placeholder={t("accountingUi.chart.accountNumberPlaceholder")} className={INPUT} />
-          </label>
-          <label className="text-xs font-bold lg:col-span-2">
-            <span className="mb-1 block">{t("accountingUi.chart.accountName")}</span>
-            <input name="name" required maxLength={120} placeholder={t("accountingUi.chart.namePlaceholder")} className={INPUT} />
-          </label>
-          <label className="text-xs font-bold">
-            <span className="mb-1 block">{t("accountingUi.common.type")}</span>
-            <select name="type" defaultValue="EXPENSE" className={INPUT}>
-              {LEDGER_ACCOUNT_TYPES.map((type) => (
-                <option key={type} value={type}>{TYPE_KEY[type] ? t(TYPE_KEY[type]) : type}</option>
-              ))}
-            </select>
-          </label>
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-2 text-xs font-bold">
-              <input type="checkbox" name="isActive" defaultChecked />
-              {t("accountingUi.chart.active")}
-            </label>
-            <button className="min-h-10 rounded-[10px] bg-[var(--ink,#101310)] px-3 text-xs font-bold text-[var(--paper,#f2efe6)]" type="submit">
-              {t("accountingUi.chart.save")}
-            </button>
-          </div>
-          <p className="text-xs text-[var(--muted,#62685f)] lg:col-span-5">
-            {t("accountingUi.chart.upsertNote")}
-          </p>
-        </form>
+        <Card as="section" className="p-4">
+          <form action={saveLedgerAccountAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+            <Field id="chart-number" label={t("accountingUi.chart.accountNumber")} required>
+              <Input id="chart-number" name="accountNumber" required pattern="[0-9]{4,8}" placeholder={t("accountingUi.chart.accountNumberPlaceholder")} />
+            </Field>
+            <Field id="chart-name" label={t("accountingUi.chart.accountName")} required className="lg:col-span-2">
+              <Input id="chart-name" name="name" required maxLength={120} placeholder={t("accountingUi.chart.namePlaceholder")} />
+            </Field>
+            <Field id="chart-type" label={t("accountingUi.common.type")}>
+              <Select id="chart-type" name="type" defaultValue="EXPENSE">
+                {LEDGER_ACCOUNT_TYPES.map((type) => (
+                  <option key={type} value={type}>{TYPE_KEY[type] ? t(TYPE_KEY[type]) : type}</option>
+                ))}
+              </Select>
+            </Field>
+            <div className="flex items-center gap-3">
+              <label className="flex min-h-11 items-center gap-2 text-xs font-bold">
+                <input type="checkbox" name="isActive" defaultChecked />
+                {t("accountingUi.chart.active")}
+              </label>
+              <button className={buttonClassName({ variant: "primary" })} type="submit">
+                {t("accountingUi.chart.save")}
+              </button>
+            </div>
+            <p className="text-xs text-muted lg:col-span-5">
+              {t("accountingUi.chart.upsertNote")}
+            </p>
+          </form>
+        </Card>
       ) : null}
 
-      <div className="overflow-x-auto rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)]">
-        <table className="w-full text-left text-sm">
+      <Card className="overflow-x-auto">
+        <table className="office-table min-w-[36rem]">
           <thead>
-            <tr className="border-b border-[var(--line,#dedcd1)] text-xs uppercase text-[var(--muted,#62685f)]">
-              <th className="px-3 py-2">{t("accountingUi.common.account")}</th>
-              <th className="px-3 py-2">{t("accountingUi.common.name")}</th>
-              <th className="px-3 py-2">{t("accountingUi.common.type")}</th>
-              <th className="px-3 py-2">{t("accountingUi.common.status")}</th>
+            <tr>
+              <th scope="col">{t("accountingUi.common.account")}</th>
+              <th scope="col">{t("accountingUi.common.name")}</th>
+              <th scope="col">{t("accountingUi.common.type")}</th>
+              <th scope="col">{t("accountingUi.common.status")}</th>
             </tr>
           </thead>
           <tbody>
             {accounts.map((account) => (
-              <tr key={account.id} className="border-b border-[var(--line,#dedcd1)] last:border-0">
-                <td className="px-3 py-2 font-mono font-bold">{account.accountNumber}</td>
-                <td className="px-3 py-2">{account.name}</td>
-                <td className="px-3 py-2">{TYPE_KEY[account.type] ? t(TYPE_KEY[account.type]) : account.type}</td>
-                <td className="px-3 py-2">{account.isActive ? t("accountingUi.chart.active") : t("accountingUi.chart.inactive")}</td>
+              <tr key={account.id}>
+                <td className="font-mono font-bold">{account.accountNumber}</td>
+                <td>{account.name}</td>
+                <td>{TYPE_KEY[account.type] ? t(TYPE_KEY[account.type]) : account.type}</td>
+                <td>
+                  <StatusBadge
+                    status={account.isActive ? "COMPLETED" : "CREDITED"}
+                    label={account.isActive ? t("accountingUi.chart.active") : t("accountingUi.chart.inactive")}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
-    </div>
+      </Card>
+    </>
   );
 }
