@@ -1,14 +1,14 @@
-// i18n-ignore-file: ordreflatene er nye og tekstene legges i katalog av hovedagenten.
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
 import { requireModulePage } from "@/lib/module-guards";
-import { ORDERS_MODULE, SALES_ORDER_STATUSES, salesOrderStatusLabel } from "@/lib/sales-order";
+import { ORDERS_MODULE, SALES_ORDER_STATUSES } from "@/lib/sales-order";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { formatDateLocalized } from "@/lib/dates";
 import { formatAmount } from "@/lib/billing";
 import { listSalesOrders } from "@/server/sales-orders";
-import { orderErrorMessage } from "./feedback";
+import { orderErrorMessageKey, orderStatusKey } from "./feedback";
 
 const PAGE_SIZE = 25;
 const INPUT =
@@ -30,6 +30,8 @@ export default async function OrdersPage({
     redirect("/");
   }
 
+  const t = await getTranslations("common");
+  const locale = await getLocale();
   const params = await searchParams;
   const status = params.status ?? "";
   const query = (params.q ?? "").trim().slice(0, 100);
@@ -44,7 +46,11 @@ export default async function OrdersPage({
   const { orders, total } = result.data;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const canManage = hasPermission(user, "customers.manage");
-  const errorMessage = orderErrorMessage(params.error);
+  const errorKey = orderErrorMessageKey(params.error);
+  const statusLabel = (value: string) => {
+    const key = orderStatusKey(value);
+    return key ? t(key) : value;
+  };
 
   const pageHref = (nextPage: number) => {
     const next = new URLSearchParams();
@@ -60,11 +66,11 @@ export default async function OrdersPage({
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--muted,#62685f)]">
-            Salgsordre
+            {t("nav.orders")}
           </p>
-          <h1 className="text-2xl font-black">Salgsordrer</h1>
+          <h1 className="text-2xl font-black">{t("ordersMinimum.list.title")}</h1>
           <p className="text-sm text-[var(--muted,#62685f)]">
-            Ordre med linjer, rabatt, MVA og valuta. Én ordre kan samle flere arbeidsoppdrag og fakturaer.
+            {t("ordersMinimum.list.description")}
           </p>
         </div>
         {canManage ? (
@@ -72,17 +78,17 @@ export default async function OrdersPage({
             href="/ordre/ny"
             className="rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
           >
-            Ny salgsordre
+            {t("ordersMinimum.list.newOrder")}
           </Link>
         ) : null}
       </header>
 
-      {errorMessage ? (
+      {errorKey ? (
         <p
           role="alert"
           className="rounded-xl border border-[#e0b4a8] bg-[#fdf0ec] px-4 py-3 text-sm font-bold text-[#8a2a12]"
         >
-          {errorMessage}
+          {t(errorKey)}
         </p>
       ) : null}
 
@@ -91,21 +97,21 @@ export default async function OrdersPage({
         className="flex flex-wrap items-end gap-2 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3"
       >
         <label className="min-w-56 flex-1 text-xs font-bold">
-          <span className="mb-1 block">Søk</span>
+          <span className="mb-1 block">{t("ordersMinimum.list.searchLabel")}</span>
           <input
             name="q"
             defaultValue={query}
-            placeholder="Ordrenummer, tittel eller kunde"
+            placeholder={t("ordersMinimum.list.searchPlaceholder")}
             className={INPUT}
           />
         </label>
         <label className="text-xs font-bold">
-          <span className="mb-1 block">Status</span>
+          <span className="mb-1 block">{t("ordersMinimum.list.statusLabel")}</span>
           <select name="status" defaultValue={status} className={INPUT}>
-            <option value="">Alle statuser</option>
+            <option value="">{t("ordersMinimum.list.allStatuses")}</option>
             {SALES_ORDER_STATUSES.map((value) => (
               <option key={value} value={value}>
-                {salesOrderStatusLabel(value)}
+                {statusLabel(value)}
               </option>
             ))}
           </select>
@@ -114,14 +120,14 @@ export default async function OrdersPage({
           type="submit"
           className="min-h-10 rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold"
         >
-          Søk
+          {t("ordersMinimum.list.search")}
         </button>
         {status || query ? (
           <Link
             href="/ordre"
             className="inline-flex min-h-10 items-center rounded-[10px] px-3 py-2 text-xs font-bold underline"
           >
-            Nullstill
+            {t("ordersMinimum.list.reset")}
           </Link>
         ) : null}
       </form>
@@ -129,22 +135,22 @@ export default async function OrdersPage({
       {orders.length === 0 ? (
         <p className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-6 text-sm">
           {status || query
-            ? "Ingen salgsordrer matcher filteret."
-            : "Ingen salgsordrer er registrert ennå."}
+            ? t("ordersMinimum.list.emptyFiltered")
+            : t("ordersMinimum.list.empty")}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)]">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-[var(--line,#dedcd1)] text-xs uppercase text-[var(--muted,#62685f)]">
-                <th className="p-3">Ordrenummer</th>
-                <th className="p-3">Tittel</th>
-                <th className="p-3">Kunde</th>
-                <th className="p-3">Status</th>
-                <th className="p-3">Dato</th>
-                <th className="p-3 text-right">Total</th>
-                <th className="p-3 text-right">Oppdrag</th>
-                <th className="p-3 text-right">Fakturaer</th>
+                <th className="p-3">{t("ordersMinimum.list.columns.orderNumber")}</th>
+                <th className="p-3">{t("ordersMinimum.list.columns.title")}</th>
+                <th className="p-3">{t("ordersMinimum.list.columns.customer")}</th>
+                <th className="p-3">{t("ordersMinimum.list.columns.status")}</th>
+                <th className="p-3">{t("ordersMinimum.list.columns.date")}</th>
+                <th className="p-3 text-right">{t("ordersMinimum.list.columns.total")}</th>
+                <th className="p-3 text-right">{t("ordersMinimum.list.columns.workOrders")}</th>
+                <th className="p-3 text-right">{t("ordersMinimum.list.columns.invoices")}</th>
               </tr>
             </thead>
             <tbody>
@@ -157,8 +163,8 @@ export default async function OrdersPage({
                   </td>
                   <td className="p-3">{order.title}</td>
                   <td className="p-3">{order.customer.name}</td>
-                  <td className="p-3">{salesOrderStatusLabel(order.status)}</td>
-                  <td className="p-3">{formatDateLocalized(order.orderDate, "nb")}</td>
+                  <td className="p-3">{statusLabel(order.status)}</td>
+                  <td className="p-3">{formatDateLocalized(order.orderDate, locale)}</td>
                   <td className="p-3 text-right font-bold">
                     {formatAmount(order.total, order.currency)}
                   </td>
@@ -172,12 +178,21 @@ export default async function OrdersPage({
       )}
 
       {totalPages > 1 ? (
-        <nav className="flex items-center justify-between text-xs font-bold" aria-label="Paginering">
-          {page > 1 ? <Link href={pageHref(page - 1)}>← Forrige</Link> : <span />}
-          <span>
-            Side {page} av {totalPages}
-          </span>
-          {page < totalPages ? <Link href={pageHref(page + 1)}>Neste →</Link> : <span />}
+        <nav
+          className="flex items-center justify-between text-xs font-bold"
+          aria-label={t("ordersMinimum.list.pagination.label")}
+        >
+          {page > 1 ? (
+            <Link href={pageHref(page - 1)}>{t("ordersMinimum.list.pagination.previous")}</Link>
+          ) : (
+            <span />
+          )}
+          <span>{t("ordersMinimum.list.pagination.page", { page, totalPages })}</span>
+          {page < totalPages ? (
+            <Link href={pageHref(page + 1)}>{t("ordersMinimum.list.pagination.next")}</Link>
+          ) : (
+            <span />
+          )}
         </nav>
       ) : null}
     </div>

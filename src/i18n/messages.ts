@@ -153,6 +153,18 @@ import accountingMinimumNb from "../../messages/fragments/accounting-minimum.nb.
 import accountingMinimumEn from "../../messages/fragments/accounting-minimum.en.json";
 import accountingMinimumPl from "../../messages/fragments/accounting-minimum.pl.json";
 import accountingMinimumDe from "../../messages/fragments/accounting-minimum.de.json";
+import accountingUiNb from "../../messages/fragments/accounting-ui.nb.json";
+import accountingUiEn from "../../messages/fragments/accounting-ui.en.json";
+import accountingUiPl from "../../messages/fragments/accounting-ui.pl.json";
+import accountingUiDe from "../../messages/fragments/accounting-ui.de.json";
+import stockCountUiNb from "../../messages/fragments/stock-count-ui.nb.json";
+import stockCountUiEn from "../../messages/fragments/stock-count-ui.en.json";
+import stockCountUiPl from "../../messages/fragments/stock-count-ui.pl.json";
+import stockCountUiDe from "../../messages/fragments/stock-count-ui.de.json";
+import annualAccountsUiNb from "../../messages/fragments/annual-accounts-ui.nb.json";
+import annualAccountsUiEn from "../../messages/fragments/annual-accounts-ui.en.json";
+import annualAccountsUiPl from "../../messages/fragments/annual-accounts-ui.pl.json";
+import annualAccountsUiDe from "../../messages/fragments/annual-accounts-ui.de.json";
 
 type Messages = Record<string, unknown>;
 
@@ -225,6 +237,9 @@ const nbFragments = mergeAll([
   invoiceMinimumNb,
   ordersMinimumNb,
   accountingMinimumNb,
+  accountingUiNb,
+  stockCountUiNb,
+  annualAccountsUiNb,
 ]);
 
 const enFragments = mergeAll([
@@ -272,6 +287,9 @@ const enFragments = mergeAll([
   invoiceMinimumEn,
   ordersMinimumEn,
   accountingMinimumEn,
+  accountingUiEn,
+  stockCountUiEn,
+  annualAccountsUiEn,
 ]);
 
 /**
@@ -311,6 +329,9 @@ const plFragments = mergeAll([
   invoiceMinimumPl,
   ordersMinimumPl,
   accountingMinimumPl,
+  accountingUiPl,
+  stockCountUiPl,
+  annualAccountsUiPl,
 ]);
 const deFragments = mergeAll([
   componentsDe,
@@ -344,6 +365,9 @@ const deFragments = mergeAll([
   invoiceMinimumDe,
   ordersMinimumDe,
   accountingMinimumDe,
+  accountingUiDe,
+  stockCountUiDe,
+  annualAccountsUiDe,
 ]);
 
 export const messages = {

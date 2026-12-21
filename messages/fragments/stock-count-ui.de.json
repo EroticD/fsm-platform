@@ -1,0 +1,92 @@
+{
+  "stockCountUi": {
+    "title": "Inventur",
+    "eyebrow": "12A · Inventur und Abweichungen",
+    "description": "Zähllisten pro Standort, Suche nach SKU oder Name, Abweichungsbericht und Bestandskorrektur mit Grund und Prüfprotokoll.",
+    "back": "Zurück zur Inventur",
+    "backToInventory": "Zurück zum Lager",
+    "new": {
+      "title": "Neue Inventur",
+      "description": "Die Zählliste wird aus dem Bestand am gewählten Standort erzeugt. Die erwartete Menge wird beim Anlegen festgeschrieben.",
+      "location": "Standort",
+      "chooseLocation": "Standort auswählen",
+      "noLocations": "Keine aktiven Standorte verfügbar.",
+      "notes": "Notiz",
+      "notesPlaceholder": "Optionale Notiz zur Inventur",
+      "createButton": "Inventur erstellen"
+    },
+    "list": {
+      "title": "Inventuren",
+      "empty": "Es wurden noch keine Inventuren erstellt.",
+      "number": "Nummer",
+      "location": "Standort",
+      "status": "Status",
+      "lines": "Zeilen",
+      "deviations": "Abweichungen",
+      "created": "Erstellt",
+      "createdBy": "Erstellt von",
+      "filterStatus": "Nach Status filtern",
+      "allStatuses": "Alle Status",
+      "apply": "Filtern"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "counting": "Zählung",
+      "completed": "Abgeschlossen",
+      "locked": "Gesperrt",
+      "cancelled": "Storniert"
+    },
+    "detail": {
+      "location": "Standort",
+      "notes": "Notiz",
+      "noNotes": "Keine Notiz.",
+      "created": "Erstellt",
+      "started": "Gestartet",
+      "completed": "Abgeschlossen",
+      "locked": "Gesperrt",
+      "searchPlaceholder": "SKU/Name suchen oder scannen",
+      "search": "Suchen",
+      "linesTitle": "Zählliste",
+      "noLines": "Die Zählliste hat keine Zeilen.",
+      "noSearchResults": "Keine Zeilen entsprechen der Suche.",
+      "expected": "Erwartet",
+      "counted": "Gezählt",
+      "difference": "Abweichung",
+      "comment": "Kommentar",
+      "commentPlaceholder": "Kommentar zur Zeile",
+      "saveLine": "Speichern",
+      "uncounted": "Nicht gezählt",
+      "summary": {
+        "lines": "Zeilen",
+        "counted": "Gezählt",
+        "uncounted": "Nicht gezählt",
+        "deviations": "Abweichungen",
+        "totalDifference": "Summe Abweichungen"
+      },
+      "deviationsTitle": "Abweichungsbericht",
+      "deviationsDescription": "Zeilen, bei denen die gezählte Menge von der erwarteten abweicht. Abweichungen werden beim Abschluss korrigiert.",
+      "deviationsEmpty": "Es wurden keine Abweichungen erfasst."
+    },
+    "actions": {
+      "start": "Zählung starten",
+      "startDescription": "Nach dem Start können gezählte Mengen pro Zeile erfasst werden.",
+      "complete": "Zählung abschließen",
+      "completeDescription": "Der Abschluss sperrt die Zählliste und erstellt für jede Abweichung eine Bestandskorrektur. Dies kann nicht rückgängig gemacht werden.",
+      "reason": "Korrekturgrund",
+      "reasonPlaceholder": "Z. B. Inventur oder Erklärung der Abweichung",
+      "confirmComplete": "Zählung abschließen? Der Bestand wird für alle Abweichungen korrigiert und die Liste gesperrt.",
+      "confirmLock": "Inventur sperren? Nach dem Sperren kann sie nicht mehr geändert werden.",
+      "confirmCancel": "Inventur stornieren? Es wird kein Bestand korrigiert.",
+      "lock": "Zählung sperren",
+      "lockDescription": "Das Sperren macht die abgeschlossene Zählung endgültig und unveränderlich.",
+      "cancel": "Zählung stornieren",
+      "cancelDescription": "Stornieren bricht die Zählung ab, ohne den Bestand zu korrigieren.",
+      "cannotEdit": "Die Zählliste kann in diesem Status nicht geändert werden."
+    },
+    "feedback": {
+      "completed": "Die Zählung ist abgeschlossen und Abweichungen wurden korrigiert.",
+      "locked": "Die Zählung ist gesperrt.",
+      "cancelled": "Die Zählung wurde storniert."
+    }
+  }
+}

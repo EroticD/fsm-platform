@@ -11,5 +11,158 @@
         }
       }
     }
+  },
+  "ordersMinimum": {
+    "backToList": "Back to order list",
+    "layout": {
+      "overview": "Overview",
+      "newOrder": "New sales order"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "SENT": "Sent",
+      "CONFIRMED": "Confirmed",
+      "IN_PROGRESS": "In progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "errors": {
+      "forbidden": "You do not have permission to change sales orders.",
+      "invalid": "Check the fields and try again.",
+      "notFound": "The sales order or work order does not exist.",
+      "conflict": "This action cannot be performed in the order's current status.",
+      "unknown": "The action could not be completed. Try again."
+    },
+    "list": {
+      "title": "Sales orders",
+      "description": "Orders with lines, discounts, VAT and currency. One order can gather several work orders and invoices.",
+      "newOrder": "New sales order",
+      "searchLabel": "Search",
+      "searchPlaceholder": "Order number, title or customer",
+      "statusLabel": "Status",
+      "allStatuses": "All statuses",
+      "search": "Search",
+      "reset": "Reset",
+      "emptyFiltered": "No sales orders match the filter.",
+      "empty": "No sales orders have been registered yet.",
+      "columns": {
+        "orderNumber": "Order no.",
+        "title": "Title",
+        "customer": "Customer",
+        "status": "Status",
+        "date": "Date",
+        "total": "Total",
+        "workOrders": "Work orders",
+        "invoices": "Invoices"
+      },
+      "pagination": {
+        "label": "Pagination",
+        "previous": "← Previous",
+        "next": "Next →",
+        "page": "Page {page} of {totalPages}"
+      }
+    },
+    "form": {
+      "detailsTitle": "Order details",
+      "title": "Title",
+      "customer": "Customer",
+      "chooseCustomer": "Choose customer",
+      "contact": "Contact person",
+      "noContact": "No contact person",
+      "loadingContacts": "Loading contacts …",
+      "noContacts": "No contacts for this customer",
+      "department": "Department",
+      "defaultDepartment": "Default department",
+      "orderDate": "Order date",
+      "deliveryDate": "Delivery date",
+      "currency": "Currency",
+      "exchangeRate": "Rate to NOK",
+      "discountPercent": "Document discount %",
+      "discountAmount": "Document discount NOK",
+      "vatRate": "Default VAT %",
+      "notes": "Notes",
+      "linesTitle": "Lines",
+      "linesHelp": "Line and document discounts are deducted before VAT. All amounts are recalculated on the server.",
+      "lineFormat": "Line §",
+      "description": "Description",
+      "quantity": "Quantity",
+      "unit": "Unit",
+      "unitPrice": "Unit price",
+      "lineVatRate": "VAT %",
+      "addLine": "Add line",
+      "remove": "Remove",
+      "lineDiscountPercent": "Discount %",
+      "lineDiscountAmount": "Discount NOK",
+      "saving": "Saving …"
+    },
+    "new": {
+      "title": "New sales order",
+      "description": "The order number is assigned automatically as SO-YYYY-NNNNN.",
+      "submit": "Create sales order"
+    },
+    "detail": {
+      "eyebrow": "Sales order · {orderNumber}",
+      "quoteLink": "Quote {number}",
+      "source": "Source {source} · {externalId}",
+      "newInvoice": "New invoice from order",
+      "status": "Status",
+      "changeStatus": "Change to {status}",
+      "statusActions": {
+        "SENT": "Send order",
+        "CONFIRMED": "Confirm order",
+        "IN_PROGRESS": "Start work",
+        "COMPLETED": "Complete order",
+        "CANCELLED": "Cancel order"
+      },
+      "customer": "Customer",
+      "orderDate": "Order date",
+      "delivery": "Delivery {date}",
+      "total": "Total",
+      "currencyRate": "Currency {currency} · rate {rate}",
+      "links": "Links",
+      "linksSummary": "{workOrders} work orders · {invoices} invoices",
+      "lineColumns": {
+        "description": "Description",
+        "quantity": "Quantity",
+        "unit": "Unit",
+        "unitPrice": "Unit price",
+        "discount": "Discount",
+        "vatRate": "VAT %",
+        "net": "Net",
+        "vat": "VAT"
+      },
+      "totals": {
+        "subtotal": "Subtotal after discount (before VAT)",
+        "discount": "Total discount",
+        "vat": "VAT",
+        "total": "Total"
+      },
+      "notes": "Notes",
+      "workOrders": {
+        "title": "Work orders",
+        "empty": "No work orders are linked to the order yet.",
+        "remove": "Remove from order",
+        "linkExisting": "Link existing work order",
+        "choose": "Choose work order …",
+        "link": "Link to order",
+        "createTitle": "Create new work order from the order",
+        "titleLabel": "Title",
+        "scheduledFor": "Planned date",
+        "create": "Create and link work order"
+      },
+      "invoices": {
+        "title": "Invoices",
+        "empty": "No invoices are linked to the order yet."
+      },
+      "edit": "Edit order",
+      "save": "Save changes"
+    },
+    "success": {
+      "saved": "The changes have been saved.",
+      "status": "The status has been updated.",
+      "linked": "The work order has been linked to the order.",
+      "unlinked": "The work order has been removed from the order.",
+      "workOrder": "A new work order has been created and linked to the order."
+    }
   }
 }

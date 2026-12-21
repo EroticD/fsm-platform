@@ -1,0 +1,92 @@
+{
+  "stockCountUi": {
+    "title": "Stock count",
+    "eyebrow": "12A · Stock counting and deviations",
+    "description": "Count lists per location, lookup by SKU or name, deviation report, and stock adjustments with reason and audit trail.",
+    "back": "Back to stock counts",
+    "backToInventory": "Back to inventory",
+    "new": {
+      "title": "New stock count",
+      "description": "The count list is generated from the stock at the selected location. Expected quantity is frozen when the count is created.",
+      "location": "Location",
+      "chooseLocation": "Choose location",
+      "noLocations": "No active locations are available.",
+      "notes": "Note",
+      "notesPlaceholder": "Optional note about the count",
+      "createButton": "Create count"
+    },
+    "list": {
+      "title": "Stock counts",
+      "empty": "No stock counts have been created yet.",
+      "number": "Number",
+      "location": "Location",
+      "status": "Status",
+      "lines": "Lines",
+      "deviations": "Deviations",
+      "created": "Created",
+      "createdBy": "Created by",
+      "filterStatus": "Filter by status",
+      "allStatuses": "All statuses",
+      "apply": "Filter"
+    },
+    "status": {
+      "draft": "Draft",
+      "counting": "Counting",
+      "completed": "Completed",
+      "locked": "Locked",
+      "cancelled": "Cancelled"
+    },
+    "detail": {
+      "location": "Location",
+      "notes": "Note",
+      "noNotes": "No note.",
+      "created": "Created",
+      "started": "Started",
+      "completed": "Completed",
+      "locked": "Locked",
+      "searchPlaceholder": "Search or scan SKU/name",
+      "search": "Search",
+      "linesTitle": "Count list",
+      "noLines": "The count list has no lines.",
+      "noSearchResults": "No lines match the search.",
+      "expected": "Expected",
+      "counted": "Counted",
+      "difference": "Deviation",
+      "comment": "Comment",
+      "commentPlaceholder": "Comment for the line",
+      "saveLine": "Save",
+      "uncounted": "Not counted",
+      "summary": {
+        "lines": "Lines",
+        "counted": "Counted",
+        "uncounted": "Not counted",
+        "deviations": "Deviations",
+        "totalDifference": "Total deviation"
+      },
+      "deviationsTitle": "Deviation report",
+      "deviationsDescription": "Lines where the counted quantity differs from the expected quantity. Deviations are adjusted when the count is completed.",
+      "deviationsEmpty": "No deviations have been recorded."
+    },
+    "actions": {
+      "start": "Start count",
+      "startDescription": "Once the count is started, counted quantities can be recorded per line.",
+      "complete": "Complete count",
+      "completeDescription": "Completing locks the count list and creates a stock adjustment for each deviation. This cannot be undone.",
+      "reason": "Adjustment reason",
+      "reasonPlaceholder": "E.g. stock count or explanation of the deviation",
+      "confirmComplete": "Complete the count? Stock is adjusted for all deviations and the list is locked.",
+      "confirmLock": "Lock the stock count? After locking it cannot be changed.",
+      "confirmCancel": "Cancel the stock count? No stock is adjusted.",
+      "lock": "Lock count",
+      "lockDescription": "Locking makes the completed count final and immutable.",
+      "cancel": "Cancel count",
+      "cancelDescription": "Cancelling stops the count without adjusting stock.",
+      "cannotEdit": "The count list cannot be changed in this status."
+    },
+    "feedback": {
+      "completed": "The count is completed and deviations have been adjusted.",
+      "locked": "The count is locked.",
+      "cancelled": "The count is cancelled."
+    }
+  }
+}

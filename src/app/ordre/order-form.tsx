@@ -1,5 +1,5 @@
-// i18n-ignore-file: ordreflatene er nye og tekstene legges i katalog av hovedagenten.
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
 import SubmitButton from "@/components/SubmitButton";
 import LineItemsEditor, { type EditableLine, type TaxRateOption } from "@/components/billing/LineItemsEditor";
@@ -37,7 +37,7 @@ export type SalesOrderFormOptions = {
   isAdmin: boolean;
 };
 
-export default function SalesOrderForm({
+export default async function SalesOrderForm({
   action,
   defaults,
   options,
@@ -50,16 +50,18 @@ export default function SalesOrderForm({
   submitLabel: string;
   cancelHref: string;
 }) {
+  const t = await getTranslations("common");
+
   return (
     <form action={action} className="space-y-4">
       {defaults.id ? <input type="hidden" name="id" value={defaults.id} /> : null}
       <section className={CARD}>
         <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
-          Ordredetaljer
+          {t("ordersMinimum.form.detailsTitle")}
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="sm:col-span-2">
-            <span className={LABEL}>Tittel</span>
+            <span className={LABEL}>{t("ordersMinimum.form.title")}</span>
             <input name="title" defaultValue={defaults.title} required maxLength={200} className={INPUT} />
           </label>
           <CustomerContactSelect
@@ -68,19 +70,19 @@ export default function SalesOrderForm({
             defaultContactId={defaults.contactId}
             initialContacts={options.contacts}
             labels={{
-              customer: "Kunde",
-              chooseCustomer: "Velg kunde",
-              contact: "Kontaktperson",
-              noContact: "Ingen kontaktperson",
-              loadingContacts: "Laster kontakter …",
-              noContacts: "Ingen kontakter på kunden",
+              customer: t("ordersMinimum.form.customer"),
+              chooseCustomer: t("ordersMinimum.form.chooseCustomer"),
+              contact: t("ordersMinimum.form.contact"),
+              noContact: t("ordersMinimum.form.noContact"),
+              loadingContacts: t("ordersMinimum.form.loadingContacts"),
+              noContacts: t("ordersMinimum.form.noContacts"),
             }}
           />
           {options.isAdmin ? (
             <label>
-              <span className={LABEL}>Avdeling</span>
+              <span className={LABEL}>{t("ordersMinimum.form.department")}</span>
               <select name="departmentId" defaultValue={defaults.departmentId} className={INPUT}>
-                <option value="">Standardavdeling</option>
+                <option value="">{t("ordersMinimum.form.defaultDepartment")}</option>
                 {options.departments.map((department) => (
                   <option key={department.id} value={department.id}>
                     {department.name}
@@ -90,15 +92,15 @@ export default function SalesOrderForm({
             </label>
           ) : null}
           <label>
-            <span className={LABEL}>Ordredato</span>
+            <span className={LABEL}>{t("ordersMinimum.form.orderDate")}</span>
             <input type="date" name="orderDate" defaultValue={defaults.orderDate} className={INPUT} />
           </label>
           <label>
-            <span className={LABEL}>Leveringsdato</span>
+            <span className={LABEL}>{t("ordersMinimum.form.deliveryDate")}</span>
             <input type="date" name="deliveryDate" defaultValue={defaults.deliveryDate} className={INPUT} />
           </label>
           <label>
-            <span className={LABEL}>Valuta</span>
+            <span className={LABEL}>{t("ordersMinimum.form.currency")}</span>
             <select name="currency" defaultValue={defaults.currency} className={INPUT}>
               {options.currencies.map((currency) => (
                 <option key={currency.code} value={currency.code}>
@@ -108,7 +110,7 @@ export default function SalesOrderForm({
             </select>
           </label>
           <label>
-            <span className={LABEL}>Kurs til NOK</span>
+            <span className={LABEL}>{t("ordersMinimum.form.exchangeRate")}</span>
             <input
               name="exchangeRate"
               defaultValue={defaults.exchangeRate}
@@ -117,7 +119,7 @@ export default function SalesOrderForm({
             />
           </label>
           <label>
-            <span className={LABEL}>Dokumentrabatt %</span>
+            <span className={LABEL}>{t("ordersMinimum.form.discountPercent")}</span>
             <input
               name="discountPercent"
               defaultValue={defaults.discountPercent}
@@ -129,7 +131,7 @@ export default function SalesOrderForm({
             />
           </label>
           <label>
-            <span className={LABEL}>Dokumentrabatt kr</span>
+            <span className={LABEL}>{t("ordersMinimum.form.discountAmount")}</span>
             <input
               name="discountAmount"
               defaultValue={defaults.discountAmount}
@@ -140,7 +142,7 @@ export default function SalesOrderForm({
             />
           </label>
           <label>
-            <span className={LABEL}>Standard MVA %</span>
+            <span className={LABEL}>{t("ordersMinimum.form.vatRate")}</span>
             <input
               name="vatRate"
               defaultValue={defaults.vatRate}
@@ -152,7 +154,7 @@ export default function SalesOrderForm({
             />
           </label>
           <label className="sm:col-span-2">
-            <span className={LABEL}>Notater</span>
+            <span className={LABEL}>{t("ordersMinimum.form.notes")}</span>
             <textarea name="notes" defaultValue={defaults.notes} rows={4} className={INPUT} />
           </label>
         </div>
@@ -160,10 +162,10 @@ export default function SalesOrderForm({
 
       <section className={CARD}>
         <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
-          Linjer
+          {t("ordersMinimum.form.linesTitle")}
         </h2>
         <p className="mt-2 text-xs leading-5 text-[var(--muted,#62685f)]">
-          Linje- og dokumentrabatt trekkes fra før MVA. Alle beløp regnes på nytt på serveren.
+          {t("ordersMinimum.form.linesHelp")}
         </p>
         <div className="mt-3">
           <LineItemsEditor
@@ -171,16 +173,16 @@ export default function SalesOrderForm({
             vatRate={defaults.vatRate}
             taxRates={options.taxRates}
             labels={{
-              lineFormat: "Linje §",
-              description: "Beskrivelse",
-              quantity: "Mengde",
-              unit: "Enhet",
-              unitPrice: "Enhetspris",
-              vatRate: "MVA %",
-              add: "Legg til linje",
-              remove: "Fjern",
-              discountPercent: "Rabatt %",
-              discountAmount: "Rabatt kr",
+              lineFormat: t("ordersMinimum.form.lineFormat"),
+              description: t("ordersMinimum.form.description"),
+              quantity: t("ordersMinimum.form.quantity"),
+              unit: t("ordersMinimum.form.unit"),
+              unitPrice: t("ordersMinimum.form.unitPrice"),
+              vatRate: t("ordersMinimum.form.lineVatRate"),
+              add: t("ordersMinimum.form.addLine"),
+              remove: t("ordersMinimum.form.remove"),
+              discountPercent: t("ordersMinimum.form.lineDiscountPercent"),
+              discountAmount: t("ordersMinimum.form.lineDiscountAmount"),
             }}
           />
         </div>
@@ -189,7 +191,7 @@ export default function SalesOrderForm({
       <div className="flex flex-wrap items-center gap-2">
         <SubmitButton
           className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-4 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
-          pendingLabel="Lagrer …"
+          pendingLabel={t("ordersMinimum.form.saving")}
         >
           <Icon name="check" className="h-4 w-4" />
           {submitLabel}
@@ -198,7 +200,7 @@ export default function SalesOrderForm({
           href={cancelHref}
           className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[var(--line,#dedcd1)] px-4 py-2 text-xs font-bold"
         >
-          Avbryt
+          {t("cancel")}
         </Link>
       </div>
     </form>

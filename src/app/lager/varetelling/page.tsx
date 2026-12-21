@@ -27,7 +27,7 @@ function param(value: string | string[] | undefined): string {
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("common");
-  return { title: t("inventory.stockCount.title") };
+  return { title: t("stockCountUi.title") };
 }
 
 export default async function StockCountsPage({
@@ -60,9 +60,9 @@ export default async function StockCountsPage({
   return (
     <PageShell>
       <PageHeader
-        eyebrow={t("inventory.stockCount.eyebrow")}
-        title={t("inventory.stockCount.title")}
-        subtitle={t("inventory.stockCount.description")}
+        eyebrow={t("stockCountUi.eyebrow")}
+        title={t("stockCountUi.title")}
+        subtitle={t("stockCountUi.description")}
         icon={<Icon name="file" className="h-5 w-5" />}
         actions={
           <Link
@@ -70,7 +70,7 @@ export default async function StockCountsPage({
             className={buttonClassName({ variant: "secondary", size: "sm" })}
           >
             <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
-            {t("inventory.stockCount.backToInventory")}
+            {t("stockCountUi.backToInventory")}
           </Link>
         }
       />
@@ -85,28 +85,28 @@ export default async function StockCountsPage({
       {canManage && (
         <Card as="section" className="p-4 sm:p-5">
           <h2 className="type-eyebrow text-ink">
-            {t("inventory.stockCount.new.title")}
+            {t("stockCountUi.new.title")}
           </h2>
           <p className="mt-1 text-sm text-muted">
-            {t("inventory.stockCount.new.description")}
+            {t("stockCountUi.new.description")}
           </p>
           {locations.length === 0 ? (
             <EmptyState
               variant="plain"
               icon={<Icon name="map" className="h-6 w-6" />}
-              title={t("inventory.stockCount.new.noLocations")}
+              title={t("stockCountUi.new.noLocations")}
             />
           ) : (
             <form action={createStockCountAction} className="mt-4 grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="returnTo" value="/lager/varetelling" />
               <Field
                 id="stock-count-location"
-                label={t("inventory.stockCount.new.location")}
+                label={t("stockCountUi.new.location")}
                 required
               >
                 <Select id="stock-count-location" name="locationId" required>
                   <option value="">
-                    {t("inventory.stockCount.new.chooseLocation")}
+                    {t("stockCountUi.new.chooseLocation")}
                   </option>
                   {locations.map((location) => (
                     <option key={location.id} value={location.id}>
@@ -117,12 +117,12 @@ export default async function StockCountsPage({
               </Field>
               <Field
                 id="stock-count-notes"
-                label={t("inventory.stockCount.new.notes")}
+                label={t("stockCountUi.new.notes")}
               >
                 <Input
                   id="stock-count-notes"
                   name="notes"
-                  placeholder={t("inventory.stockCount.new.notesPlaceholder")}
+                  placeholder={t("stockCountUi.new.notesPlaceholder")}
                 />
               </Field>
               <div className="sm:col-span-2">
@@ -130,7 +130,7 @@ export default async function StockCountsPage({
                   className={buttonClassName({ variant: "primary" })}
                   type="submit"
                 >
-                  {t("inventory.stockCount.new.createButton")}
+                  {t("stockCountUi.new.createButton")}
                 </button>
               </div>
             </form>
@@ -141,26 +141,26 @@ export default async function StockCountsPage({
       <Card as="section" className="p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="type-eyebrow text-ink">
-            {t("inventory.stockCount.list.title")}
+            {t("stockCountUi.list.title")}
           </h2>
           <form className="flex flex-wrap items-end gap-2" action="/lager/varetelling">
             <Input
               name="q"
               defaultValue={q}
-              placeholder={t("inventory.stockCount.detail.searchPlaceholder")}
-              aria-label={t("inventory.stockCount.detail.searchPlaceholder")}
+              placeholder={t("stockCountUi.detail.searchPlaceholder")}
+              aria-label={t("stockCountUi.detail.searchPlaceholder")}
               className="w-auto min-w-40"
             />
             <Select
               name="status"
               defaultValue={status}
-              aria-label={t("inventory.stockCount.list.filterStatus")}
+              aria-label={t("stockCountUi.list.filterStatus")}
               className="w-auto"
             >
-              <option value="">{t("inventory.stockCount.list.allStatuses")}</option>
+              <option value="">{t("stockCountUi.list.allStatuses")}</option>
               {STOCK_COUNT_STATUSES.map((value) => (
                 <option key={value} value={value}>
-                  {t(`inventory.stockCount.status.${value.toLowerCase()}`)}
+                  {t(`stockCountUi.status.${value.toLowerCase()}`)}
                 </option>
               ))}
             </Select>
@@ -168,7 +168,7 @@ export default async function StockCountsPage({
               className={buttonClassName({ variant: "secondary", size: "sm" })}
               type="submit"
             >
-              {t("inventory.stockCount.list.apply")}
+              {t("stockCountUi.list.apply")}
             </button>
           </form>
         </div>
@@ -177,29 +177,29 @@ export default async function StockCountsPage({
           <EmptyState
             variant="plain"
             icon={<Icon name="file" className="h-6 w-6" />}
-            title={t("inventory.stockCount.list.empty")}
+            title={t("stockCountUi.list.empty")}
           />
         ) : (
           <div
             className="mt-3 overflow-x-auto"
             role="region"
-            aria-label={t("inventory.stockCount.list.title")}
+            aria-label={t("stockCountUi.list.title")}
             tabIndex={0}
           >
             <table className="office-table min-w-[48rem]">
               <thead>
                 <tr>
-                  <th scope="col">{t("inventory.stockCount.list.number")}</th>
-                  <th scope="col">{t("inventory.stockCount.list.location")}</th>
-                  <th scope="col">{t("inventory.stockCount.list.status")}</th>
+                  <th scope="col">{t("stockCountUi.list.number")}</th>
+                  <th scope="col">{t("stockCountUi.list.location")}</th>
+                  <th scope="col">{t("stockCountUi.list.status")}</th>
                   <th scope="col" className="text-right">
-                    {t("inventory.stockCount.list.lines")}
+                    {t("stockCountUi.list.lines")}
                   </th>
                   <th scope="col" className="text-right">
-                    {t("inventory.stockCount.list.deviations")}
+                    {t("stockCountUi.list.deviations")}
                   </th>
-                  <th scope="col">{t("inventory.stockCount.list.created")}</th>
-                  <th scope="col">{t("inventory.stockCount.list.createdBy")}</th>
+                  <th scope="col">{t("stockCountUi.list.created")}</th>
+                  <th scope="col">{t("stockCountUi.list.createdBy")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -215,7 +215,7 @@ export default async function StockCountsPage({
                     </td>
                     <td>{count.locationName ?? "—"}</td>
                     <td className="text-xs font-bold">
-                      {t(`inventory.stockCount.status.${count.status.toLowerCase()}`)}
+                      {t(`stockCountUi.status.${count.status.toLowerCase()}`)}
                     </td>
                     <td className="text-right tabular-nums">
                       {count.summary.countedCount}/{count.summary.lineCount}

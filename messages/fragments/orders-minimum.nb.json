@@ -11,5 +11,158 @@
         }
       }
     }
+  },
+  "ordersMinimum": {
+    "backToList": "Til ordrelisten",
+    "layout": {
+      "overview": "Oversikt",
+      "newOrder": "Ny salgsordre"
+    },
+    "status": {
+      "DRAFT": "Kladd",
+      "SENT": "Sendt",
+      "CONFIRMED": "Bekreftet",
+      "IN_PROGRESS": "Pågår",
+      "COMPLETED": "Fullført",
+      "CANCELLED": "Kansellert"
+    },
+    "errors": {
+      "forbidden": "Du har ikke tilgang til å endre salgsordrer.",
+      "invalid": "Kontroller feltene og prøv igjen.",
+      "notFound": "Salgsordren eller oppdraget finnes ikke.",
+      "conflict": "Handlingen kan ikke utføres i ordrens nåværende status.",
+      "unknown": "Handlingen kunne ikke fullføres. Prøv igjen."
+    },
+    "list": {
+      "title": "Salgsordrer",
+      "description": "Ordre med linjer, rabatt, MVA og valuta. Én ordre kan samle flere arbeidsoppdrag og fakturaer.",
+      "newOrder": "Ny salgsordre",
+      "searchLabel": "Søk",
+      "searchPlaceholder": "Ordrenummer, tittel eller kunde",
+      "statusLabel": "Status",
+      "allStatuses": "Alle statuser",
+      "search": "Søk",
+      "reset": "Nullstill",
+      "emptyFiltered": "Ingen salgsordrer matcher filteret.",
+      "empty": "Ingen salgsordrer er registrert ennå.",
+      "columns": {
+        "orderNumber": "Ordrenummer",
+        "title": "Tittel",
+        "customer": "Kunde",
+        "status": "Status",
+        "date": "Dato",
+        "total": "Total",
+        "workOrders": "Oppdrag",
+        "invoices": "Fakturaer"
+      },
+      "pagination": {
+        "label": "Paginering",
+        "previous": "← Forrige",
+        "next": "Neste →",
+        "page": "Side {page} av {totalPages}"
+      }
+    },
+    "form": {
+      "detailsTitle": "Ordredetaljer",
+      "title": "Tittel",
+      "customer": "Kunde",
+      "chooseCustomer": "Velg kunde",
+      "contact": "Kontaktperson",
+      "noContact": "Ingen kontaktperson",
+      "loadingContacts": "Laster kontakter …",
+      "noContacts": "Ingen kontakter på kunden",
+      "department": "Avdeling",
+      "defaultDepartment": "Standardavdeling",
+      "orderDate": "Ordredato",
+      "deliveryDate": "Leveringsdato",
+      "currency": "Valuta",
+      "exchangeRate": "Kurs til NOK",
+      "discountPercent": "Dokumentrabatt %",
+      "discountAmount": "Dokumentrabatt kr",
+      "vatRate": "Standard MVA %",
+      "notes": "Notater",
+      "linesTitle": "Linjer",
+      "linesHelp": "Linje- og dokumentrabatt trekkes fra før MVA. Alle beløp regnes på nytt på serveren.",
+      "lineFormat": "Linje §",
+      "description": "Beskrivelse",
+      "quantity": "Mengde",
+      "unit": "Enhet",
+      "unitPrice": "Enhetspris",
+      "lineVatRate": "MVA %",
+      "addLine": "Legg til linje",
+      "remove": "Fjern",
+      "lineDiscountPercent": "Rabatt %",
+      "lineDiscountAmount": "Rabatt kr",
+      "saving": "Lagrer …"
+    },
+    "new": {
+      "title": "Ny salgsordre",
+      "description": "Ordrenummeret tildeles automatisk som SO-ÅÅÅÅ-NNNNN.",
+      "submit": "Opprett salgsordre"
+    },
+    "detail": {
+      "eyebrow": "Salgsordre · {orderNumber}",
+      "quoteLink": "Tilbud {number}",
+      "source": "Kilde {source} · {externalId}",
+      "newInvoice": "Ny faktura fra ordre",
+      "status": "Status",
+      "changeStatus": "Endre til {status}",
+      "statusActions": {
+        "SENT": "Send ordre",
+        "CONFIRMED": "Bekreft ordre",
+        "IN_PROGRESS": "Start arbeid",
+        "COMPLETED": "Fullfør ordre",
+        "CANCELLED": "Kanseller ordre"
+      },
+      "customer": "Kunde",
+      "orderDate": "Ordredato",
+      "delivery": "Levering {date}",
+      "total": "Total",
+      "currencyRate": "Valuta {currency} · kurs {rate}",
+      "links": "Koblinger",
+      "linksSummary": "{workOrders} oppdrag · {invoices} fakturaer",
+      "lineColumns": {
+        "description": "Beskrivelse",
+        "quantity": "Mengde",
+        "unit": "Enhet",
+        "unitPrice": "Enhetspris",
+        "discount": "Rabatt",
+        "vatRate": "MVA %",
+        "net": "Netto",
+        "vat": "MVA"
+      },
+      "totals": {
+        "subtotal": "Sum etter rabatt (før MVA)",
+        "discount": "Rabatt totalt",
+        "vat": "MVA",
+        "total": "Totalt"
+      },
+      "notes": "Notater",
+      "workOrders": {
+        "title": "Arbeidsoppdrag",
+        "empty": "Ingen arbeidsoppdrag er koblet til ordren ennå.",
+        "remove": "Fjern fra ordre",
+        "linkExisting": "Koble eksisterende oppdrag",
+        "choose": "Velg oppdrag …",
+        "link": "Koble til ordre",
+        "createTitle": "Opprett nytt oppdrag fra ordren",
+        "titleLabel": "Tittel",
+        "scheduledFor": "Planlagt dato",
+        "create": "Opprett og koble oppdrag"
+      },
+      "invoices": {
+        "title": "Fakturaer",
+        "empty": "Ingen fakturaer er koblet til ordren ennå."
+      },
+      "edit": "Rediger ordre",
+      "save": "Lagre endringer"
+    },
+    "success": {
+      "saved": "Endringene er lagret.",
+      "status": "Statusen er oppdatert.",
+      "linked": "Oppdraget er koblet til ordren.",
+      "unlinked": "Oppdraget er fjernet fra ordren.",
+      "workOrder": "Nytt oppdrag er opprettet og koblet til ordren."
+    }
   }
 }

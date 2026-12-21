@@ -1,0 +1,90 @@
+{
+  "annualAccountsUi": {
+    "meta": {
+      "title": "Sprawozdanie finansowe"
+    },
+    "eyebrow": "Księgowość",
+    "title": "Sprawozdanie finansowe",
+    "subtitle": "Rachunek wyników, bilans, noty i sprawozdanie roczne dla każdego roku obrotowego.",
+    "downloadPdf": "Pobierz PDF",
+    "currency": "NOK",
+    "feedback": {
+      "saved": "Noty zostały zapisane.",
+      "finalized": "Sprawozdanie roczne zostało zatwierdzone. Liczby i noty są teraz zablokowane.",
+      "defaultError": "Nie udało się wykonać działania.",
+      "loadError": "Nie udało się wczytać sprawozdania finansowego dla wybranego roku obrotowego.",
+      "unbalanced": "Bilans się nie równoważy (różnica {difference}). Sprawdź księgę główną przed zatwierdzeniem.",
+      "unbalancedShort": "Różnica: {difference}",
+      "balanced": "Bilans się równoważy."
+    },
+    "errors": {
+      "forbidden": "Nie masz dostępu do sprawozdania finansowego.",
+      "notFound": "Nie znaleziono roku obrotowego.",
+      "invalid": "Nieprawidłowe żądanie.",
+      "conflict": "Nie można teraz wykonać tego działania.",
+      "finalized": "Sprawozdanie roczne zostało zatwierdzone i nie można go zmienić.",
+      "unbalanced": "Bilans się nie równoważy. Popraw zapisy przed zatwierdzeniem sprawozdania."
+    },
+    "empty": {
+      "title": "Brak lat obrachunkowych",
+      "description": "Utwórz rok obrotowy w module księgowości, zanim będzie można wygenerować sprawozdanie finansowe."
+    },
+    "selector": {
+      "yearLabel": "Rok obrotowy",
+      "finalizedSuffix": " · zatwierdzony",
+      "closedSuffix": " · zamknięty",
+      "show": "Pokaż",
+      "yearBadge": "Rok obrotowy: {status}"
+    },
+    "status": {
+      "closed": "Zamknięty",
+      "open": "Otwarty"
+    },
+    "badge": {
+      "finalized": "Zatwierdzone",
+      "draft": "Projekt"
+    },
+    "statements": {
+      "incomeTitle": "Rachunek wyników {year}",
+      "balanceTitle": "Bilans {year}",
+      "income": "Przychody",
+      "expenses": "Koszty",
+      "totalIncome": "Suma przychodów",
+      "totalExpenses": "Suma kosztów",
+      "result": "Wynik roku",
+      "assets": "Aktywa",
+      "liabilities": "Zobowiązania",
+      "equity": "Kapitał własny",
+      "totalAssets": "Suma aktywów",
+      "totalLiabilities": "Suma zobowiązań",
+      "totalEquity": "Suma kapitału własnego",
+      "annualResult": "Wynik roku",
+      "totalEquityAndLiabilities": "Suma zobowiązań i kapitału własnego",
+      "noEntries": "Brak zapisów."
+    },
+    "notes": {
+      "title": "Noty",
+      "lockedHint": "Noty są zablokowane w zatwierdzonym zapisie.",
+      "draftHint": "Noty są zapisywane jako projekt i zamrażane po zatwierdzeniu sprawozdania rocznego.",
+      "accountingPrinciples": "Zasady rachunkowości",
+      "goingConcern": "Kontynuacja działalności",
+      "employees": "Pracownicy",
+      "eventsAfterBalanceDate": "Zdarzenia po dniu bilansowym",
+      "save": "Zapisz noty",
+      "saving": "Zapisywanie …"
+    },
+    "finalization": {
+      "finalizedWithUser": "Zatwierdzono {date} przez {name}. Zapis jest niezmienny.",
+      "finalizedWithoutUser": "Zatwierdzono {date}. Zapis jest niezmienny.",
+      "draftInfo": "Zatwierdzenie zamraża rachunek wyników, bilans i noty w niezmiennym zapisie.",
+      "downloadFinal": "Pobierz sprawozdanie roczne",
+      "downloadDraft": "Pobierz projekt (PDF)",
+      "finalize": "Zatwierdź sprawozdanie roczne",
+      "finalizing": "Zatwierdzanie …"
+    },
+    "back": {
+      "prefix": "Wróć do",
+      "link": "księgowości"
+    }
+  }
+}

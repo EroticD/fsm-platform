@@ -11,5 +11,158 @@
         }
       }
     }
+  },
+  "ordersMinimum": {
+    "backToList": "Zurück zur Auftragsliste",
+    "layout": {
+      "overview": "Übersicht",
+      "newOrder": "Neuer Verkaufsauftrag"
+    },
+    "status": {
+      "DRAFT": "Entwurf",
+      "SENT": "Gesendet",
+      "CONFIRMED": "Bestätigt",
+      "IN_PROGRESS": "In Bearbeitung",
+      "COMPLETED": "Abgeschlossen",
+      "CANCELLED": "Storniert"
+    },
+    "errors": {
+      "forbidden": "Sie haben keine Berechtigung, Verkaufsaufträge zu ändern.",
+      "invalid": "Prüfen Sie die Felder und versuchen Sie es erneut.",
+      "notFound": "Der Verkaufsauftrag oder der Arbeitsauftrag existiert nicht.",
+      "conflict": "Diese Aktion ist im aktuellen Status des Auftrags nicht möglich.",
+      "unknown": "Die Aktion konnte nicht abgeschlossen werden. Versuchen Sie es erneut."
+    },
+    "list": {
+      "title": "Verkaufsaufträge",
+      "description": "Aufträge mit Positionen, Rabatten, MwSt. und Währung. Ein Auftrag kann mehrere Arbeitsaufträge und Rechnungen bündeln.",
+      "newOrder": "Neuer Verkaufsauftrag",
+      "searchLabel": "Suche",
+      "searchPlaceholder": "Auftragsnummer, Titel oder Kunde",
+      "statusLabel": "Status",
+      "allStatuses": "Alle Status",
+      "search": "Suchen",
+      "reset": "Zurücksetzen",
+      "emptyFiltered": "Keine Verkaufsaufträge entsprechen dem Filter.",
+      "empty": "Es wurden noch keine Verkaufsaufträge erfasst.",
+      "columns": {
+        "orderNumber": "Auftragsnummer",
+        "title": "Titel",
+        "customer": "Kunde",
+        "status": "Status",
+        "date": "Datum",
+        "total": "Gesamt",
+        "workOrders": "Arbeitsaufträge",
+        "invoices": "Rechnungen"
+      },
+      "pagination": {
+        "label": "Paginierung",
+        "previous": "← Zurück",
+        "next": "Weiter →",
+        "page": "Seite {page} von {totalPages}"
+      }
+    },
+    "form": {
+      "detailsTitle": "Auftragsdetails",
+      "title": "Titel",
+      "customer": "Kunde",
+      "chooseCustomer": "Kunde auswählen",
+      "contact": "Ansprechperson",
+      "noContact": "Keine Ansprechperson",
+      "loadingContacts": "Kontakte werden geladen …",
+      "noContacts": "Keine Kontakte beim Kunden",
+      "department": "Abteilung",
+      "defaultDepartment": "Standardabteilung",
+      "orderDate": "Auftragsdatum",
+      "deliveryDate": "Lieferdatum",
+      "currency": "Währung",
+      "exchangeRate": "Kurs zu NOK",
+      "discountPercent": "Dokumentrabatt %",
+      "discountAmount": "Dokumentrabatt NOK",
+      "vatRate": "Standard-MwSt. %",
+      "notes": "Notizen",
+      "linesTitle": "Positionen",
+      "linesHelp": "Positions- und Dokumentrabatte werden vor der MwSt. abgezogen. Alle Beträge werden auf dem Server neu berechnet.",
+      "lineFormat": "Position §",
+      "description": "Beschreibung",
+      "quantity": "Menge",
+      "unit": "Einheit",
+      "unitPrice": "Einzelpreis",
+      "lineVatRate": "MwSt. %",
+      "addLine": "Position hinzufügen",
+      "remove": "Entfernen",
+      "lineDiscountPercent": "Rabatt %",
+      "lineDiscountAmount": "Rabatt NOK",
+      "saving": "Speichern …"
+    },
+    "new": {
+      "title": "Neuer Verkaufsauftrag",
+      "description": "Die Auftragsnummer wird automatisch als SO-JJJJ-NNNNN vergeben.",
+      "submit": "Verkaufsauftrag erstellen"
+    },
+    "detail": {
+      "eyebrow": "Verkaufsauftrag · {orderNumber}",
+      "quoteLink": "Angebot {number}",
+      "source": "Quelle {source} · {externalId}",
+      "newInvoice": "Neue Rechnung aus Auftrag",
+      "status": "Status",
+      "changeStatus": "Ändern zu {status}",
+      "statusActions": {
+        "SENT": "Auftrag senden",
+        "CONFIRMED": "Auftrag bestätigen",
+        "IN_PROGRESS": "Arbeit starten",
+        "COMPLETED": "Auftrag abschließen",
+        "CANCELLED": "Auftrag stornieren"
+      },
+      "customer": "Kunde",
+      "orderDate": "Auftragsdatum",
+      "delivery": "Lieferung {date}",
+      "total": "Gesamt",
+      "currencyRate": "Währung {currency} · Kurs {rate}",
+      "links": "Verknüpfungen",
+      "linksSummary": "{workOrders} Arbeitsaufträge · {invoices} Rechnungen",
+      "lineColumns": {
+        "description": "Beschreibung",
+        "quantity": "Menge",
+        "unit": "Einheit",
+        "unitPrice": "Einzelpreis",
+        "discount": "Rabatt",
+        "vatRate": "MwSt. %",
+        "net": "Netto",
+        "vat": "MwSt."
+      },
+      "totals": {
+        "subtotal": "Summe nach Rabatt (vor MwSt.)",
+        "discount": "Rabatt gesamt",
+        "vat": "MwSt.",
+        "total": "Gesamt"
+      },
+      "notes": "Notizen",
+      "workOrders": {
+        "title": "Arbeitsaufträge",
+        "empty": "Es sind noch keine Arbeitsaufträge mit dem Auftrag verknüpft.",
+        "remove": "Aus Auftrag entfernen",
+        "linkExisting": "Bestehenden Arbeitsauftrag verknüpfen",
+        "choose": "Arbeitsauftrag auswählen …",
+        "link": "Mit Auftrag verknüpfen",
+        "createTitle": "Neuen Arbeitsauftrag aus dem Auftrag erstellen",
+        "titleLabel": "Titel",
+        "scheduledFor": "Geplantes Datum",
+        "create": "Arbeitsauftrag erstellen und verknüpfen"
+      },
+      "invoices": {
+        "title": "Rechnungen",
+        "empty": "Es sind noch keine Rechnungen mit dem Auftrag verknüpft."
+      },
+      "edit": "Auftrag bearbeiten",
+      "save": "Änderungen speichern"
+    },
+    "success": {
+      "saved": "Die Änderungen wurden gespeichert.",
+      "status": "Der Status wurde aktualisiert.",
+      "linked": "Der Arbeitsauftrag wurde mit dem Auftrag verknüpft.",
+      "unlinked": "Der Arbeitsauftrag wurde aus dem Auftrag entfernt.",
+      "workOrder": "Ein neuer Arbeitsauftrag wurde erstellt und mit dem Auftrag verknüpft."
+    }
   }
 }

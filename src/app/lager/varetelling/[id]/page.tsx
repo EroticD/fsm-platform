@@ -47,7 +47,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const t = await getTranslations("common");
   const { id } = await params;
-  return { title: `${t("inventory.stockCount.title")} ${id}` };
+  return { title: `${t("stockCountUi.title")} ${id}` };
 }
 
 export default async function StockCountDetailPage({
@@ -76,7 +76,7 @@ export default async function StockCountDetailPage({
   const { count, lines, summary } = result.data;
 
   const editable = canManage && canEditStockCountLines(count.status);
-  const statusLabel = t(`inventory.stockCount.status.${count.status.toLowerCase()}`);
+  const statusLabel = t(`stockCountUi.status.${count.status.toLowerCase()}`);
   const returnTo = `/lager/varetelling/${count.id}${q ? `?q=${encodeURIComponent(q)}` : ""}`;
 
   const normalizedQuery = q.toLocaleLowerCase("nb-NO");
@@ -96,11 +96,11 @@ export default async function StockCountDetailPage({
 
   const feedbackMessage =
     meldt.startsWith("completed")
-      ? t("inventory.stockCount.feedback.completed")
+      ? t("stockCountUi.feedback.completed")
       : meldt === "locked"
-        ? t("inventory.stockCount.feedback.locked")
+        ? t("stockCountUi.feedback.locked")
         : meldt === "cancelled"
-          ? t("inventory.stockCount.feedback.cancelled")
+          ? t("stockCountUi.feedback.cancelled")
           : meldt
             ? t("inventory.feedback.saved")
             : null;
@@ -108,7 +108,7 @@ export default async function StockCountDetailPage({
   return (
     <PageShell>
       <PageHeader
-        eyebrow={t("inventory.stockCount.title")}
+        eyebrow={t("stockCountUi.title")}
         title={count.countNumber}
         subtitle={count.locationName ?? "—"}
         icon={<Icon name="file" className="h-5 w-5" />}
@@ -119,11 +119,11 @@ export default async function StockCountDetailPage({
               className={buttonClassName({ variant: "secondary", size: "sm" })}
             >
               <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
-              {t("inventory.stockCount.back")}
+              {t("stockCountUi.back")}
             </Link>
             <div className={`${brandInset} px-4 py-2 text-right`}>
               <p className="type-eyebrow text-muted">
-                {t("inventory.stockCount.list.status")}
+                {t("stockCountUi.list.status")}
               </p>
               <p className="text-lg font-black">{statusLabel}</p>
             </div>
@@ -141,13 +141,13 @@ export default async function StockCountDetailPage({
       <Card as="section" className="grid gap-3 p-4 text-sm sm:grid-cols-2 sm:p-5 lg:grid-cols-4">
         <div>
           <p className="type-eyebrow text-muted">
-            {t("inventory.stockCount.detail.location")}
+            {t("stockCountUi.detail.location")}
           </p>
           <p className="font-bold">{count.locationName ?? "—"}</p>
         </div>
         <div>
           <p className="type-eyebrow text-muted">
-            {t("inventory.stockCount.detail.created")}
+            {t("stockCountUi.detail.created")}
           </p>
           <p className="font-bold">
             {formatDateTimeLocalized(count.createdAt, locale)}
@@ -156,7 +156,7 @@ export default async function StockCountDetailPage({
         </div>
         <div>
           <p className="type-eyebrow text-muted">
-            {t("inventory.stockCount.detail.started")}
+            {t("stockCountUi.detail.started")}
           </p>
           <p className="font-bold">
             {formatDateTimeLocalized(count.startedAt, locale, "—")}
@@ -164,24 +164,24 @@ export default async function StockCountDetailPage({
         </div>
         <div>
           <p className="type-eyebrow text-muted">
-            {t("inventory.stockCount.detail.completed")}
+            {t("stockCountUi.detail.completed")}
           </p>
           <p className="font-bold">
             {formatDateTimeLocalized(count.completedAt, locale, "—")}
           </p>
           {count.lockedAt && (
             <p className="text-xs text-muted">
-              {t("inventory.stockCount.detail.locked")}:{" "}
+              {t("stockCountUi.detail.locked")}:{" "}
               {formatDateTimeLocalized(count.lockedAt, locale)}
             </p>
           )}
         </div>
         <div className="sm:col-span-2 lg:col-span-4">
           <p className="type-eyebrow text-muted">
-            {t("inventory.stockCount.detail.notes")}
+            {t("stockCountUi.detail.notes")}
           </p>
           <p className="font-bold">
-            {count.notes || t("inventory.stockCount.detail.noNotes")}
+            {count.notes || t("stockCountUi.detail.noNotes")}
           </p>
         </div>
       </Card>
@@ -189,31 +189,31 @@ export default async function StockCountDetailPage({
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         <Card as="div" className="p-4">
           <p className="type-eyebrow text-muted">
-            {t("inventory.stockCount.detail.summary.lines")}
+            {t("stockCountUi.detail.summary.lines")}
           </p>
           <p className="text-2xl font-black tabular-nums">{summary.lineCount}</p>
         </Card>
         <Card as="div" className="p-4">
           <p className="type-eyebrow text-muted">
-            {t("inventory.stockCount.detail.summary.counted")}
+            {t("stockCountUi.detail.summary.counted")}
           </p>
           <p className="text-2xl font-black tabular-nums">{summary.countedCount}</p>
         </Card>
         <Card as="div" className="p-4">
           <p className="type-eyebrow text-muted">
-            {t("inventory.stockCount.detail.summary.uncounted")}
+            {t("stockCountUi.detail.summary.uncounted")}
           </p>
           <p className="text-2xl font-black tabular-nums">{summary.uncountedCount}</p>
         </Card>
         <Card as="div" className="p-4">
           <p className="type-eyebrow text-muted">
-            {t("inventory.stockCount.detail.summary.deviations")}
+            {t("stockCountUi.detail.summary.deviations")}
           </p>
           <p className="text-2xl font-black tabular-nums">{summary.deviationCount}</p>
         </Card>
         <Card as="div" className="p-4">
           <p className="type-eyebrow text-muted">
-            {t("inventory.stockCount.detail.summary.totalDifference")}
+            {t("stockCountUi.detail.summary.totalDifference")}
           </p>
           <p className="text-2xl font-black tabular-nums">
             {signedQuantity(summary.totalDifference)}
@@ -226,10 +226,10 @@ export default async function StockCountDetailPage({
           {count.status === "DRAFT" && (
             <div>
               <h2 className="type-eyebrow text-ink">
-                {t("inventory.stockCount.actions.start")}
+                {t("stockCountUi.actions.start")}
               </h2>
               <p className="mt-1 text-sm text-muted">
-                {t("inventory.stockCount.actions.startDescription")}
+                {t("stockCountUi.actions.startDescription")}
               </p>
               <form action={startStockCountAction} className="mt-3">
                 <input type="hidden" name="countId" value={count.id} />
@@ -238,7 +238,7 @@ export default async function StockCountDetailPage({
                   className={buttonClassName({ variant: "primary" })}
                   type="submit"
                 >
-                  {t("inventory.stockCount.actions.start")}
+                  {t("stockCountUi.actions.start")}
                 </button>
               </form>
             </div>
@@ -247,28 +247,28 @@ export default async function StockCountDetailPage({
           {count.status === "COUNTING" && (
             <div>
               <h2 className="type-eyebrow text-ink">
-                {t("inventory.stockCount.actions.complete")}
+                {t("stockCountUi.actions.complete")}
               </h2>
               <p className="mt-1 text-sm text-muted">
-                {t("inventory.stockCount.actions.completeDescription")}
+                {t("stockCountUi.actions.completeDescription")}
               </p>
               <ConfirmSubmitForm
                 action={completeStockCountAction}
                 className="mt-3 grid gap-3"
-                confirmMessage={t("inventory.stockCount.actions.confirmComplete")}
-                confirmLabel={t("inventory.stockCount.actions.complete")}
+                confirmMessage={t("stockCountUi.actions.confirmComplete")}
+                confirmLabel={t("stockCountUi.actions.complete")}
                 danger
               >
                 <input type="hidden" name="countId" value={count.id} />
                 <input type="hidden" name="returnTo" value={returnTo} />
                 <Field
                   id="stock-count-reason"
-                  label={t("inventory.stockCount.actions.reason")}
+                  label={t("stockCountUi.actions.reason")}
                 >
                   <Input
                     id="stock-count-reason"
                     name="reason"
-                    placeholder={t("inventory.stockCount.actions.reasonPlaceholder")}
+                    placeholder={t("stockCountUi.actions.reasonPlaceholder")}
                   />
                 </Field>
                 <div>
@@ -276,7 +276,7 @@ export default async function StockCountDetailPage({
                     className={buttonClassName({ variant: "primary" })}
                     type="submit"
                   >
-                    {t("inventory.stockCount.actions.complete")}
+                    {t("stockCountUi.actions.complete")}
                   </button>
                 </div>
               </ConfirmSubmitForm>
@@ -286,16 +286,16 @@ export default async function StockCountDetailPage({
           {count.status === "COMPLETED" && (
             <div>
               <h2 className="type-eyebrow text-ink">
-                {t("inventory.stockCount.actions.lock")}
+                {t("stockCountUi.actions.lock")}
               </h2>
               <p className="mt-1 text-sm text-muted">
-                {t("inventory.stockCount.actions.lockDescription")}
+                {t("stockCountUi.actions.lockDescription")}
               </p>
               <ConfirmSubmitForm
                 action={lockStockCountAction}
                 className="mt-3"
-                confirmMessage={t("inventory.stockCount.actions.confirmLock")}
-                confirmLabel={t("inventory.stockCount.actions.lock")}
+                confirmMessage={t("stockCountUi.actions.confirmLock")}
+                confirmLabel={t("stockCountUi.actions.lock")}
               >
                 <input type="hidden" name="countId" value={count.id} />
                 <input type="hidden" name="returnTo" value={returnTo} />
@@ -303,7 +303,7 @@ export default async function StockCountDetailPage({
                   className={buttonClassName({ variant: "primary" })}
                   type="submit"
                 >
-                  {t("inventory.stockCount.actions.lock")}
+                  {t("stockCountUi.actions.lock")}
                 </button>
               </ConfirmSubmitForm>
             </div>
@@ -312,16 +312,16 @@ export default async function StockCountDetailPage({
           {canRunStockCountAction(count.status, "cancel") && (
             <div>
               <h2 className="type-eyebrow text-ink">
-                {t("inventory.stockCount.actions.cancel")}
+                {t("stockCountUi.actions.cancel")}
               </h2>
               <p className="mt-1 text-sm text-muted">
-                {t("inventory.stockCount.actions.cancelDescription")}
+                {t("stockCountUi.actions.cancelDescription")}
               </p>
               <ConfirmSubmitForm
                 action={cancelStockCountAction}
                 className="mt-3"
-                confirmMessage={t("inventory.stockCount.actions.confirmCancel")}
-                confirmLabel={t("inventory.stockCount.actions.cancel")}
+                confirmMessage={t("stockCountUi.actions.confirmCancel")}
+                confirmLabel={t("stockCountUi.actions.cancel")}
                 danger
               >
                 <input type="hidden" name="countId" value={count.id} />
@@ -330,7 +330,7 @@ export default async function StockCountDetailPage({
                   className={buttonClassName({ variant: "secondary" })}
                   type="submit"
                 >
-                  {t("inventory.stockCount.actions.cancel")}
+                  {t("stockCountUi.actions.cancel")}
                 </button>
               </ConfirmSubmitForm>
             </div>
@@ -341,28 +341,28 @@ export default async function StockCountDetailPage({
       <Card as="section" className="p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="type-eyebrow text-ink">
-            {t("inventory.stockCount.detail.linesTitle")}
+            {t("stockCountUi.detail.linesTitle")}
           </h2>
           <form className="flex items-end gap-2" action={`/lager/varetelling/${count.id}`}>
             <Input
               name="q"
               defaultValue={q}
-              placeholder={t("inventory.stockCount.detail.searchPlaceholder")}
-              aria-label={t("inventory.stockCount.detail.searchPlaceholder")}
+              placeholder={t("stockCountUi.detail.searchPlaceholder")}
+              aria-label={t("stockCountUi.detail.searchPlaceholder")}
               className="w-auto min-w-48"
             />
             <button
               className={buttonClassName({ variant: "secondary", size: "sm" })}
               type="submit"
             >
-              {t("inventory.stockCount.detail.search")}
+              {t("stockCountUi.detail.search")}
             </button>
           </form>
         </div>
 
         {!canEditStockCountLines(count.status) && (
           <p className="mt-2 text-xs font-bold text-muted">
-            {t("inventory.stockCount.actions.cannotEdit")}
+            {t("stockCountUi.actions.cannotEdit")}
           </p>
         )}
 
@@ -370,13 +370,13 @@ export default async function StockCountDetailPage({
           <EmptyState
             variant="plain"
             icon={<Icon name="file" className="h-6 w-6" />}
-            title={t("inventory.stockCount.detail.noLines")}
+            title={t("stockCountUi.detail.noLines")}
           />
         ) : visibleLines.length === 0 ? (
           <EmptyState
             variant="plain"
             icon={<Icon name="file" className="h-6 w-6" />}
-            title={t("inventory.stockCount.detail.noSearchResults")}
+            title={t("stockCountUi.detail.noSearchResults")}
           />
         ) : (
           <>
@@ -396,7 +396,7 @@ export default async function StockCountDetailPage({
             <div
               className="mt-3 overflow-x-auto"
               role="region"
-              aria-label={t("inventory.stockCount.detail.linesTitle")}
+              aria-label={t("stockCountUi.detail.linesTitle")}
               tabIndex={0}
             >
               <table className="office-table min-w-[56rem]">
@@ -405,15 +405,15 @@ export default async function StockCountDetailPage({
                     <th scope="col">{t("inventory.item.sku")}</th>
                     <th scope="col">{t("inventory.item.name")}</th>
                     <th scope="col" className="text-right">
-                      {t("inventory.stockCount.detail.expected")}
+                      {t("stockCountUi.detail.expected")}
                     </th>
                     <th scope="col" className="text-right">
-                      {t("inventory.stockCount.detail.counted")}
+                      {t("stockCountUi.detail.counted")}
                     </th>
                     <th scope="col" className="text-right">
-                      {t("inventory.stockCount.detail.difference")}
+                      {t("stockCountUi.detail.difference")}
                     </th>
-                    <th scope="col">{t("inventory.stockCount.detail.comment")}</th>
+                    <th scope="col">{t("stockCountUi.detail.comment")}</th>
                     {editable && <th scope="col">{t("inventory.actions")}</th>}
                   </tr>
                 </thead>
@@ -437,12 +437,12 @@ export default async function StockCountDetailPage({
                             min={0}
                             step="0.001"
                             defaultValue={line.countedQty ?? ""}
-                            aria-label={`${t("inventory.stockCount.detail.counted")} ${line.sku}`}
+                            aria-label={`${t("stockCountUi.detail.counted")} ${line.sku}`}
                             className="w-24 text-right"
                           />
                         ) : line.countedQty === null ? (
                           <span className="text-xs text-muted">
-                            {t("inventory.stockCount.detail.uncounted")}
+                            {t("stockCountUi.detail.uncounted")}
                           </span>
                         ) : (
                           formatQuantity(line.countedQty)
@@ -465,8 +465,8 @@ export default async function StockCountDetailPage({
                             form={`line-form-${line.id}`}
                             name="comment"
                             defaultValue={line.comment ?? ""}
-                            placeholder={t("inventory.stockCount.detail.commentPlaceholder")}
-                            aria-label={`${t("inventory.stockCount.detail.comment")} ${line.sku}`}
+                            placeholder={t("stockCountUi.detail.commentPlaceholder")}
+                            aria-label={`${t("stockCountUi.detail.comment")} ${line.sku}`}
                             className="min-w-36"
                           />
                         ) : (
@@ -480,7 +480,7 @@ export default async function StockCountDetailPage({
                             className={buttonClassName({ variant: "secondary", size: "sm" })}
                             type="submit"
                           >
-                            {t("inventory.stockCount.detail.saveLine")}
+                            {t("stockCountUi.detail.saveLine")}
                           </button>
                         </td>
                       )}
@@ -495,20 +495,20 @@ export default async function StockCountDetailPage({
 
       <Card as="section" className="p-4 sm:p-5">
         <h2 className="type-eyebrow text-ink">
-          {t("inventory.stockCount.detail.deviationsTitle")}
+          {t("stockCountUi.detail.deviationsTitle")}
         </h2>
         <p className="mt-1 text-sm text-muted">
-          {t("inventory.stockCount.detail.deviationsDescription")}
+          {t("stockCountUi.detail.deviationsDescription")}
         </p>
         {deviations.length === 0 ? (
           <p className="mt-3 text-sm text-muted">
-            {t("inventory.stockCount.detail.deviationsEmpty")}
+            {t("stockCountUi.detail.deviationsEmpty")}
           </p>
         ) : (
           <div
             className="mt-3 overflow-x-auto"
             role="region"
-            aria-label={t("inventory.stockCount.detail.deviationsTitle")}
+            aria-label={t("stockCountUi.detail.deviationsTitle")}
             tabIndex={0}
           >
             <table className="office-table min-w-[44rem]">
@@ -517,15 +517,15 @@ export default async function StockCountDetailPage({
                   <th scope="col">{t("inventory.item.sku")}</th>
                   <th scope="col">{t("inventory.item.name")}</th>
                   <th scope="col" className="text-right">
-                    {t("inventory.stockCount.detail.expected")}
+                    {t("stockCountUi.detail.expected")}
                   </th>
                   <th scope="col" className="text-right">
-                    {t("inventory.stockCount.detail.counted")}
+                    {t("stockCountUi.detail.counted")}
                   </th>
                   <th scope="col" className="text-right">
-                    {t("inventory.stockCount.detail.difference")}
+                    {t("stockCountUi.detail.difference")}
                   </th>
-                  <th scope="col">{t("inventory.stockCount.detail.comment")}</th>
+                  <th scope="col">{t("stockCountUi.detail.comment")}</th>
                 </tr>
               </thead>
               <tbody>
