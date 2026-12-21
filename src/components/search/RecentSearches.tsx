@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { buttonClassName } from "@/components/ui/Button";
 import {
   mergeRecentSearch,
   parseRecentSearches,
@@ -100,7 +101,7 @@ export default function RecentSearches({
     <section aria-labelledby="recent-searches-title">
       <h3
         id="recent-searches-title"
-        className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]"
+        className="type-eyebrow text-[var(--muted,#62685f)]"
       >
         {t("components.search.recentTitle")}
       </h3>
@@ -109,7 +110,7 @@ export default function RecentSearches({
           <li key={item}>
             <Link
               href={`/sok?q=${encodeURIComponent(item)}`}
-              className="inline-flex min-h-11 items-center rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-1.5 text-sm font-medium text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)]"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
             >
               {item}
             </Link>

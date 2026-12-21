@@ -8,6 +8,8 @@ import Card from "@/components/ui/Card";
 import { brandInset } from "@/components/ui/brandStyles";
 import { buttonClassName } from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import Field from "@/components/ui/Field";
+import Select from "@/components/ui/Select";
 import StatusBadge from "@/components/StatusBadge";
 import ErrorBanner from "@/components/ErrorBanner";
 import SubmitButton from "@/components/SubmitButton";
@@ -144,13 +146,13 @@ export default async function QuoteDetailPage({
 
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
       {queryParams.pricebook ? (
-        <p className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3 text-sm font-bold">
+        <p role="status" className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-5 py-4 text-sm font-bold">
           {t("priceBook.quote.applied")}
         </p>
       ) : null}
       {queryParams.sent && approvalPath ? (
         <section className={`${brandInset} border-[var(--ink,#101310)] p-4`}>
-          <h2 className="text-sm font-black">{t("quotes.detail.linkTitle")}</h2>
+          <h2 className="type-title-3">{t("quotes.detail.linkTitle")}</h2>
           <p className="mt-1 text-xs leading-5 text-[var(--muted,#62685f)]">
             {t("quotes.detail.linkHint")}
           </p>
@@ -174,7 +176,7 @@ export default async function QuoteDetailPage({
       <Card as="section" className="p-4 sm:p-5">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
               {t("quotes.detail.customer")}
             </dt>
             <dd className="font-bold">{quote.customer?.name ?? quote.customerName ?? t("quotes.list.noCustomer")}</dd>
@@ -187,26 +189,26 @@ export default async function QuoteDetailPage({
             ) : null}
           </div>
           <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
               {t("quotes.detail.contact")}
             </dt>
             <dd>{quote.contact?.name ?? t("quotes.detail.noContact")}</dd>
             {quote.contact?.email ? <dd className="text-xs">{quote.contact.email}</dd> : null}
           </div>
           <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
               {t("quotes.detail.validUntil")}
             </dt>
             <dd>{quote.validUntil ? formatDateLocalized(quote.validUntil, locale) : t("quotes.detail.noDate")}</dd>
           </div>
           <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
               {t("quotes.detail.department")}
             </dt>
             <dd>{quote.department.name}</dd>
           </div>
           <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
               {t("quotes.detail.currency")}
             </dt>
             <dd>
@@ -218,7 +220,7 @@ export default async function QuoteDetailPage({
           </div>
           {quote.workOrder ? (
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+              <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                 {t("quotes.detail.workOrder")}
               </dt>
               <dd>
@@ -230,7 +232,7 @@ export default async function QuoteDetailPage({
           ) : null}
           {quote.contract ? (
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+              <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                 {t("quotes.detail.contract")}
               </dt>
               <dd>{quote.contract.title}</dd>
@@ -238,7 +240,7 @@ export default async function QuoteDetailPage({
           ) : null}
           {quote.product ? (
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+              <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                 {t("quotes.detail.equipment")}
               </dt>
               <dd>
@@ -249,7 +251,7 @@ export default async function QuoteDetailPage({
           ) : null}
           {quote.convertedSalesOrder ? (
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+              <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                 {t("quotes.detail.salesOrder")}
               </dt>
               <dd>
@@ -261,7 +263,7 @@ export default async function QuoteDetailPage({
           ) : null}
           {quote.convertedWorkOrderId ? (
             <div>
-              <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+              <dt className="type-eyebrow text-[var(--muted,#62685f)]">
                 {t("quotes.detail.converted")}
               </dt>
               <dd>
@@ -275,7 +277,7 @@ export default async function QuoteDetailPage({
       </Card>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
+        <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
           {t("quotes.detail.lines")}
         </h2>
         <div
@@ -335,7 +337,7 @@ export default async function QuoteDetailPage({
         </dl>
         {quote.vatBreakdown.length > 0 ? (
           <div className="mt-4">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+            <h3 className="type-eyebrow text-[var(--muted,#62685f)]">
               {t("quotes.detail.vatBreakdown")}
             </h3>
             <table className="office-table mt-2 max-w-md">
@@ -395,7 +397,7 @@ export default async function QuoteDetailPage({
 
       {canManage ? (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
+          <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
             {t("quotes.detail.actions")}
           </h2>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -473,7 +475,7 @@ export default async function QuoteDetailPage({
           canUsePriceBooks &&
           selectablePriceBooks.length > 0 ? (
             <div className="mt-4 border-t border-[var(--line,#dedcd1)] pt-3">
-              <h3 className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+              <h3 className="type-eyebrow text-[var(--muted,#62685f)]">
                 {t("priceBook.quote.title")}
               </h3>
               <p className="mt-1 text-xs leading-5 text-[var(--muted,#62685f)]">
@@ -484,55 +486,34 @@ export default async function QuoteDetailPage({
                 className="mt-2 flex flex-wrap items-end gap-2"
               >
                 <input type="hidden" name="id" value={quote.id} />
-                <label className="min-w-48 flex-1">
-                  <span className="mb-1 block text-xs font-bold">
-                    {t("priceBook.quote.priceBook")}
-                  </span>
-                  <select
-                    name="priceBookId"
-                    required
-                    className="min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
-                  >
+                <Field label={t("priceBook.quote.priceBook")} className="min-w-48 flex-1" required>
+                  <Select name="priceBookId" required>
                     {selectablePriceBooks.map((book) => (
                       <option key={book.id} value={book.id}>
                         {book.name} ({book.currency})
                       </option>
                     ))}
-                  </select>
-                </label>
-                <label>
-                  <span className="mb-1 block text-xs font-bold">
-                    {t("priceBook.quote.tier")}
-                  </span>
-                  <select
-                    name="tier"
-                    defaultValue=""
-                    className="min-h-11 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
-                  >
+                  </Select>
+                </Field>
+                <Field label={t("priceBook.quote.tier")}>
+                  <Select name="tier" defaultValue="">
                     <option value="">{t("priceBook.quote.wholeBook")}</option>
                     {PRICE_BOOK_TIERS.map((tier) => (
                       <option key={tier} value={tier}>
                         {t(`priceBook.tiers.${tier}`)}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <label>
-                  <span className="mb-1 block text-xs font-bold">
-                    {t("quotes.detail.priceBookMode")}
-                  </span>
-                  <select
-                    name="mode"
-                    defaultValue="skip"
-                    className="min-h-11 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
-                  >
+                  </Select>
+                </Field>
+                <Field label={t("quotes.detail.priceBookMode")}>
+                  <Select name="mode" defaultValue="skip">
                     <option value="skip">{t("quotes.detail.priceBookModeSkip")}</option>
                     <option value="overwrite">{t("quotes.detail.priceBookModeOverwrite")}</option>
                     <option value="append">{t("quotes.detail.priceBookModeAppend")}</option>
-                  </select>
-                </label>
+                  </Select>
+                </Field>
                 <SubmitButton
-                  className={buttonClassName({ variant: "primary" })}
+                  className={buttonClassName({ variant: "secondary" })}
                   pendingLabel={t("priceBook.quote.applying")}
                 >
                   <Icon name="plus" className="h-4 w-4" />
@@ -545,7 +526,7 @@ export default async function QuoteDetailPage({
       ) : null}
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
+        <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
           {t("quotes.detail.history")}
         </h2>
         {quote.versions.length === 0 ? (
@@ -636,7 +617,7 @@ export default async function QuoteDetailPage({
         ) : null}
         {quote.invoices.length > 0 ? (
           <div className="mt-3 border-t border-[var(--line,#dedcd1)] pt-3">
-            <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">{t("quotes.detail.invoices")}</p>
+            <p className="type-eyebrow text-[var(--muted,#62685f)]">{t("quotes.detail.invoices")}</p>
             <ul className="mt-1 space-y-1 text-sm">
               {quote.invoices.map((invoice) => (
                 <li key={invoice.id}>

@@ -7,7 +7,7 @@ import type { CalendarEventData } from "@/lib/calendar-events";
 function CalendarLoading() {
   const t = useTranslations("common");
   return (
-    <div className="office-card p-10 text-center text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]">
+    <div className="type-eyebrow office-card p-10 text-center text-[var(--muted,#62685f)]">
       {t("calendar.common.loading")}
     </div>
   );

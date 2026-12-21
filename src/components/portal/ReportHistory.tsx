@@ -4,9 +4,18 @@ import { formatDateLocalized } from "@/lib/dates";
 import { getCurrentUser } from "@/lib/session";
 import { getPortalReportHistory } from "@/server/portal";
 import { reportDisplayName } from "@/lib/report-display";
-import { brandCard, brandInset } from "@/components/ui/brandStyles";
+import { brandInset } from "@/components/ui/brandStyles";
+import Card from "@/components/ui/Card";
+import EmptyState from "@/components/EmptyState";
+import { buttonClassName } from "@/components/ui/Button";
 import Icon from "@/components/icons";
 import AcknowledgeReportForm from "./AcknowledgeReportForm";
+import {
+  portalCardTitle,
+  portalLink,
+  portalPageTitle,
+  successNotice,
+} from "./portalStyles";
 
 type ReportView = {
   id: string;
@@ -70,43 +79,30 @@ export default async function ReportHistory({
   };
 
   return (
-    <section
-      id="rapporter"
-      className={`${brandCard} scroll-mt-24 p-4 sm:p-5`}
-    >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line,#dedcd1)] pb-3">
-        <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-[var(--ink,#101310)]">
-          <span
-            aria-hidden="true"
-            className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
-          />
-          <span>{t("p3.portalReports.title")}</span>
-        </h2>
-        <span className="text-xs text-[var(--muted,#62685f)]">
+    <Card as="section" id="rapporter" className="scroll-mt-24 p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <h2 className={portalPageTitle}>{t("p3.portalReports.title")}</h2>
+        <span className="type-meta text-muted">
           {t("p3.portalReports.count", { count: data.total })}
         </span>
       </div>
 
       <p
         id="kvittering-hjelp"
-        className="mb-4 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-xs leading-5 text-[var(--muted,#62685f)]"
+        className="type-meta mb-4 rounded-xl border border-line bg-paper px-3 py-2 text-muted"
       >
         {t("p3.portalReports.acknowledgeExplain")}
       </p>
 
       {data.items.length === 0 ? (
-        <p className="text-sm italic text-[var(--muted,#62685f)]">
-          {t("p3.portalReports.empty")}
-        </p>
+        <EmptyState variant="plain" title={t("p3.portalReports.empty")} />
       ) : (
-        <ul className="divide-y divide-[var(--line,#dedcd1)]">
+        <ul className="divide-y divide-line">
           {data.items.map((workOrder) => (
             <li key={workOrder.id} className="space-y-4 py-4">
               <div>
-                <p className="font-bold text-[var(--ink,#101310)]">
-                  {workOrder.title}
-                </p>
-                <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+                <p className="type-ui text-ink">{workOrder.title}</p>
+                <p className="type-meta text-muted">
                   {t("p3.portalReports.workOrderPerformed", {
                     date: formatDateLocalized(
                       workOrder.scheduledFor,
@@ -124,7 +120,7 @@ export default async function ReportHistory({
               </div>
 
               {workOrder.reports.length === 0 ? (
-                <p className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-xs font-bold text-[var(--muted,#62685f)]">
+                <p className="type-meta rounded-xl border border-line bg-paper px-3 py-2 text-muted">
                   {t("p3.portalReports.noReport")}
                 </p>
               ) : (
@@ -136,10 +132,10 @@ export default async function ReportHistory({
                     >
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                         <div>
-                          <p className="font-bold text-[var(--ink,#101310)]">
+                          <p className={portalCardTitle}>
                             {reportDisplayName(report, workOrder.title)}
                           </p>
-                          <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+                          <p className="type-meta text-muted">
                             {t("p3.portalReports.performed", {
                               date: formatDateLocalized(
                                 report.completedAt || workOrder.scheduledFor,
@@ -163,23 +159,23 @@ export default async function ReportHistory({
                               : ""}
                           </p>
                         </div>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Link
                             href={`/rapporter/${workOrder.id}?rapport=${encodeURIComponent(report.id)}&returnTo=${encodeURIComponent("/kundeportal/rapporter")}`}
-                            className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-4 py-2 text-sm font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+                            className={buttonClassName({ variant: "secondary", size: "sm" })}
                           >
                             {t("p3.portalReports.view")}
                           </Link>
                           <Link
                             href={`/api/rapporter/${workOrder.id}/pdf?rapport=${encodeURIComponent(report.id)}`}
-                            className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--ink,#101310)] bg-transparent px-4 py-2 text-sm font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+                            className={`type-meta inline-flex min-h-11 items-center ${portalLink}`}
                           >
                             {t("p3.portalReports.download")}
                           </Link>
                           {report.revision > 0 && (
                             <Link
                               href={`/rapporter/${workOrder.id}/revisjoner?rapport=${report.id}`}
-                              className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--ink,#101310)] bg-transparent px-4 py-2 text-sm font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+                              className={`type-meta inline-flex min-h-11 items-center ${portalLink}`}
                             >
                               {t("p3.portalReports.history")}
                             </Link>
@@ -188,7 +184,7 @@ export default async function ReportHistory({
                       </div>
 
                       {report.customerAcknowledgedAt ? (
-                        <div className="rounded-xl border border-[#b9cdb4] bg-[var(--success-surface,#eef7d6)] px-3 py-2 text-xs text-[var(--success-text,#283509)]">
+                        <div className={successNotice}>
                           <p className="font-bold">
                             {t("p3.portalReports.acknowledged", {
                               date: formatDateLocalized(report.customerAcknowledgedAt, locale),
@@ -198,7 +194,7 @@ export default async function ReportHistory({
                               : ""}
                           </p>
                           {report.customerAcknowledgedComment && (
-                            <p className="mt-1 whitespace-pre-wrap">
+                            <p className="mt-1 whitespace-pre-wrap font-normal">
                               {report.customerAcknowledgedComment}
                             </p>
                           )}
@@ -219,17 +215,17 @@ export default async function ReportHistory({
       )}
 
       {data.totalPages > 1 && (
-        <div className="flex flex-wrap items-center justify-center gap-3 border-t border-[var(--line,#dedcd1)] pt-3 text-xs font-bold">
+        <div className="flex flex-wrap items-center justify-center gap-3 border-t border-line pt-3">
           {data.page > 1 && (
             <Link
               href={pageLink(data.page - 1)}
-              className="inline-flex min-h-11 items-center gap-1.5 text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
             >
               <Icon name="arrowRight" className="h-3.5 w-3.5 rotate-180" />
               {t("p3.portalReports.previous")}
             </Link>
           )}
-          <span className="text-[var(--muted,#62685f)]">
+          <span className="type-meta text-muted">
             {t("p3.portalReports.pageOf", {
               page: data.page,
               pages: data.totalPages,
@@ -238,7 +234,7 @@ export default async function ReportHistory({
           {data.page < data.totalPages && (
             <Link
               href={pageLink(data.page + 1)}
-              className="inline-flex min-h-11 items-center gap-1.5 text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
             >
               {t("p3.portalReports.next")}
               <Icon name="arrowRight" className="h-3.5 w-3.5" />
@@ -246,6 +242,6 @@ export default async function ReportHistory({
           )}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

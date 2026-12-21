@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Field from "@/components/ui/Field";
+import Select from "@/components/ui/Select";
 
 export type CustomerContactOption = {
   id: string;
@@ -23,11 +25,6 @@ type Labels = {
   loadingContacts: string;
   noContacts: string;
 };
-
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]";
-const INPUT =
-  "min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm";
 
 /**
  * Kunde- og kontaktvelger med hard kundescoping.
@@ -111,14 +108,12 @@ export default function CustomerContactSelect({
 
   return (
     <>
-      <label>
-        <span className={LABEL}>{labels.customer}</span>
-        <select
+      <Field label={labels.customer} required>
+        <Select
           name="customerId"
           value={customerId}
           onChange={(event) => changeCustomer(event.target.value)}
           required
-          className={INPUT}
         >
           <option value="">{labels.chooseCustomer}</option>
           {customers.map((customer) => (
@@ -127,29 +122,32 @@ export default function CustomerContactSelect({
               {customer.customerNumber ? ` · ${customer.customerNumber}` : ""}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </Field>
 
       {customerId ? (
-        <label>
-          <span className={LABEL}>{labels.contact}</span>
-          {loading ? (
-            <select disabled className={INPUT} aria-busy="true">
+        loading ? (
+          <Field label={labels.contact}>
+            <Select disabled aria-busy="true">
               <option>{labels.loadingContacts}</option>
-            </select>
-          ) : contacts.length === 0 ? (
-            <>
-              <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
-                {labels.noContacts}
-              </p>
-              <input type="hidden" name="contactId" value="" />
-            </>
-          ) : (
-            <select
+            </Select>
+          </Field>
+        ) : contacts.length === 0 ? (
+          <div>
+            <span className="type-eyebrow block text-[var(--ink,#101310)]">
+              {labels.contact}
+            </span>
+            <p className="type-meta mt-1.5 text-[var(--muted,#62685f)]">
+              {labels.noContacts}
+            </p>
+            <input type="hidden" name="contactId" value="" />
+          </div>
+        ) : (
+          <Field label={labels.contact}>
+            <Select
               name="contactId"
               value={contactId}
               onChange={(event) => setContactId(event.target.value)}
-              className={INPUT}
             >
               <option value="">{labels.noContact}</option>
               {contacts.map((contact) => (
@@ -158,9 +156,9 @@ export default function CustomerContactSelect({
                   {contact.role ? ` · ${contact.role}` : ""}
                 </option>
               ))}
-            </select>
-          )}
-        </label>
+            </Select>
+          </Field>
+        )
       ) : null}
     </>
   );

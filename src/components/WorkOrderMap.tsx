@@ -128,6 +128,14 @@ export default function WorkOrderMap({
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const cssVar = (name: string, fallback: string) => {
+      const value = getComputedStyle(document.documentElement)
+        .getPropertyValue(name)
+        .trim();
+      return value || fallback;
+    };
+    const ink = cssVar("--ink", "#101310");
+    const signal = cssVar("--signal", "#d8ff3e");
     let cancelled = false;
     let map: import("leaflet").Map | null = null;
     let currentMapZoomHandler: (() => void) | null = null;
@@ -255,7 +263,7 @@ export default function WorkOrderMap({
         L.polyline(
           routePath.map((point) => [point.lat, point.lng] as [number, number]),
           {
-            color: "#101310",
+            color: ink,
             weight: 3,
             opacity: 0.55,
             dashArray: "6 6",
@@ -365,9 +373,9 @@ export default function WorkOrderMap({
         for (const technician of technicians) {
           const marker = L.circleMarker([technician.lat, technician.lng], {
             radius: 8,
-            color: "#101310",
+            color: ink,
             weight: 2,
-            fillColor: "#d8ff3e",
+            fillColor: signal,
             fillOpacity: 1,
           });
 
@@ -484,7 +492,7 @@ export default function WorkOrderMap({
         tabIndex={0}
         className={
           mapClassName ??
-          "z-0 h-[420px] w-full overflow-hidden rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] sm:h-[520px]"
+          "z-0 h-[420px] w-full overflow-hidden rounded-card border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] sm:h-[520px]"
         }
       />
       {points.length === 0 && technicians.length === 0 && (
@@ -587,6 +595,14 @@ export default function WorkOrderMap({
           .work-order-map-cluster-icon:focus-visible .work-order-map-cluster {
             transform: none;
           }
+        }
+        .leaflet-popup-content-wrapper {
+          border-radius: 16px;
+          background: var(--surface, #fffdf8);
+          color: var(--ink, #101310);
+        }
+        .leaflet-popup-content {
+          margin: 12px 14px;
         }
         .work-order-map-popup {
           color: var(--ink, #101310);

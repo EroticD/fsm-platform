@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
+import { buttonClassName } from "@/components/ui/Button";
 import {
   CONFIRM_DIALOG_DEFAULTS,
   resolveConfirmDialogConfig,
@@ -228,7 +229,7 @@ export default function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="min-h-11 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-4 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)] disabled:opacity-50"
+            className={buttonClassName({ variant: "secondary" })}
           >
             {resolved.cancelLabel}
           </button>
@@ -237,11 +238,9 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             disabled={busy}
             aria-busy={busy || undefined}
-            className={`min-h-11 rounded-[10px] border border-[var(--ink,#101310)] px-4 py-2 text-xs font-bold text-[var(--ink,#101310)] shadow-[2px_2px_0_var(--ink,#101310)] transition hover:shadow-[1px_1px_0_var(--ink,#101310)] disabled:opacity-50 ${
-              resolved.danger
-                ? "bg-[var(--risk,#f04427)]"
-                : "bg-[var(--signal,#d8ff3e)]"
-            }`}
+            className={buttonClassName({
+              variant: resolved.danger ? "danger" : "primary",
+            })}
           >
             {busy ? t("components.confirm.busy") : resolved.confirmLabel}
           </button>

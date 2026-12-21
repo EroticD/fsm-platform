@@ -3,12 +3,11 @@
 import { useActionState, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
+import Button from "@/components/ui/Button";
+import { controlClassName } from "@/components/ui/controlStyles";
 import type { ApiKeyActionState } from "@/app/innstillinger/api-actions";
 
 const INITIAL_STATE: ApiKeyActionState = { status: "idle" };
-
-const ROTATE_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)] disabled:cursor-wait";
 
 const ERROR_KEYS: Record<string, string> = {
   forbidden: "settings.apiKeys.errors.forbidden",
@@ -75,26 +74,22 @@ export default function RotateApiKeyForm({
             value={token}
             aria-label={t("settings.apiKeys.copy")}
             onFocus={(event) => event.currentTarget.select()}
-            className="min-h-11 w-full min-w-0 rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 font-mono text-xs text-[var(--ink,#101310)]"
+            className={controlClassName("min-w-0 flex-1 font-mono text-xs")}
           />
           <div className="flex shrink-0 gap-2">
-            <button
-              type="button"
-              onClick={copyToken}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
-            >
+            <Button type="button" variant="secondary" onClick={copyToken}>
               <Icon name="clipboard" className="h-4 w-4 shrink-0" />
               {copied
                 ? t("settings.apiKeys.copied")
                 : t("settings.apiKeys.copy")}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => setDismissed(true)}
-              className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)]"
             >
               {t("settings.apiKeys.done")}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -113,12 +108,12 @@ export default function RotateApiKeyForm({
       )}
       <form action={formAction}>
         <input type="hidden" name="id" value={id} />
-        <button type="submit" disabled={pending} className={ROTATE_BUTTON}>
+        <Button type="submit" variant="secondary" pending={pending}>
           <Icon name="sync" className="mr-1 h-4 w-4 shrink-0" />
           {pending
             ? t("settings.apiKeys.rotating")
             : t("settings.apiKeys.rotate")}
-        </button>
+        </Button>
       </form>
     </div>
   );

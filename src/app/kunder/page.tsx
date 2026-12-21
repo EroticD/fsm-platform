@@ -26,7 +26,7 @@ import AddressLookup from "@/components/customer/AddressLookup";
 import CompanyLookup from "@/components/customer/CompanyLookup";
 import RegistryStatusBadge from "@/components/customer/RegistryStatusBadge";
 import CustomerToast from "@/components/customer/CustomerToast";
-import { CUSTOMER_CONTROL, LEGACY_SURFACE } from "@/components/customer/customerStyles";
+import { LEGACY_SURFACE } from "@/components/customer/customerStyles";
 import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import FormValuePersistence from "@/components/FormValuePersistence";
@@ -34,6 +34,7 @@ import ValidatedForm from "@/components/forms/ValidatedForm";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import Card from "@/components/ui/Card";
+import { Field, Input } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import { brandInset } from "@/components/ui/brandStyles";
 import Icon from "@/components/icons";
@@ -344,7 +345,7 @@ export default async function KunderPage({
                   name="search"
                   className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted,#62685f)]"
                 />
-                <input
+                <Input
                   type="search"
                   id="customers-search"
                   name="q"
@@ -352,7 +353,7 @@ export default async function KunderPage({
                   defaultValue={search}
                   aria-label={t("customers.list.searchPlaceholder")}
                   placeholder={t("customers.list.searchPlaceholder")}
-                  className={`${CUSTOMER_CONTROL} pl-9 text-sm`}
+                  className="pl-9"
                 />
               </div>
               <button
@@ -442,37 +443,31 @@ export default async function KunderPage({
                   restore={Boolean(error)}
                 />
                 <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
-                  <div>
-                    <label
-                      htmlFor="customer-name"
-                      className="type-eyebrow mb-1 block text-[var(--muted,#62685f)]"
-                    >
-                      {t("customers.list.companyName")}
-                    </label>
-                    <input
+                  <Field
+                    id="customer-name"
+                    label={t("customers.list.companyName")}
+                    required
+                  >
+                    <Input
                       id="customer-name"
                       type="text"
                       name="name"
                       placeholder={t("customers.list.namePlaceholder")}
                       required
-                      aria-required="true"
-                      className={CUSTOMER_CONTROL}
                     />
-                  </div>
+                  </Field>
                   <div>
-                    <label
-                      htmlFor="customer-org-number"
-                      className="type-eyebrow mb-1 block text-[var(--muted,#62685f)]"
-                    >
-                      {t("customers.list.orgNumber")}
-                    </label>
-                    <input
+                    <Field
                       id="customer-org-number"
-                      type="text"
-                      name="orgNumber"
-                      placeholder={t("customers.list.orgNumberPlaceholder")}
-                      className={CUSTOMER_CONTROL}
-                    />
+                      label={t("customers.list.orgNumber")}
+                    >
+                      <Input
+                        id="customer-org-number"
+                        type="text"
+                        name="orgNumber"
+                        placeholder={t("customers.list.orgNumberPlaceholder")}
+                      />
+                    </Field>
                     {/* Oppslaget fyller feltene under, ikke skjemaet selv. */}
                     <div className="mt-1.5">
                       <CompanyLookup />
@@ -490,69 +485,53 @@ export default async function KunderPage({
                     CompanyLookup skriver til. */}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="sm:col-span-2">
-                    <label
-                      htmlFor="customer-address"
-                      className="type-eyebrow mb-1 block text-[var(--muted,#62685f)]"
-                    >
-                      {t("customers.edit.address")}
-                    </label>
-                    <input
+                    <Field
                       id="customer-address"
-                      type="text"
-                      name="address"
-                      autoComplete="street-address"
-                      className={CUSTOMER_CONTROL}
-                    />
+                      label={t("customers.edit.address")}
+                    >
+                      <Input
+                        id="customer-address"
+                        type="text"
+                        name="address"
+                        autoComplete="street-address"
+                      />
+                    </Field>
                     {/* Adressesøket fyller adresse, postnummer og poststed. */}
                     <div className="mt-1.5">
                       <AddressLookup />
                     </div>
                   </div>
-                  <div>
-                    <label
-                      htmlFor="customer-postal-code"
-                      className="type-eyebrow mb-1 block text-[var(--muted,#62685f)]"
-                    >
-                      {t("customers.edit.postalCode")}
-                    </label>
-                    <input
+                  <Field
+                    id="customer-postal-code"
+                    label={t("customers.edit.postalCode")}
+                  >
+                    <Input
                       id="customer-postal-code"
                       type="text"
                       name="postalCode"
                       autoComplete="postal-code"
-                      className={CUSTOMER_CONTROL}
                     />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="customer-city"
-                      className="type-eyebrow mb-1 block text-[var(--muted,#62685f)]"
-                    >
-                      {t("customers.edit.city")}
-                    </label>
-                    <input
+                  </Field>
+                  <Field id="customer-city" label={t("customers.edit.city")}>
+                    <Input
                       id="customer-city"
                       type="text"
                       name="city"
                       autoComplete="address-level2"
-                      className={CUSTOMER_CONTROL}
                     />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="customer-phone"
-                      className="type-eyebrow mb-1 block text-[var(--muted,#62685f)]"
-                    >
-                      {t("customers.edit.phone")}
-                    </label>
-                    <input
+                  </Field>
+                  <Field
+                    id="customer-phone"
+                    label={t("customers.edit.phone")}
+                    className="sm:col-span-2"
+                  >
+                    <Input
                       id="customer-phone"
                       type="tel"
                       name="phone"
                       autoComplete="tel"
-                      className={CUSTOMER_CONTROL}
                     />
-                  </div>
+                  </Field>
                 </div>
               </ValidatedForm>
             </details>

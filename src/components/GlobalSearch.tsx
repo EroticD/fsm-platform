@@ -19,6 +19,7 @@ import {
 import { highlightSearchText } from "@/lib/search-highlight";
 import { formatSearchSubtitle } from "@/components/search/search-subtitle";
 import Icon, { type IconName } from "@/components/icons";
+import { buttonClassName } from "@/components/ui/Button";
 
 type SearchItem = {
   id: string;
@@ -169,7 +170,7 @@ function SearchPageShortcut() {
       ref={buttonRef}
       type="button"
       onClick={focusPageSearch}
-      className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-left text-sm font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] sm:hidden"
+        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-left text-sm font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)] sm:hidden"
     >
       <span className="flex min-w-0 items-center gap-2">
         <Icon name="search" className="h-4 w-4 shrink-0" />
@@ -509,7 +510,7 @@ function GlobalSearchInner({ placeholder }: { placeholder?: string }) {
 
   return (
     <div ref={rootRef} className="relative min-w-0 [--focus-ring:var(--ink,#101310)]">
-      <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 transition-colors focus-within:border-[var(--ink,#101310)] focus-within:ring-2 focus-within:ring-[var(--signal,#d8ff3e)]">
+      <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 transition-colors focus-within:border-[var(--ink,#101310)] focus-within:ring-2 focus-within:ring-[var(--ink,#101310)]">
         <Icon name="search" className="h-4 w-4 shrink-0 text-[var(--muted,#62685f)]" />
         <input
           ref={inputRef}
@@ -609,13 +610,13 @@ function GlobalSearchInner({ placeholder }: { placeholder?: string }) {
                 <p className="text-sm font-bold text-[var(--risk-text,#b42318)]">
                   {t("components.search.errorTitle")}
                 </p>
-                <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+                <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
                   {t("components.search.errorHint")}
                 </p>
                 <button
                   type="button"
                   onClick={retry}
-                  className="mt-3 inline-flex min-h-9 items-center rounded-lg border border-[var(--ink,#101310)] bg-transparent px-3 py-1.5 text-xs font-bold text-[var(--ink,#101310)] transition-colors hover:bg-[var(--paper,#f2efe6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)]"
+                  className={buttonClassName({ variant: "secondary", size: "sm" })}
                 >
                   {t("components.search.retrySearch")}
                 </button>
@@ -627,7 +628,7 @@ function GlobalSearchInner({ placeholder }: { placeholder?: string }) {
                 <p className="text-sm font-bold text-[var(--ink,#101310)]">
                   {t("components.search.noResults", { query: trimmed })}
                 </p>
-                <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+                <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
                   {t("components.search.noResultsHint")}
                 </p>
               </div>
@@ -646,7 +647,7 @@ function GlobalSearchInner({ placeholder }: { placeholder?: string }) {
                       <div
                         id={headingId}
                         role="presentation"
-                        className="flex items-center gap-2 px-4 pb-1 pt-3 text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]"
+                        className="type-eyebrow flex items-center gap-2 px-4 pb-1 pt-3 text-[var(--muted,#62685f)]"
                       >
                         <span className="flex min-w-0 items-center gap-1.5">
                           <Icon
@@ -738,7 +739,7 @@ function GlobalSearchInner({ placeholder }: { placeholder?: string }) {
                 <div
                   id={recentHeadingId}
                   role="presentation"
-                  className="px-4 pb-1 pt-3 text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]"
+                  className="type-eyebrow px-4 pb-1 pt-3 text-[var(--muted,#62685f)]"
                 >
                   {t("components.search.recentTitle")}
                 </div>

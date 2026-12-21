@@ -1,21 +1,17 @@
 import Link from "next/link";
 import Icon from "@/components/icons";
-import { getLocale, getTranslations } from "next-intl/server";
 import ConfirmSubmitForm from "@/components/ConfirmSubmitForm";
+import EmptyState from "@/components/EmptyState";
+import StatusBadge from "@/components/StatusBadge";
+import { Field, Input, Select } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
+import { getLocale, getTranslations } from "next-intl/server";
 import { CONTRACT_INTERVAL_MONTHS } from "@/lib/contracts";
 import { formatDateLocalized, toDateOnly } from "@/lib/dates";
 import type { CustomerDetailData } from "@/server/customers";
 import CustomerTabPanel from "./CustomerTabPanel";
 import ContractDateFields from "./ContractDateFields";
-import {
-  CUSTOMER_CONTROL,
-  CUSTOMER_INK_BUTTON,
-  CUSTOMER_INSET,
-  CUSTOMER_LABEL,
-  CUSTOMER_MUTED,
-  CUSTOMER_RISK_BUTTON,
-  CUSTOMER_SIGNAL_BUTTON,
-} from "./customerStyles";
+import { CUSTOMER_INSET, CUSTOMER_LINK, CUSTOMER_MUTED } from "./customerStyles";
 
 type CustomerContract = CustomerDetailData["customer"]["contracts"][number];
 type Department = CustomerDetailData["departments"][number];
@@ -47,14 +43,12 @@ type ContractsTabProps = {
   deleteContractLine: (formData: FormData) => Promise<void>;
 };
 
-const STATUS_TONE: Record<string, string> = {
-  DRAFT:
-    "border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[#3d372b]",
-  ACTIVE:
-    "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]",
-  PAUSED: "border-[#e4c98f] bg-[var(--warning-surface,#fdf5e4)] text-[#6b4808]",
-  EXPIRED: "border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]",
-  TERMINATED: "border-[#c9c0ac] bg-[#efeee8] text-[#4a473e]",
+const CONTRACT_STATUS_BADGE: Record<string, string> = {
+  DRAFT: "DRAFT",
+  ACTIVE: "IN_PROGRESS",
+  PAUSED: "WAITING",
+  EXPIRED: "OVERDUE",
+  TERMINATED: "CREDITED",
 };
 
 function productLabel(product: CustomerContract["lines"][number]["product"]) {
@@ -120,41 +114,41 @@ export default async function CustomerContractsTab({
           className={`${CUSTOMER_INSET} space-y-3 p-3 sm:p-4`}
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label htmlFor="contract-title" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.titleLabel")} *
-              </label>
-              <input
+            <Field
+              id="contract-title"
+              label={t("customers.contracts.titleLabel")}
+              required
+              className="sm:col-span-2"
+            >
+              <Input
                 id="contract-title"
                 type="text"
                 name="title"
                 required
                 placeholder={t("customers.contracts.titlePlaceholder")}
-                className={CUSTOMER_CONTROL}
               />
-            </div>
-            <div>
-              <label htmlFor="contract-number" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.contractNumber")}
-              </label>
-              <input
+            </Field>
+            <Field
+              id="contract-number"
+              label={t("customers.contracts.contractNumber")}
+            >
+              <Input
                 id="contract-number"
                 type="text"
                 name="contractNumber"
-                className={CUSTOMER_CONTROL}
               />
-            </div>
-            <div>
-              <label htmlFor="contract-department" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.department")} *
-              </label>
+            </Field>
+            <Field
+              id="contract-department"
+              label={t("customers.contracts.department")}
+              required
+            >
               {isAdmin ? (
-                <select
+                <Select
                   id="contract-department"
                   name="departmentId"
                   required
                   defaultValue={defaultDepartmentId ?? ""}
-                  className={CUSTOMER_CONTROL}
                 >
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
@@ -164,13 +158,13 @@ export default async function CustomerContractsTab({
                         : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
               ) : (
-                <div className="w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-2 text-sm font-bold text-[var(--ink,#101310)]">
+                <div className="w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-2.5 type-ui text-[var(--ink,#101310)]">
                   {userDepartmentName || t("customers.contracts.noDepartment")}
                 </div>
               )}
-            </div>
+            </Field>
             <ContractDateFields
               startId="contract-start-date"
               endId="contract-end-date"
@@ -188,15 +182,14 @@ export default async function CustomerContractsTab({
               startRequired
               intervalRequired
             />
-            <div>
-              <label htmlFor="contract-status" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.statusLabel")}
-              </label>
-              <select
+            <Field
+              id="contract-status"
+              label={t("customers.contracts.statusLabel")}
+            >
+              <Select
                 id="contract-status"
                 name="status"
                 defaultValue="ACTIVE"
-                className={CUSTOMER_CONTROL}
               >
                 <option value="DRAFT">
                   {t("customers.contracts.status.draft")}
@@ -204,17 +197,16 @@ export default async function CustomerContractsTab({
                 <option value="ACTIVE">
                   {t("customers.contracts.status.active")}
                 </option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="contract-renewal" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.renewalMode")}
-              </label>
-              <select
+              </Select>
+            </Field>
+            <Field
+              id="contract-renewal"
+              label={t("customers.contracts.renewalMode")}
+            >
+              <Select
                 id="contract-renewal"
                 name="renewalMode"
                 defaultValue="MANUAL"
-                className={CUSTOMER_CONTROL}
               >
                 <option value="MANUAL">
                   {t("customers.contracts.renewal.manual")}
@@ -222,45 +214,42 @@ export default async function CustomerContractsTab({
                 <option value="AUTO">
                   {t("customers.contracts.renewal.auto")}
                 </option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="contract-notice" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.noticeDays")}
-              </label>
-              <input
+              </Select>
+            </Field>
+            <Field
+              id="contract-notice"
+              label={t("customers.contracts.noticeDays")}
+            >
+              <Input
                 id="contract-notice"
                 type="number"
                 name="noticeDays"
                 min={0}
                 max={3650}
                 defaultValue={30}
-                className={CUSTOMER_CONTROL}
               />
-            </div>
-            <div>
-              <label htmlFor="contract-indexation" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.indexationPercent")}
-              </label>
-              <input
+            </Field>
+            <Field
+              id="contract-indexation"
+              label={t("customers.contracts.indexationPercent")}
+            >
+              <Input
                 id="contract-indexation"
                 type="number"
                 name="indexationPercent"
                 step="0.01"
                 min={-100}
                 max={100}
-                className={CUSTOMER_CONTROL}
               />
-            </div>
-            <div>
-              <label htmlFor="contract-contact" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.contact")}
-              </label>
-              <select
+            </Field>
+            <Field
+              id="contract-contact"
+              label={t("customers.contracts.contact")}
+            >
+              <Select
                 id="contract-contact"
                 name="contactId"
                 defaultValue=""
-                className={CUSTOMER_CONTROL}
               >
                 <option value="">{t("customers.contracts.firstContact")}</option>
                 {customer.contacts.map((contact) => (
@@ -269,17 +258,16 @@ export default async function CustomerContractsTab({
                     {contact.role ? ` (${contact.role})` : ""}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="contract-template" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.template")}
-              </label>
-              <select
+              </Select>
+            </Field>
+            <Field
+              id="contract-template"
+              label={t("customers.contracts.template")}
+            >
+              <Select
                 id="contract-template"
                 name="templateId"
                 defaultValue=""
-                className={CUSTOMER_CONTROL}
               >
                 <option value="">{t("customers.contracts.noTemplate")}</option>
                 {templates.map((template) => (
@@ -287,17 +275,16 @@ export default async function CustomerContractsTab({
                     {template.title}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="contract-sla" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.slaPolicy")}
-              </label>
-              <select
+              </Select>
+            </Field>
+            <Field
+              id="contract-sla"
+              label={t("customers.contracts.slaPolicy")}
+            >
+              <Select
                 id="contract-sla"
                 name="slaPolicyId"
                 defaultValue=""
-                className={CUSTOMER_CONTROL}
               >
                 <option value="">{t("customers.contracts.noSlaPolicy")}</option>
                 {slaPolicies.map((policy) => (
@@ -305,17 +292,16 @@ export default async function CustomerContractsTab({
                     {policy.name}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="contract-price-list" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.priceList")}
-              </label>
-              <select
+              </Select>
+            </Field>
+            <Field
+              id="contract-price-list"
+              label={t("customers.contracts.priceList")}
+            >
+              <Select
                 id="contract-price-list"
                 name="priceListId"
                 defaultValue=""
-                className={CUSTOMER_CONTROL}
               >
                 <option value="">{t("customers.contracts.noPriceList")}</option>
                 {priceLists.map((list) => (
@@ -323,17 +309,16 @@ export default async function CustomerContractsTab({
                     {list.name}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="contract-line-product" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.lineEquipment")}
-              </label>
-              <select
+              </Select>
+            </Field>
+            <Field
+              id="contract-line-product"
+              label={t("customers.contracts.lineEquipment")}
+            >
+              <Select
                 id="contract-line-product"
                 name="lineProductId"
                 defaultValue=""
-                className={CUSTOMER_CONTROL}
               >
                 <option value="">
                   {t("customers.contracts.lineAllEquipment")}
@@ -344,39 +329,39 @@ export default async function CustomerContractsTab({
                     {product.serialNumber ? ` · ${product.serialNumber}` : ""}
                   </option>
                 ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="contract-line-scope" className={CUSTOMER_LABEL}>
-                {t("customers.contracts.lineScope")}
-              </label>
-              <input
+              </Select>
+            </Field>
+            <Field
+              id="contract-line-scope"
+              label={t("customers.contracts.lineScope")}
+            >
+              <Input
                 id="contract-line-scope"
                 type="text"
                 name="lineScope"
-                className={CUSTOMER_CONTROL}
               />
-            </div>
+            </Field>
           </div>
-          <p className={`text-xs leading-5 ${CUSTOMER_MUTED}`}>
+          <p className={`type-meta ${CUSTOMER_MUTED}`}>
             {t("customers.contracts.hint")}
           </p>
-          <button type="submit" className={`${CUSTOMER_SIGNAL_BUTTON} w-full`}>
+          <button
+            type="submit"
+            className={`${buttonClassName({ variant: "secondary" })} w-full`}
+          >
             {t("customers.contracts.create")}
           </button>
         </form>
       )}
 
       {office && !isAdmin && !ownDepartmentId && (
-        <p className="rounded-xl border border-[#e4c98f] bg-[var(--warning-surface,#fdf5e4)] p-3 text-xs font-bold text-[#6b4808]">
+        <p className="type-ui rounded-xl border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_22%,transparent)] bg-[var(--warning-surface,#fdf5e4)] p-3 text-[var(--warning-text,#7a4f0c)]">
           {t("customers.contracts.missingDepartment")}
         </p>
       )}
 
       {customer._count.contracts === 0 ? (
-        <p className={`text-xs italic ${CUSTOMER_MUTED}`}>
-          {t("customers.contracts.empty")}
-        </p>
+        <EmptyState variant="plain" title={t("customers.contracts.empty")} />
       ) : (
         <div className="space-y-3">
           {customer.contracts.map((contract) => {
@@ -392,11 +377,11 @@ export default async function CustomerContractsTab({
               >
                 <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[var(--ink,#101310)]">
+                    <p className="type-ui text-[var(--ink,#101310)]">
                       {contract.title}
                     </p>
                     <p
-                      className={`mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs ${CUSTOMER_MUTED}`}
+                      className={`type-meta mt-0.5 flex flex-wrap items-center gap-x-1.5 ${CUSTOMER_MUTED}`}
                     >
                       {contract.contractNumber ? (
                         <>
@@ -451,15 +436,15 @@ export default async function CustomerContractsTab({
                         })}
                       </span>
                     </p>
-                    <p className={`text-xs ${CUSTOMER_MUTED}`}>
+                    <p className={`type-meta ${CUSTOMER_MUTED}`}>
                       {t("customers.contracts.checklist")}{" "}
-                      <span className="font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4">
+                      <span className={CUSTOMER_LINK}>
                         {contract.template?.title ||
                           t("customers.contracts.none")}
                       </span>
                     </p>
                     <p
-                      className={`flex flex-wrap items-center gap-x-1.5 text-xs ${CUSTOMER_MUTED}`}
+                      className={`type-meta flex flex-wrap items-center gap-x-1.5 ${CUSTOMER_MUTED}`}
                     >
                       <Icon name="flag" className="h-3.5 w-3.5 shrink-0" />
                       {t("customers.contracts.departmentValue")}{" "}
@@ -467,7 +452,7 @@ export default async function CustomerContractsTab({
                         {contract.department.name}
                       </span>
                     </p>
-                    <p className={`text-xs ${CUSTOMER_MUTED}`}>
+                    <p className={`type-meta ${CUSTOMER_MUTED}`}>
                       {t("customers.contracts.renewalValue", {
                         mode:
                           contract.renewalMode === "AUTO"
@@ -481,7 +466,7 @@ export default async function CustomerContractsTab({
                           })}`
                         : ""}
                     </p>
-                    <p className={`text-xs ${CUSTOMER_MUTED}`}>
+                    <p className={`type-meta ${CUSTOMER_MUTED}`}>
                       {t("customers.contracts.slaValue", {
                         name:
                           contract.slaPolicy?.name ??
@@ -495,7 +480,7 @@ export default async function CustomerContractsTab({
                       })}
                     </p>
                     {contract.priceList ? (
-                      <p className={`text-xs ${CUSTOMER_MUTED}`}>
+                      <p className={`type-meta ${CUSTOMER_MUTED}`}>
                         {t("customers.contracts.priceListValue", {
                           name: contract.priceList.name,
                           count: contract.priceList.items.length,
@@ -503,23 +488,22 @@ export default async function CustomerContractsTab({
                       </p>
                     ) : null}
                   </div>
-                  <span
-                    className={`self-start rounded-full border px-2 py-0.5 text-xs font-bold uppercase tracking-wide ${
-                      STATUS_TONE[status] ?? STATUS_TONE.PAUSED
-                    }`}
-                  >
-                    {statusLabel(status)}
+                  <span className="self-start">
+                    <StatusBadge
+                      status={CONTRACT_STATUS_BADGE[status] ?? "WAITING"}
+                      label={statusLabel(status)}
+                    />
                   </span>
                 </div>
 
                 <div className="space-y-1">
-                  <p className="text-xs font-black uppercase tracking-wide text-[var(--muted,#62685f)]">
+                  <p className={`type-eyebrow ${CUSTOMER_MUTED}`}>
                     {t("customers.contracts.linesTitle", {
                       count: contract.lines.length,
                     })}
                   </p>
                   {contract.lines.length === 0 ? (
-                    <p className={`text-xs italic ${CUSTOMER_MUTED}`}>
+                    <p className={`type-meta italic ${CUSTOMER_MUTED}`}>
                       {t("customers.contracts.linesEmpty")}
                     </p>
                   ) : (
@@ -527,7 +511,7 @@ export default async function CustomerContractsTab({
                       {contract.lines.map((line) => (
                         <li
                           key={line.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 py-1.5 text-xs"
+                          className="type-meta flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 py-1.5"
                         >
                           <span className="font-bold">
                             {productLabel(line.product) ||
@@ -559,7 +543,10 @@ export default async function CustomerContractsTab({
                                 />
                                 <button
                                   type="submit"
-                                  className="min-h-11 px-2 font-bold text-[var(--risk-text,#b42318)]"
+                                  className={buttonClassName({
+                                    variant: "danger-outline",
+                                    size: "sm",
+                                  })}
                                 >
                                   {t("delete")}
                                 </button>
@@ -575,7 +562,7 @@ export default async function CustomerContractsTab({
                 {latestOrder && (
                   <Link
                     href={`/oppdrag/${latestOrder.id}`}
-                    className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                    className={`inline-flex min-h-11 items-center gap-1 ${CUSTOMER_LINK}`}
                   >
                     {t("customers.contracts.latestOrder", {
                       title: latestOrder.title,
@@ -593,7 +580,7 @@ export default async function CustomerContractsTab({
                 <div className="flex flex-wrap gap-2 border-t border-[var(--line,#dedcd1)] pt-2">
                   <a
                     href={`/api/avtaler/${contract.id}/pdf?locale=${locale}`}
-                    className={CUSTOMER_INK_BUTTON}
+                    className={buttonClassName({ variant: "secondary", size: "sm" })}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -603,7 +590,13 @@ export default async function CustomerContractsTab({
                   {canEdit && contract.status === "ACTIVE" ? (
                     <form action={pauseContract}>
                       <input type="hidden" name="id" value={contract.id} />
-                      <button type="submit" className={CUSTOMER_INK_BUTTON}>
+                      <button
+                        type="submit"
+                        className={buttonClassName({
+                          variant: "secondary",
+                          size: "sm",
+                        })}
+                      >
                         {t("customers.contracts.pause")}
                       </button>
                     </form>
@@ -613,7 +606,13 @@ export default async function CustomerContractsTab({
                     contract.status === "DRAFT") ? (
                     <form action={resumeContract}>
                       <input type="hidden" name="id" value={contract.id} />
-                      <button type="submit" className={CUSTOMER_SIGNAL_BUTTON}>
+                      <button
+                        type="submit"
+                        className={buttonClassName({
+                          variant: "secondary",
+                          size: "sm",
+                        })}
+                      >
                         {t("customers.contracts.activate")}
                       </button>
                     </form>
@@ -623,7 +622,13 @@ export default async function CustomerContractsTab({
                   contract.status !== "EXPIRED" ? (
                     <form action={renewContract}>
                       <input type="hidden" name="id" value={contract.id} />
-                      <button type="submit" className={CUSTOMER_INK_BUTTON}>
+                      <button
+                        type="submit"
+                        className={buttonClassName({
+                          variant: "secondary",
+                          size: "sm",
+                        })}
+                      >
                         {t("customers.contracts.renew")}
                       </button>
                     </form>
@@ -640,7 +645,13 @@ export default async function CustomerContractsTab({
                       className="inline-flex"
                     >
                       <input type="hidden" name="id" value={contract.id} />
-                      <button type="submit" className={CUSTOMER_RISK_BUTTON}>
+                      <button
+                        type="submit"
+                        className={buttonClassName({
+                          variant: "danger-outline",
+                          size: "sm",
+                        })}
+                      >
                         {t("customers.contracts.terminate")}
                       </button>
                     </ConfirmSubmitForm>
@@ -656,7 +667,13 @@ export default async function CustomerContractsTab({
                       className="inline-flex"
                     >
                       <input type="hidden" name="id" value={contract.id} />
-                      <button type="submit" className={CUSTOMER_RISK_BUTTON}>
+                      <button
+                        type="submit"
+                        className={buttonClassName({
+                          variant: "danger-outline",
+                          size: "sm",
+                        })}
+                      >
                         <Icon name="trash" className="h-4 w-4 shrink-0" />
                         {t("customers.contracts.delete")}
                       </button>
@@ -668,51 +685,41 @@ export default async function CustomerContractsTab({
                   <>
                     <form action={updateContract} className="space-y-3 border-t border-[var(--line,#dedcd1)] pt-3">
                       <input type="hidden" name="id" value={contract.id} />
-                      <p className="text-xs font-black uppercase tracking-wide text-[var(--muted,#62685f)]">
+                      <p className={`type-eyebrow ${CUSTOMER_MUTED}`}>
                         {t("customers.contracts.editTitle")}
                       </p>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="sm:col-span-2">
-                          <label
-                            htmlFor={`contract-title-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.titleLabel")}
-                          </label>
-                          <input
+                        <Field
+                          id={`contract-title-${contract.id}`}
+                          label={t("customers.contracts.titleLabel")}
+                          required
+                          className="sm:col-span-2"
+                        >
+                          <Input
                             id={`contract-title-${contract.id}`}
                             name="title"
                             required
                             defaultValue={contract.title}
-                            className={CUSTOMER_CONTROL}
                           />
-                        </div>
-                        <div>
-                          <label
-                            htmlFor={`contract-number-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.contractNumber")}
-                          </label>
-                          <input
+                        </Field>
+                        <Field
+                          id={`contract-number-${contract.id}`}
+                          label={t("customers.contracts.contractNumber")}
+                        >
+                          <Input
                             id={`contract-number-${contract.id}`}
                             name="contractNumber"
                             defaultValue={contract.contractNumber ?? ""}
-                            className={CUSTOMER_CONTROL}
                           />
-                        </div>
-                        <div>
-                          <label
-                            htmlFor={`contract-status-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.statusLabel")}
-                          </label>
-                          <select
+                        </Field>
+                        <Field
+                          id={`contract-status-${contract.id}`}
+                          label={t("customers.contracts.statusLabel")}
+                        >
+                          <Select
                             id={`contract-status-${contract.id}`}
                             name="status"
                             defaultValue={status}
-                            className={CUSTOMER_CONTROL}
                           >
                             <option value="DRAFT">
                               {t("customers.contracts.status.draft")}
@@ -729,8 +736,8 @@ export default async function CustomerContractsTab({
                             <option value="TERMINATED">
                               {t("customers.contracts.status.terminated")}
                             </option>
-                          </select>
-                        </div>
+                          </Select>
+                        </Field>
                         <ContractDateFields
                           startId={`contract-start-${contract.id}`}
                           endId={`contract-end-${contract.id}`}
@@ -754,18 +761,14 @@ export default async function CustomerContractsTab({
                           )}
                           startRequired
                         />
-                        <div>
-                          <label
-                            htmlFor={`contract-renewal-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.renewalMode")}
-                          </label>
-                          <select
+                        <Field
+                          id={`contract-renewal-${contract.id}`}
+                          label={t("customers.contracts.renewalMode")}
+                        >
+                          <Select
                             id={`contract-renewal-${contract.id}`}
                             name="renewalMode"
                             defaultValue={contract.renewalMode}
-                            className={CUSTOMER_CONTROL}
                           >
                             <option value="MANUAL">
                               {t("customers.contracts.renewal.manual")}
@@ -773,33 +776,26 @@ export default async function CustomerContractsTab({
                             <option value="AUTO">
                               {t("customers.contracts.renewal.auto")}
                             </option>
-                          </select>
-                        </div>
-                        <div>
-                          <label
-                            htmlFor={`contract-notice-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.noticeDays")}
-                          </label>
-                          <input
+                          </Select>
+                        </Field>
+                        <Field
+                          id={`contract-notice-${contract.id}`}
+                          label={t("customers.contracts.noticeDays")}
+                        >
+                          <Input
                             id={`contract-notice-${contract.id}`}
                             type="number"
                             name="noticeDays"
                             min={0}
                             max={3650}
                             defaultValue={contract.noticeDays}
-                            className={CUSTOMER_CONTROL}
                           />
-                        </div>
-                        <div>
-                          <label
-                            htmlFor={`contract-indexation-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.indexationPercent")}
-                          </label>
-                          <input
+                        </Field>
+                        <Field
+                          id={`contract-indexation-${contract.id}`}
+                          label={t("customers.contracts.indexationPercent")}
+                        >
+                          <Input
                             id={`contract-indexation-${contract.id}`}
                             type="number"
                             step="0.01"
@@ -811,43 +807,34 @@ export default async function CustomerContractsTab({
                                 ? Number(contract.indexationPercent)
                                 : ""
                             }
-                            className={CUSTOMER_CONTROL}
                           />
-                        </div>
+                        </Field>
                         {isAdmin ? (
-                          <div>
-                            <label
-                              htmlFor={`contract-department-${contract.id}`}
-                              className={CUSTOMER_LABEL}
-                            >
-                              {t("customers.contracts.department")}
-                            </label>
-                            <select
+                          <Field
+                            id={`contract-department-${contract.id}`}
+                            label={t("customers.contracts.department")}
+                          >
+                            <Select
                               id={`contract-department-${contract.id}`}
                               name="departmentId"
                               defaultValue={contract.departmentId}
-                              className={CUSTOMER_CONTROL}
                             >
                               {departments.map((department) => (
                                 <option key={department.id} value={department.id}>
                                   {department.name}
                                 </option>
                               ))}
-                            </select>
-                          </div>
+                            </Select>
+                          </Field>
                         ) : null}
-                        <div>
-                          <label
-                            htmlFor={`contract-contact-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.contact")}
-                          </label>
-                          <select
+                        <Field
+                          id={`contract-contact-${contract.id}`}
+                          label={t("customers.contracts.contact")}
+                        >
+                          <Select
                             id={`contract-contact-${contract.id}`}
                             name="contactId"
                             defaultValue={contract.contactId ?? ""}
-                            className={CUSTOMER_CONTROL}
                           >
                             <option value="">
                               {t("customers.contracts.firstContact")}
@@ -857,20 +844,16 @@ export default async function CustomerContractsTab({
                                 {contact.name}
                               </option>
                             ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label
-                            htmlFor={`contract-template-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.template")}
-                          </label>
-                          <select
+                          </Select>
+                        </Field>
+                        <Field
+                          id={`contract-template-${contract.id}`}
+                          label={t("customers.contracts.template")}
+                        >
+                          <Select
                             id={`contract-template-${contract.id}`}
                             name="templateId"
                             defaultValue={contract.templateId ?? ""}
-                            className={CUSTOMER_CONTROL}
                           >
                             <option value="">
                               {t("customers.contracts.noTemplate")}
@@ -880,20 +863,16 @@ export default async function CustomerContractsTab({
                                 {template.title}
                               </option>
                             ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label
-                            htmlFor={`contract-sla-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.slaPolicy")}
-                          </label>
-                          <select
+                          </Select>
+                        </Field>
+                        <Field
+                          id={`contract-sla-${contract.id}`}
+                          label={t("customers.contracts.slaPolicy")}
+                        >
+                          <Select
                             id={`contract-sla-${contract.id}`}
                             name="slaPolicyId"
                             defaultValue={contract.slaPolicyId ?? ""}
-                            className={CUSTOMER_CONTROL}
                           >
                             <option value="">
                               {t("customers.contracts.noSlaPolicy")}
@@ -903,20 +882,16 @@ export default async function CustomerContractsTab({
                                 {policy.name}
                               </option>
                             ))}
-                          </select>
-                        </div>
-                        <div>
-                          <label
-                            htmlFor={`contract-price-list-${contract.id}`}
-                            className={CUSTOMER_LABEL}
-                          >
-                            {t("customers.contracts.priceList")}
-                          </label>
-                          <select
+                          </Select>
+                        </Field>
+                        <Field
+                          id={`contract-price-list-${contract.id}`}
+                          label={t("customers.contracts.priceList")}
+                        >
+                          <Select
                             id={`contract-price-list-${contract.id}`}
                             name="priceListId"
                             defaultValue={contract.priceListId ?? ""}
-                            className={CUSTOMER_CONTROL}
                           >
                             <option value="">
                               {t("customers.contracts.noPriceList")}
@@ -926,10 +901,13 @@ export default async function CustomerContractsTab({
                                 {list.name}
                               </option>
                             ))}
-                          </select>
-                        </div>
+                          </Select>
+                        </Field>
                       </div>
-                      <button type="submit" className={CUSTOMER_SIGNAL_BUTTON}>
+                      <button
+                        type="submit"
+                        className={buttonClassName({ variant: "secondary" })}
+                      >
                         {t("customers.contracts.saveChanges")}
                       </button>
                     </form>
@@ -939,18 +917,14 @@ export default async function CustomerContractsTab({
                       className="grid grid-cols-1 gap-2 border-t border-[var(--line,#dedcd1)] pt-3 sm:grid-cols-[1.3fr_1.3fr_0.6fr_0.6fr_0.6fr_auto]"
                     >
                       <input type="hidden" name="contractId" value={contract.id} />
-                      <div>
-                        <label
-                          htmlFor={`line-product-${contract.id}`}
-                          className={CUSTOMER_LABEL}
-                        >
-                          {t("customers.contracts.lineEquipment")}
-                        </label>
-                        <select
+                      <Field
+                        id={`line-product-${contract.id}`}
+                        label={t("customers.contracts.lineEquipment")}
+                      >
+                        <Select
                           id={`line-product-${contract.id}`}
                           name="productId"
                           defaultValue=""
-                          className={CUSTOMER_CONTROL}
                         >
                           <option value="">
                             {t("customers.contracts.lineAllEquipment")}
@@ -963,69 +937,59 @@ export default async function CustomerContractsTab({
                                 : ""}
                             </option>
                           ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label
-                          htmlFor={`line-scope-${contract.id}`}
-                          className={CUSTOMER_LABEL}
-                        >
-                          {t("customers.contracts.lineScope")}
-                        </label>
-                        <input
+                        </Select>
+                      </Field>
+                      <Field
+                        id={`line-scope-${contract.id}`}
+                        label={t("customers.contracts.lineScope")}
+                      >
+                        <Input
                           id={`line-scope-${contract.id}`}
                           name="scope"
-                          className={CUSTOMER_CONTROL}
                         />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor={`line-visits-${contract.id}`}
-                          className={CUSTOMER_LABEL}
-                        >
-                          {t("customers.contracts.visitsPerYear")}
-                        </label>
-                        <input
+                      </Field>
+                      <Field
+                        id={`line-visits-${contract.id}`}
+                        label={t("customers.contracts.visitsPerYear")}
+                      >
+                        <Input
                           id={`line-visits-${contract.id}`}
                           name="visitsPerYear"
                           type="number"
                           min={0}
                           max={1000}
-                          className={CUSTOMER_CONTROL}
                         />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor={`line-response-${contract.id}`}
-                          className={CUSTOMER_LABEL}
-                        >
-                          {t("customers.contracts.responseMinutes")}
-                        </label>
-                        <input
+                      </Field>
+                      <Field
+                        id={`line-response-${contract.id}`}
+                        label={t("customers.contracts.responseMinutes")}
+                      >
+                        <Input
                           id={`line-response-${contract.id}`}
                           name="responseMinutes"
                           type="number"
                           min={0}
-                          className={CUSTOMER_CONTROL}
                         />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor={`line-resolution-${contract.id}`}
-                          className={CUSTOMER_LABEL}
-                        >
-                          {t("customers.contracts.resolutionMinutes")}
-                        </label>
-                        <input
+                      </Field>
+                      <Field
+                        id={`line-resolution-${contract.id}`}
+                        label={t("customers.contracts.resolutionMinutes")}
+                      >
+                        <Input
                           id={`line-resolution-${contract.id}`}
                           name="resolutionMinutes"
                           type="number"
                           min={0}
-                          className={CUSTOMER_CONTROL}
                         />
-                      </div>
+                      </Field>
                       <div className="flex items-end">
-                        <button type="submit" className={CUSTOMER_INK_BUTTON}>
+                        <button
+                          type="submit"
+                          className={buttonClassName({
+                            variant: "secondary",
+                            size: "sm",
+                          })}
+                        >
                           <Icon name="plus" className="h-4 w-4" />
                           {t("customers.contracts.addLine")}
                         </button>

@@ -200,7 +200,7 @@ export default function VisitStatusButton({
           role="status"
           aria-live="polite"
           className={`text-xs font-bold ${
-            tone === "error" ? "text-risk" : "text-signal"
+            tone === "error" ? "text-alarm" : "text-signal"
           }`}
         >
           {notice}

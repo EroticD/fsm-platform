@@ -10,6 +10,11 @@ import {
   removeCustomerAttachment,
 } from "@/lib/attachment-actions";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import EmptyState from "@/components/EmptyState";
+import ErrorBanner from "@/components/ErrorBanner";
+import SectionCard from "@/components/SectionCard";
+import { Field, Input } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
 import Icon from "@/components/icons";
 import { useToast } from "@/components/ToastProvider";
 
@@ -148,141 +153,142 @@ export default function CustomerAttachments({
   };
 
   return (
-    <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-4 [--focus-ring:var(--ink,#101310)] sm:p-6">
-      <div className="mb-3 flex items-baseline justify-between gap-2 border-b border-[var(--line,#dedcd1)] pb-2">
-        <h2 className="flex items-center gap-2 font-black text-[var(--ink,#101310)]">
+    <SectionCard
+      title={
+        <span className="flex items-center gap-2">
           <Icon name="folder" className="h-5 w-5 shrink-0" strokeWidth={2} />
           {t("customers.attachments.title")}
-        </h2>
-        {attachments.length > 0 && (
-          <span className="text-xs font-bold text-[var(--muted,#62685f)]">
+        </span>
+      }
+      description={t("customers.attachments.description")}
+      action={
+        attachments.length > 0 ? (
+          <span className="type-meta text-[var(--muted,#62685f)]">
             {t("customers.attachments.fileCount", { count: attachments.length })}
           </span>
-        )}
-      </div>
-
-      <p className="mb-3 text-xs text-[var(--muted,#62685f)]">
-        {t("customers.attachments.description")}
-      </p>
-
-      {attachments.length === 0 ? (
-        <p className="mb-3 text-xs italic text-[var(--muted,#62685f)]">{t("customers.attachments.empty")}</p>
-      ) : (
-        <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {attachments.map((attachment) => (
-            <div
-              key={attachment.id}
-              className="flex flex-col overflow-hidden rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)]"
-            >
-              {isImage(attachment.dataUrl) ? (
-                <a
-                  href={attachment.dataUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block bg-[var(--surface,#fffdf8)]"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={attachment.dataUrl}
-                    alt={attachment.fileName}
-                    className="h-24 w-full object-cover"
-                  />
-                </a>
-              ) : (
-                <a
-                  href={attachment.dataUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex h-24 flex-col items-center justify-center gap-1 bg-[var(--surface,#fffdf8)] text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
-                >
-                  <Icon name="file" className="h-7 w-7" />
-                  <span className="text-xs font-black uppercase tracking-[0.08em]">PDF</span>
-                </a>
-              )}
-
-              <div className="flex items-center justify-between gap-1 px-2 py-1.5">
-                <a
-                  href={attachment.dataUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={attachment.fileName}
-                  className="inline-flex min-h-11 min-w-0 items-center truncate text-xs font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
-                >
-                  {attachment.fileName}
-                </a>
-                {canDelete && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemove(attachment)}
-                    disabled={busy}
-                    aria-label={t("components.customerAttachments.deleteAria", {
-                      name: attachment.fileName,
-                    })}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[#e7b5ae] bg-[#fdf4f2] text-[var(--risk-text,#b42318)] transition hover:border-[var(--risk-text,#b42318)] hover:bg-[var(--risk-surface,#fdf4f2)] disabled:opacity-50"
-                  >
-                    <Icon name="trash" className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {canUpload && (
-        <div className="space-y-2">
-          <input
-            type="file"
-            capture="environment"
-            accept="image/*,application/pdf,.pdf"
-            multiple
-            onChange={handleChange}
-            disabled={busy}
-            className="w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-2.5 text-sm text-[var(--ink,#101310)] file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--ink,#101310)] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[var(--paper,#f2efe6)] focus:border-[var(--ink,#101310)] disabled:opacity-60"
+        ) : undefined
+      }
+    >
+      <div className="space-y-3">
+        {attachments.length === 0 ? (
+          <EmptyState
+            variant="plain"
+            title={t("customers.attachments.empty")}
           />
-          <p className="text-xs text-[var(--muted,#62685f)]">
-            {t("customers.attachments.uploadLimit")}
+        ) : (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {attachments.map((attachment) => (
+              <div
+                key={attachment.id}
+                className="flex flex-col overflow-hidden rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)]"
+              >
+                {isImage(attachment.dataUrl) ? (
+                  <a
+                    href={attachment.dataUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block bg-[var(--surface,#fffdf8)]"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={attachment.dataUrl}
+                      alt={attachment.fileName}
+                      className="h-24 w-full object-cover"
+                    />
+                  </a>
+                ) : (
+                  <a
+                    href={attachment.dataUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex h-24 flex-col items-center justify-center gap-1 bg-[var(--surface,#fffdf8)] text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+                  >
+                    <Icon name="file" className="h-7 w-7" />
+                    <span className="type-micro uppercase">PDF</span>
+                  </a>
+                )}
+
+                <div className="flex items-center justify-between gap-1 px-2 py-1.5">
+                  <a
+                    href={attachment.dataUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={attachment.fileName}
+                    className="type-meta inline-flex min-h-11 min-w-0 items-center truncate font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                  >
+                    {attachment.fileName}
+                  </a>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemove(attachment)}
+                      disabled={busy}
+                      aria-label={t("components.customerAttachments.deleteAria", {
+                        name: attachment.fileName,
+                      })}
+                      className={`${buttonClassName({ variant: "danger-outline", size: "sm" })} min-w-11 px-2`}
+                    >
+                      <Icon name="trash" className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {canUpload && (
+          <Field
+            id="customer-attachments-upload"
+            label={t("customers.attachments.title")}
+            hint={t("customers.attachments.uploadLimit")}
+          >
+            <Input
+              id="customer-attachments-upload"
+              type="file"
+              capture="environment"
+              accept="image/*,application/pdf,.pdf"
+              multiple
+              onChange={handleChange}
+              disabled={busy}
+              className="p-2.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--ink,#101310)] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[var(--paper,#f2efe6)]"
+            />
+          </Field>
+        )}
+
+        {busy && (
+          <p className="type-meta animate-pulse font-bold text-[var(--ink,#101310)]">
+            {t("customers.attachments.uploading", {
+              progress: progress
+                ? t("customers.attachments.uploadingProgress", {
+                    done: progress.done + 1,
+                    total: progress.total,
+                  })
+                : "",
+            })}
           </p>
-        </div>
-      )}
+        )}
 
-      {busy && (
-        <p className="mt-2 text-xs font-bold text-[var(--ink,#101310)] animate-pulse">
-          {t("customers.attachments.uploading", {
-            progress: progress
-              ? t("customers.attachments.uploadingProgress", {
-                  done: progress.done + 1,
-                  total: progress.total,
+        {error && <ErrorBanner message={error} autoFocus={false} />}
+
+        <ConfirmDialog
+          open={pendingDelete !== null}
+          title={t("customers.attachments.deleteTitle")}
+          description={
+            pendingDelete
+              ? t("customers.attachments.deleteConfirm", {
+                  name: pendingDelete.fileName,
                 })
-              : "",
-          })}
-        </p>
-      )}
-
-      {error && (
-        <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-[var(--risk-text,#b42318)]">
-          <Icon name="alert" className="h-4 w-4 shrink-0" strokeWidth={2} />
-          {error}
-        </p>
-      )}
-
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        title={t("customers.attachments.deleteTitle")}
-        description={
-          pendingDelete
-            ? t("customers.attachments.deleteConfirm", {
-                name: pendingDelete.fileName,
-              })
-            : undefined
-        }
-        confirmLabel={t("delete")}
-        cancelLabel={t("cancel")}
-        danger
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={confirmRemove}
-        busy={busy}
-      />
-    </div>
+              : undefined
+          }
+          confirmLabel={t("delete")}
+          cancelLabel={t("cancel")}
+          danger
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={confirmRemove}
+          busy={busy}
+        />
+      </div>
+    </SectionCard>
   );
 }

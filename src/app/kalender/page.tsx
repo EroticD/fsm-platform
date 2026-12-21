@@ -16,6 +16,8 @@ import {
 import CalendarShell from "@/app/kalender/CalendarShell";
 import CalendarLegend from "@/app/kalender/CalendarLegend";
 import CalendarViewPage from "@/app/kalender/CalendarViewPage";
+import EmptyState from "@/components/EmptyState";
+import StatusBadge from "@/components/StatusBadge";
 import Icon, { type IconName } from "@/components/icons";
 import DraggableWorkOrder from "@/components/dnd/DraggableWorkOrder";
 import TechnicianDropZone from "@/components/dnd/TechnicianDropZone";
@@ -26,12 +28,8 @@ import type { CalendarTabKey } from "@/lib/calendar-tabs";
 import {
   WORK_ORDER_STATUS_LABEL_KEYS,
   WORK_ORDER_STATUS_ORDER,
-  workOrderStatusColor,
 } from "@/lib/work-order-status-colors";
 import { workOrderStatusDisplayLabel } from "@/server/work-order-status-settings";
-
-const EYEBROW =
-  "text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]";
 
 type CalendarViewParam = {
   view: string;
@@ -273,7 +271,7 @@ export default async function CalendarPage({
       icon: "alert",
       tone:
         unassignedCount > 0
-          ? "border-[var(--risk-text,#b42318)] bg-[#fdf4f2] text-[var(--risk-text,#b42318)]"
+          ? "border-[var(--risk-text,#b42318)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
           : "border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--muted,#62685f)]",
     },
     {
@@ -309,8 +307,8 @@ export default async function CalendarPage({
             className="flex items-center justify-between gap-3 px-3 py-3 sm:px-4"
           >
             <div className="min-w-0">
-              <p className={`${EYEBROW} leading-tight`}>{item.label}</p>
-              <p className="mt-0.5 text-2xl font-black tabular-nums text-[var(--ink,#101310)]">
+              <p className="type-eyebrow leading-tight text-[var(--muted,#62685f)]">{item.label}</p>
+              <p className="type-title-2 type-tabular mt-0.5 text-[var(--ink,#101310)]">
                 {item.value}
               </p>
             </div>
@@ -340,14 +338,14 @@ export default async function CalendarPage({
           <div className="flex items-start gap-3">
             <span
               aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e7b5ae] bg-[#fdf4f2] text-[var(--risk-text,#b42318)]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--risk-text,#b42318)_30%,transparent)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
             >
               <Icon name="alert" className="h-5 w-5" />
             </span>
             <div className="min-w-0">
               <h2
                 id="calendar-unassigned-title"
-                className="text-base font-black tracking-tight text-[var(--ink,#101310)]"
+                className="type-title-3 text-[var(--ink,#101310)]"
               >
                 {t("calendar.page.unassignedTitle", {
                   count: unassignedJobs.length,
@@ -382,7 +380,7 @@ export default async function CalendarPage({
                     draggable={false}
                     className="group block rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 transition hover:border-[var(--ink,#101310)] hover:shadow-[2px_2px_0_var(--signal,#d8ff3e)]"
                   >
-                    <span className={`${EYEBROW} block`}>
+                    <span className="type-eyebrow block text-[var(--muted,#62685f)]">
                       {formatDateRangeLocalized(
                         workOrder.scheduledFor,
                         workOrder.scheduledTo,
@@ -423,10 +421,10 @@ export default async function CalendarPage({
       >
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--line,#dedcd1)] pb-2">
           <div className="min-w-0">
-            <p className={EYEBROW}>{t("calendar.page.teamEyebrow")}</p>
+            <p className="type-eyebrow text-[var(--muted,#62685f)]">{t("calendar.page.teamEyebrow")}</p>
             <h2
               id="calendar-technicians-title"
-              className="text-lg font-black tracking-tight text-[var(--ink,#101310)] sm:text-xl"
+              className="type-title-3 text-[var(--ink,#101310)]"
             >
               {t("calendar.page.technicianOverview")}
             </h2>
@@ -448,11 +446,10 @@ export default async function CalendarPage({
         </div>
 
         {technicians.length === 0 ? (
-          <div className="office-card p-8 text-center">
-            <p className="text-sm font-medium text-[var(--muted,#62685f)]">
-              {t("calendar.page.noTechnicians")}
-            </p>
-          </div>
+          <EmptyState
+            icon={<Icon name="users" className="h-6 w-6" />}
+            title={t("calendar.page.noTechnicians")}
+          />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {technicians.map((technician) => {
@@ -502,11 +499,11 @@ export default async function CalendarPage({
                         <Icon name="users" className="h-4 w-4" />
                       </span>
                       <div className="min-w-0">
-                        <h3 className="truncate text-sm font-black text-[var(--ink,#101310)]">
+                        <h3 className="type-ui truncate text-[var(--ink,#101310)]">
                           {technician.name ??
                             t("calendar.filters.unnamedTechnician")}
                         </h3>
-                        <p className={`${EYEBROW} mt-0.5`}>
+                        <p className="type-eyebrow mt-0.5 text-[var(--muted,#62685f)]">
                           {t("calendar.page.activeCount", {
                             count: active.length,
                           })}
@@ -514,7 +511,7 @@ export default async function CalendarPage({
                       </div>
                     </div>
                     <span
-                      className={`inline-flex min-w-8 shrink-0 items-center justify-center rounded-lg border px-2 py-1 text-xs font-black tabular-nums ${
+                      className={`type-micro type-tabular inline-flex min-w-8 shrink-0 items-center justify-center rounded-lg border px-2 py-1 ${
                         active.length > 0
                           ? "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
                           : "border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--muted,#62685f)]"
@@ -526,11 +523,10 @@ export default async function CalendarPage({
 
                   <div className="flex-1 space-y-2 pt-3">
                     {active.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)]/50 p-4 text-center">
-                        <p className="text-xs font-medium italic text-[var(--muted,#62685f)]">
-                          {t("calendar.page.noActive")}
-                        </p>
-                      </div>
+                      <EmptyState
+                        variant="plain"
+                        title={t("calendar.page.noActive")}
+                      />
                     ) : (
                       active.map((workOrder) => {
                         const statusLabel = WORK_ORDER_STATUS_LABEL_KEYS[
@@ -561,7 +557,7 @@ export default async function CalendarPage({
                               className="group block rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 transition hover:border-[var(--ink,#101310)] hover:shadow-[2px_2px_0_var(--signal,#d8ff3e)]"
                             >
                               <div className="flex items-start justify-between gap-2">
-                                <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-[0.06em] text-[var(--muted,#62685f)]">
+                                <span className="type-eyebrow inline-flex items-center gap-1 text-[var(--muted,#62685f)]">
                                   <Icon
                                     name="calendar"
                                     className="h-3.5 w-3.5 shrink-0"
@@ -572,20 +568,14 @@ export default async function CalendarPage({
                                     locale,
                                   ) || t("calendar.common.noDate")}
                                 </span>
-                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 py-0.5 text-xs font-bold text-[var(--ink,#101310)]">
-                                  <span
-                                    aria-hidden="true"
-                                    className="h-1.5 w-1.5 rounded-full"
-                                    style={{
-                                      backgroundColor: workOrderStatusColor(
-                                        workOrder.status,
-                                      ),
-                                    }}
-                                  />
-                                  {statusLabel
-                                    ? displayStatusLabel
-                                    : workOrder.status}
-                                </span>
+                                <StatusBadge
+                                  status={workOrder.status}
+                                  label={
+                                    statusLabel
+                                      ? displayStatusLabel
+                                      : workOrder.status
+                                  }
+                                />
                               </div>
                               <p className="mt-1.5 text-sm font-bold leading-tight text-[var(--ink,#101310)] group-hover:underline group-hover:decoration-[var(--signal,#d8ff3e)] group-hover:decoration-2 group-hover:underline-offset-4">
                                 {workOrder.title}
@@ -618,7 +608,7 @@ export default async function CalendarPage({
 
                   {completed.length > 0 && (
                     <div className="mt-3 border-t border-[var(--line,#dedcd1)] pt-3">
-                      <p className={`${EYEBROW} mb-2`}>
+                      <p className="type-eyebrow mb-2 text-[var(--muted,#62685f)]">
                         {t("calendar.page.recentlyCompleted", {
                           count: completed.length,
                         })}

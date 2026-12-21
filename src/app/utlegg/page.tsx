@@ -20,8 +20,8 @@ import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Pagination, { clampPage, paginationLabels } from "@/components/Pagination";
-import CustomerToast from "@/components/customer/CustomerToast";
 import IsoDateInput from "@/components/IsoDateInput";
 import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
@@ -30,6 +30,7 @@ import { buttonClassName } from "@/components/ui/Button";
 import SubmitButton from "@/components/SubmitButton";
 import { brandInset } from "@/components/ui/brandStyles";
 import Icon from "@/components/icons";
+import { EXPENSE_BADGE_STATUS, sectionTitle, successNotice } from "./_ui";
 
 /** Samme sidebredde som faktura- og tilbudslistene. */
 const PAGE_SIZE = 25;
@@ -138,11 +139,11 @@ export default async function ExpensesPage({
           <>
             <div className={`${brandInset} px-3 py-2`}>
               <p className="type-eyebrow text-muted">{t("expenses.totals.pending")}</p>
-              <p className="font-black tabular-nums">{money(totals.pendingAmount, locale)}</p>
+              <p className="type-title-3 tabular-nums">{money(totals.pendingAmount, locale)}</p>
             </div>
             <div className={`${brandInset} px-3 py-2`}>
               <p className="type-eyebrow text-muted">{t("expenses.totals.approved")}</p>
-              <p className="font-black tabular-nums">{money(totals.approvedAmount, locale)}</p>
+              <p className="type-title-3 tabular-nums">{money(totals.approvedAmount, locale)}</p>
             </div>
             <Link
               className={buttonClassName({ variant: "secondary", size: "sm" })}
@@ -155,10 +156,9 @@ export default async function ExpensesPage({
       />
 
       {meldt && (
-        <CustomerToast
-          message={t("expenses.feedback.saved")}
-          clearParams={["meldt"]}
-        />
+        <p role="status" className={successNotice}>
+          {t("expenses.feedback.saved")}
+        </p>
       )}
       <ErrorBanner message={feil ? t("expenses.feedback.error") : undefined} />
 
@@ -187,13 +187,12 @@ export default async function ExpensesPage({
               ))}
             </Select>
           </Field>
-          <button
-            type="submit"
+          <SubmitButton
             className={buttonClassName({ variant: "secondary" })}
           >
             <Icon name="search" className="h-4 w-4" />
             {t("search")}
-          </button>
+          </SubmitButton>
           {statusFilter ? (
             <Link
               href={hrefWith({ status: null, side: null, turside: null })}
@@ -207,7 +206,7 @@ export default async function ExpensesPage({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("expenses.trip.title")}</h2>
+          <h2 className={sectionTitle}>{t("expenses.trip.title")}</h2>
           <form action={createMileageTripAction} className="mt-3 grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="returnTo" value={returnTo} />
             <input type="hidden" name="workOrderId" value={workOrderId} />
@@ -254,7 +253,7 @@ export default async function ExpensesPage({
         </Card>
 
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("expenses.expense.title")}</h2>
+          <h2 className={sectionTitle}>{t("expenses.expense.title")}</h2>
           <form action={createExpenseAction} className="mt-3 grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="returnTo" value={returnTo} />
             <input type="hidden" name="workOrderId" value={workOrderId} />
@@ -312,7 +311,7 @@ export default async function ExpensesPage({
       </div>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">{t("expenses.trip.listTitle")}</h2>
+        <h2 className={sectionTitle}>{t("expenses.trip.listTitle")}</h2>
         {trips.length === 0 ? (
           <EmptyState
             variant="plain"
@@ -355,10 +354,13 @@ export default async function ExpensesPage({
                     </td>
                     <td className="text-right tabular-nums">{trip.km}</td>
                     <td className="text-right font-bold tabular-nums">{money(trip.amount, locale)}</td>
-                    <td className="text-xs font-bold">
-                      {t(`expenses.status.${trip.status.toLowerCase()}`)}
+                    <td>
+                      <StatusBadge
+                        status={EXPENSE_BADGE_STATUS[trip.status] ?? trip.status}
+                        label={t(`expenses.status.${trip.status.toLowerCase()}`)}
+                      />
                       {trip.rejectionReason && (
-                        <span className="block font-normal text-[var(--risk-text,#b42318)]">
+                        <span className="mt-1 block text-xs text-[var(--risk-text,#b42318)]">
                           {trip.rejectionReason}
                         </span>
                       )}
@@ -398,7 +400,7 @@ export default async function ExpensesPage({
       </Card>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">{t("expenses.expense.listTitle")}</h2>
+        <h2 className={sectionTitle}>{t("expenses.expense.listTitle")}</h2>
         {expenses.length === 0 ? (
           <EmptyState
             variant="plain"
@@ -453,10 +455,13 @@ export default async function ExpensesPage({
                         "—"
                       )}
                     </td>
-                    <td className="text-xs font-bold">
-                      {t(`expenses.status.${expense.status.toLowerCase()}`)}
+                    <td>
+                      <StatusBadge
+                        status={EXPENSE_BADGE_STATUS[expense.status] ?? expense.status}
+                        label={t(`expenses.status.${expense.status.toLowerCase()}`)}
+                      />
                       {expense.rejectionReason && (
-                        <span className="block font-normal text-[var(--risk-text,#b42318)]">
+                        <span className="mt-1 block text-xs text-[var(--risk-text,#b42318)]">
                           {expense.rejectionReason}
                         </span>
                       )}

@@ -1,16 +1,14 @@
 import { getTranslations } from "next-intl/server";
 import { Skeleton, SkeletonCard } from "@/components/Skeleton";
+import PageShell from "@/components/PageShell";
+import Card from "@/components/ui/Card";
 
 export default async function Loading() {
   const t = await getTranslations("common");
 
   return (
-    <div
-      className="office-app office-page"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="mx-auto max-w-6xl space-y-4">
+    <PageShell>
+      <div role="status" aria-live="polite" className="space-y-4">
         <div className="flex flex-col justify-between gap-4 border-b border-[var(--line,#dedcd1)] pb-4 md:flex-row md:items-end">
           <div className="space-y-2">
             <Skeleton className="h-8 w-56 max-w-full" />
@@ -22,14 +20,14 @@ export default async function Loading() {
           </div>
         </div>
 
-        <div className="office-card space-y-3 p-4 sm:p-5">
+        <Card className="space-y-3 p-4 sm:p-5">
           <div className="flex flex-wrap gap-2">
             {Array.from({ length: 5 }).map((_, index) => (
               <Skeleton key={index} className="h-9 w-24" />
             ))}
           </div>
           <Skeleton className="h-11 w-full" />
-        </div>
+        </Card>
 
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, index) => (
@@ -39,6 +37,6 @@ export default async function Loading() {
 
         <span className="sr-only">{t("components.loading")}</span>
       </div>
-    </div>
+    </PageShell>
   );
 }

@@ -12,7 +12,7 @@ export default async function Loading() {
       aria-live="polite"
     >
       <div className="mx-auto max-w-3xl space-y-5" aria-hidden="true">
-        <div className="rounded-[1.75rem] border border-[var(--field-line)] bg-field-card p-5 sm:p-6">
+        <div className="rounded-2xl border border-[var(--field-line)] bg-field-card p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <Skeleton className="h-6 w-32 bg-surface/10" />
             <Skeleton className="h-11 w-24 bg-surface/10" />
@@ -51,7 +51,7 @@ export default async function Loading() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-black/10 bg-paper p-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)] sm:p-6">
+        <div className="field-sheet p-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)] sm:p-6">
           <Skeleton className="h-6 w-40" />
           <div className="mt-4 space-y-2">
             <Skeleton className="h-3 w-2/3" />

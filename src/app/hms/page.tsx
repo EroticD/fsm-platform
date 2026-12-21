@@ -9,22 +9,19 @@ import { HMS_FORM_GROUPS } from "@/lib/hms";
 import { formatDateLocalized } from "@/lib/dates";
 import StatusBadge from "@/components/StatusBadge";
 import PageHeader from "@/components/PageHeader";
+import PageShell from "@/components/PageShell";
+import Card from "@/components/ui/Card";
+import EmptyState from "@/components/EmptyState";
+import ErrorBanner from "@/components/ErrorBanner";
+import { Field, Select } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
+import SubmitButton from "@/components/SubmitButton";
 import HmsTemplateCard from "@/components/hms/HmsTemplateCard";
-import { controlClassName } from "@/components/ui/controlStyles";
 import { getHmsOverview } from "@/server/hms";
 import { linkHmsTemplate } from "./actions";
 
-const CARD = "office-card";
-const INK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]";
-const SIGNAL_BUTTON =
-  "signal-button text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]";
-const EYEBROW =
-  "text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]";
-const MUTED = "text-[var(--muted,#62685f)]";
 const CHIP =
   "inline-flex items-center gap-1.5 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-0.5 text-xs font-bold text-[var(--ink,#101310)]";
-const FIELD = controlClassName("min-h-11 text-sm font-bold");
 
 const STATUS_LABEL_KEYS: Record<string, string> = {
   OPEN: "statusOpen",
@@ -106,33 +103,31 @@ export default async function HmsPage({
   };
 
   return (
-    <div className="min-h-screen bg-[var(--canvas,#f4f5f2)] p-4 sm:p-6 md:p-8">
-      <div className="mx-auto max-w-5xl space-y-5">
+    <PageShell size="narrow">
+      <div className="space-y-4">
         <PageHeader
+          eyebrow={t("hms.badge")}
           title={t("hms.title")}
-          subtitle={
-            <>
-              <span className={EYEBROW}>{t("hms.badge")}</span>
-              <span className="mt-1 block">{t("hms.subtitle")}</span>
-            </>
-          }
+          subtitle={t("hms.subtitle")}
           icon={<Icon name="shield" className="h-5 w-5" />}
           actions={
-            <Link href="/" className={INK_BUTTON}>
+            <Link
+              href="/"
+              className={buttonClassName({ variant: "secondary" })}
+            >
               <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
               {t("hms.backToDashboard")}
             </Link>
           }
         />
 
-        {/* KATEGORIER */}
         <nav
           aria-label={t("hms.navigationLabel")}
-          className={`${CARD} flex flex-wrap gap-2 p-3`}
+          className="office-card flex flex-wrap gap-1.5 p-2"
         >
           <a
             href="#hms-skjemaer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)]"
+            className={buttonClassName({ variant: "ghost", size: "sm" })}
           >
             <Icon name="folder" className="h-4 w-4 shrink-0" />
             {t("hms.libraryTitle")}
@@ -141,10 +136,10 @@ export default async function HmsPage({
             <a
               key={group.type}
               href={`#hms-type-${group.type.toLowerCase()}`}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)]"
+              className={buttonClassName({ variant: "ghost", size: "sm" })}
             >
               {t(group.labelKey)}
-              <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-1.5 py-0.5 text-xs font-bold text-[var(--muted,#62685f)]">
+              <span className={CHIP}>
                 {countByType.get(group.type) ?? 0}
               </span>
             </a>
@@ -152,7 +147,7 @@ export default async function HmsPage({
           {permissions.canManageTemplates && (
             <Link
               href="/innstillinger?tab=maler&category=HMS"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[#cbef35]"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
             >
               <Icon name="settings" className="h-4 w-4 shrink-0" />
               {t("hms.templatesAdmin")}
@@ -160,41 +155,29 @@ export default async function HmsPage({
           )}
         </nav>
 
-        {/* TILBAKEMELDING */}
         {params.linked === "1" && (
-          <div
+          <p
             role="status"
-            className="flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--surface,#fffdf8)] p-3 text-sm font-bold text-[var(--ink,#101310)]"
+            className="flex items-center gap-2 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3 text-sm font-bold text-[var(--ink,#101310)]"
           >
             <Icon name="check" className="h-4 w-4 shrink-0" />
             {t("hms.linked")}
-          </div>
+          </p>
         )}
-        {errorKey && (
-          <div
-            role="alert"
-            className="flex items-center gap-2 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-          >
-            <Icon name="alert" className="h-4 w-4 shrink-0" />
-            {t(errorKey)}
-          </div>
-        )}
+        {errorKey ? <ErrorBanner message={t(errorKey)} /> : null}
 
-        {/* KNYTT TIL OPPDRAG */}
         {permissions.canLinkTemplates && templates.length > 0 && (
-          <section
-            id="knytt-til-oppdrag"
-            aria-labelledby="knytt-til-oppdrag-title"
-            className={`${CARD} scroll-mt-6 p-4 sm:p-5`}
-          >
+          <Card as="section" id="knytt-til-oppdrag" className="scroll-mt-6 p-4 sm:p-5">
             <h2
               id="knytt-til-oppdrag-title"
-              className="flex items-center gap-2 text-base font-extrabold text-[var(--ink,#101310)]"
+              className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]"
             >
               <Icon name="route" className="h-4 w-4 shrink-0" />
               {t("hms.link.title")}
             </h2>
-            <p className={`mt-1 text-sm ${MUTED}`}>{t("hms.link.description")}</p>
+            <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
+              {t("hms.link.description")}
+            </p>
 
             {workOrders.length === 0 ? (
               <p className="mt-3 rounded-xl border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 text-sm font-medium text-[var(--muted,#62685f)]">
@@ -205,13 +188,11 @@ export default async function HmsPage({
                 action={linkHmsTemplate}
                 className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"
               >
-                <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
-                  {t("hms.link.templateLabel")}
-                  <select
+                <Field label={t("hms.link.templateLabel")} required>
+                  <Select
                     name="templateId"
                     required
                     defaultValue={params.template || ""}
-                    className={FIELD}
                   >
                     <option value="" disabled>
                       {t("hms.link.selectTemplate")}
@@ -225,17 +206,11 @@ export default async function HmsPage({
                         ))}
                       </optgroup>
                     ))}
-                  </select>
-                </label>
+                  </Select>
+                </Field>
 
-                <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
-                  {t("hms.link.workOrderLabel")}
-                  <select
-                    name="workOrderId"
-                    required
-                    defaultValue=""
-                    className={FIELD}
-                  >
+                <Field label={t("hms.link.workOrderLabel")} required>
+                  <Select name="workOrderId" required defaultValue="">
                     <option value="" disabled>
                       {t("hms.link.selectWorkOrder")}
                     </option>
@@ -247,55 +222,51 @@ export default async function HmsPage({
                         )}
                       </option>
                     ))}
-                  </select>
-                </label>
+                  </Select>
+                </Field>
 
                 <div className="sm:col-span-2">
-                  <button
-                    type="submit"
-                    className={`${SIGNAL_BUTTON} w-full sm:w-auto`}
-                  >
+                  <SubmitButton className={buttonClassName({ variant: "primary" })}>
                     {t("hms.link.submit")}
-                  </button>
+                  </SubmitButton>
                 </div>
               </form>
             )}
-          </section>
+          </Card>
         )}
 
-        {/* HMS-SKJEMAER */}
         {canViewLibrary && (
           <section id="hms-skjemaer" aria-labelledby="hms-skjemaer-title" className="scroll-mt-6 space-y-4">
-            <div className={`${CARD} flex flex-wrap items-end justify-between gap-3 p-4 sm:p-5`}>
+            <Card className="flex flex-wrap items-end justify-between gap-3 p-4 sm:p-5">
               <div>
-                <h2 id="hms-skjemaer-title" className="flex items-center gap-2 text-lg font-extrabold text-[var(--ink,#101310)]">
+                <h2 id="hms-skjemaer-title" className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
                   <Icon name="folder" className="h-5 w-5 shrink-0" />
                   {t("hms.libraryTitle")}
                 </h2>
-                <p className={`text-sm ${MUTED}`}>
+                <p className="type-meta text-[var(--muted,#62685f)]">
                   {t("hms.libraryDescription")}
                 </p>
               </div>
               <span className={CHIP}>
                 {t("hms.templateCount", { count: templates.length })}
               </span>
-            </div>
+            </Card>
 
             {templates.length === 0 ? (
-              <div className="rounded-card border border-dashed border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-6 text-center">
-                <p className="font-extrabold text-[var(--ink,#101310)]">{t("hms.empty.title")}</p>
-                <p className={`mt-1 text-sm ${MUTED}`}>
-                  {t("hms.empty.description")}
-                </p>
-                {permissions.canManageTemplates && (
-                  <Link
-                    href="/innstillinger?tab=maler&category=HMS"
-                    className={`${SIGNAL_BUTTON} mt-4`}
-                  >
-                    {t("hms.empty.adminLink")}
-                  </Link>
-                )}
-              </div>
+              <EmptyState
+                title={t("hms.empty.title")}
+                description={t("hms.empty.description")}
+                action={
+                  permissions.canManageTemplates ? (
+                    <Link
+                      href="/innstillinger?tab=maler&category=HMS"
+                      className={buttonClassName({ variant: "primary", size: "sm" })}
+                    >
+                      {t("hms.empty.adminLink")}
+                    </Link>
+                  ) : undefined
+                }
+              />
             ) : (
               <div className="space-y-6">
                 {groupsWithTemplates.map((group) => (
@@ -309,11 +280,11 @@ export default async function HmsPage({
                       <div>
                         <h3
                           id={`hms-type-${group.type.toLowerCase()}-title`}
-                          className="text-base font-extrabold text-[var(--ink,#101310)]"
+                          className="type-title-3 text-[var(--ink,#101310)]"
                         >
                           {t(group.labelKey)}
                         </h3>
-                        <p className={`text-sm ${MUTED}`}>
+                        <p className="type-meta text-[var(--muted,#62685f)]">
                           {t(group.descriptionKey)}
                         </p>
                       </div>
@@ -341,17 +312,18 @@ export default async function HmsPage({
 
         {/* SISTE HMS-DOKUMENTASJON */}
         {canViewReports && (
-          <section
+          <Card
+            as="section"
             aria-labelledby="hms-dokumentasjon-title"
-            className={`${CARD} p-4 sm:p-5`}
+            className="p-4 sm:p-5"
           >
             <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--line,#dedcd1)] pb-3">
               <div>
-                <h2 id="hms-dokumentasjon-title" className="flex items-center gap-2 text-lg font-extrabold text-[var(--ink,#101310)]">
+                <h2 id="hms-dokumentasjon-title" className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
                   <Icon name="file" className="h-5 w-5 shrink-0" />
                   {t("hms.recent.title")}
                 </h2>
-                <p className={`text-sm ${MUTED}`}>
+                <p className="type-meta text-[var(--muted,#62685f)]">
                   {t("hms.recent.description")}
                 </p>
               </div>
@@ -361,13 +333,12 @@ export default async function HmsPage({
             </div>
 
             {recentReports.length === 0 ? (
-              <div className="mt-4 rounded-xl border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-6 text-center">
-                <p className="font-extrabold text-[var(--ink,#101310)]">
-                  {t("hms.recent.emptyTitle")}
-                </p>
-                <p className={`mt-1 text-sm ${MUTED}`}>
-                  {t("hms.recent.emptyDescription")}
-                </p>
+              <div className="mt-4">
+                <EmptyState
+                  variant="plain"
+                  title={t("hms.recent.emptyTitle")}
+                  description={t("hms.recent.emptyDescription")}
+                />
               </div>
             ) : (
               <>
@@ -528,9 +499,9 @@ export default async function HmsPage({
               </ul>
               </>
             )}
-          </section>
+          </Card>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }

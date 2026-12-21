@@ -72,6 +72,24 @@ import {
 } from "./actions";
 import VisitStatusButton from "./visit-status-button";
 import FieldTimeActionForm from "@/components/field/FieldTimeActionForm";
+import {
+  FIELD_APP,
+  FIELD_DANGER_BUTTON,
+  FIELD_PANEL,
+  FIELD_PRIMARY_BUTTON,
+  FIELD_QUICK_ACTION,
+  FIELD_SECONDARY_BUTTON,
+  FIELD_SECTION_LABEL,
+  FIELD_STATUS_BASE,
+  FIELD_STATUS_SIGNAL,
+  FIELD_STATUS_WARNING,
+  PAPER_STATUS_NEUTRAL,
+  PAPER_STATUS_PILL,
+  PAPER_STATUS_WARNING,
+  FIELD_SHEET_CARD,
+} from "@/components/field/fieldStyles";
+import { Select } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
 import { workOrderAddress } from "@/lib/address";
 import {
   departmentAutoClosePolicy,
@@ -79,20 +97,13 @@ import {
 } from "@/lib/work-order-auto-close";
 
 /** Field Pulse-flater. Samme verdier som app-skallet, skrevet direkte. */
-const FIELD_APP = "field-app";
-const FIELD_PANEL =
-  "field-card shadow-[0_20px_50px_rgba(0,0,0,0.28)]";
-const PAPER_CARD =
-  "field-sheet p-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)] sm:p-6";
+const PAPER_CARD = FIELD_SHEET_CARD;
 const PAPER_INNER =
   "rounded-xl border border-line bg-surface/50 p-3 sm:p-4";
-const LIME_BUTTON =
-  "signal-button text-sm shadow-sm";
-const DARK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--field-line)] bg-surface/5 px-3 py-2 text-sm font-bold text-paper transition hover:border-signal/60 hover:bg-surface/10";
+const LIME_BUTTON = FIELD_PRIMARY_BUTTON;
+const DARK_BUTTON = FIELD_SECONDARY_BUTTON;
 /** Hurtighandlingene skal alltid være minst 44 px høye på touch. */
-const QUICK_ACTION =
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--field-line)] bg-surface/5 px-3 text-sm font-bold text-paper shadow-sm transition hover:border-signal/60 hover:bg-surface/10";
+const QUICK_ACTION = FIELD_QUICK_ACTION;
 
 /** Montørens lovlige vei gjennom visitten. Kansellering hører til kontoret. */
 const FIELD_VISIT_FLOW: ReadonlyArray<{
@@ -168,7 +179,7 @@ function HeroFact({
 }) {
   return (
     <div
-      className={`flex min-w-0 items-start gap-2 rounded-xl border border-[var(--field-line)] bg-field/65 px-2.5 py-2 ${className}`}
+      className={`flex min-w-0 items-start gap-2 rounded-xl border border-field-line bg-field/65 px-2.5 py-2 ${className}`}
     >
       <Icon name={icon} className="mt-0.5 h-4 w-4 shrink-0 text-signal" />
       <div className="min-w-0">
@@ -993,9 +1004,12 @@ export default async function TechnicianWorkOrderPage({
                 {workOrder.tags.map((tag: any) => (
                   <span
                     key={tag.id}
-                    className="inline-flex items-center gap-1 text-white px-2.5 py-1 rounded-full text-xs font-bold shadow-sm"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold shadow-sm"
                     suppressHydrationWarning
-                    style={{ backgroundColor: tag.color || "#3b82f6", color: readableTextColor(tag.color || "#3b82f6") }}
+                    style={{
+                      backgroundColor: tag.color || "var(--muted)",
+                      color: tag.color ? readableTextColor(tag.color) : "var(--paper)",
+                    }}
                   >
                     <Icon name="flag" className="h-3 w-3" />
                     {tag.name}
@@ -1116,9 +1130,9 @@ export default async function TechnicianWorkOrderPage({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
 
             <div>
-              <p className="text-xs font-black text-paper/60 uppercase tracking-wider mb-2">{t("orders.fieldDetail.statusTitle")}</p>
+              <p className={`${FIELD_SECTION_LABEL} mb-2`}>{t("orders.fieldDetail.statusTitle")}</p>
               {isClosed ? (
-                <p className="text-sm text-paper/70 italic">
+                <p className="text-sm text-paper/70">
                   {t("orders.errors.workOrderLocked")}
                 </p>
               ) : canUpdate ? (
@@ -1160,11 +1174,11 @@ export default async function TechnicianWorkOrderPage({
                     className="status-form flex items-center gap-2 flex-wrap"
                   >
                     <input type="hidden" name="workOrderId" value={workOrderId} />
-                    <select
+                    <Select
                       name="status"
                       defaultValue={workOrder.status}
                       aria-label={t("orders.fieldDetail.statusTitle")}
-                      className="border-2 border-[var(--field-line)] p-2.5 rounded-xl text-base sm:text-sm font-bold text-ink bg-paper outline-none focus:border-signal min-w-[180px] min-h-11"
+                      className="min-w-[180px]"
                     >
                       <option value={workOrder.status} disabled>
                         {currentStatusLabel} ({t("orders.fieldDetail.currentStatus")})
@@ -1184,7 +1198,7 @@ export default async function TechnicianWorkOrderPage({
                           ),
                         }}
                       />
-                    </select>
+                    </Select>
                     <SubmitButton
                       disabled
                       pendingLabel={t("orders.fieldDetail.updating")}
@@ -1204,8 +1218,8 @@ export default async function TechnicianWorkOrderPage({
                     </SubmitButton>
                   </ConfirmSubmitForm>
                   {canCancelNow && (
-                    <details className="mt-2 rounded-xl border border-risk/40 bg-risk/10 p-2">
-                      <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-bold text-risk [&::-webkit-details-marker]:hidden">
+                    <details className="mt-2 rounded-xl border border-alarm/40 bg-alarm/10 p-2">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-bold text-alarm [&::-webkit-details-marker]:hidden">
                         {t("orders.fieldDetail.moreActions")}
                       </summary>
                       <ConfirmSubmitForm
@@ -1220,7 +1234,7 @@ export default async function TechnicianWorkOrderPage({
                         <input type="hidden" name="status" value="CANCELLED" />
                         <SubmitButton
                           pendingLabel={t("orders.fieldDetail.updating")}
-                          className="min-h-11 border-2 border-risk/40 bg-risk/10 text-risk px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-risk/15 transition whitespace-nowrap"
+                          className="min-h-11 border-2 border-alarm/40 bg-alarm/10 text-alarm px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-alarm/15 transition whitespace-nowrap"
                         >
                           {t("orders.fieldDetail.cancelWorkOrder")}
                         </SubmitButton>
@@ -1229,15 +1243,15 @@ export default async function TechnicianWorkOrderPage({
                   )}
                 </>
               ) : (
-                <p className="text-sm text-paper/70 italic">
+                <p className="text-sm text-paper/70">
                   {t("orders.fieldDetail.noStatusPermission")}
                 </p>
               )}
             </div>
 
             <div>
-              <p className="text-xs font-black text-paper/60 uppercase tracking-wider mb-2">{t("orders.fieldDetail.scheduledDate")}</p>
-              <p className="flex items-center gap-2 font-bold text-paper bg-field p-2.5 border-2 border-[var(--field-line)] rounded-xl w-full">
+              <p className={`${FIELD_SECTION_LABEL} mb-2`}>{t("orders.fieldDetail.scheduledDate")}</p>
+              <p className="flex items-center gap-2 font-bold text-paper bg-field p-2.5 border-2 border-field-line rounded-xl w-full">
                 <Icon name="clock" className="h-4 w-4 shrink-0 text-signal" />
                 {formatDateRangeLocalized(workOrder.scheduledFor, workOrder.scheduledTo, locale) || t("orders.fieldDetail.noDate")}
               </p>
@@ -1251,7 +1265,7 @@ export default async function TechnicianWorkOrderPage({
         <div id="visitt" className={`scroll-mt-4 ${FIELD_PANEL} p-4 sm:p-6`}>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-paper/60">
+              <p className={FIELD_SECTION_LABEL}>
                 {t(
                   currentVisitIsSelected
                     ? "orders.fieldDetail.visits.selectedTitle"
@@ -1276,13 +1290,13 @@ export default async function TechnicianWorkOrderPage({
                   <span
                     role="status"
                     aria-live="polite"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-warning/50 bg-warning/15 px-3 py-1 text-xs font-black uppercase tracking-wide text-warning"
+                    className={`${FIELD_STATUS_BASE} ${FIELD_STATUS_WARNING}`}
                   >
                     <Icon name="clock" className="h-3.5 w-3.5" />
                     {t("orders.fieldDetail.visits.timeControls.paused")}
                   </span>
                 )}
-                <span className="inline-flex items-center rounded-full border border-signal/25 bg-field px-3 py-1 text-xs font-black uppercase tracking-wide text-signal">
+                <span className={`${FIELD_STATUS_BASE} ${FIELD_STATUS_SIGNAL}`}>
                   {t(VISIT_STATUS_LABEL_KEYS[currentVisit.status])}
                 </span>
               </span>
@@ -1293,7 +1307,7 @@ export default async function TechnicianWorkOrderPage({
             aria-live="polite"
             role="status"
             className={`mt-3 text-sm font-bold ${
-              visitErrorKey ? "text-risk" : "text-signal"
+              visitErrorKey ? "text-alarm" : "text-signal"
             }`}
           >
             {visitErrorKey
@@ -1306,11 +1320,11 @@ export default async function TechnicianWorkOrderPage({
           {currentVisit && (
             <div className="mt-3 space-y-3">
               <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
-                <p className="flex items-start gap-2 rounded-xl border border-[var(--field-line)] bg-field/65 px-3 py-2 font-medium text-paper/90">
+                <p className="flex items-start gap-2 rounded-xl border border-field-line bg-field/65 px-3 py-2 font-medium text-paper/90">
                   <Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0 text-signal" />
                   <span className="min-w-0">{heroAddress}</span>
                 </p>
-                <p className="flex items-start gap-2 rounded-xl border border-[var(--field-line)] bg-field/65 px-3 py-2 font-medium text-paper/90">
+                <p className="flex items-start gap-2 rounded-xl border border-field-line bg-field/65 px-3 py-2 font-medium text-paper/90">
                   <Icon name="users" className="mt-0.5 h-4 w-4 shrink-0 text-signal" />
                   <span className="min-w-0">
                     {currentVisitTechnicians ||
@@ -1320,22 +1334,22 @@ export default async function TechnicianWorkOrderPage({
               </div>
 
               {currentVisit.notes && (
-                <p className="whitespace-pre-wrap rounded-xl border border-[var(--field-line)] bg-surface/5 px-3 py-2 text-sm font-medium text-paper/80">
+                <p className="whitespace-pre-wrap rounded-xl border border-field-line bg-surface/5 px-3 py-2 text-sm font-medium text-paper/80">
                   {currentVisit.notes}
                 </p>
               )}
 
-              <div className="rounded-xl border border-[var(--field-line)] bg-field/65 p-3">
-                <p className="text-2xs font-black uppercase tracking-[0.14em] text-paper/50">
+              <div className="rounded-xl border border-field-line bg-field/65 p-3">
+                <p className={FIELD_SECTION_LABEL}>
                   {t("orders.fieldDetail.visits.time.dayTitle")}
                 </p>
                 {currentVisitPaused && (
-                  <p className="mt-1 text-xs font-bold text-warning">
+                  <p className="mt-1 text-xs font-bold text-warning-border">
                     {t("orders.fieldDetail.visits.timeControls.pausedHint")}
                   </p>
                 )}
                 <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <div className="rounded-lg border border-[var(--field-line)] bg-surface/5 px-2.5 py-1.5">
+                  <div className="rounded-lg border border-field-line bg-surface/5 px-2.5 py-1.5">
                     <dt className="text-2xs font-black uppercase tracking-wide text-paper/50">
                       {t("orders.fieldDetail.visits.time.travelTo")}
                     </dt>
@@ -1346,7 +1360,7 @@ export default async function TechnicianWorkOrderPage({
                       )}
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-[var(--field-line)] bg-surface/5 px-2.5 py-1.5">
+                  <div className="rounded-lg border border-field-line bg-surface/5 px-2.5 py-1.5">
                     <dt className="text-2xs font-black uppercase tracking-wide text-paper/50">
                       {t("orders.fieldDetail.visits.time.work")}
                     </dt>
@@ -1357,7 +1371,7 @@ export default async function TechnicianWorkOrderPage({
                       )}
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-[var(--field-line)] bg-surface/5 px-2.5 py-1.5">
+                  <div className="rounded-lg border border-field-line bg-surface/5 px-2.5 py-1.5">
                     <dt className="text-2xs font-black uppercase tracking-wide text-paper/50">
                       {t("orders.fieldDetail.visits.time.travelFrom")}
                     </dt>
@@ -1402,10 +1416,10 @@ export default async function TechnicianWorkOrderPage({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-[var(--field-line)] bg-field/65 p-3">
+              <div className="rounded-xl border border-field-line bg-field/65 p-3">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div>
-                    <p className="text-2xs font-black uppercase tracking-[0.14em] text-paper/50">
+                    <p className={FIELD_SECTION_LABEL}>
                       {t("orders.fieldDetail.visits.time.orderTotal")}
                     </p>
                     <p className="text-xl font-black tabular-nums text-signal">
@@ -1448,7 +1462,7 @@ export default async function TechnicianWorkOrderPage({
               </div>
 
               <div>
-                <p className="mb-1.5 text-2xs font-black uppercase tracking-[0.14em] text-paper/50">
+                <p className={`${FIELD_SECTION_LABEL} mb-1.5`}>
                   {t("orders.fieldDetail.visits.time.days")}
                 </p>
                 <ol className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -1466,7 +1480,7 @@ export default async function TechnicianWorkOrderPage({
                         className={`flex flex-wrap items-center justify-between gap-1.5 rounded-lg border px-2.5 py-2 text-xs ${
                           visit.id === currentVisit.id
                             ? "border-signal/50 bg-surface/10"
-                            : "border-[var(--field-line)] bg-surface/5"
+                            : "border-field-line bg-surface/5"
                         }`}
                       >
                         <Link
@@ -1563,11 +1577,11 @@ export default async function TechnicianWorkOrderPage({
                     </button>
                   </form>
                 ) : currentVisitTerminal ? (
-                  <p className="text-sm font-medium italic text-paper/70">
+                  <p className="text-sm font-medium text-paper/70">
                     {t("orders.fieldDetail.visits.locked")}
                   </p>
                 ) : !canUpdate ? (
-                  <p className="text-sm font-medium italic text-paper/70">
+                  <p className="text-sm font-medium text-paper/70">
                     {t("orders.fieldDetail.noStatusPermission")}
                   </p>
                 ) : null}
@@ -1642,7 +1656,7 @@ export default async function TechnicianWorkOrderPage({
                           "orders.fieldDetail.visits.timeControls.abortTravelConfirmLabel",
                         )}
                         danger
-                        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-risk/40 bg-risk/10 px-3 py-2 text-sm font-bold text-risk transition hover:bg-risk/15"
+                        className={FIELD_DANGER_BUTTON}
                       />
                     )}
                     {currentVisit.status === "ON_SITE" &&
@@ -1670,7 +1684,7 @@ export default async function TechnicianWorkOrderPage({
                             "orders.fieldDetail.visits.timeControls.abortWorkConfirmLabel",
                           )}
                           danger
-                          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-risk/40 bg-risk/10 px-3 py-2 text-sm font-bold text-risk transition hover:bg-risk/15"
+                          className={FIELD_DANGER_BUTTON}
                         />
                       )}
                     {currentVisit.status === "ON_SITE" &&
@@ -1797,7 +1811,7 @@ export default async function TechnicianWorkOrderPage({
           )}
 
           {workOrder.templates.length === 0 ? (
-            <p className="text-sm text-muted italic mb-4">{t("orders.fieldDetail.noChecklists")}</p>
+            <p className="text-sm text-muted mb-4">{t("orders.fieldDetail.noChecklists")}</p>
           ) : (
             <div className="space-y-3 mb-6">
               {orderedTemplates.map((template, templateIndex) => {
@@ -1810,18 +1824,18 @@ export default async function TechnicianWorkOrderPage({
                   <Fragment key={template.id}>
                   {startsHmsSection && (
                     <div className="flex items-center gap-2 pt-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-black text-indigo-900 uppercase tracking-wider">
+                      <span className="inline-flex items-center gap-1.5 type-eyebrow text-ink">
                         <Icon name="flag" className="h-3.5 w-3.5" />
                         {t("orders.templateGroups.hms")}
                       </span>
-                      <span className="h-px flex-1 bg-indigo-200" />
+                      <span className="h-px flex-1 bg-line" />
                     </div>
                   )}
-                  <div className={`flex flex-wrap justify-between items-center gap-3 p-3 sm:p-4 rounded-xl border-2 transition ${report ? 'bg-signal/20 border-success/30' : 'bg-surface/50 border-line'}`}>
-                    <span className={`font-bold text-sm ${report ? 'text-ink' : 'text-ink'} flex items-center gap-2 flex-wrap`}>
+                  <div className={`flex flex-wrap justify-between items-center gap-3 p-3 sm:p-4 rounded-xl border-2 transition ${report ? 'bg-success-surface border-success-border' : 'bg-surface/50 border-line'}`}>
+                    <span className="font-bold text-sm text-ink flex items-center gap-2 flex-wrap">
                       {template.title}
                       {isHmsTemplate(template) && (
-                        <span className="inline-flex items-center gap-1 bg-surface/10 text-paper border border-white/20 text-xs font-black px-2 py-0.5 rounded-full uppercase tracking-wide">
+                        <span className={`${PAPER_STATUS_PILL} ${PAPER_STATUS_NEUTRAL}`}>
                           <Icon name="flag" className="h-3 w-3" />
                           {template.hmsType
                             ? t(HMS_TYPE_MESSAGE_KEYS[template.hmsType])
@@ -1829,19 +1843,19 @@ export default async function TechnicianWorkOrderPage({
                         </span>
                       )}
                       {canViewReports && report?.reportNumber && (
-                        <span className="bg-surface text-ink border border-line text-xs font-black px-2 py-0.5 rounded-full whitespace-nowrap">
+                        <span className={`${PAPER_STATUS_PILL} ${PAPER_STATUS_NEUTRAL}`}>
                           {t("orders.fieldDetail.reportNumber", {
                             number: report.reportNumber,
                           })}
                         </span>
                       )}
                       {report?.isLocked && (
-                        <span className="bg-surface/5 text-paper text-xs font-black px-2 py-0.5 rounded-full whitespace-nowrap">
+                        <span className={`${PAPER_STATUS_PILL} ${PAPER_STATUS_NEUTRAL}`}>
                           {t("orders.fieldDetail.locked")}
                         </span>
                       )}
                       {report && !report.isLocked && (
-                        <span className="bg-signal/10 text-warning border border-warning/40 text-xs font-black px-2 py-0.5 rounded-full whitespace-nowrap">
+                        <span className={`${PAPER_STATUS_PILL} ${PAPER_STATUS_WARNING}`}>
                           {t("orders.fieldDetail.unlocked")}
                         </span>
                       )}
@@ -1895,12 +1909,12 @@ export default async function TechnicianWorkOrderPage({
               </summary>
               <form action={addTemplate} className="mt-2 flex gap-2 flex-wrap">
                 <input type="hidden" name="workOrderId" value={workOrderId} />
-                <select
+                <Select
                   name="templateId"
                   required
                   defaultValue=""
                   aria-label={t("orders.fieldDetail.extraChecklist")}
-                  className="border-2 border-line p-2.5 rounded-xl text-base font-bold text-ink bg-surface flex-1 outline-none shadow-sm min-w-[200px] min-h-11 sm:text-sm"
+                  className="min-w-[200px] flex-1"
                 >
                   <option value="" disabled>{t("orders.fieldDetail.selectTemplate")}</option>
                   {availableServiceTemplates.length > 0 && (
@@ -1917,8 +1931,11 @@ export default async function TechnicianWorkOrderPage({
                       ))}
                     </optgroup>
                   )}
-                </select>
-                <button type="submit" className={`${DARK_BUTTON} whitespace-nowrap`}>
+                </Select>
+                <button
+                  type="submit"
+                  className={buttonClassName({ variant: "secondary" })}
+                >
                   {t("orders.fieldDetail.add")}
                 </button>
               </form>
@@ -1928,7 +1945,7 @@ export default async function TechnicianWorkOrderPage({
 
         {/* ARBEIDSBESKRIVELSE */}
         <div className={PAPER_CARD}>
-          <h2 className="text-xs font-black text-muted uppercase tracking-wider mb-2">{t("orders.fieldDetail.descriptionTitle")}</h2>
+          <h2 className="mb-4 border-b border-line pb-2 text-lg font-black text-ink">{t("orders.fieldDetail.descriptionTitle")}</h2>
           <div className={PAPER_INNER}>
             {workOrder.description ? (
               <MarkdownView value={workOrder.description} className="text-ink font-medium" />
@@ -1969,7 +1986,7 @@ export default async function TechnicianWorkOrderPage({
           {/* Liste over tidligere kommentarer */}
           <div className="space-y-3 pt-4 border-t border-line">
             {workOrder.workComments.length === 0 ? (
-              <p className="text-sm text-muted italic">{t("orders.fieldDetail.noComments")}</p>
+              <p className="text-sm text-muted">{t("orders.fieldDetail.noComments")}</p>
             ) : (
               workOrder.workComments.map((comment: any) => (
                 <div key={comment.id} className="bg-surface/50 p-3 sm:p-4 rounded-xl border border-line space-y-1">
@@ -2023,7 +2040,7 @@ export default async function TechnicianWorkOrderPage({
                         <input type="hidden" name="userId" value={tech.id} />
                         <SubmitButton
                           pendingLabel={t("orders.fieldDetail.updating")}
-                          className="min-h-11 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg border border-red-300 transition whitespace-nowrap"
+                          className={buttonClassName({ variant: "danger-outline" })}
                         >
                           {tech.id === user.id ? t("orders.fieldDetail.removeMe") : t("orders.fieldDetail.remove")}
                         </SubmitButton>
@@ -2043,19 +2060,22 @@ export default async function TechnicianWorkOrderPage({
               </summary>
               <form action={addTechnician} className="mt-2 flex gap-2 flex-wrap">
                 <input type="hidden" name="workOrderId" value={workOrderId} />
-                <select
+                <Select
                   name="userId"
                   required
                   defaultValue=""
                   aria-label={t("orders.fieldDetail.addPersonnel")}
-                  className="border-2 border-line p-2.5 rounded-xl text-base font-bold text-ink bg-surface flex-1 outline-none shadow-sm min-w-[200px] min-h-11 sm:text-sm"
+                  className="min-w-[200px] flex-1"
                 >
                   <option value="" disabled>{t("orders.fieldDetail.selectPerson")}</option>
                   {availableUsers.map(u => (
                     <option key={u.id} value={u.id}>{u.name} ({u.role === 'ADMIN' ? t("orders.fieldDetail.roleAdmin") : u.role === 'OFFICE' ? t("orders.fieldDetail.roleOffice") : u.role === 'TECHNICIAN' ? t("orders.fieldDetail.roleTechnician") : u.role === 'CUSTOMER' ? t("orders.fieldDetail.roleCustomer") : t("orders.fieldDetail.roleStandard")})</option>
                   ))}
-                </select>
-                <button type="submit" className={`${DARK_BUTTON} whitespace-nowrap`}>
+                </Select>
+                <button
+                  type="submit"
+                  className={buttonClassName({ variant: "secondary" })}
+                >
                   {t("orders.fieldDetail.add")}
                 </button>
               </form>
@@ -2065,7 +2085,7 @@ export default async function TechnicianWorkOrderPage({
 
         {/* LOKASJON & KONTAKTPERSON */}
         <div className={PAPER_CARD}>
-          <h2 className="font-black text-lg text-ink mb-4 border-b border-line pb-2">{t("orders.fieldDetail.locationTitle")}</h2>
+          <h2 className="mb-4 border-b border-line pb-2 font-black text-lg text-ink">{t("orders.fieldDetail.locationTitle")}</h2>
           <div className="text-sm text-ink space-y-4">
             <div>
               <p className="text-ink">
@@ -2128,7 +2148,7 @@ export default async function TechnicianWorkOrderPage({
               </div>
             ) : (
               <div className="bg-surface/50 p-3 rounded-xl border border-line">
-                <p className="text-xs text-muted italic">{t("orders.fieldDetail.noContact")}</p>
+                <p className="text-xs text-muted">{t("orders.fieldDetail.noContact")}</p>
               </div>
             )}
           </div>

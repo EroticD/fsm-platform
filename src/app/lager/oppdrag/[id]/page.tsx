@@ -18,11 +18,14 @@ import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import { brandInset } from "@/components/ui/brandStyles";
 import Icon from "@/components/icons";
+import { RESERVATION_BADGE_STATUS, sectionTitle, successNotice } from "../../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -84,7 +87,7 @@ export default async function WorkOrderPartsPage({
       />
 
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("inventory.feedback.saved")}
         </p>
       )}
@@ -92,7 +95,7 @@ export default async function WorkOrderPartsPage({
 
       {canWork && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("inventory.reserve.title")}</h2>
+          <h2 className={sectionTitle}>{t("inventory.reserve.title")}</h2>
           <form action={reserveStockAction} className="mt-3 grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="returnTo" value={returnTo} />
             <input type="hidden" name="workOrderId" value={workOrder.id} />
@@ -143,18 +146,17 @@ export default async function WorkOrderPartsPage({
             >
               <Input id="parts-note" name="note" />
             </Field>
-            <button
+            <SubmitButton
               className={`${buttonClassName({ variant: "primary" })} sm:col-span-2`}
-              type="submit"
             >
               {t("inventory.reserve.button")}
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       )}
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">
+        <h2 className={sectionTitle}>
           {t("inventory.reservations.title")}
         </h2>
         {reservations.length === 0 ? (
@@ -194,7 +196,12 @@ export default async function WorkOrderPartsPage({
                     <td className="text-right tabular-nums">
                       {formatQuantity(reservation.quantity)} {reservation.unit}
                     </td>
-                    <td className="text-xs font-bold">{reservation.status}</td>
+                    <td>
+                      <StatusBadge
+                        status={RESERVATION_BADGE_STATUS[reservation.status] ?? reservation.status}
+                        label={reservation.status}
+                      />
+                    </td>
                     <td>
                       {reservation.status === "ACTIVE" && canWork && (
                         <div className="flex flex-wrap gap-2">
@@ -202,23 +209,21 @@ export default async function WorkOrderPartsPage({
                             <input type="hidden" name="returnTo" value={returnTo} />
                             <input type="hidden" name="reservationId" value={reservation.id} />
                             <input type="hidden" name="workOrderId" value={workOrder.id} />
-                            <button
+                            <SubmitButton
                               className={buttonClassName({ variant: "secondary", size: "sm" })}
-                              type="submit"
                             >
                               {t("inventory.reservations.release")}
-                            </button>
+                            </SubmitButton>
                           </form>
                           <form action={consumeReservationAction}>
                             <input type="hidden" name="returnTo" value={returnTo} />
                             <input type="hidden" name="reservationId" value={reservation.id} />
                             <input type="hidden" name="workOrderId" value={workOrder.id} />
-                            <button
+                            <SubmitButton
                               className={buttonClassName({ variant: "primary", size: "sm" })}
-                              type="submit"
                             >
                               {t("inventory.reservations.consume")}
-                            </button>
+                            </SubmitButton>
                           </form>
                         </div>
                       )}
@@ -233,7 +238,7 @@ export default async function WorkOrderPartsPage({
 
       {canWork && visits.length > 0 && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("inventory.workOrderParts.consumeVisit")}
           </h2>
           <p className="mt-1 text-xs text-muted">
@@ -249,12 +254,11 @@ export default async function WorkOrderPartsPage({
                   <input type="hidden" name="returnTo" value={returnTo} />
                   <input type="hidden" name="visitId" value={visit.id} />
                   <input type="hidden" name="workOrderId" value={workOrder.id} />
-                  <button
+                  <SubmitButton
                     className={buttonClassName({ variant: "secondary", size: "sm" })}
-                    type="submit"
                   >
                     {t("inventory.workOrderParts.consumeAll")}
-                  </button>
+                  </SubmitButton>
                 </form>
               </li>
             ))}

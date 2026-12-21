@@ -14,6 +14,7 @@ import Card from "@/components/ui/Card";
 import SectionCard from "@/components/SectionCard";
 import { brandInset } from "@/components/ui/brandStyles";
 import { buttonClassName } from "@/components/ui/Button";
+import Field from "@/components/ui/Field";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
@@ -22,6 +23,7 @@ import WorkOrderStatusOptions from "@/components/WorkOrderStatusOptions";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import EmptyState from "@/components/EmptyState";
+import ErrorBanner from "@/components/ErrorBanner";
 import MarkdownView from "@/components/MarkdownView";
 import WorkOrderAttachments from "@/components/WorkOrderAttachments";
 import ReportSubmissionCleanup from "@/components/ReportSubmissionCleanup";
@@ -178,14 +180,14 @@ async function ReportContent({ report, template }: { report: any; template: any 
   const renderAnswer = (field: ReportField, answer: unknown) => {
     if (field.type === "CHECKBOX") {
       return (
-        <span className={answer ? "font-black text-[var(--success-text,#283509)]" : "font-bold text-[var(--muted,#62685f)]"}>
+        <span className={answer ? "font-bold text-[var(--success-text,#283509)]" : "font-bold text-[var(--muted,#62685f)]"}>
           {answer ? t("orders.detail.report.yesDone") : t("orders.detail.report.noUnchecked")}
         </span>
       );
     }
     if (field.type === "STATUS") {
       return answer ? (
-        <span className={needsComment(field, answer) ? "font-black text-[var(--risk-text,#b42318)]" : "font-black text-[var(--success-text,#283509)]"}>
+        <span className={needsComment(field, answer) ? "font-bold text-[var(--risk-text,#b42318)]" : "font-bold text-[var(--success-text,#283509)]"}>
           {String(answer)}
         </span>
       ) : (
@@ -265,12 +267,12 @@ async function ReportContent({ report, template }: { report: any; template: any 
     if (!url && !name) return null;
     return (
       <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3">
-        <p className="mb-1 text-xs font-black uppercase tracking-[0.12em] text-[var(--muted,#62685f)]">{label}</p>
+        <p className="mb-1 type-meta uppercase tracking-[0.12em] text-[var(--muted,#62685f)]">{label}</p>
         {url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt={label} className="h-20 rounded border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)]" />
         )}
-        <p className="mt-1 text-sm font-bold text-[var(--ink,#101310)]">{name || t("orders.detail.report.noName")}</p>
+        <p className="mt-1 type-ui text-[var(--ink,#101310)]">{name || t("orders.detail.report.noName")}</p>
       </div>
     );
   };
@@ -282,7 +284,7 @@ async function ReportContent({ report, template }: { report: any; template: any 
     <div className="space-y-4 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3 text-sm sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
         {report?.reportNumber && (
-          <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-1 text-xs font-bold tracking-wide text-[var(--muted,#62685f)]">
+          <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-1 type-meta tracking-wide text-[var(--muted,#62685f)]">
             {t("orders.detail.report.reportNumber", {
               number: report.reportNumber,
             })}
@@ -290,20 +292,20 @@ async function ReportContent({ report, template }: { report: any; template: any 
         )}
         {summary.usesUnits && (
           <>
-            <span className="text-xs font-black uppercase tracking-wider text-[var(--muted,#62685f)]">{t("orders.detail.report.mainResult")}</span>
-            <span className={`rounded-full border px-3 py-1 text-xs font-bold ${reportStatus === "GODKJENT" ? "border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]" : "border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"}`}>
+            <span className="type-meta uppercase tracking-wider text-[var(--muted,#62685f)]">{t("orders.detail.report.mainResult")}</span>
+            <span className={`rounded-full border px-3 py-1 type-meta ${reportStatus === "GODKJENT" ? "border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]" : "border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"}`}>
               {reportStatus === "GODKJENT" ? t("orders.detail.report.approved") : t("orders.detail.report.deviation")}
             </span>
           </>
         )}
         {report?.legalHold && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] px-3 py-1 text-xs font-black uppercase tracking-wide text-[var(--risk-text,#b42318)]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] px-3 py-1 type-meta uppercase tracking-wide text-[var(--risk-text,#b42318)]">
             <Icon name="shield" className="h-3.5 w-3.5 shrink-0" />
             {t("orders.detail.legalHoldBadge")}
           </span>
         )}
         {acknowledgement.acknowledged && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-3 py-1 text-xs font-bold text-[var(--success-text,#283509)]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-3 py-1 type-meta text-[var(--success-text,#283509)]">
             <Icon name="check" className="h-3.5 w-3.5 shrink-0" />
             {t("orders.detail.report.customerAcknowledged", { date: formatDateLocalized(acknowledgement.at, locale) })}
           </span>
@@ -312,7 +314,7 @@ async function ReportContent({ report, template }: { report: any; template: any 
 
       {acknowledgement.acknowledged && acknowledgement.comment && (
         <div className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-3 py-2 text-sm text-[var(--success-text,#283509)]">
-          <p className="text-xs font-black uppercase tracking-wider text-[var(--success-text,#283509)]">
+          <p className="type-meta uppercase tracking-wider text-[var(--success-text,#283509)]">
             {t("orders.detail.report.customerAcknowledgementComment")}
           </p>
           <p className="mt-1 whitespace-pre-wrap">{acknowledgement.comment}</p>
@@ -325,7 +327,7 @@ async function ReportContent({ report, template }: { report: any; template: any 
       {/* ENHETER */}
       {summary.usesUnits && units.length > 0 && (
         <div className="mt-3 space-y-3 border-t border-[var(--line,#dedcd1)] pt-3">
-          <p className="text-xs font-black uppercase tracking-wider text-[var(--muted,#62685f)]">
+          <p className="type-meta uppercase tracking-wider text-[var(--muted,#62685f)]">
             {t("orders.detail.report.unitsChecked", { count: units.length })}
           </p>
 
@@ -339,13 +341,13 @@ async function ReportContent({ report, template }: { report: any; template: any 
               <div key={unit.id} className="overflow-hidden rounded-xl border border-[var(--line,#dedcd1)]">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2">
                   <div>
-                    <p className="text-sm font-black text-[var(--ink,#101310)]">{index + 1}. {unit.label}</p>
+                    <p className="type-ui text-[var(--ink,#101310)]">{index + 1}. {unit.label}</p>
                     <p className="text-xs text-[var(--muted,#62685f)]">
                       {unit.serialNumber ? t("orders.detail.report.serialNumber", { number: unit.serialNumber }) : t("orders.detail.report.noSerialNumber")}
                       {unit.location ? ` • ${unit.location}` : ""}
                     </p>
                   </div>
-                  <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${unit.status === "AVVIK" ? "border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]" : "border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]"}`}>
+                  <span className={`rounded-full border px-2.5 py-1 type-meta ${unit.status === "AVVIK" ? "border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]" : "border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]"}`}>
                     {unit.status === "AVVIK" ? t("orders.detail.report.deviationShort") : t("orders.detail.report.approvedShort")}
                   </span>
                 </div>
@@ -370,7 +372,7 @@ async function ReportContent({ report, template }: { report: any; template: any 
       {/* SJEKKPUNKTER (rapporter uten enheter, eller eldre rapporter) */}
       {!summary.usesUnits && fields.length > 0 && (
         <div className="mt-3 space-y-2 border-t border-[var(--line,#dedcd1)] pt-3">
-          <p className="text-xs font-black uppercase tracking-wider text-[var(--muted,#62685f)]">{t("orders.detail.report.answersTitle")}</p>
+          <p className="type-meta uppercase tracking-wider text-[var(--muted,#62685f)]">{t("orders.detail.report.answersTitle")}</p>
           <div className="space-y-2 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3">
             {fields.map((field) => fieldRow(field, anonymousAnswers, field.id))}
           </div>
@@ -384,7 +386,7 @@ async function ReportContent({ report, template }: { report: any; template: any 
 
       {summary.usesUnits && units.length === 0 && fields.length > 0 && (
         <div className="mt-3 space-y-2 border-t border-[var(--line,#dedcd1)] pt-3">
-          <p className="text-xs font-black uppercase tracking-wider text-[var(--muted,#62685f)]">{t("orders.detail.report.answersTitle")}</p>
+          <p className="type-meta uppercase tracking-wider text-[var(--muted,#62685f)]">{t("orders.detail.report.answersTitle")}</p>
           <div className="space-y-2 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3">
             {fields.map((field) => fieldRow(field, parsedAnswers, field.id))}
           </div>
@@ -401,7 +403,7 @@ async function ReportContent({ report, template }: { report: any; template: any 
 
       {report?.comments && (
         <div className="border-t border-[var(--line,#dedcd1)] pt-3">
-          <span className="mb-1 block text-xs font-black uppercase tracking-wider text-[var(--muted,#62685f)]">{t("orders.detail.report.generalNotes")}</span>
+          <span className="mb-1 block type-meta uppercase tracking-wider text-[var(--muted,#62685f)]">{t("orders.detail.report.generalNotes")}</span>
           <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 italic text-[var(--ink,#101310)]">
             <MarkdownView value={report.comments} />
           </div>
@@ -665,25 +667,25 @@ export default async function AdminWorkOrderPage({
               status={workOrder.status}
               label={currentStatusLabel}
             />
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-0.5 text-xs font-bold text-[var(--muted,#62685f)]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-0.5 type-meta text-[var(--muted,#62685f)]">
               <span className="type-eyebrow">{t("date")}</span>
               <span className="tabular-nums">
                 {scheduledLabel || t("orders.detail.noDate")}
               </span>
             </span>
             {isOverdue && (
-              <span className="rounded-full border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] px-2.5 py-0.5 text-xs font-bold text-[var(--risk-text,#b42318)]">
+              <span className="rounded-full border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] px-2.5 py-0.5 type-meta text-[var(--risk-text,#b42318)]">
                 {t("orders.list.overdue")}
               </span>
             )}
-            <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-0.5 text-xs font-bold text-[var(--muted,#62685f)]">
+            <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-0.5 type-meta text-[var(--muted,#62685f)]">
               {t("orders.detail.department", {
                 name: workOrder.department.name,
               })}
             </span>
             {workOrder.legalHold && (
               <span
-                className="rounded-full border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] px-2.5 py-0.5 text-xs font-bold text-[var(--risk-text,#b42318)]"
+                className="rounded-full border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] px-2.5 py-0.5 type-meta text-[var(--risk-text,#b42318)]"
                 title={t("orders.detail.legalHoldHint")}
               >
                 {t("orders.detail.legalHoldBadge")}
@@ -692,7 +694,7 @@ export default async function AdminWorkOrderPage({
             {!workOrder.legalHold &&
               workOrder.reports.some((report) => report.legalHold) && (
                 <span
-                  className="rounded-full border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] px-2.5 py-0.5 text-xs font-bold text-[var(--risk-text,#b42318)]"
+                  className="rounded-full border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] px-2.5 py-0.5 type-meta text-[var(--risk-text,#b42318)]"
                   title={t("orders.detail.legalHoldReportHint")}
                 >
                   {t("orders.detail.legalHoldReportBadge")}
@@ -766,7 +768,7 @@ export default async function AdminWorkOrderPage({
                   value={workOrder.legalHold ? "false" : "true"}
                 />
                 {workOrder.legalHold && (
-                  <input
+                  <Input
                     type="text"
                     name="reason"
                     required
@@ -774,7 +776,7 @@ export default async function AdminWorkOrderPage({
                     placeholder={t("orders.detail.legalHoldReleaseReason")}
                     aria-label={t("orders.detail.legalHoldReleaseReason")}
                     title={t("orders.detail.legalHoldReleaseReasonHint")}
-                    className="min-h-11 min-w-[12rem] rounded-xl border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-xs font-medium text-[var(--ink,#101310)] outline-none focus:border-[var(--risk-text,#b42318)]"
+                    className="min-w-[12rem]"
                   />
                 )}
                 <button
@@ -864,7 +866,7 @@ export default async function AdminWorkOrderPage({
             <p className="type-eyebrow text-[var(--ink,#101310)]">
               {t("customer")}
             </p>
-            <div className="mt-0.5 line-clamp-2 text-sm font-bold leading-5">
+            <div className="mt-0.5 line-clamp-2 type-ui leading-5">
               {workOrder.customer ? (
                 <Link
                   href={`/kunder/${workOrder.customerId}`}
@@ -892,7 +894,7 @@ export default async function AdminWorkOrderPage({
               )}
             </p>
             {workOrder.site && (
-              <p className="mt-0.5 truncate text-xs font-bold text-[var(--ink,#101310)]">
+              <p className="mt-0.5 truncate type-meta text-[var(--ink,#101310)]">
                 {t("orders.detail.site")}: {workOrder.site.name}
               </p>
             )}
@@ -904,10 +906,10 @@ export default async function AdminWorkOrderPage({
             </p>
             {workOrder.contact ? (
               <>
-                <p className="mt-0.5 truncate text-sm font-bold">
+                <p className="mt-0.5 truncate type-ui">
                   {workOrder.contact.name}
                 </p>
-                <p className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-xs font-bold">
+                <p className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 type-meta">
                   {workOrder.contact.phone && (
                     <a
                       href={`tel:${workOrder.contact.phone}`}
@@ -928,7 +930,7 @@ export default async function AdminWorkOrderPage({
                 {smsEnabled && (
                   <Link
                     href={`/meldinger?oppdrag=${workOrder.id}`}
-                    className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[var(--ink,#101310)] hover:underline"
+                    className="mt-1 inline-flex min-h-11 items-center gap-1 type-meta text-[var(--ink,#101310)] hover:underline"
                   >
                     <Icon name="mail" className="h-3.5 w-3.5 shrink-0" />
                     {t("sms.nav")}
@@ -952,7 +954,7 @@ export default async function AdminWorkOrderPage({
                   <a
                     key={tech.id}
                     href="#tildel"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-2 py-0.5 text-xs font-bold text-[var(--success-text,#283509)] hover:border-[var(--success-text,#283509)]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-2 py-0.5 type-meta text-[var(--success-text,#283509)] hover:border-[var(--success-text,#283509)]"
                   >
                     <span
                       className="h-1.5 w-1.5 rounded-full bg-[var(--success-text,#283509)]"
@@ -965,7 +967,7 @@ export default async function AdminWorkOrderPage({
             ) : (
               <a
                 href="#tildel"
-                className="mt-1 inline-flex text-xs font-bold text-[var(--risk-text,#b42318)] hover:underline"
+                className="mt-1 inline-flex type-meta text-[var(--risk-text,#b42318)] hover:underline"
               >
                 {t("orders.detail.noTechnicians")}
               </a>
@@ -974,7 +976,7 @@ export default async function AdminWorkOrderPage({
         </div>
 
         <details className={`${brandInset} group mt-2`}>
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 text-xs font-bold [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 px-3 py-2 type-meta [&::-webkit-details-marker]:hidden">
             <span
               aria-hidden
               className="text-[var(--muted,#62685f)] transition group-open:rotate-90"
@@ -991,11 +993,11 @@ export default async function AdminWorkOrderPage({
                 {workOrder.tags.map((tag) => (
                   <span
                     key={tag.id}
-                    className="rounded-full px-2.5 py-1 text-xs font-bold"
+                    className="rounded-full px-2.5 py-1 type-meta"
                     suppressHydrationWarning
                     style={{
-                      backgroundColor: tag.color || "#3b82f6",
-                      color: readableTextColor(tag.color || "#3b82f6"),
+                      backgroundColor: tag.color || "#62685f",
+                      color: readableTextColor(tag.color || "#62685f"),
                     }}
                   >
                     {tag.name}
@@ -1038,27 +1040,24 @@ export default async function AdminWorkOrderPage({
         ) : null}
 
         {error === "locked" && (
-          <div className="rounded-lg border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-4 py-3 text-sm font-bold text-[var(--warning-text,#7a4f0c)]">
+          <div
+            role="status"
+            className="type-ui rounded-card border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-5 py-4 text-[var(--warning-text,#7a4f0c)]"
+          >
             {t("orders.errors.locked")}
           </div>
         )}
 
         {error === "ugyldig-status" && (
-          <div className="rounded-lg border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] px-4 py-3 text-sm font-bold text-[var(--risk-text,#b42318)]">
-            {t("orders.errors.invalidStatus")}
-          </div>
+          <ErrorBanner message={t("orders.errors.invalidStatus")} />
         )}
 
         {error === "legal-hold" && (
-          <div className="rounded-lg border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] px-4 py-3 text-sm font-bold text-[var(--risk-text,#b42318)]">
-            {t("orders.errors.legalHold")}
-          </div>
+          <ErrorBanner message={t("orders.errors.legalHold")} />
         )}
 
         {error && !["locked", "ugyldig-status", "legal-hold"].includes(error) && (
-          <div className="rounded-lg border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] px-4 py-3 text-sm font-bold text-[var(--risk-text,#b42318)]">
-            {t("orders.errors.generic")}
-          </div>
+          <ErrorBanner message={t("orders.errors.generic")} />
         )}
 
         {reportSubmittedVerified && (
@@ -1076,11 +1075,11 @@ export default async function AdminWorkOrderPage({
             <div className="space-y-4 lg:col-start-3 lg:row-start-1">
 
               <Card as="section" id="status" className="scroll-mt-4 p-4">
-                <h2 className="type-eyebrow mb-3 border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
+                <h2 className="type-title-3 mb-4 border-b border-[var(--line,#dedcd1)] pb-3 text-[var(--ink,#101310)]">
                   {t("orders.detail.changeStatus")}
                 </h2>
                 {isClosed && (
-                  <p className="mb-3 rounded-lg border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-3 py-2 text-xs font-bold text-[var(--warning-text,#7a4f0c)]">
+                  <p className="mb-3 rounded-lg border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-3 py-2 type-meta text-[var(--warning-text,#7a4f0c)]">
                     {t("orders.detail.closedLocked")}
                   </p>
                 )}
@@ -1131,17 +1130,18 @@ export default async function AdminWorkOrderPage({
                         />
                       </Select>
                       {isAdmin && isClosed && (
-                        <label className="text-xs font-bold text-[var(--muted,#62685f)]">
-                          {t("orders.detail.reopenReason")}
+                        <Field
+                          label={t("orders.detail.reopenReason")}
+                          required
+                        >
                           <Textarea
                             name="reason"
                             rows={2}
                             maxLength={1000}
                             required={isClosed}
                             placeholder={t("orders.detail.reopenReasonPlaceholder")}
-                            className="mt-1"
                           />
-                        </label>
+                        </Field>
                       )}
                       <SubmitButton
                         disabled
@@ -1174,17 +1174,18 @@ export default async function AdminWorkOrderPage({
                         <input type="hidden" name="workOrderId" value={workOrder.id} />
                         <input type="hidden" name="status" value="CANCELLED" />
                         {isAdmin && isClosed && (
-                          <label className="text-xs font-bold text-[var(--muted,#62685f)]">
-                            {t("orders.detail.cancelReason")}
+                          <Field
+                            label={t("orders.detail.cancelReason")}
+                            required
+                          >
                             <Textarea
                               name="reason"
                               rows={2}
                               maxLength={1000}
                               required
                               placeholder={t("orders.detail.cancelReasonPlaceholder")}
-                              className="mt-1"
                             />
-                          </label>
+                          </Field>
                         )}
                         <SubmitButton
                           pendingLabel={t("orders.detail.updatingStatus")}
@@ -1205,11 +1206,11 @@ export default async function AdminWorkOrderPage({
               </Card>
 
               <Card as="section" className="p-4 text-sm">
-                <h2 className="type-eyebrow mb-3 border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
+                <h2 className="type-title-3 mb-4 border-b border-[var(--line,#dedcd1)] pb-3 text-[var(--ink,#101310)]">
                   {t("orders.detail.locationTitle")}
                 </h2>
                 <div className="space-y-1">
-                  <p className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+                  <p className="type-eyebrow text-[var(--muted,#62685f)]">
                     {t("orders.detail.address")}
                   </p>
                   <p className="font-bold">
@@ -1228,7 +1229,7 @@ export default async function AdminWorkOrderPage({
                     )}
                   </p>
                   {workOrder.site && (
-                    <p className="text-xs font-bold text-[var(--ink,#101310)]">
+                    <p className="type-meta text-[var(--ink,#101310)]">
                       {t("orders.detail.site")}: {workOrder.site.name}
                     </p>
                   )}
@@ -1268,7 +1269,7 @@ export default async function AdminWorkOrderPage({
                     </form>
 
                     <details className={brandInset}>
-                      <summary className="cursor-pointer select-none px-3 py-2 text-xs font-bold">
+                      <summary className="cursor-pointer select-none px-3 py-2 type-meta">
                         {t("orders.detail.newContact")}
                       </summary>
                       <form action={addContactToCustomer} className="space-y-2 border-t border-[var(--line,#dedcd1)] p-3">
@@ -1295,7 +1296,7 @@ export default async function AdminWorkOrderPage({
               </Card>
 
               <Card as="section" id="tildel" className="scroll-mt-4 p-4 text-sm">
-                <h2 className="type-eyebrow mb-3 border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
+                <h2 className="type-title-3 mb-4 border-b border-[var(--line,#dedcd1)] pb-3 text-[var(--ink,#101310)]">
                   {t("orders.detail.techniciansTitle")}
                 </h2>
                 {workOrder.technicians.length > 0 ? (
@@ -1357,7 +1358,7 @@ export default async function AdminWorkOrderPage({
 
               {(workOrder.skillRequirements ?? []).length > 0 && (
                 <Card as="section" className="p-4 text-sm">
-                  <h2 className="type-eyebrow mb-3 border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
+                  <h2 className="type-title-3 mb-4 border-b border-[var(--line,#dedcd1)] pb-3 text-[var(--ink,#101310)]">
                     {t("orders.skills.title")}
                   </h2>
                   <ul className="space-y-2">
@@ -1372,7 +1373,7 @@ export default async function AdminWorkOrderPage({
                             ? ` · ${requirement.skill.category}`
                             : ""}
                         </span>
-                        <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 py-0.5 text-2xs font-black uppercase">
+                        <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 py-0.5 type-micro uppercase">
                           {requirement.mandatory
                             ? t("orders.skills.requiredBadge")
                             : t("orders.skills.optionalBadge")}
@@ -1417,7 +1418,7 @@ export default async function AdminWorkOrderPage({
                 <SectionCard
                   title={t("orders.detail.sla.title")}
                   action={
-                    <span className="text-xs font-bold text-[var(--muted,#62685f)]">
+                    <span className="type-meta text-[var(--muted,#62685f)]">
                       {t("orders.detail.sla.hint")}
                     </span>
                   }
@@ -1437,11 +1438,11 @@ export default async function AdminWorkOrderPage({
                           className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-sm font-bold">
+                            <span className="type-ui">
                               {clock.policy.name}
                             </span>
                             <span
-                              className={`rounded-full border px-2 py-0.5 text-2xs font-black uppercase ${
+                              className={`rounded-full border px-2 py-0.5 type-micro uppercase ${
                                 SLA_STATE_TONES[state] ??
                                 SLA_STATE_TONES.ON_TRACK
                               }`}
@@ -1504,7 +1505,7 @@ export default async function AdminWorkOrderPage({
                             ) : null}
                           </dl>
                           {!terminal ? (
-                            <p className="mt-1 text-xs font-bold">
+                            <p className="mt-1 type-meta">
                               {remaining >= 0
                                 ? t("orders.detail.sla.timeLeft", {
                                     minutes: remaining,
@@ -1525,7 +1526,7 @@ export default async function AdminWorkOrderPage({
                   datoene på oppdraget; felten registrerer tid per arbeidsdag. */}
               <Card as="section" id="dager" className="scroll-mt-4 p-4 sm:p-5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line,#dedcd1)] pb-2">
-                  <h2 className="type-eyebrow text-[var(--ink,#101310)]">
+                  <h2 className="type-title-3 text-[var(--ink,#101310)]">
                     {t("orders.detail.time.title")}
                   </h2>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1549,7 +1550,7 @@ export default async function AdminWorkOrderPage({
                     </a>
                   </div>
                 </div>
-                <p className="mb-3 text-xs font-medium text-[var(--muted,#62685f)]">
+                <p className="mb-3 type-meta font-medium text-[var(--muted,#62685f)]">
                   {t("orders.detail.time.hint")}
                 </p>
                 {renderDayTimeSummary({
@@ -1563,22 +1564,22 @@ export default async function AdminWorkOrderPage({
               </Card>
 
               <Card as="section" className="p-4 sm:p-5">
-                <h2 className="type-eyebrow mb-2 text-[var(--ink,#101310)]">
+                <h2 className="type-title-3 mb-3 border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
                   {t("orders.detail.descriptionTitle")}
                 </h2>
                 {workOrder.description ? (
                   <MarkdownView value={workOrder.description} className="font-medium text-[var(--ink,#101310)]" />
                 ) : (
-                  <p className="text-sm font-medium text-[var(--ink,#101310)]">{t("orders.detail.noDescription")}</p>
+                  <p className="type-body font-medium text-[var(--ink,#101310)]">{t("orders.detail.noDescription")}</p>
                 )}
               </Card>
 
               <Card as="section" className="p-4 sm:p-5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line,#dedcd1)] pb-2">
-                  <h2 className="type-eyebrow text-[var(--ink,#101310)]">
+                  <h2 className="type-title-3 text-[var(--ink,#101310)]">
                     {t("orders.detail.checklistsTitle")}
                   </h2>
-                  <span className="text-xs font-bold text-[var(--muted,#62685f)]">
+                  <span className="type-meta text-[var(--muted,#62685f)]">
                     {t("orders.detail.checklistsCount", {
                       done: workOrder.reports.length,
                       total: workOrder.templates.length,
@@ -1587,7 +1588,7 @@ export default async function AdminWorkOrderPage({
                 </div>
 
                 {!isClosed && workOrder.reports.some((report) => report.isLocked) && (
-                  <p className="mb-3 rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] px-3 py-2 text-xs font-bold text-[var(--success-text,#283509)]">
+                  <p className="mb-3 rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] px-3 py-2 type-meta text-[var(--success-text,#283509)]">
                     {t("orders.detail.checklistLockedOnly")}
                   </p>
                 )}
@@ -1610,19 +1611,19 @@ export default async function AdminWorkOrderPage({
                         <Fragment key={template.id}>
                         {startsHmsSection && (
                           <div className="flex items-center gap-2 pt-2">
-                            <span className="text-xs font-black uppercase tracking-[0.14em] text-[var(--success-text,#283509)]">
+                            <span className="type-meta uppercase tracking-[0.14em] text-[var(--success-text,#283509)]">
                               {t("orders.templateGroups.hms")}
                             </span>
                             <span className="h-px flex-1 bg-[var(--line,#dedcd1)]" />
                           </div>
                         )}
-                        <div className="rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 sm:p-4">
+                        <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 sm:p-4">
                           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <span className="flex flex-wrap items-center gap-2 text-base font-black text-[var(--ink,#101310)]">
+                            <span className="type-title-3 flex flex-wrap items-center gap-2 text-[var(--ink,#101310)]">
                               {template.title}
                               {isHmsTemplate(template) && (
                                 <span
-                                  className="rounded-full border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-2 py-0.5 text-xs font-black uppercase tracking-wide text-[var(--success-text,#283509)]"
+                                  className="rounded-full border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-2 py-0.5 type-meta uppercase tracking-wide text-[var(--success-text,#283509)]"
                                   title={t("orders.templateGroups.hms")}
                                 >
                                   {template.hmsType
@@ -1634,11 +1635,11 @@ export default async function AdminWorkOrderPage({
                             <div className="flex items-center gap-2 flex-wrap">
                               {report ? (
                                 <>
-                                  <span className="rounded-full border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-3 py-1 text-xs font-bold text-[var(--success-text,#283509)]">{t("orders.detail.filled")}</span>
+                                  <span className="rounded-full border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-3 py-1 type-meta text-[var(--success-text,#283509)]">{t("orders.detail.filled")}</span>
                                   {report.isLocked ? (
-                                    <span className="rounded-full border border-[var(--ink,#101310)] bg-[var(--ink,#101310)] px-3 py-1 text-xs font-bold text-[var(--paper,#f2efe6)]">{t("orders.detail.locked")}</span>
+                                    <span className="rounded-full border border-[var(--ink,#101310)] bg-[var(--ink,#101310)] px-3 py-1 type-meta text-[var(--paper,#f2efe6)]">{t("orders.detail.locked")}</span>
                                   ) : (
-                                    <span className="rounded-full border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-3 py-1 text-xs font-bold text-[var(--warning-text,#7a4f0c)]">{t("orders.detail.unlocked")}</span>
+                                    <span className="rounded-full border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-3 py-1 type-meta text-[var(--warning-text,#7a4f0c)]">{t("orders.detail.unlocked")}</span>
                                   )}
                                   {canViewReports && (
                                     <>
@@ -1646,13 +1647,19 @@ export default async function AdminWorkOrderPage({
                                         href={`/rapporter/${workOrder.id}?rapport=${report.id}`}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="whitespace-nowrap rounded-md bg-[var(--ink,#101310)] px-2.5 py-1.5 text-xs font-bold text-[var(--paper,#f2efe6)] transition hover:opacity-85"
+                                        className={buttonClassName({
+                                          variant: "secondary",
+                                          size: "sm",
+                                        })}
                                       >
                                         {t("orders.detail.openPdf")}
                                       </Link>
                                       <Link
                                         href={`/rapporter/${workOrder.id}/revisjoner?rapport=${report.id}`}
-                                        className="whitespace-nowrap rounded-md border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2.5 py-1.5 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)]"
+                                        className={buttonClassName({
+                                          variant: "secondary",
+                                          size: "sm",
+                                        })}
                                       >
                                         {t("orders.detail.revisions", { count: report.revision })}
                                       </Link>
@@ -1661,7 +1668,10 @@ export default async function AdminWorkOrderPage({
                                   {canWriteReports && canModify && !report.isLocked && (
                                     <Link
                                       href={fillHref}
-                                      className="whitespace-nowrap rounded-md border border-[var(--ink,#101310)] bg-[var(--surface,#fffdf8)] px-2.5 py-1.5 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
+                                      className={buttonClassName({
+                                        variant: "secondary",
+                                        size: "sm",
+                                      })}
                                     >
                                       {t("orders.detail.fillAgain")}
                                     </Link>
@@ -1672,7 +1682,7 @@ export default async function AdminWorkOrderPage({
                                       <input type="hidden" name="reportId" value={report.id} />
                                       <input type="hidden" name="lock" value={report.isLocked ? "0" : "1"} />
                                       {report.isLocked && (
-                                        <input
+                                        <Input
                                           type="text"
                                           name="reason"
                                           required
@@ -1680,16 +1690,15 @@ export default async function AdminWorkOrderPage({
                                           aria-label={t("orders.detail.unlockReason")}
                                           placeholder={t("orders.detail.unlockReasonPlaceholder")}
                                           title={t("orders.detail.unlockReasonRequired")}
-                                          className="min-w-[12rem] rounded-md border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--surface,#fffdf8)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink,#101310)] outline-none focus:border-[var(--warning-text,#7a4f0c)]"
+                                          className="min-w-[12rem]"
                                         />
                                       )}
                                       <button
                                         type="submit"
-                                        className={`whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-bold transition ${
-                                          report.isLocked
-                                            ? "border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)] hover:border-[var(--warning-text,#7a4f0c)]"
-                                            : "border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] text-[var(--ink,#101310)] hover:border-[var(--ink,#101310)]"
-                                        }`}
+                                        className={buttonClassName({
+                                          variant: "secondary",
+                                          size: "sm",
+                                        })}
                                       >
                                         {report.isLocked ? t("orders.detail.unlockForEdit") : t("orders.detail.lockAgain")}
                                       </button>
@@ -1701,7 +1710,7 @@ export default async function AdminWorkOrderPage({
                                       <input type="hidden" name="reportId" value={report.id} />
                                       <input type="hidden" name="hold" value={report.legalHold ? "false" : "true"} />
                                       {report.legalHold && (
-                                        <input
+                                        <Input
                                           type="text"
                                           name="reason"
                                           required
@@ -1709,16 +1718,17 @@ export default async function AdminWorkOrderPage({
                                           aria-label={t("orders.detail.legalHoldReleaseReason")}
                                           placeholder={t("orders.detail.legalHoldReleaseReason")}
                                           title={t("orders.detail.legalHoldReleaseReasonHint")}
-                                          className="min-w-[12rem] rounded-md border border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--surface,#fffdf8)] px-2.5 py-1.5 text-xs font-medium text-[var(--ink,#101310)] outline-none focus:border-[var(--risk,#b42318)]"
+                                          className="min-w-[12rem]"
                                         />
                                       )}
                                       <button
                                         type="submit"
-                                        className={`whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs font-bold transition ${
-                                          report.legalHold
-                                            ? "border-[color-mix(in_srgb,var(--risk-text,#b42318)_22%,transparent)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)] hover:border-[var(--risk,#b42318)]"
-                                            : "border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--surface,#fffdf8)] text-[var(--warning-text,#7a4f0c)] hover:border-[var(--warning-text,#7a4f0c)]"
-                                        }`}
+                                        className={buttonClassName({
+                                          variant: report.legalHold
+                                            ? "danger-outline"
+                                            : "secondary",
+                                          size: "sm",
+                                        })}
                                       >
                                         {report.legalHold
                                           ? t("orders.detail.reportLegalHoldDisable")
@@ -1729,11 +1739,14 @@ export default async function AdminWorkOrderPage({
                                 </>
                               ) : (
                                 <>
-                                  <span className="rounded-full border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-3 py-1 text-xs font-bold text-[var(--warning-text,#7a4f0c)]">{t("orders.detail.waitingFill")}</span>
+                                  <span className="rounded-full border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-3 py-1 type-meta text-[var(--warning-text,#7a4f0c)]">{t("orders.detail.waitingFill")}</span>
                                   {canWriteReports && canModify && (
                                     <Link
                                       href={fillHref}
-                                      className="whitespace-nowrap rounded-md border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-2.5 py-1.5 text-xs font-black text-[var(--ink,#101310)] transition hover:opacity-85"
+                                      className={buttonClassName({
+                                        variant: "secondary",
+                                        size: "sm",
+                                      })}
                                     >
                                       {t("orders.detail.fillForm")}
                                     </Link>
@@ -1744,7 +1757,7 @@ export default async function AdminWorkOrderPage({
                           </div>
 
                           {report && !report.isLocked && (
-                            <div className="mb-3 rounded-lg border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-3 py-2 text-xs font-bold text-[var(--warning-text,#7a4f0c)]">
+                            <div className="mb-3 rounded-lg border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-3 py-2 type-meta text-[var(--warning-text,#7a4f0c)]">
                               {t("orders.detail.unlockedWarning")}
                             </div>
                           )}
@@ -1770,7 +1783,7 @@ export default async function AdminWorkOrderPage({
                 {orphanReports.length > 0 && (
                   <div className="mb-6 space-y-4">
                     <div className="flex items-center gap-2 pt-2">
-                      <span className="text-xs font-black uppercase tracking-[0.14em] text-[var(--warning-text,#7a4f0c)]">
+                      <span className="type-meta uppercase tracking-[0.14em] text-[var(--warning-text,#7a4f0c)]">
                         {t("orders.detail.orphanReport")}
                       </span>
                       <span className="h-px flex-1 bg-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)]" />
@@ -1780,25 +1793,25 @@ export default async function AdminWorkOrderPage({
                       return (
                         <div
                           key={report.id}
-                          className="rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 sm:p-4"
+                          className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 sm:p-4"
                         >
                           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                            <span className="flex flex-wrap items-center gap-2 text-base font-black text-[var(--ink,#101310)]">
+                            <span className="type-title-3 flex flex-wrap items-center gap-2 text-[var(--ink,#101310)]">
                               {reportDisplayName(
                                 report,
                                 t("orders.reportsPage.defaultTitle"),
                               )}
-                              <span className="rounded-full border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-2 py-0.5 text-xs font-black uppercase tracking-wide text-[var(--warning-text,#7a4f0c)]">
+                              <span className="rounded-full border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-2 py-0.5 type-meta uppercase tracking-wide text-[var(--warning-text,#7a4f0c)]">
                                 {t("orders.detail.orphanReport")}
                               </span>
                             </span>
                             <div className="flex flex-wrap items-center gap-2">
                               {report.isLocked ? (
-                                <span className="rounded-full bg-[var(--ink,#101310)] px-2.5 py-1 text-xs font-bold text-[var(--paper,#f2efe6)]">
+                                <span className="rounded-full bg-[var(--ink,#101310)] px-2.5 py-1 type-meta text-[var(--paper,#f2efe6)]">
                                   {t("orders.detail.locked")}
                                 </span>
                               ) : (
-                                <span className="rounded-full border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-2.5 py-1 text-xs font-bold text-[var(--warning-text,#7a4f0c)]">
+                                <span className="rounded-full border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-2.5 py-1 type-meta text-[var(--warning-text,#7a4f0c)]">
                                   {t("orders.detail.unlocked")}
                                 </span>
                               )}
@@ -1808,13 +1821,19 @@ export default async function AdminWorkOrderPage({
                                     href={`/rapporter/${workOrder.id}?rapport=${report.id}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="whitespace-nowrap rounded-md bg-[var(--ink,#101310)] px-2.5 py-1.5 text-xs font-bold text-[var(--paper,#f2efe6)] transition hover:opacity-85"
+                                    className={buttonClassName({
+                                      variant: "secondary",
+                                      size: "sm",
+                                    })}
                                   >
                                     {t("orders.detail.openPdf")}
                                   </Link>
                                   <Link
                                     href={`/rapporter/${workOrder.id}/revisjoner?rapport=${report.id}`}
-                                    className="whitespace-nowrap rounded-md border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2.5 py-1.5 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)]"
+                                    className={buttonClassName({
+                                      variant: "secondary",
+                                      size: "sm",
+                                    })}
                                   >
                                     {t("orders.detail.revisions", { count: report.revision })}
                                   </Link>
@@ -1908,7 +1927,7 @@ export default async function AdminWorkOrderPage({
 
           {/* Audit log - full width bottom */}
           <Card as="section" className="p-4 sm:p-5">
-            <h2 className="type-eyebrow mb-3 border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
+            <h2 className="type-title-3 mb-4 border-b border-[var(--line,#dedcd1)] pb-3 text-[var(--ink,#101310)]">
               {t("orders.detail.auditLog")}
             </h2>
             <AuditLogTable logs={auditLogs} />

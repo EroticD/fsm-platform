@@ -1,17 +1,14 @@
 import { getTranslations } from "next-intl/server";
 import { Skeleton } from "@/components/Skeleton";
+import PageShell from "@/components/PageShell";
 
 /** Skjelett for dispatchtavla: datoverktøy og horisontale montørlaner. */
 export default async function Loading() {
   const t = await getTranslations("common");
 
   return (
-    <div
-      className="office-app office-page overflow-x-hidden"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="mx-auto min-w-0 max-w-7xl space-y-4" aria-hidden="true">
+    <PageShell>
+      <div className="min-w-0 space-y-4" aria-hidden="true">
         <div className="flex flex-col gap-3 border-b border-[var(--line,#dedcd1)] pb-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 space-y-2">
             <Skeleton className="h-3 w-24" />
@@ -96,6 +93,6 @@ export default async function Loading() {
       </div>
 
       <span className="sr-only">{t("components.loading")}</span>
-    </div>
+    </PageShell>
   );
 }

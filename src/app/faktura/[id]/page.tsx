@@ -185,7 +185,7 @@ export default async function InvoiceDetailPage({
       <Card as="section" className="p-4 sm:p-5">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">{t("invoicing.detail.customer")}</dt>
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">{t("invoicing.detail.customer")}</dt>
             <dd className="font-bold">{invoice.customer.name}</dd>
             <dd className="text-xs text-[var(--muted,#62685f)]">
               {invoice.customer.orgNumber ? `${t("invoicing.detail.orgNumber")}: ${invoice.customer.orgNumber}` : ""}
@@ -193,16 +193,16 @@ export default async function InvoiceDetailPage({
             </dd>
           </div>
           <div>
-            <dt className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">{t("invoicing.detail.dates")}</dt>
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">{t("invoicing.detail.dates")}</dt>
             <dd>{t("invoicing.form.issueDate")}: {invoice.issueDate ? formatDateLocalized(invoice.issueDate, locale) : t("invoicing.list.noDate")}</dd>
             <dd>{t("invoicing.form.dueDate")}: {invoice.dueDate ? formatDateLocalized(invoice.dueDate, locale) : t("invoicing.list.noDate")}</dd>
           </div>
           <div>
-            <dt className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">{t("invoicing.detail.department")}</dt>
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">{t("invoicing.detail.department")}</dt>
             <dd>{invoice.department.name}</dd>
           </div>
           <div>
-            <dt className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">{t("invoicing.detail.links")}</dt>
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">{t("invoicing.detail.links")}</dt>
             <dd>
               {invoice.workOrder ? (
                 <Link href={`/oppdrag/${invoice.workOrder.id}`} className="underline">
@@ -231,7 +231,7 @@ export default async function InvoiceDetailPage({
           </div>
           {invoice.contact ? (
             <div>
-              <dt className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">{t("invoicing.detail.contact")}</dt>
+              <dt className="type-eyebrow text-[var(--muted,#62685f)]">{t("invoicing.detail.contact")}</dt>
               <dd>{invoice.contact.name}</dd>
               {invoice.contact.email ? <dd className="text-xs">{invoice.contact.email}</dd> : null}
             </div>
@@ -240,7 +240,7 @@ export default async function InvoiceDetailPage({
       </Card>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">{t("invoicing.detail.lines")}</h2>
+        <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">{t("invoicing.detail.lines")}</h2>
         <div
           className="mt-3 overflow-x-auto"
           role="region"
@@ -310,7 +310,7 @@ export default async function InvoiceDetailPage({
 
       {canManage && payable ? (
         <Card as="section" data-payment-panel className="p-4 sm:p-5">
-          <h2 className="text-lg font-extrabold">{t("invoicing.payment.title")}</h2>
+          <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">{t("invoicing.payment.title")}</h2>
           {paymentInfo.configured && paymentInfo.provider ? (
             <>
               <p className="mt-1 text-xs leading-5 text-[var(--muted,#62685f)]">
@@ -320,7 +320,7 @@ export default async function InvoiceDetailPage({
               </p>
               {invoice.paymentLinkUrl && invoice.paymentStatus === "PENDING" ? (
                 <div className="mt-3 rounded-xl border border-[var(--line,#dedcd1)] p-3">
-                  <p className="text-xs font-bold uppercase text-[var(--muted,#62685f)]">
+                  <p className="type-eyebrow text-[var(--muted,#62685f)]">
                     {t("invoicing.payment.statusLabel")}
                   </p>
                   <p className="text-sm font-bold">
@@ -339,7 +339,7 @@ export default async function InvoiceDetailPage({
               <form action={createPaymentLinkAction} className="mt-3">
                 <input type="hidden" name="id" value={invoice.id} />
                 <SubmitButton
-                  className={buttonClassName({ variant: "primary" })}
+                  className={buttonClassName({ variant: "secondary" })}
                   pendingLabel={t("invoicing.payment.creating")}
                 >
                   <Icon name="mail" className="h-4 w-4" />
@@ -359,7 +359,7 @@ export default async function InvoiceDetailPage({
 
       {canManage ? (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="text-lg font-extrabold">{t("invoicing.accounting.title")}</h2>
+          <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">{t("invoicing.accounting.title")}</h2>
           <p className="mt-1 text-xs leading-5 text-[var(--muted,#62685f)]">
             {t("invoicing.accounting.provider", {
               provider: t(`invoicing.accounting.providers.${accountingInfo.provider}`),
@@ -440,7 +440,7 @@ export default async function InvoiceDetailPage({
       {canManage && payable ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <Card as="section" className="p-4 sm:p-5">
-            <h2 className="text-lg font-extrabold">{t("invoicing.detail.paymentTitle")}</h2>
+            <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">{t("invoicing.detail.paymentTitle")}</h2>
             <p className="mt-1 text-xs leading-5 text-[var(--muted,#62685f)]">{t("invoicing.detail.paymentHint")}</p>
             <form action={registerPaymentAction} className="mt-3 space-y-3">
               <input type="hidden" name="id" value={invoice.id} />
@@ -473,7 +473,7 @@ export default async function InvoiceDetailPage({
 
           {creditable ? (
             <Card as="section" className="p-4 sm:p-5">
-              <h2 className="text-lg font-extrabold">{t("invoicing.detail.creditTitle")}</h2>
+              <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">{t("invoicing.detail.creditTitle")}</h2>
               <p className="mt-1 text-xs leading-5 text-[var(--muted,#62685f)]">{t("invoicing.detail.creditHint")}</p>
               <form action={registerCreditNoteAction} className="mt-3 space-y-3">
                 <input type="hidden" name="id" value={invoice.id} />
@@ -509,7 +509,7 @@ export default async function InvoiceDetailPage({
 
       {invoice.payments.length > 0 ? (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">{t("invoicing.detail.payments")}</h2>
+          <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">{t("invoicing.detail.payments")}</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {invoice.payments.map((payment) => (
               <li key={payment.id} className="border-t border-[var(--line,#dedcd1)] pt-2">
@@ -535,10 +535,9 @@ export default async function InvoiceDetailPage({
                   <form action={reversePaymentAction} className="mt-2 flex flex-wrap items-end gap-2">
                     <input type="hidden" name="invoiceId" value={invoice.id} />
                     <input type="hidden" name="paymentId" value={payment.id} />
-                    <label className="min-w-48 flex-1">
-                      <span className="mb-1 block text-xs font-bold">{t("invoicing.detail.reversalReason")}</span>
+                    <Field label={t("invoicing.detail.reversalReason")} className="min-w-48 flex-1" required>
                       <Input name="reason" maxLength={500} required />
-                    </label>
+                    </Field>
                     <SubmitButton className={buttonClassName({ variant: "secondary", size: "sm" })} pendingLabel={t("invoicing.detail.saving")}>
                       {t("invoicing.detail.reversePayment")}
                     </SubmitButton>
@@ -552,7 +551,7 @@ export default async function InvoiceDetailPage({
 
       {invoice.creditNotes.length > 0 ? (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">{t("invoicing.detail.creditNotes")}</h2>
+          <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">{t("invoicing.detail.creditNotes")}</h2>
           <ul className="mt-3 space-y-3 text-sm">
             {invoice.creditNotes.map((credit) => (
               <li key={credit.id} className="border-t border-[var(--line,#dedcd1)] pt-2">
@@ -584,7 +583,7 @@ export default async function InvoiceDetailPage({
                 ) : null}
                 {credit.refunds.length > 0 ? (
                   <div className="mt-2 space-y-2">
-                    <p className="text-xs font-bold uppercase tracking-[0.12em]">
+                    <p className="type-eyebrow text-[var(--ink,#101310)]">
                       {t("invoicing.detail.refunds")}
                     </p>
                     {credit.refunds.map((refund) => (
@@ -606,28 +605,25 @@ export default async function InvoiceDetailPage({
                           <form action={updateRefundAction} className="mt-2 grid gap-2 sm:grid-cols-5 sm:items-end">
                             <input type="hidden" name="invoiceId" value={invoice.id} />
                             <input type="hidden" name="refundId" value={refund.id} />
-                            <label className="sm:col-span-2">
-                              <span className="mb-1 block text-xs font-bold">{t("invoicing.detail.refundStatus")}</span>
+                            <Field label={t("invoicing.detail.refundStatus")} className="sm:col-span-2">
                               <Select name="status" defaultValue={refund.status}>
                                 <option value="PENDING">{t("invoicing.refundStatuses.PENDING")}</option>
                                 <option value="PAID">{t("invoicing.refundStatuses.PAID")}</option>
                                 <option value="FAILED">{t("invoicing.refundStatuses.FAILED")}</option>
                                 <option value="CANCELLED">{t("invoicing.refundStatuses.CANCELLED")}</option>
                               </Select>
-                            </label>
-                            <label>
-                              <span className="mb-1 block text-xs font-bold">{t("invoicing.detail.method")}</span>
+                            </Field>
+                            <Field label={t("invoicing.detail.method")}>
                               <Select name="method" defaultValue={refund.method}>
                                 <option value="BANK_TRANSFER">{t("invoicing.refundMethods.BANK_TRANSFER")}</option>
                                 <option value="CARD">{t("invoicing.refundMethods.CARD")}</option>
                                 <option value="VIPPS">{t("invoicing.refundMethods.VIPPS")}</option>
                                 <option value="OTHER">{t("invoicing.refundMethods.OTHER")}</option>
                               </Select>
-                            </label>
-                            <label>
-                              <span className="mb-1 block text-xs font-bold">{t("invoicing.detail.reference")}</span>
+                            </Field>
+                            <Field label={t("invoicing.detail.reference")}>
                               <Input name="reference" defaultValue={refund.reference ?? ""} maxLength={500} />
-                            </label>
+                            </Field>
                             <SubmitButton className={buttonClassName({ variant: "secondary", size: "sm" })} pendingLabel={t("invoicing.detail.saving")}>
                               {t("invoicing.detail.updateRefund")}
                             </SubmitButton>
@@ -645,7 +641,7 @@ export default async function InvoiceDetailPage({
 
       {invoice.dunningEvents.length > 0 ? (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
+          <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
             {t("invoicing.detail.dunning")}
           </h2>
           <ul className="mt-3 space-y-2 text-sm">

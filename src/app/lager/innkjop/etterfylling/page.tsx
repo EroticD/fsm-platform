@@ -23,7 +23,10 @@ import PageShell from "@/components/PageShell";
 import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
+import { brandInset } from "@/components/ui/brandStyles";
 import Icon from "@/components/icons";
+import { sectionTitle, successNotice } from "../../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -80,7 +83,7 @@ export default async function ReorderPage({
         }
       />
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {meldt === "run"
             ? t("purchasing.reorder.runSummary", { evaluated, triggered })
             : t("purchasing.common.saved")}
@@ -90,20 +93,20 @@ export default async function ReorderPage({
 
       {canManage && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("purchasing.reorder.runTitle")}</h2>
+          <h2 className={sectionTitle}>{t("purchasing.reorder.runTitle")}</h2>
           <p className="mt-1 text-sm text-muted">{t("purchasing.reorder.runDescription")}</p>
           <form action={runReorderJobAction} className="mt-3">
             <input type="hidden" name="returnTo" value="/lager/innkjop/etterfylling" />
-            <button className={buttonClassName({ variant: "primary" })} type="submit">
+            <SubmitButton className={buttonClassName({ variant: "primary" })}>
               {t("purchasing.reorder.runButton")}
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       )}
 
       {canManage && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("purchasing.reorder.create.title")}</h2>
+          <h2 className={sectionTitle}>{t("purchasing.reorder.create.title")}</h2>
           <form action={createReorderRuleAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <input type="hidden" name="returnTo" value="/lager/innkjop/etterfylling" />
             <Field id="rule-item" label={t("purchasing.reorder.create.item")} required>
@@ -142,32 +145,31 @@ export default async function ReorderPage({
                 ))}
               </Select>
             </Field>
-            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+            <label className="type-ui flex min-h-11 items-center gap-2">
               <input type="checkbox" name="isActive" value="true" defaultChecked className="h-5 w-5" />
               {t("purchasing.reorder.create.active")}
             </label>
-            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+            <label className="type-ui flex min-h-11 items-center gap-2">
               <input type="checkbox" name="autoApprove" value="true" className="h-5 w-5" />
               {t("purchasing.reorder.create.autoApprove")}
             </label>
-            <button
+            <SubmitButton
               className={`${buttonClassName({ variant: "primary" })} self-end justify-self-start`}
-              type="submit"
             >
               {t("purchasing.reorder.create.createButton")}
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       )}
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">{t("purchasing.reorder.rulesTitle")}</h2>
+        <h2 className={sectionTitle}>{t("purchasing.reorder.rulesTitle")}</h2>
         {rules.length === 0 ? (
           <EmptyState variant="plain" icon={<Icon name="clock" className="h-6 w-6" />} title={t("purchasing.reorder.empty")} />
         ) : (
           <div className="mt-3 grid gap-3">
             {rules.map((rule) => (
-              <div key={rule.id} className="rounded-xl border border-line p-3">
+              <div key={rule.id} className={`${brandInset} p-3`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div>
                     <span className="font-bold">{rule.itemName}</span>{" "}
@@ -194,7 +196,7 @@ export default async function ReorderPage({
                 </div>
                 {canManage && (
                   <details className="mt-3">
-                    <summary className="cursor-pointer text-sm font-bold">
+                    <summary className="type-ui cursor-pointer">
                       {t("purchasing.reorder.editTitle")}
                     </summary>
                     <form action={updateReorderRuleAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -227,24 +229,24 @@ export default async function ReorderPage({
                           ))}
                         </Select>
                       </Field>
-                      <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+                      <label className="type-ui flex min-h-11 items-center gap-2">
                         <input type="checkbox" name="isActive" value="true" defaultChecked={rule.isActive} className="h-5 w-5" />
                         {t("purchasing.reorder.create.active")}
                       </label>
-                      <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+                      <label className="type-ui flex min-h-11 items-center gap-2">
                         <input type="checkbox" name="autoApprove" value="true" defaultChecked={rule.autoApprove} className="h-5 w-5" />
                         {t("purchasing.reorder.create.autoApprove")}
                       </label>
-                      <button className={`${buttonClassName({ variant: "primary" })} self-end justify-self-start`} type="submit">
+                      <SubmitButton className={`${buttonClassName({ variant: "primary" })} self-end justify-self-start`}>
                         {t("purchasing.reorder.editButton")}
-                      </button>
+                      </SubmitButton>
                     </form>
                     <form action={deleteReorderRuleAction} className="mt-2">
                       <input type="hidden" name="id" value={rule.id} />
                       <input type="hidden" name="returnTo" value="/lager/innkjop/etterfylling" />
-                      <button className={buttonClassName({ variant: "secondary", size: "sm" })} type="submit">
+                      <SubmitButton className={buttonClassName({ variant: "danger-outline", size: "sm" })}>
                         {t("purchasing.reorder.deleteButton")}
-                      </button>
+                      </SubmitButton>
                     </form>
                   </details>
                 )}

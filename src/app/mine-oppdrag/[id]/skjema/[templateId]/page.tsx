@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import ReportForm, { type CustomerUnit, type InitialReport } from "./ReportForm";
 import { type TemplateField } from "./FieldInput";
 import ErrorBanner from "@/components/ErrorBanner";
+import { buttonClassName } from "@/components/ui/Button";
 import { parseJsonObject, REPORT_STATUS_APPROVED, REPORT_STATUS_DEVIATION, REPORT_STATUS_UNASSESSED } from "@/lib/report-answers";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
@@ -116,7 +117,7 @@ export default async function TechnicianFillFormPage({
         <div className="field-sheet w-full max-w-lg p-6 text-left shadow-[0_24px_70px_rgba(0,0,0,0.3)]">
           <h1 className="text-xl font-black text-ink mb-2">{t("orders.fieldFormPage.loadErrorTitle")}</h1>
           <p className="text-muted mb-6">{t("orders.fieldFormPage.loadErrorText")}</p>
-          <Link href={`/mine-oppdrag/${workOrderId}`} className="inline-flex min-h-11 items-center rounded-xl bg-signal px-6 py-3 font-black text-ink">
+          <Link href={`/mine-oppdrag/${workOrderId}`} className="signal-button min-h-11">
             {t("orders.fieldFormPage.backToWorkOrder")}
           </Link>
         </div>
@@ -158,20 +159,20 @@ export default async function TechnicianFillFormPage({
           />
 
           <div className="field-sheet p-6 space-y-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)]">
-            <h2 className="text-lg font-black text-warning">{t("orders.fieldFormPage.lockedTitle")}</h2>
+            <h2 className="text-lg font-black text-warning-text">{t("orders.fieldFormPage.lockedTitle")}</h2>
             <p className="text-sm text-muted">
               {t("orders.fieldFormPage.lockedText")}
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <Link
                 href={`/rapporter/${workOrderId}`}
-                className="inline-flex min-h-11 items-center bg-signal text-ink px-5 py-2.5 rounded-xl text-sm font-black hover:brightness-95 transition shadow-sm"
+                className="signal-button min-h-11 text-sm"
               >
                 {t("orders.fieldFormPage.openPdf")}
               </Link>
               <Link
                 href={returnTo}
-                className="inline-flex min-h-11 items-center bg-surface border-2 border-line text-ink px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-surface/50 transition shadow-sm"
+                className={buttonClassName({ variant: "secondary" })}
               >
                 {t("orders.fieldFormPage.backToWorkOrder")}
               </Link>

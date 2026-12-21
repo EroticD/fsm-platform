@@ -4,7 +4,10 @@ import { formatDateTimeLocalized } from "@/lib/dates";
 import { parsePage } from "@/lib/pagination";
 import Pagination, { paginationLabels } from "@/components/Pagination";
 import PortalShell from "@/components/portal/PortalShell";
-import { brandCard, brandInset } from "@/components/ui/brandStyles";
+import Card from "@/components/ui/Card";
+import EmptyState from "@/components/EmptyState";
+import { brandInset } from "@/components/ui/brandStyles";
+import { portalPageTitle } from "@/components/portal/portalStyles";
 import { getPortalMessageThreads } from "@/server/portal-expansion";
 import { PortalNoAccess, loadPortalPage } from "../portal-page";
 import { requireModulePage } from "@/lib/module-guards";
@@ -30,45 +33,46 @@ export default async function PortalMessagesPage({
       customer={context.customer}
       userName={context.user.name ?? context.user.email ?? ""}
     >
-      <section className={`${brandCard} p-4 sm:p-5`}>
-        <h2 className="text-lg font-extrabold tracking-tight">
-          {t("portal.expansion.messages.title")}
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-[var(--muted,#62685f)]">
-          {t("portal.expansion.messages.intro")}
-        </p>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
+        <div>
+          <h2 className={portalPageTitle}>
+            {t("portal.expansion.messages.title")}
+          </h2>
+          <p className="type-meta mt-1 text-muted">
+            {t("portal.expansion.messages.intro")}
+          </p>
+        </div>
 
         {!result.ok ? (
-          <p className="mt-4 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta text-muted">
             {t("portal.expansion.messages.errors.forbidden")}
           </p>
         ) : result.data.threads.length === 0 ? (
-          <p className="mt-4 text-sm italic text-[var(--muted,#62685f)]">
-            {t("portal.expansion.messages.empty")}
-          </p>
+          <EmptyState
+            variant="plain"
+            title={t("portal.expansion.messages.empty")}
+          />
         ) : (
-          <ul className="mt-4 divide-y divide-[var(--line,#dedcd1)]">
+          <ul className="space-y-2">
             {result.data.threads.map((thread) => {
               const last = thread.messages[0];
               return (
                 <li key={thread.id}>
                   <Link
                     href={`/kundeportal/meldinger/${thread.id}`}
-                    className={`${brandInset} mt-2 flex min-h-11 flex-col gap-1 p-3 transition hover:border-[var(--ink,#101310)]`}
+                    className={`${brandInset} flex min-h-11 flex-col gap-1 p-3 transition hover:border-ink`}
                   >
-                    <span className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="break-words text-sm font-bold">
-                        {thread.subject ||
-                          thread.workOrder?.title ||
-                          t("portal.expansion.messages.noSubject")}
-                      </span>
+                    <span className="type-ui break-words text-ink">
+                      {thread.subject ||
+                        thread.workOrder?.title ||
+                        t("portal.expansion.messages.noSubject")}
                     </span>
                     {last && (
-                      <span className="line-clamp-2 break-words text-xs text-[var(--muted,#62685f)]">
+                      <span className="type-meta line-clamp-2 break-words text-muted">
                         {last.body}
                       </span>
                     )}
-                    <span className="text-xs text-[var(--muted,#62685f)]">
+                    <span className="type-meta text-muted">
                       {formatDateTimeLocalized(thread.lastMessageAt, locale)}
                     </span>
                   </Link>
@@ -89,7 +93,7 @@ export default async function PortalMessagesPage({
             className="pt-3"
           />
         )}
-      </section>
+      </Card>
     </PortalShell>
   );
 }

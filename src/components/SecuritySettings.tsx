@@ -2,7 +2,12 @@ import { getTranslations } from "next-intl/server";
 import QRCode from "qrcode";
 import CopyButton from "@/components/CopyButton";
 import Icon from "@/components/icons";
-import { controlClassName } from "@/components/ui/controlStyles";
+import ErrorBanner from "@/components/ErrorBanner";
+import SubmitButton from "@/components/SubmitButton";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import { buttonClassName } from "@/components/ui/Button";
 import { buildTotpUri, isTwoFactorSetupFresh } from "@/lib/two-factor";
 import { readRecoveryCodesForDisplay } from "@/lib/session-token";
 import {
@@ -13,15 +18,6 @@ import {
   regenerateRecoveryCodesAction,
   startSetupAction,
 } from "@/app/innstillinger/security-actions";
-
-const FIELD = controlClassName("min-h-11 text-sm font-medium");
-const SIGNAL_BUTTON =
-  "signal-button w-full text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]";
-const INK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]";
-
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]";
 
 type SecurityUser = {
   id: string;
@@ -74,45 +70,45 @@ export default async function SecuritySettings({
   return (
     <div className="space-y-4">
       {ok === "enabled" && (
-        <div className="flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--paper,#f2efe6)] px-4 py-3 text-sm font-bold text-[var(--ink,#101310)]">
+        <div className="type-ui flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--paper,#f2efe6)] px-4 py-3 text-[var(--ink,#101310)]">
           <Icon name="check" className="h-4 w-4 shrink-0" />
           {t("settings.security.enabled")}
         </div>
       )}
       {ok === "disabled" && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] px-4 py-3 text-sm font-bold text-[var(--warning-text,#7a4f0c)]">
+        <div className="type-ui flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] px-4 py-3 text-[var(--warning-text,#7a4f0c)]">
           <Icon name="alert" className="h-4 w-4 shrink-0" />
           {t("settings.security.disabled")}
         </div>
       )}
       {ok === "recovery" && (
-        <div className="flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--paper,#f2efe6)] px-4 py-3 text-sm font-bold text-[var(--ink,#101310)]">
+        <div className="type-ui flex items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] border-l-4 border-l-[var(--signal,#d8ff3e)] bg-[var(--paper,#f2efe6)] px-4 py-3 text-[var(--ink,#101310)]">
           <Icon name="check" className="h-4 w-4 shrink-0" />
           {t("settings.security.recoveryCodes.regenerated")}
         </div>
       )}
 
       {recoveryCodes && recoveryFile && (
-        <div className="space-y-4 rounded-card border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] p-5">
+        <div className="space-y-4 rounded-card border border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] p-5">
           <div>
-            <h2 className="flex items-center gap-2 font-bold text-[#4a3304]">
+            <h2 className="type-title-3 flex items-center gap-2 text-[var(--warning-text,#7a4f0c)]">
               <Icon name="shield" className="h-4 w-4 shrink-0" />
               {t("settings.security.recoveryCodes.title")}
             </h2>
-            <p className="mt-1 text-sm text-[var(--warning-text,#7a4f0c)]">
+            <p className="type-meta mt-1 text-[var(--warning-text,#7a4f0c)]">
               {t("settings.security.recoveryCodes.desc")}
             </p>
           </div>
-          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {recoveryCodes.map((code) => (
               <li key={code}>
-                <code className="block rounded-lg border border-[#e2cf9b] bg-[var(--surface,#fffdf8)] px-3 py-2 text-center font-mono text-sm tracking-wider text-[var(--ink,#101310)]">
+                <code className="block rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-center font-mono text-sm tracking-wider text-[var(--ink,#101310)]">
                   {code}
                 </code>
               </li>
             ))}
           </ul>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <CopyButton
               value={recoveryCodes.join("\n")}
               label={t("settings.security.recoveryCodes.copy")}
@@ -120,18 +116,18 @@ export default async function SecuritySettings({
             <a
               href={recoveryFile}
               download="gjenopprettingskoder.txt"
-              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-center text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
+              className={`${buttonClassName({ variant: "secondary" })} text-center`}
             >
               {t("settings.security.recoveryCodes.download")}
             </a>
           </div>
-          <p className="text-xs font-semibold text-[var(--warning-text,#7a4f0c)]">
+          <p className="type-meta text-[var(--warning-text,#7a4f0c)]">
             {t("settings.security.recoveryCodes.warning")}
           </p>
           <form action={dismissRecoveryCodesAction}>
             <button
               type="submit"
-              className="inline-flex min-h-9 items-center rounded-lg border border-[var(--ink,#101310)] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)] transition hover:opacity-85"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
             >
               {t("settings.security.recoveryCodes.saved")}
             </button>
@@ -139,48 +135,42 @@ export default async function SecuritySettings({
         </div>
       )}
       {error === "kode" && (
-        <div
+        <ErrorBanner
           id="security-code-error"
-          role="alert"
-          className="flex items-center gap-2 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-4 py-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t("settings.security.errorCode")}
-        </div>
+          autoFocus={false}
+          message={t("settings.security.errorCode")}
+        />
       )}
       {error === "passord" && (
-        <div
+        <ErrorBanner
           id="security-password-error"
-          role="alert"
-          className="flex items-center gap-2 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-4 py-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t("settings.security.errorPassword")}
-        </div>
+          autoFocus={false}
+          message={t("settings.security.errorPassword")}
+        />
       )}
       {error === "setup-expired" && (
-        <div
+        <ErrorBanner
           id="security-setup-expired-error"
-          role="alert"
-          className="flex items-center gap-2 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-4 py-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t("settings.security.errorSetupExpired")}
-        </div>
+          autoFocus={false}
+          message={t("settings.security.errorSetupExpired")}
+        />
       )}
 
-      <div className="office-card space-y-4 p-5 sm:p-6">
+      <Card className="space-y-4 p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3 border-b border-[var(--line,#dedcd1)] pb-3">
           <div>
-            <h2 className="flex items-center gap-2 font-extrabold text-[var(--ink,#101310)]">
+            <h2 className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
               <Icon name="shield" className="h-4 w-4 shrink-0" />
               {t("settings.security.title")}
             </h2>
-            <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
               {t("settings.security.desc")}
             </p>
           </div>
           <span
             className={`rounded-full border px-2 py-1 text-xs font-bold uppercase whitespace-nowrap ${
               isEnabled
-                ? "border-[#c7d98e] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]"
+                ? "border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]"
                 : "border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--muted,#62685f)]"
             }`}
           >
@@ -191,19 +181,21 @@ export default async function SecuritySettings({
         {/* Oppsett */}
         {setupActive && qrDataUrl && (
           <div className="space-y-4 border-t border-[var(--line,#dedcd1)] pt-4">
-            <p className="text-sm text-[var(--ink,#101310)]">{t("settings.security.step1")}</p>
+            <p className="type-body text-[var(--ink,#101310)]">{t("settings.security.step1")}</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qrDataUrl} alt={t("settings.security.qrAlt")} className="mx-auto rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-2" />
-            <div className="text-xs text-[var(--muted,#62685f)]">
+            <div className="type-meta text-[var(--muted,#62685f)]">
               {t("settings.security.manual")}
               <code className="mt-1 block break-all rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-2 font-mono text-[var(--ink,#101310)]">{manualKey}</code>
             </div>
             <form action={confirmSetupAction} className="space-y-3 border-t border-[var(--line,#dedcd1)] pt-4">
-              <div>
-                <label htmlFor="security-setup-password" className={LABEL}>
-                  {t("settings.security.passwordLabel")}
-                </label>
-                <input
+              <Field
+                id="security-setup-password"
+                label={t("settings.security.passwordLabel")}
+                error={error === "passord" ? t("settings.security.errorPassword") : undefined}
+                required
+              >
+                <Input
                   id="security-setup-password"
                   type="password"
                   name="password"
@@ -211,13 +203,15 @@ export default async function SecuritySettings({
                   autoComplete="current-password"
                   placeholder={t("settings.security.passwordPlaceholder")}
                   aria-invalid={error === "passord" || undefined}
-                  aria-describedby={error === "passord" ? "security-password-error" : undefined}
-                  className={FIELD}
                 />
-              </div>
-              <div>
-                <label htmlFor="security-setup-code" className={LABEL}>{t("settings.security.step2")}</label>
-                <input
+              </Field>
+              <Field
+                id="security-setup-code"
+                label={t("settings.security.step2")}
+                error={error === "kode" ? t("settings.security.errorCode") : undefined}
+                required
+              >
+                <Input
                   id="security-setup-code"
                   type="text"
                   name="code"
@@ -227,30 +221,36 @@ export default async function SecuritySettings({
                   pattern="[0-9]{6}"
                   placeholder="000000"
                   aria-invalid={error === "kode" || undefined}
-                  aria-describedby={error === "kode" ? "security-code-error" : undefined}
-                  className={controlClassName("min-h-11 text-center text-lg font-bold tracking-[0.4em]")}
+                  className="text-center text-lg font-bold tracking-[0.4em]"
                 />
-              </div>
-              <button type="submit" className={SIGNAL_BUTTON}>
+              </Field>
+              <SubmitButton
+                pendingLabel={t("settings.security.confirm")}
+                className={`${buttonClassName({ variant: "primary" })} w-full`}
+              >
                 {t("settings.security.confirm")}
-              </button>
+              </SubmitButton>
             </form>
             <form action={cancelSetupAction} className="space-y-2">
-              <label htmlFor="security-cancel-password" className="sr-only">
-                {t("settings.security.passwordLabel")}
-              </label>
-              <input
+              <Field
                 id="security-cancel-password"
-                type="password"
-                name="password"
-                required
-                autoComplete="current-password"
-                placeholder={t("settings.security.cancelPlaceholder")}
-                aria-invalid={error === "passord" || undefined}
-                aria-describedby={error === "passord" ? "security-password-error" : undefined}
-                className={FIELD}
-              />
-              <button type="submit" className="min-h-11 w-full text-sm text-[var(--muted,#62685f)] transition hover:text-[var(--ink,#101310)]">
+                label={t("settings.security.passwordLabel")}
+                className="[&>label]:sr-only"
+              >
+                <Input
+                  id="security-cancel-password"
+                  type="password"
+                  name="password"
+                  required
+                  autoComplete="current-password"
+                  placeholder={t("settings.security.cancelPlaceholder")}
+                  aria-invalid={error === "passord" || undefined}
+                />
+              </Field>
+              <button
+                type="submit"
+                className={`${buttonClassName({ variant: "ghost" })} w-full`}
+              >
                 {t("settings.security.cancel")}
               </button>
             </form>
@@ -260,14 +260,13 @@ export default async function SecuritySettings({
         {/* Ikke satt opp */}
         {!isEnabled && !setupActive && (
           <form action={startSetupAction} className="space-y-3 border-t border-[var(--line,#dedcd1)] pt-4">
-            <div>
-              <label
-                htmlFor="security-start-password"
-                className={LABEL}
-              >
-                {t("settings.security.passwordConfirm")}
-              </label>
-              <input
+            <Field
+              id="security-start-password"
+              label={t("settings.security.passwordConfirm")}
+              error={error === "passord" ? t("settings.security.errorPassword") : undefined}
+              required
+            >
+              <Input
                 id="security-start-password"
                 type="password"
                 name="password"
@@ -275,25 +274,27 @@ export default async function SecuritySettings({
                 autoComplete="current-password"
                 placeholder={t("settings.security.passwordPlaceholder")}
                 aria-invalid={error === "passord" || undefined}
-                aria-describedby={error === "passord" ? "security-password-error" : undefined}
-                className={FIELD}
               />
-            </div>
-            <button type="submit" className={SIGNAL_BUTTON}>
+            </Field>
+            <SubmitButton
+              pendingLabel={t("settings.security.enable")}
+              className={`${buttonClassName({ variant: "primary" })} w-full`}
+            >
               {t("settings.security.enable")}
-            </button>
+            </SubmitButton>
           </form>
         )}
 
         {/* Slå av */}
         {isEnabled && (
           <form action={disableTwoFactorAction} className="space-y-3 border-t border-[var(--line,#dedcd1)] pt-4">
-            <p className="text-sm text-[var(--ink,#101310)]">{t("settings.security.disableDesc")}</p>
-            <div>
-              <label htmlFor="security-disable-password" className="sr-only">
-                {t("settings.security.passwordLabel")}
-              </label>
-              <input
+            <p className="type-body text-[var(--ink,#101310)]">{t("settings.security.disableDesc")}</p>
+            <Field
+              id="security-disable-password"
+              label={t("settings.security.passwordLabel")}
+              className="[&>label]:sr-only"
+            >
+              <Input
                 id="security-disable-password"
                 type="password"
                 name="password"
@@ -301,15 +302,14 @@ export default async function SecuritySettings({
                 autoComplete="current-password"
                 placeholder={t("settings.security.passwordPlaceholder")}
                 aria-invalid={error === "passord" || undefined}
-                aria-describedby={error === "passord" ? "security-password-error" : undefined}
-                className={FIELD}
               />
-            </div>
-            <div>
-              <label htmlFor="security-disable-code" className="sr-only">
-                {t("settings.security.codeLabel")}
-              </label>
-              <input
+            </Field>
+            <Field
+              id="security-disable-code"
+              label={t("settings.security.codeLabel")}
+              className="[&>label]:sr-only"
+            >
+              <Input
                 id="security-disable-code"
                 type="text"
                 name="code"
@@ -319,31 +319,34 @@ export default async function SecuritySettings({
                 pattern="[0-9]{6}"
                 placeholder="000000"
                 aria-invalid={error === "kode" || undefined}
-                aria-describedby={error === "kode" ? "security-code-error" : undefined}
-                className={controlClassName("min-h-11 text-center text-lg font-bold tracking-[0.4em]")}
+                className="text-center text-lg font-bold tracking-[0.4em]"
               />
-            </div>
-            <button type="submit" className="inline-flex min-h-11 w-full items-center justify-center rounded-[10px] border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] py-2.5 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:bg-[#f6d9cf]">
+            </Field>
+            <SubmitButton
+              pendingLabel={t("settings.security.disable")}
+              className={`${buttonClassName({ variant: "danger-outline" })} w-full`}
+            >
               {t("settings.security.disable")}
-            </button>
+            </SubmitButton>
           </form>
         )}
 
         {isEnabled && (
           <form action={regenerateRecoveryCodesAction} className="space-y-3 border-t border-[var(--line,#dedcd1)] pt-4">
             <div>
-              <p className="text-sm font-bold text-[var(--ink,#101310)]">
+              <p className="type-ui text-[var(--ink,#101310)]">
                 {t("settings.security.recoveryCodes.regenerateTitle")}
               </p>
-              <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+              <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
                 {t("settings.security.recoveryCodes.regenerateDesc")}
               </p>
             </div>
-            <div>
-              <label htmlFor="security-regenerate-password" className="sr-only">
-                {t("settings.security.passwordLabel")}
-              </label>
-              <input
+            <Field
+              id="security-regenerate-password"
+              label={t("settings.security.passwordLabel")}
+              className="[&>label]:sr-only"
+            >
+              <Input
                 id="security-regenerate-password"
                 type="password"
                 name="password"
@@ -351,15 +354,14 @@ export default async function SecuritySettings({
                 autoComplete="current-password"
                 placeholder={t("settings.security.passwordPlaceholder")}
                 aria-invalid={error === "passord" || undefined}
-                aria-describedby={error === "passord" ? "security-password-error" : undefined}
-                className={FIELD}
               />
-            </div>
-            <div>
-              <label htmlFor="security-regenerate-code" className="sr-only">
-                {t("settings.security.codeLabel")}
-              </label>
-              <input
+            </Field>
+            <Field
+              id="security-regenerate-code"
+              label={t("settings.security.codeLabel")}
+              className="[&>label]:sr-only"
+            >
+              <Input
                 id="security-regenerate-code"
                 type="text"
                 name="code"
@@ -369,21 +371,20 @@ export default async function SecuritySettings({
                 pattern="[0-9]{6}"
                 placeholder="000000"
                 aria-invalid={error === "kode" || undefined}
-                aria-describedby={error === "kode" ? "security-code-error" : undefined}
-                className={controlClassName("min-h-11 text-center text-lg font-bold tracking-[0.4em]")}
+                className="text-center text-lg font-bold tracking-[0.4em]"
               />
-            </div>
-            <button
-              type="submit"
-              className={`${INK_BUTTON} w-full`}
+            </Field>
+            <SubmitButton
+              pendingLabel={t("settings.security.recoveryCodes.regenerate")}
+              className={`${buttonClassName({ variant: "secondary" })} w-full`}
             >
               {t("settings.security.recoveryCodes.regenerate")}
-            </button>
+            </SubmitButton>
           </form>
         )}
-      </div>
+      </Card>
 
-      <div className="text-xs text-[var(--muted,#62685f)]">
+      <div className="type-meta text-[var(--muted,#62685f)]">
         {t("settings.security.loggedInAs", { name: user.name || user.email || "" })}
       </div>
     </div>

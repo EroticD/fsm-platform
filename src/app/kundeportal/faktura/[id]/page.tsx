@@ -2,7 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import PortalShell from "@/components/portal/PortalShell";
-import { brandCard, brandInset } from "@/components/ui/brandStyles";
+import Card from "@/components/ui/Card";
+import StatusBadge from "@/components/StatusBadge";
+import Icon from "@/components/icons";
+import { buttonClassName } from "@/components/ui/Button";
+import { brandInset } from "@/components/ui/brandStyles";
+import { portalPageTitle } from "@/components/portal/portalStyles";
 import { requireModulePage } from "@/lib/module-guards";
 import { formatDateLocalized } from "@/lib/dates";
 import { formatAmount } from "@/lib/billing";
@@ -27,78 +32,84 @@ export default async function PortalInvoiceDetailPage({ params }: { params: Prom
     Boolean(invoice.paymentLinkUrl) &&
     invoice.paymentStatus === "PENDING" &&
     Number(invoice.outstanding.toString()) > 0;
+  const invoiceLabel = invoice.invoiceNumber ?? t("invoicing.list.draftNumber");
 
   return (
     <PortalShell active="oversikt" customer={context.customer} userName={context.user.name ?? context.user.email ?? ""}>
-      <section className={`${brandCard} p-4 sm:p-5`}>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-extrabold tracking-tight">
-              {invoice.invoiceNumber ?? t("invoicing.list.draftNumber")}
+          <div className="min-w-0">
+            <h2 className={`${portalPageTitle} break-words`}>
+              {invoiceLabel}
             </h2>
-            <p className="text-xs text-[var(--muted,#62685f)]">
+            <p className="type-meta text-muted">
               {invoice.issueDate ? formatDateLocalized(invoice.issueDate, locale) : t("invoicing.list.noDate")}
               {invoice.dueDate ? ` · ${t("invoicing.list.due", { date: formatDateLocalized(invoice.dueDate, locale) })}` : ""}
             </p>
           </div>
-          <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2.5 py-1 text-xs font-bold">
-            {t(`invoicing.status.${invoice.status}`)}
-          </span>
+          <StatusBadge
+            status={invoice.status}
+            label={t(`invoicing.status.${invoice.status}`)}
+          />
         </div>
 
-        <div className={`${brandInset} mt-4 p-3`}>
-          <table className="w-full text-left text-sm">
+        <div className={`${brandInset} overflow-x-auto`}>
+          <table className="office-table" aria-label={invoiceLabel}>
+            <caption className="sr-only">{invoiceLabel}</caption>
             <thead>
-              <tr className="text-xs uppercase text-[var(--muted,#62685f)]">
-                <th className="pb-2">{t("invoicing.lines.description")}</th>
-                <th className="pb-2 text-right">{t("invoicing.lines.quantity")}</th>
-                <th className="pb-2 text-right">{t("invoicing.lines.total")}</th>
+              <tr>
+                <th scope="col">{t("invoicing.lines.description")}</th>
+                <th scope="col" className="text-right">{t("invoicing.lines.quantity")}</th>
+                <th scope="col" className="text-right">{t("invoicing.lines.total")}</th>
               </tr>
             </thead>
             <tbody>
               {invoice.lines.map((line) => (
-                <tr key={line.id} className="border-t border-[var(--line,#dedcd1)]">
-                  <td className="py-2">{line.description}</td>
-                  <td className="py-2 text-right">{line.quantity.toFixed(2)} {line.unit}</td>
-                  <td className="py-2 text-right font-bold">{formatAmount(line.lineTotal, invoice.currency)}</td>
+                <tr key={line.id}>
+                  <td>{line.description}</td>
+                  <td className="text-right tabular-nums">{line.quantity.toFixed(2)} {line.unit}</td>
+                  <td className="text-right font-bold tabular-nums">{formatAmount(line.lineTotal, invoice.currency)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        <dl className="ml-auto mt-4 max-w-xs space-y-1 text-sm">
-          <div className="flex justify-between"><dt>{t("invoicing.detail.subtotal")}</dt><dd>{formatAmount(invoice.subtotal, invoice.currency)}</dd></div>
-          <div className="flex justify-between"><dt>{t("invoicing.detail.vat")}</dt><dd>{formatAmount(invoice.vatTotal, invoice.currency)}</dd></div>
-          <div className="flex justify-between border-t border-[var(--ink,#101310)] pt-1 font-black"><dt>{t("invoicing.detail.total")}</dt><dd>{formatAmount(invoice.total, invoice.currency)}</dd></div>
-          <div className="flex justify-between"><dt>{t("invoicing.detail.paid")}</dt><dd>{formatAmount(invoice.paidTotal, invoice.currency)}</dd></div>
-          <div className="flex justify-between"><dt>{t("invoicing.detail.credited")}</dt><dd>{formatAmount(invoice.creditedTotal, invoice.currency)}</dd></div>
-          <div className="flex justify-between text-base font-black"><dt>{t("invoicing.detail.outstanding")}</dt><dd>{formatAmount(invoice.outstanding, invoice.currency)}</dd></div>
+        <dl className="type-ui ml-auto max-w-xs space-y-1">
+          <div className="flex justify-between"><dt>{t("invoicing.detail.subtotal")}</dt><dd className="tabular-nums">{formatAmount(invoice.subtotal, invoice.currency)}</dd></div>
+          <div className="flex justify-between"><dt>{t("invoicing.detail.vat")}</dt><dd className="tabular-nums">{formatAmount(invoice.vatTotal, invoice.currency)}</dd></div>
+          <div className="flex justify-between border-t border-ink pt-1 font-bold"><dt>{t("invoicing.detail.total")}</dt><dd className="tabular-nums">{formatAmount(invoice.total, invoice.currency)}</dd></div>
+          <div className="flex justify-between"><dt>{t("invoicing.detail.paid")}</dt><dd className="tabular-nums">{formatAmount(invoice.paidTotal, invoice.currency)}</dd></div>
+          <div className="flex justify-between"><dt>{t("invoicing.detail.credited")}</dt><dd className="tabular-nums">{formatAmount(invoice.creditedTotal, invoice.currency)}</dd></div>
+          <div className="type-title-3 flex justify-between"><dt>{t("invoicing.detail.outstanding")}</dt><dd className="tabular-nums">{formatAmount(invoice.outstanding, invoice.currency)}</dd></div>
         </dl>
 
         {canPay && invoice.paymentLinkUrl ? (
-          <div className="mt-4 rounded-xl border border-[var(--ink,#101310)] p-3">
-            <a
-              href={invoice.paymentLinkUrl}
-              className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-[var(--ink,#101310)] px-4 py-2 text-sm font-bold text-[var(--paper,#f2efe6)]"
-            >
+          <div className="rounded-xl border border-ink p-3">
+            <a href={invoice.paymentLinkUrl} className={buttonClassName()}>
               {t("portal.invoices.pay")}
             </a>
-            <p className="mt-2 text-xs leading-5 text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-2 text-muted">
               {t("portal.invoices.payHint")}
             </p>
           </div>
         ) : null}
-        <p className="mt-4 rounded-xl bg-[var(--paper,#f2efe6)] p-3 text-xs leading-5 text-[var(--muted,#62685f)]">
+        <p className="type-meta rounded-xl bg-paper p-3 text-muted">
           {canPay
             ? t("portal.invoices.paymentPending")
             : t("portal.invoices.manualPayment", { reference: invoice.invoiceNumber ?? invoice.id })}
         </p>
-        {invoice.notes ? <p className="mt-3 whitespace-pre-wrap text-sm">{invoice.notes}</p> : null}
-        <p className="mt-4 text-xs">
-          <Link href="/kundeportal/faktura" className="underline">{t("portal.invoices.back")}</Link>
-        </p>
-      </section>
+        {invoice.notes ? <p className="text-sm whitespace-pre-wrap text-ink">{invoice.notes}</p> : null}
+        <div className="pt-1">
+          <Link
+            href="/kundeportal/faktura"
+            className={buttonClassName({ variant: "ghost", size: "sm" })}
+          >
+            <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
+            {t("portal.invoices.back")}
+          </Link>
+        </div>
+      </Card>
     </PortalShell>
   );
 }

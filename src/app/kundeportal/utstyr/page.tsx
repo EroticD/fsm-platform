@@ -3,7 +3,14 @@ import { formatDateLocalized } from "@/lib/dates";
 import { parsePage } from "@/lib/pagination";
 import Pagination, { paginationLabels } from "@/components/Pagination";
 import PortalShell from "@/components/portal/PortalShell";
-import { brandCard, brandInset } from "@/components/ui/brandStyles";
+import Card from "@/components/ui/Card";
+import EmptyState from "@/components/EmptyState";
+import StatusBadge from "@/components/StatusBadge";
+import { brandInset } from "@/components/ui/brandStyles";
+import {
+  EQUIPMENT_BADGE_STATUS,
+  portalPageTitle,
+} from "@/components/portal/portalStyles";
 import { getPortalEquipment } from "@/server/portal-expansion";
 import { PortalNoAccess, loadPortalPage } from "../portal-page";
 import { requireModulePage } from "@/lib/module-guards";
@@ -27,14 +34,14 @@ export default async function PortalEquipmentPage({
         customer={context.customer}
         userName={context.user.name ?? context.user.email ?? ""}
       >
-        <section className={brandCard}>
-          <h2 className="text-lg font-extrabold">
+        <Card as="section" className="p-4 sm:p-5">
+          <h2 className={portalPageTitle}>
             {t("portal.expansion.equipment.title")}
           </h2>
-          <p className="mt-2 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-2 text-muted">
             {t("portal.expansion.equipment.forbidden")}
           </p>
-        </section>
+        </Card>
       </PortalShell>
     );
   }
@@ -49,30 +56,33 @@ export default async function PortalEquipmentPage({
       customer={context.customer}
       userName={context.user.name ?? context.user.email ?? ""}
     >
-      <section className={`${brandCard} p-4 sm:p-5`}>
-        <h2 className="text-lg font-extrabold tracking-tight">
-          {t("portal.expansion.equipment.title")}
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-[var(--muted,#62685f)]">
-          {t("portal.expansion.equipment.intro")}
-        </p>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
+        <div>
+          <h2 className={portalPageTitle}>
+            {t("portal.expansion.equipment.title")}
+          </h2>
+          <p className="type-meta mt-1 text-muted">
+            {t("portal.expansion.equipment.intro")}
+          </p>
+        </div>
 
         {!result.ok ? (
-          <p className="mt-4 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta text-muted">
             {t("portal.expansion.equipment.forbidden")}
           </p>
         ) : result.data.items.length === 0 ? (
-          <p className="mt-4 text-sm italic text-[var(--muted,#62685f)]">
-            {t("portal.expansion.equipment.empty")}
-          </p>
+          <EmptyState
+            variant="plain"
+            title={t("portal.expansion.equipment.empty")}
+          />
         ) : (
-          <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {result.data.items.map((item) => (
               <li key={item.id} className={`${brandInset} min-w-0 p-3`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="break-words text-sm font-bold">{item.model}</p>
-                    <p className="text-xs text-[var(--muted,#62685f)]">
+                    <p className="type-ui break-words text-ink">{item.model}</p>
+                    <p className="type-meta text-muted">
                       {item.serialNumber
                         ? t("portal.expansion.equipment.serial", {
                             serial: item.serialNumber,
@@ -80,13 +90,18 @@ export default async function PortalEquipmentPage({
                         : t("portal.expansion.equipment.noSerial")}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2.5 py-1 text-xs font-bold">
-                    {t(`portal.expansion.equipment.statuses.${item.status}`)}
-                  </span>
+                  <StatusBadge
+                    status={
+                      EQUIPMENT_BADGE_STATUS[item.status] ?? item.status
+                    }
+                    label={t(
+                      `portal.expansion.equipment.statuses.${item.status}`,
+                    )}
+                  />
                 </div>
-                <dl className="mt-2 space-y-1 text-xs leading-5 text-[var(--muted,#62685f)]">
+                <dl className="type-meta mt-2 space-y-1 text-muted">
                   <div className="flex flex-wrap gap-x-1.5">
-                    <dt className="font-bold">
+                    <dt className="font-bold text-ink">
                       {t("portal.expansion.equipment.siteLabel")}:
                     </dt>
                     <dd>
@@ -97,14 +112,14 @@ export default async function PortalEquipmentPage({
                   </div>
                   {item.categoryName && (
                     <div className="flex flex-wrap gap-x-1.5">
-                      <dt className="font-bold">
+                      <dt className="font-bold text-ink">
                         {t("portal.expansion.equipment.categoryLabel")}:
                       </dt>
                       <dd>{item.categoryName}</dd>
                     </div>
                   )}
                   <div className="flex flex-wrap gap-x-1.5">
-                    <dt className="font-bold">
+                    <dt className="font-bold text-ink">
                       {t("portal.expansion.equipment.warrantyLabel")}:
                     </dt>
                     <dd>
@@ -115,7 +130,7 @@ export default async function PortalEquipmentPage({
                   </div>
                   {item.lastReading && (
                     <div className="flex flex-wrap gap-x-1.5">
-                      <dt className="font-bold">
+                      <dt className="font-bold text-ink">
                         {t("portal.expansion.equipment.lastReadingLabel")}:
                       </dt>
                       <dd>
@@ -132,7 +147,7 @@ export default async function PortalEquipmentPage({
                   )}
                   {item.activePlanCount > 0 && (
                     <div className="flex flex-wrap gap-x-1.5">
-                      <dt className="font-bold">
+                      <dt className="font-bold text-ink">
                         {t("portal.expansion.equipment.plansLabel")}:
                       </dt>
                       <dd>
@@ -159,7 +174,7 @@ export default async function PortalEquipmentPage({
             className="pt-3"
           />
         )}
-      </section>
+      </Card>
     </PortalShell>
   );
 }

@@ -19,6 +19,16 @@ import ErrorBanner from "@/components/ErrorBanner";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import Icon from "@/components/icons";
 import {
+  FIELD_PRIMARY_BUTTON,
+  FIELD_SHEET_PANEL,
+  PAPER_ERROR_BOX,
+  PAPER_FIELD_LABEL,
+  PAPER_INFO_BOX,
+  PAPER_SECTION_LABEL,
+  PAPER_WARNING_BOX,
+} from "@/components/field/fieldStyles";
+import { Field, Input, Select } from "@/components/ui";
+import {
   commentTriggerOptions,
   fieldOptions,
   parseImageUrls,
@@ -966,7 +976,7 @@ export default function ReportForm({
 
   const overallStatusClass =
     overallStatus === "AVVIK"
-      ? "bg-risk/10 border-risk/40 text-risk"
+      ? "bg-alarm/10 border-alarm/40 text-alarm"
       : overallStatus === "GODKJENT"
         ? "bg-signal/10 border-signal/40 text-signal"
         : "field-card text-paper/70";
@@ -1073,7 +1083,6 @@ export default function ReportForm({
     })),
   );
 
-  const statusLabel = "block text-xs font-black uppercase tracking-wider text-gray-600 mb-2";
   const visibility = reportFormSections(requiresUnits);
   // Hver rad får bare de registrerte enhetene som ikke er valgt i en annen rad.
   const selectableUnitsByKey = new Map(
@@ -1332,7 +1341,7 @@ export default function ReportForm({
                 <Icon
                   name={draftIcon}
                   className={`h-3.5 w-3.5 ${
-                    draftStatus === "error" ? "text-risk" : "text-signal"
+                    draftStatus === "error" ? "text-alarm" : "text-signal"
                   }`}
                 />
                 {draftProgressLabel}
@@ -1347,7 +1356,7 @@ export default function ReportForm({
               </span>
               <span
                 className={`inline-flex items-center gap-1.5 ${
-                  deviationCount > 0 ? "text-risk" : "text-paper/55"
+                  deviationCount > 0 ? "text-alarm" : "text-paper/55"
                 }`}
               >
                 <Icon name="alert" className="h-3.5 w-3.5" />
@@ -1394,7 +1403,7 @@ export default function ReportForm({
           <button
             type="button"
             onClick={() => void saveDraftNow()}
-            className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--field-line)] bg-surface/5 px-3 py-1.5 text-xs font-bold text-paper transition hover:border-signal/60 hover:bg-surface/10"
+            className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border border-field-line bg-surface/5 px-3 py-1.5 text-xs font-bold text-paper transition hover:border-signal/60 hover:bg-surface/10"
           >
             <Icon name="sync" className="h-3.5 w-3.5" />
             {t("orders.reportForm.saveDraftNow")}
@@ -1403,7 +1412,7 @@ export default function ReportForm({
       </nav>
 
       {(initialDraft || localDraftRestored) && (
-        <div className="bg-blue-50 border-2 border-blue-200 text-blue-900 rounded-xl px-4 py-3 text-sm font-medium">
+        <div className={PAPER_INFO_BOX}>
           {t("orders.reportForm.draftRestored")}
         </div>
       )}
@@ -1412,7 +1421,7 @@ export default function ReportForm({
         <div
           role="status"
           aria-live="polite"
-          className="flex items-start gap-2 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900"
+          className={`${PAPER_WARNING_BOX} flex items-start gap-2`}
         >
           <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
@@ -1424,7 +1433,7 @@ export default function ReportForm({
       )}
 
       {isEditing && (
-        <div className="bg-amber-50 border-2 border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-sm font-medium">
+        <div className={`${PAPER_WARNING_BOX} font-medium`}>
           {t("orders.reportForm.editingWarning")}
         </div>
       )}
@@ -1455,7 +1464,7 @@ export default function ReportForm({
             <button
               type="button"
               onClick={addUnit}
-              className="min-h-12 bg-signal text-ink px-4 py-2 rounded-xl text-sm font-black hover:brightness-95 transition shadow-sm whitespace-nowrap"
+              className={`${FIELD_PRIMARY_BUTTON} min-h-12 whitespace-nowrap`}
             >
               {t("orders.reportForm.addUnit")}
             </button>
@@ -1468,21 +1477,13 @@ export default function ReportForm({
         )}
 
         {missingUnits && (
-          <p
-            id="report-no-units-error"
-            role="alert"
-            className="text-sm font-bold text-red-700 bg-red-50 border-2 border-red-200 rounded-xl p-4"
-          >
+          <p id="report-no-units-error" role="alert" className={PAPER_ERROR_BOX}>
             {t("orders.reportForm.noUnits")}
           </p>
         )}
 
         {missingAssessment && (
-          <p
-            id="report-missing-assessment"
-            role="alert"
-            className="text-sm font-bold text-amber-900 bg-amber-50 border-2 border-amber-300 rounded-xl p-4"
-          >
+          <p id="report-missing-assessment" role="alert" className={PAPER_WARNING_BOX}>
             {t("orders.reportForm.missingAssessment")}
           </p>
         )}
@@ -1490,7 +1491,7 @@ export default function ReportForm({
         {units.map((unit, index) => (
           <div
             key={unit.key}
-            className="field-sheet p-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)] sm:p-5 space-y-4"
+            className={`${FIELD_SHEET_PANEL} space-y-4`}
           >
             {requiresUnits && (
               <>
@@ -1512,7 +1513,7 @@ export default function ReportForm({
                   <button
                     type="button"
                     onClick={() => setUnitToRemove(unit.key)}
-                    className="inline-flex min-h-12 items-center text-2xs font-bold text-risk bg-risk/10 hover:bg-risk/15 px-3 py-1.5 rounded-lg border border-risk/30 transition whitespace-nowrap"
+                    className="inline-flex min-h-12 items-center text-2xs font-bold text-risk bg-risk-surface hover:bg-risk-surface px-3 py-1.5 rounded-lg border border-risk/30 transition whitespace-nowrap"
                   >
                     {t("orders.reportForm.removeUnit")}
                   </button>
@@ -1524,39 +1525,37 @@ export default function ReportForm({
                 at montøren vet hvilken enhet som kontrolleres før resultatet. */}
             {requiresUnits && (
               <details open className="group rounded-xl border border-line bg-surface/40">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-bold text-gray-800 sm:hidden [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-bold text-ink sm:hidden [&::-webkit-details-marker]:hidden">
                   <span className="flex items-center gap-2">
                     <Icon name="wrench" className="h-4 w-4" />
                     {t("orders.reportForm.unitDetails")}
                   </span>
-                  <span aria-hidden className="text-gray-500 group-open:hidden">
+                  <span aria-hidden className="text-muted group-open:hidden">
                     <Icon name="plus" className="h-4 w-4" />
                   </span>
-                  <span aria-hidden className="hidden text-gray-500 group-open:inline">
+                  <span aria-hidden className="hidden text-muted group-open:inline">
                     <Icon name="close" className="h-4 w-4" />
                   </span>
                 </summary>
                 <div className="hidden space-y-3 border-t border-line p-3 group-open:block sm:block sm:border-0 sm:p-0">
                   {customerUnits.length > 0 && (
-                    <div>
-                      <label htmlFor={`${formId}-${unit.key}-product`} className={statusLabel}>{t("orders.reportForm.fromCustomerEquipment")}</label>
-                      <select
+                    <Field
+                      id={`${formId}-${unit.key}-product`}
+                      label={t("orders.reportForm.fromCustomerEquipment")}
+                      hint={t("orders.reportForm.unitUniqueHint")}
+                      error={
+                        duplicateProductUnitKey === unit.key
+                          ? t("orders.reportForm.unitAlreadyUsed")
+                          : undefined
+                      }
+                    >
+                      <Select
                         id={`${formId}-${unit.key}-product`}
                         value={unit.productId}
                         onChange={(e) => linkRegisteredUnit(unit.key, e.target.value)}
-                        aria-describedby={`${formId}-${unit.key}-product-hint${
-                          duplicateProductUnitKey === unit.key
-                            ? ` ${formId}-${unit.key}-product-error`
-                            : ""
-                        }`}
                         aria-invalid={
                           duplicateProductUnitKey === unit.key || undefined
                         }
-                        className={`min-h-12 w-full rounded-xl border-2 p-2.5 text-base font-bold text-ink outline-none focus:border-success sm:text-sm ${
-                          duplicateProductUnitKey === unit.key
-                            ? "border-red-600 bg-red-50"
-                            : "border-line bg-surface"
-                        }`}
                       >
                         <option value="">{t("orders.reportForm.newUnit")}</option>
                         {(selectableUnitsByKey.get(unit.key) ?? []).map((u) => (
@@ -1566,30 +1565,17 @@ export default function ReportForm({
                             {u.location ? ` – ${u.location}` : ""}
                           </option>
                         ))}
-                      </select>
-                      <p
-                        id={`${formId}-${unit.key}-product-hint`}
-                        className="mt-1.5 text-2xs font-medium text-gray-600"
-                      >
-                        {t("orders.reportForm.unitUniqueHint")}
-                      </p>
-                      {duplicateProductUnitKey === unit.key && (
-                        <p
-                          id={`${formId}-${unit.key}-product-error`}
-                          role="alert"
-                          className="mt-1.5 flex items-start gap-1.5 text-xs font-bold text-red-700"
-                        >
-                          <Icon name="alert" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                          <span>{t("orders.reportForm.unitAlreadyUsed")}</span>
-                        </p>
-                      )}
-                    </div>
+                      </Select>
+                    </Field>
                   )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label htmlFor={`${formId}-${unit.key}-label`} className={statusLabel}>{t("orders.reportForm.labelField")}</label>
-                      <input
+                    <Field
+                      id={`${formId}-${unit.key}-label`}
+                      label={t("orders.reportForm.labelField")}
+                      required
+                    >
+                      <Input
                         id={`${formId}-${unit.key}-label`}
                         type="text"
                         required
@@ -1603,38 +1589,39 @@ export default function ReportForm({
                           if (details) details.open = true;
                         }}
                         placeholder={t("orders.reportForm.labelPlaceholder")}
-                        className="min-h-12 w-full border-2 border-line p-2.5 rounded-xl text-base sm:text-sm font-bold text-ink bg-surface outline-none focus:border-success"
                       />
-                    </div>
-                    <div>
-                      <label htmlFor={`${formId}-${unit.key}-serial`} className={statusLabel}>{t("orders.reportForm.serialNumber")}</label>
-                      <input
+                    </Field>
+                    <Field
+                      id={`${formId}-${unit.key}-serial`}
+                      label={t("orders.reportForm.serialNumber")}
+                    >
+                      <Input
                         id={`${formId}-${unit.key}-serial`}
                         type="text"
                         value={unit.serialNumber}
                         onChange={(e) => patchUnit(unit.key, { serialNumber: e.target.value })}
                         placeholder={t("orders.reportForm.serialNumberPlaceholder")}
-                        className="min-h-12 w-full border-2 border-line p-2.5 rounded-xl text-base sm:text-sm font-bold text-ink bg-surface outline-none focus:border-success"
                       />
-                    </div>
-                    <div>
-                      <label htmlFor={`${formId}-${unit.key}-location`} className={statusLabel}>{t("orders.reportForm.location")}</label>
-                      <input
+                    </Field>
+                    <Field
+                      id={`${formId}-${unit.key}-location`}
+                      label={t("orders.reportForm.location")}
+                    >
+                      <Input
                         id={`${formId}-${unit.key}-location`}
                         type="text"
                         value={unit.location}
                         onChange={(e) => patchUnit(unit.key, { location: e.target.value })}
                         placeholder={t("orders.reportForm.locationPlaceholder")}
-                        className="min-h-12 w-full border-2 border-line p-2.5 rounded-xl text-base sm:text-sm font-bold text-ink bg-surface outline-none focus:border-success"
                       />
-                    </div>
+                    </Field>
                   </div>
 
                   {unit.productId ? (
-                    <p className="text-2xs font-bold text-green-700">{t("orders.reportForm.linkedUnit")}</p>
+                    <p className="text-2xs font-bold text-success-text">{t("orders.reportForm.linkedUnit")}</p>
                   ) : (
                     unit.label.trim() !== "" && (
-                      <p className="text-2xs font-bold text-success">{t("orders.reportForm.newUnitSaved")}</p>
+                      <p className="text-2xs font-bold text-success-text">{t("orders.reportForm.newUnitSaved")}</p>
                     )
                   )}
                 </div>
@@ -1644,16 +1631,18 @@ export default function ReportForm({
             {/* RESULTAT – enhetsstatus finnes bare når malen bruker enheter. */}
             {visibility.showUnitResult && (
               <fieldset>
-                <legend className={statusLabel}>{t("orders.reportForm.unitResult")}</legend>
+                <legend className={PAPER_FIELD_LABEL}>{t("orders.reportForm.unitResult")}</legend>
                 {unit.status === REPORT_STATUS_UNASSESSED && (
-                  <p className="mb-3 text-xs font-bold text-amber-800">
+                  <p className="mb-3 text-xs font-bold text-warning-text">
                     {t("orders.reportForm.unassessed")}
                   </p>
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <label
-                    className={`flex items-center gap-3 p-4 border-2 rounded-xl cursor-pointer transition bg-surface ${
-                      unit.status === "GODKJENT" ? "border-green-600 bg-green-50" : "border-line hover:bg-success/10"
+                    className={`flex items-center gap-3 p-4 border-2 rounded-xl cursor-pointer transition ${
+                      unit.status === "GODKJENT"
+                        ? "border-success-text bg-success-surface"
+                        : "border-line bg-surface hover:bg-success-surface"
                     }`}
                   >
                     <input
@@ -1662,14 +1651,16 @@ export default function ReportForm({
                       value="GODKJENT"
                       checked={unit.status === "GODKJENT"}
                       onChange={() => changeUnitStatus(unit.key, "GODKJENT")}
-                      className="w-5 h-5 text-green-600"
+                      className="w-5 h-5 accent-[var(--success-text)]"
                     />
                     <span className="font-bold text-ink">{t("orders.reportForm.approved")}</span>
                   </label>
 
                   <label
-                    className={`flex items-center gap-3 p-4 border-2 rounded-xl cursor-pointer transition bg-surface ${
-                      unit.status === "AVVIK" ? "border-red-600 bg-red-50" : "border-line hover:bg-risk/10"
+                    className={`flex items-center gap-3 p-4 border-2 rounded-xl cursor-pointer transition ${
+                      unit.status === "AVVIK"
+                        ? "border-alarm bg-risk-surface"
+                        : "border-line bg-surface hover:bg-risk-surface"
                     }`}
                   >
                     <input
@@ -1678,7 +1669,7 @@ export default function ReportForm({
                       value="AVVIK"
                       checked={unit.status === "AVVIK"}
                       onChange={() => changeUnitStatus(unit.key, "AVVIK")}
-                      className="w-5 h-5 text-red-600"
+                      className="w-5 h-5 accent-[var(--alarm)]"
                     />
                     <span className="font-bold text-ink">{t("orders.reportForm.deviation")}</span>
                   </label>
@@ -1741,9 +1732,9 @@ export default function ReportForm({
 
             {/* SJEKKPUNKTER */}
             {fields.length > 0 && (
-              <div className="space-y-4 border-t-2 border-gray-100 pt-4">
+              <div className="space-y-4 border-t-2 border-line pt-4">
                 {requiresUnits && (
-                  <h4 className={statusLabel}>{t("orders.reportForm.checkpoints")}</h4>
+                  <h4 className={PAPER_SECTION_LABEL}>{t("orders.reportForm.checkpoints")}</h4>
                 )}
                 {fields
                   .filter((field) => isFieldVisible(field, unit.answers))
@@ -1797,7 +1788,7 @@ export default function ReportForm({
               const pending = followUps[unit.key] ?? [];
               if (pending.length === 0) return null;
               return (
-                <div className="bg-amber-50 border-2 border-amber-300 text-amber-900 rounded-xl px-4 py-3 text-sm font-bold space-y-2">
+                <div className={`${PAPER_WARNING_BOX} space-y-2`}>
                   <p className="flex items-start gap-2">
                     <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
@@ -1825,7 +1816,7 @@ export default function ReportForm({
                 notater under dekker rapporter uten enheter. */}
             {visibility.showUnitComment && (
               <div>
-                <label htmlFor={`${formId}-${unit.key}-comment`} className={statusLabel}>{t("orders.reportForm.unitComment")}</label>
+                <label htmlFor={`${formId}-${unit.key}-comment`} className={PAPER_FIELD_LABEL}>{t("orders.reportForm.unitComment")}</label>
                 <MarkdownEditor
                   id={`${formId}-${unit.key}-comment`}
                   name={`comment__${unit.key}`}
@@ -1841,8 +1832,8 @@ export default function ReportForm({
       </div>
 
       {/* GENERELLE NOTATER */}
-      <div className="field-sheet p-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)] sm:p-5">
-        <label htmlFor={`${formId}-notes`} className="block text-sm font-black text-ink mb-2 uppercase tracking-wider">
+      <div className={FIELD_SHEET_PANEL}>
+        <label htmlFor={`${formId}-notes`} className="mb-2 block type-eyebrow text-ink">
           {t("orders.reportForm.generalNotes")}
         </label>
         <MarkdownEditor
@@ -1857,7 +1848,7 @@ export default function ReportForm({
       {/* SIGNATURER */}
       <div
         id="signer"
-        className="field-sheet scroll-mt-48 p-4 shadow-[0_18px_40px_rgba(0,0,0,0.18)] sm:p-5 space-y-6"
+        className={`${FIELD_SHEET_PANEL} scroll-mt-48 space-y-6`}
       >
         <div>
           <h2 className="text-lg font-black text-ink">{t("orders.reportForm.signatures")}</h2>
@@ -1894,7 +1885,7 @@ export default function ReportForm({
 
       {/* Sticky lagreknapp på mobil, så skjemaet kan fylles ut med én hånd.
           CSS-en skjuler den mens et felt har fokus, se globals.css. */}
-      <div className="report-sticky-submit sticky bottom-0 z-20 -mx-4 border-t border-[var(--field-line)] bg-field/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+      <div className="report-sticky-submit sticky bottom-0 z-20 -mx-4 border-t border-field-line bg-field/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
         {!online && (
           <p
             id="report-offline-notice"
@@ -1932,13 +1923,13 @@ export default function ReportForm({
               type="checkbox"
               checked={completeWorkOrder}
               onChange={(event) => setCompleteWorkOrder(event.target.checked)}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-blue-700"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-ink"
             />
             <span>
               <span className="block font-bold">
                 {t("orders.reportForm.completeWorkOrder")}
               </span>
-              <span className="block text-xs text-gray-600">
+              <span className="block text-xs text-muted">
                 {t("orders.reportForm.completeWorkOrderHint")}
               </span>
             </span>

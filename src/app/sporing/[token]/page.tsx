@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import PublicShell from "@/components/public/PublicShell";
+import StatusBadge from "@/components/StatusBadge";
 import { brandInset } from "@/components/ui/brandStyles";
+import { errorNotice, VISIT_BADGE_STATUS } from "@/components/portal/portalStyles";
 import { VISIT_STATUS_LABEL_KEYS } from "@/lib/visit-status";
 import { getPublicTracking } from "@/server/tracking";
 import TrackingEtaLive from "./TrackingEtaLive";
@@ -38,10 +40,10 @@ export default async function PublicTrackingPage({
       const t = await getTranslations("common");
       return (
         <PublicShell>
-          <h1 className="type-title-2 text-[var(--ink,#101310)]">
+          <h1 className="type-title-2 text-ink">
             {t("tracking.public.rateLimitedTitle")}
           </h1>
-          <p className="type-ui mt-2 leading-6 text-[var(--muted,#62685f)]">
+          <p className={`mt-2 ${errorNotice}`}>
             {t("tracking.public.rateLimitedText", {
               seconds: result.retryAfterSeconds,
             })}
@@ -60,23 +62,26 @@ export default async function PublicTrackingPage({
 
   return (
     <PublicShell>
-      <p className="type-eyebrow text-[var(--muted,#62685f)]">
+      <p className="type-eyebrow text-muted">
         {t("tracking.public.eyebrow")}
       </p>
-      <h1 className="type-title-2 mt-2 text-[var(--ink,#101310)]">
+      <h1 className="type-title-2 mt-2 text-ink">
         {t("tracking.public.title")}
       </h1>
-      <p className="type-ui mt-2 leading-6 text-[var(--muted,#62685f)]">
+      <p className="type-ui mt-2 text-muted">
         {t("tracking.public.intro", { technician })}
       </p>
 
       <div className={`${brandInset} mt-5 p-4`}>
-        <p className="type-eyebrow text-[var(--muted,#62685f)]">
+        <p className="type-eyebrow text-muted">
           {t("tracking.public.statusLabel")}
         </p>
-        <p className="type-title-3 mt-1 text-[var(--ink,#101310)]">
-          {t(VISIT_STATUS_LABEL_KEYS[tracking.status])}
-        </p>
+        <div className="mt-1">
+          <StatusBadge
+            status={VISIT_BADGE_STATUS[tracking.status] ?? tracking.status}
+            label={t(VISIT_STATUS_LABEL_KEYS[tracking.status])}
+          />
+        </div>
 
         {tracking.status === "EN_ROUTE" && (
           <TrackingEtaLive
@@ -98,16 +103,16 @@ export default async function PublicTrackingPage({
         )}
 
         {tracking.status === "ON_SITE" && (
-          <p className="mt-3 border-t border-[var(--line,#dedcd1)] pt-3 text-sm font-bold text-[var(--ink,#101310)]">
+          <p className="type-ui mt-3 border-t border-line pt-3 text-ink">
             {t("tracking.public.onSite")}
           </p>
         )}
       </div>
 
-      <p className="type-micro mt-4 leading-5 text-[var(--muted,#62685f)]">
+      <p className="type-micro mt-4 text-muted">
         {t("tracking.public.privacy")}
       </p>
-      <p className="type-micro mt-1 leading-5 text-[var(--muted,#62685f)]">
+      <p className="type-micro mt-1 text-muted">
         {t("tracking.public.refreshHint")}
       </p>
     </PublicShell>

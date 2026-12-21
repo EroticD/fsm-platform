@@ -4,7 +4,10 @@ import { formatDateLocalized } from "@/lib/dates";
 import { parsePage } from "@/lib/pagination";
 import Pagination, { paginationLabels } from "@/components/Pagination";
 import PortalShell from "@/components/portal/PortalShell";
-import { brandCard } from "@/components/ui/brandStyles";
+import Card from "@/components/ui/Card";
+import EmptyState from "@/components/EmptyState";
+import { buttonClassName } from "@/components/ui/Button";
+import { portalPageTitle } from "@/components/portal/portalStyles";
 import { getPortalDocuments } from "@/server/portal-expansion";
 import { PortalNoAccess, loadPortalPage } from "../portal-page";
 import { requireModulePage } from "@/lib/module-guards";
@@ -40,14 +43,14 @@ export default async function PortalDocumentsPage({
         customer={context.customer}
         userName={context.user.name ?? context.user.email ?? ""}
       >
-        <section className={brandCard}>
-          <h2 className="text-lg font-extrabold">
+        <Card as="section" className="p-4 sm:p-5">
+          <h2 className={portalPageTitle}>
             {t("portal.expansion.documents.title")}
           </h2>
-          <p className="mt-2 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-2 text-muted">
             {t("portal.expansion.documents.forbidden")}
           </p>
-        </section>
+        </Card>
       </PortalShell>
     );
   }
@@ -62,32 +65,35 @@ export default async function PortalDocumentsPage({
       customer={context.customer}
       userName={context.user.name ?? context.user.email ?? ""}
     >
-      <section className={`${brandCard} p-4 sm:p-5`}>
-        <h2 className="text-lg font-extrabold tracking-tight">
-          {t("portal.expansion.documents.title")}
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-[var(--muted,#62685f)]">
-          {t("portal.expansion.documents.intro")}
-        </p>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
+        <div>
+          <h2 className={portalPageTitle}>
+            {t("portal.expansion.documents.title")}
+          </h2>
+          <p className="type-meta mt-1 text-muted">
+            {t("portal.expansion.documents.intro")}
+          </p>
+        </div>
 
         {!result.ok ? (
-          <p className="mt-4 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta text-muted">
             {t("portal.expansion.documents.forbidden")}
           </p>
         ) : result.data.items.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-4 text-sm italic text-[var(--muted,#62685f)]">
-            {t("portal.expansion.documents.empty")}
-          </p>
+          <EmptyState
+            variant="plain"
+            title={t("portal.expansion.documents.empty")}
+          />
         ) : (
-          <ul className="mt-4 divide-y divide-[var(--line,#dedcd1)]">
+          <ul className="divide-y divide-line">
             {result.data.items.map((document) => (
               <li
                 key={document.id}
                 className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <p className="break-words text-sm font-bold">{document.name}</p>
-                  <p className="text-xs text-[var(--muted,#62685f)]">
+                  <p className="type-ui break-words text-ink">{document.name}</p>
+                  <p className="type-meta text-muted">
                     {formatDateLocalized(
                       document.uploadedAt,
                       locale,
@@ -99,7 +105,7 @@ export default async function PortalDocumentsPage({
                 </div>
                 <a
                   href={document.url}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-[var(--ink,#101310)] px-4 text-sm font-bold transition hover:bg-[var(--paper,#f2efe6)]"
+                  className={`${buttonClassName({ variant: "secondary", size: "sm" })} shrink-0`}
                 >
                   {t("portal.expansion.documents.download")}
                 </a>
@@ -119,7 +125,7 @@ export default async function PortalDocumentsPage({
             className="pt-3"
           />
         )}
-      </section>
+      </Card>
     </PortalShell>
   );
 }

@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { getTranslations, getLocale } from "next-intl/server";
 import { formatDateTimeLocalized } from "@/lib/dates";
 import PortalShell from "@/components/portal/PortalShell";
-import { brandCard } from "@/components/ui/brandStyles";
+import Card from "@/components/ui/Card";
+import Icon from "@/components/icons";
+import { buttonClassName } from "@/components/ui/Button";
+import { portalPageTitle } from "@/components/portal/portalStyles";
 import { getPortalMessageThread } from "@/server/portal-expansion";
 import PortalMessageForm from "../PortalMessageForm";
 import { PortalNoAccess, loadPortalPage } from "../../portal-page";
@@ -28,26 +31,27 @@ export default async function PortalMessageThreadPage({
       customer={context.customer}
       userName={context.user.name ?? context.user.email ?? ""}
     >
-      <section className={`${brandCard} p-4 sm:p-5`}>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
         <Link
           href="/kundeportal/meldinger"
-          className="inline-flex min-h-11 items-center text-sm font-bold underline decoration-2 underline-offset-4"
+          className={buttonClassName({ variant: "ghost", size: "sm" })}
         >
+          <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
           {t("portal.expansion.messages.back")}
         </Link>
 
         {!result.ok ? (
-          <p className="mt-4 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta text-muted">
             {t("portal.expansion.messages.errors.notFound")}
           </p>
         ) : (
           <>
-            <h2 className="mt-2 break-words text-lg font-extrabold tracking-tight">
+            <h2 className={`${portalPageTitle} break-words`}>
               {result.data.thread.subject ||
                 result.data.thread.workOrder?.title ||
                 t("portal.expansion.messages.noSubject")}
             </h2>
-            <ol className="mt-4 space-y-3">
+            <ol className="space-y-3">
               {result.data.thread.messages.map((message) => {
                 const mine = message.authorUserId === context.user.id;
                 return (
@@ -55,14 +59,18 @@ export default async function PortalMessageThreadPage({
                     key={message.id}
                     className={`max-w-[85%] rounded-2xl border p-3 ${
                       mine
-                        ? "ml-auto border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)]"
-                        : "border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)]"
+                        ? "ml-auto border-ink bg-ink text-paper"
+                        : "border-line bg-surface text-ink"
                     }`}
                   >
-                    <p className="whitespace-pre-wrap break-words text-sm">
+                    <p className="text-sm whitespace-pre-wrap break-words">
                       {message.body}
                     </p>
-                    <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+                    <p
+                      className={`type-meta mt-1 ${
+                        mine ? "text-paper/70" : "text-muted"
+                      }`}
+                    >
                       {formatDateTimeLocalized(message.createdAt, locale)}
                       {" · "}
                       {t(
@@ -75,7 +83,7 @@ export default async function PortalMessageThreadPage({
                 );
               })}
             </ol>
-            <div className="mt-4 border-t border-[var(--line,#dedcd1)] pt-4">
+            <div className="border-t border-line pt-4">
               <PortalMessageForm
                 threadId={result.data.thread.id}
                 consent={result.data.consent}
@@ -83,7 +91,7 @@ export default async function PortalMessageThreadPage({
             </div>
           </>
         )}
-      </section>
+      </Card>
     </PortalShell>
   );
 }

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
+import Button, { buttonClassName } from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 import { clearOfflinePage } from "@/lib/offline/cache";
 import {
   clearDraftLocally,
@@ -109,57 +111,53 @@ export default function ReportSubmissionCleanup({
   if (!showReceipt || !visible) return null;
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-5 py-4 text-[var(--ink,#101310)] shadow-[2px_2px_0_var(--ink,#101310)] [--focus-ring:var(--ink,#101310)]"
-    >
+    <Card role="status" aria-live="polite" className="p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
-          <p className="flex items-center gap-2 font-black">
+          <p className="type-title-3 flex items-center gap-2 text-[var(--ink,#101310)]">
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]">
               <Icon name="check" className="h-5 w-5" strokeWidth={2.4} />
             </span>
             {t("orders.reportForm.submittedTitle")}
           </p>
-          <p className="text-sm font-medium text-[#2a2f28]">
+          <p className="type-body text-[var(--ink,#101310)]">
             {t("orders.reportForm.submittedText")}
           </p>
           <div className="flex flex-wrap gap-2 pt-2">
             {isFieldPortal && (
               <Link
                 href="/mine-oppdrag"
-                className="signal-button border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-sm text-[var(--ink,#101310)] shadow-[2px_2px_0_var(--ink,#101310)] transition hover:translate-x-px hover:translate-y-px hover:shadow-[1px_1px_0_var(--ink,#101310)]"
+                className={buttonClassName({ variant: "primary" })}
               >
                 {t("orders.reportForm.submittedNextAssignment")}
               </Link>
             )}
             <Link
               href={`/rapporter/${workOrderId}`}
-              className={
-                isFieldPortal
-                  ? "ink-button text-sm"
-                  : "signal-button border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-sm text-[var(--ink,#101310)] shadow-[2px_2px_0_var(--ink,#101310)] transition hover:translate-x-px hover:translate-y-px hover:shadow-[1px_1px_0_var(--ink,#101310)]"
-              }
+              className={buttonClassName({
+                variant: isFieldPortal ? "secondary" : "primary",
+              })}
             >
               {t("orders.reportForm.submittedOpenPdf")}
             </Link>
             <Link
               href={workOrderHref}
-              className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[var(--line,#dedcd1)] bg-transparent px-4 py-2 text-sm font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+              className={buttonClassName({ variant: "secondary" })}
             >
               {t("orders.reportForm.submittedOpenWorkOrder")}
             </Link>
           </div>
         </div>
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={dismiss}
-          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-[var(--line,#dedcd1)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+          className="shrink-0 whitespace-nowrap"
         >
           {t("orders.reportForm.submittedDismiss")}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }

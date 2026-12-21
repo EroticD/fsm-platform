@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { moduleEnabled } from "@/server/modules";
+import { brandCard } from "@/components/ui/brandStyles";
 
 export type PortalTab =
   | "oversikt"
@@ -53,7 +54,7 @@ export default async function PortalTabs({ active }: { active: PortalTab }) {
   return (
     <nav
       aria-label={t("portal.expansion.tabs.label")}
-      className="flex flex-wrap gap-1 rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-1.5 shadow-[0_2px_10px_rgba(20,17,11,0.06)]"
+      className={`${brandCard} flex flex-wrap gap-1 p-1.5`}
     >
       {tabs.map((tab) => {
         const isActive = tab.key === active;
@@ -62,10 +63,10 @@ export default async function PortalTabs({ active }: { active: PortalTab }) {
             key={tab.key}
             href={tab.href}
             aria-current={isActive ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-bold transition-colors ${
+            className={`type-ui inline-flex min-h-11 items-center rounded-full border px-3 transition-colors ${
               isActive
-                ? "border-[var(--ink,#101310)] bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)]"
-                : "border-transparent text-[var(--muted,#62685f)] hover:bg-[var(--paper,#f2efe6)] hover:text-[var(--ink,#101310)]"
+                ? "border-ink bg-ink text-paper"
+                : "border-transparent text-muted hover:bg-paper hover:text-ink"
             }`}
           >
             {t(`portal.expansion.tabs.${tab.key}`)}

@@ -22,6 +22,8 @@ import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import { brandInset } from "@/components/ui/brandStyles";
 import Icon from "@/components/icons";
+import { lowStockBadge, sectionTitle, successNotice } from "./_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -79,12 +81,11 @@ export default async function InventoryPage({
                 aria-label={t("inventory.searchPlaceholder")}
                 className="min-w-40"
               />
-              <button
+              <SubmitButton
                 className={buttonClassName({ variant: "secondary", size: "sm" })}
-                type="submit"
               >
                 {t("inventory.search")}
-              </button>
+              </SubmitButton>
             </form>
             <Link
               className={buttonClassName({ variant: "secondary", size: "sm" })}
@@ -103,7 +104,7 @@ export default async function InventoryPage({
       />
 
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("inventory.feedback.saved")}
         </p>
       )}
@@ -115,10 +116,10 @@ export default async function InventoryPage({
 
       <Card as="section" className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("inventory.suggestions.title")}
           </h2>
-          <span className="rounded-full border border-line px-2.5 py-1 text-xs font-bold">
+          <span className="type-micro rounded-full border border-line px-2.5 py-1">
             {suggestions.length}
           </span>
         </div>
@@ -182,7 +183,7 @@ export default async function InventoryPage({
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card as="section" className="min-w-0 p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">{t("inventory.items.title")}</h2>
+          <h2 className={sectionTitle}>{t("inventory.items.title")}</h2>
           {items.length === 0 ? (
             <EmptyState
               variant="plain"
@@ -221,7 +222,7 @@ export default async function InventoryPage({
                           {item.name}
                         </Link>
                         {item.low && (
-                          <span className="ml-2 rounded-full border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_22%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-2 py-0.5 text-2xs font-bold text-[var(--warning-text,#7a4f0c)]">
+                          <span className={`ml-2 ${lowStockBadge}`}>
                             {t("inventory.item.low")}
                           </span>
                         )}
@@ -241,7 +242,7 @@ export default async function InventoryPage({
               action={createInventoryItemAction}
               className="mt-5 grid gap-3 border-t border-line pt-4 sm:grid-cols-2"
             >
-              <h3 className="type-eyebrow text-ink sm:col-span-2">
+              <h3 className={`${sectionTitle} sm:col-span-2`}>
                 {t("inventory.items.create")}
               </h3>
               <input type="hidden" name="returnTo" value="/lager" />
@@ -270,26 +271,25 @@ export default async function InventoryPage({
               >
                 <Input id="inventory-description" name="description" />
               </Field>
-              <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+              <label className="type-ui flex min-h-11 items-center gap-2">
                 <input type="checkbox" name="serialTracking" value="true" className="h-5 w-5 rounded border-line" />
                 {t("purchasing.tracking.serialTracking")}
               </label>
-              <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+              <label className="type-ui flex min-h-11 items-center gap-2">
                 <input type="checkbox" name="lotTracking" value="true" className="h-5 w-5 rounded border-line" />
                 {t("purchasing.tracking.lotTracking")}
               </label>
-              <button
+              <SubmitButton
                 className={`${buttonClassName({ variant: "primary" })} sm:col-span-2`}
-                type="submit"
               >
                 {t("inventory.items.createButton")}
-              </button>
+              </SubmitButton>
             </form>
           )}
         </Card>
 
         <Card as="section" className="min-w-0 p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("inventory.locations.title")}
           </h2>
           {locations.length === 0 ? (
@@ -315,7 +315,7 @@ export default async function InventoryPage({
                       </span>
                     </span>
                     {location.lowCount > 0 && (
-                      <span className="shrink-0 rounded-full border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_22%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-2 py-0.5 text-2xs font-bold text-[var(--warning-text,#7a4f0c)]">
+                      <span className={`shrink-0 ${lowStockBadge}`}>
                         {t("inventory.locations.lowCount", { count: location.lowCount })}
                       </span>
                     )}
@@ -331,7 +331,7 @@ export default async function InventoryPage({
               action={createInventoryLocationAction}
               className="mt-5 grid gap-3 border-t border-line pt-4"
             >
-              <h3 className="type-eyebrow text-ink">
+              <h3 className={sectionTitle}>
                 {t("inventory.locations.create")}
               </h3>
               <FormValuePersistence
@@ -376,12 +376,11 @@ export default async function InventoryPage({
                   <option value="VAN">{t("inventory.locationType.van")}</option>
                 </Select>
               </Field>
-              <button
+              <SubmitButton
                 className={buttonClassName({ variant: "primary" })}
-                type="submit"
               >
                 {t("inventory.locations.createButton")}
-              </button>
+              </SubmitButton>
             </form>
           )}
         </Card>

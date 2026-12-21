@@ -17,15 +17,16 @@ import {
 } from "@/server/report-revisions";
 import MarkdownView from "@/components/MarkdownView";
 import Icon from "@/components/icons";
+import Card from "@/components/ui/Card";
 import PageHeader from "@/components/PageHeader";
+import PageShell from "@/components/PageShell";
+import SectionCard from "@/components/SectionCard";
+import StatusBadge from "@/components/StatusBadge";
+import EmptyState from "@/components/EmptyState";
+import ErrorBanner from "@/components/ErrorBanner";
+import { buttonClassName } from "@/components/ui/Button";
 
-const CARD = "office-card";
-const SIGNAL_BUTTON =
-  "signal-button text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]";
-const INK_BUTTON =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]";
-const EYEBROW =
-  "text-xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]";
+const EYEBROW = "type-eyebrow text-[var(--muted,#62685f)]";
 const MUTED = "text-[var(--muted,#62685f)]";
 const INSET =
   "rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3";
@@ -56,7 +57,7 @@ function FieldRows({
         {Object.entries(answers)
           .filter(([key]) => !isLineCommentKey(key))
           .map(([key, value]) => (
-            <div key={key} className="text-sm">
+            <div key={key} className="type-ui">
               <span className="font-bold text-[var(--ink,#101310)]">{key}: </span>
               <span className={MUTED}>{String(value)}</span>
             </div>
@@ -81,7 +82,7 @@ function FieldRows({
         else rendered = String(answer);
 
         return (
-          <div key={id} className="space-y-1 text-sm">
+          <div key={id} className="type-ui space-y-1">
             <div>
               <span className="font-bold text-[var(--ink,#101310)]">{label}: </span>
               {type === "TEXT" || type === "TEXTAREA" ? (
@@ -93,11 +94,11 @@ function FieldRows({
                   <span className={MUTED}>{notAnswered}</span>
                 )
               ) : (
-                <span className="text-[#3d4237]">{rendered}</span>
+                <span className="text-[var(--ink,#101310)]">{rendered}</span>
               )}
             </div>
             {comment && (
-              <div className="rounded-r border-l-2 border-[#c9a24a] bg-[#fbf7e8] px-2 py-1 text-[13px] text-[#5f4a14]">
+              <div className="type-meta rounded-r border-l-2 border-[var(--warning-text,#7a4f0c)] bg-[var(--warning-surface,#fdf5e4)] px-2 py-1 text-[var(--warning-text,#7a4f0c)]">
                 <MarkdownView value={comment} size="xs" />
               </div>
             )}
@@ -129,69 +130,61 @@ export async function RevisionSnapshot({
     : safeImageSrc(revision.customerSignatureUrl);
 
   return (
-    <section className={`${CARD} relative space-y-4 overflow-hidden p-4 sm:p-5`}>
-      <span
-        aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-1 bg-[var(--signal,#d8ff3e)]"
-      />
-      <div className="flex flex-col gap-3 border-b border-[var(--line,#dedcd1)] pb-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--ink,#101310)]">
-            <Icon name="clock" className="h-4 w-4" />
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-lg font-extrabold tracking-tight text-[var(--ink,#101310)]">
-              {t("orders.revisions.snapshotTitle", {
-                revision: revision.revision,
-              })}
-            </h2>
-            <p className={`text-xs ${MUTED}`}>
-              {reportName}
-              {revision.completedAt
-                ? ` · ${formatDateLocalized(revision.completedAt, locale)}`
-                : ""}
-            </p>
-          </div>
-        </div>
+    <SectionCard
+      title={
+        <span className="flex items-center gap-1.5">
+          <Icon name="clock" className="h-4 w-4 shrink-0" />
+          {t("orders.revisions.snapshotTitle", {
+            revision: revision.revision,
+          })}
+        </span>
+      }
+      description={`${reportName}${
+        revision.completedAt
+          ? ` · ${formatDateLocalized(revision.completedAt, locale)}`
+          : ""
+      }`}
+      action={
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={`/rapporter/${revision.workOrder.id}/revisjoner/${revision.id}`}
-            className={`${INK_BUTTON} shrink-0`}
+            className={`${buttonClassName({ variant: "secondary" })} shrink-0`}
           >
             <Icon name="file" className="h-4 w-4 shrink-0" />
             {t("orders.revisions.openPdf")}
           </Link>
           <a
             href={`/api/rapporter/revisjoner/${revision.id}/pdf?download=1`}
-            className={`${SIGNAL_BUTTON} shrink-0`}
+            className={`${buttonClassName({ variant: "primary" })} shrink-0`}
           >
             <Icon name="arrowRight" className="h-4 w-4 shrink-0 rotate-90" />
             {t("orders.revisions.downloadPdf")}
           </a>
         </div>
-      </div>
-
+      }
+    >
+      <div className="space-y-4">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className={INSET}>
           <p className={EYEBROW}>{t("orders.revisions.reason")}</p>
-          <p className="mt-1 text-sm font-bold text-[var(--ink,#101310)]">
+          <p className="type-ui mt-1 text-[var(--ink,#101310)]">
             {revision.reason || t("orders.revisions.noReason")}
           </p>
           {revision.reportNumber && (
-            <p className={`mt-1 text-xs ${MUTED}`}>
+            <p className={`type-meta mt-1 ${MUTED}`}>
               {t("orders.revisions.reportNumber")}:{" "}
               <span className="font-mono font-bold text-[var(--ink,#101310)]">
                 {revision.reportNumber}
               </span>
             </p>
           )}
-          <p className={`mt-1 text-xs ${MUTED}`}>
+          <p className={`type-meta mt-1 ${MUTED}`}>
             {t("orders.revisions.actor")}:{" "}
             <span className="font-bold text-[var(--ink,#101310)]">
               {revision.actorName || t("orders.revisions.unknownActor")}
             </span>
           </p>
-          <p className={`mt-1 font-mono text-xs ${MUTED}`}>
+          <p className={`type-meta mt-1 font-mono ${MUTED}`}>
             {t("orders.revisions.createdAt")}:{" "}
             {formatDateTimeLocalized(revision.createdAt, locale)}
           </p>
@@ -201,25 +194,18 @@ export async function RevisionSnapshot({
             <>
               <p className={EYEBROW}>{t("orders.revisions.status")}</p>
               <p className="mt-1">
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${
+                <StatusBadge
+                  status={status === "AVVIK" ? "REJECTED" : "COMPLETED"}
+                  label={
                     status === "AVVIK"
-                      ? "border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
-                      : "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
-                  }`}
-                >
-                  <Icon
-                    name={status === "AVVIK" ? "alert" : "check"}
-                    className="h-3 w-3 shrink-0"
-                  />
-                  {status === "AVVIK"
-                    ? t("orders.detail.report.deviation")
-                    : t("orders.detail.report.approved")}
-                </span>
+                      ? t("orders.detail.report.deviation")
+                      : t("orders.detail.report.approved")
+                  }
+                />
               </p>
             </>
           )}
-          <p className={`text-xs ${MUTED} ${revision.requiresUnits ? "mt-1" : ""}`}>
+          <p className={`type-meta ${MUTED} ${revision.requiresUnits ? "mt-1" : ""}`}>
             {revision.requiresUnits
               ? t("orders.revisions.unitSummary", {
                   count: revision.unitCount,
@@ -228,7 +214,7 @@ export async function RevisionSnapshot({
               : t("orders.revisions.noUnits")}
           </p>
           {revision.customerAcknowledgedAt && (
-            <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ink,#101310)]">
+            <p className="type-meta mt-1 inline-flex items-center gap-1.5 text-[var(--ink,#101310)]">
               <Icon name="check" className="h-3.5 w-3.5 shrink-0" />
               {t("p3.portalReports.acknowledged", {
                 date: formatDateLocalized(
@@ -258,34 +244,27 @@ export async function RevisionSnapshot({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-sm font-bold text-[var(--ink,#101310)]">
+                    <p className="type-ui flex items-center gap-1.5 text-[var(--ink,#101310)]">
                       <Icon name="wrench" className="h-3.5 w-3.5 shrink-0" />
                       {index + 1}.{" "}
                       {unit.label || t("orders.revisions.noUnitLabel")}
                     </p>
-                    <p className={`mt-0.5 font-mono text-xs ${MUTED}`}>
+                    <p className={`type-meta mt-0.5 font-mono ${MUTED}`}>
                       {unit.serialNumber ||
                         t("orders.detail.report.noSerialNumber")}
                       {unit.location ? ` · ${unit.location}` : ""}
                     </p>
                   </div>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+                  <StatusBadge
+                    status={unit.status === "AVVIK" ? "REJECTED" : "COMPLETED"}
+                    label={
                       unit.status === "AVVIK"
-                        ? "border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
-                        : "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
-                    }`}
-                  >
-                    <Icon
-                      name={unit.status === "AVVIK" ? "alert" : "check"}
-                      className="h-3 w-3 shrink-0"
-                    />
-                    {unit.status === "AVVIK"
-                      ? t("orders.detail.report.deviationShort")
-                      : t("orders.detail.report.approvedShort")}
-                  </span>
+                        ? t("orders.detail.report.deviationShort")
+                        : t("orders.detail.report.approvedShort")
+                    }
+                  />
                 </div>
-                <div className="space-y-2 bg-surface p-3">
+                <div className="space-y-2 bg-[var(--surface,#fffdf8)] p-3">
                   <FieldRows
                     fields={fields}
                     answers={answers}
@@ -337,7 +316,7 @@ export async function RevisionSnapshot({
               {t("orders.detail.report.technicianSignature")}
             </p>
             {signaturesRedacted ? (
-              <p className={`rounded border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-3 text-xs font-bold ${MUTED}`}>
+              <p className={`type-meta rounded border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-3 ${MUTED}`}>
                 {t("orders.detail.report.reportNoAccess")}
               </p>
             ) : technicianSignature ? (
@@ -345,10 +324,10 @@ export async function RevisionSnapshot({
               <img
                 src={technicianSignature}
                 alt={t("orders.detail.report.technicianSignature")}
-                className="h-20 rounded border border-[var(--line,#dedcd1)] bg-surface"
+                className="h-20 rounded border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)]"
               />
             ) : null}
-            <p className="mt-1 text-sm font-bold text-[var(--ink,#101310)]">
+            <p className="type-ui mt-1 text-[var(--ink,#101310)]">
               {revision.technicianName || t("orders.detail.report.noName")}
             </p>
           </div>
@@ -357,7 +336,7 @@ export async function RevisionSnapshot({
               {t("orders.detail.report.customerSignature")}
             </p>
             {signaturesRedacted ? (
-              <p className={`rounded border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-3 text-xs font-bold ${MUTED}`}>
+              <p className={`type-meta rounded border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-3 ${MUTED}`}>
                 {t("orders.detail.report.reportNoAccess")}
               </p>
             ) : customerSignature ? (
@@ -365,10 +344,10 @@ export async function RevisionSnapshot({
               <img
                 src={customerSignature}
                 alt={t("orders.detail.report.customerSignature")}
-                className="h-20 rounded border border-[var(--line,#dedcd1)] bg-surface"
+                className="h-20 rounded border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)]"
               />
             ) : null}
-            <p className="mt-1 text-sm font-bold text-[var(--ink,#101310)]">
+            <p className="type-ui mt-1 text-[var(--ink,#101310)]">
               {revision.customerName || t("orders.detail.report.noName")}
             </p>
           </div>
@@ -383,7 +362,8 @@ export async function RevisionSnapshot({
           <MarkdownView value={revision.comments} />
         </div>
       )}
-    </section>
+      </div>
+    </SectionCard>
   );
 }
 
@@ -422,22 +402,20 @@ export default async function ReportRevisionsPage({
       redirect(user.role === "CUSTOMER" ? "/kundeportal" : "/rapporter");
     }
     return (
-      <div className="office-app flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center">
-        <div className={`${CARD} max-w-md p-6`}>
-          <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--ink,#101310)]">
-            <Icon name="clock" className="h-5 w-5" />
-          </span>
-          <p className={`mt-3 text-sm font-bold ${MUTED}`}>
-            {t("orders.revisions.notFound")}
-          </p>
-          <Link
-            href={user.role === "CUSTOMER" ? "/kundeportal" : "/rapporter"}
-            className={`${INK_BUTTON} mt-4`}
-          >
-            {t("orders.detail.back")}
-          </Link>
-        </div>
-      </div>
+      <PageShell className="flex flex-col justify-center">
+        <EmptyState
+          icon={<Icon name="clock" className="h-5 w-5" />}
+          title={t("orders.revisions.notFound")}
+          action={
+            <Link
+              href={user.role === "CUSTOMER" ? "/kundeportal" : "/rapporter"}
+              className={buttonClassName({ variant: "secondary" })}
+            >
+              {t("orders.detail.back")}
+            </Link>
+          }
+        />
+      </PageShell>
     );
   }
 
@@ -462,8 +440,8 @@ export default async function ReportRevisionsPage({
     : "";
 
   return (
-    <div className="office-app office-page">
-      <div className="mx-auto max-w-5xl space-y-4">
+    <PageShell>
+      <div className="space-y-4">
         <PageHeader
           title={t("orders.revisions.title")}
           subtitle={
@@ -484,12 +462,15 @@ export default async function ReportRevisionsPage({
                     ? `/rapporter/${workOrder.id}?rapport=${selectedReport.report.id}`
                     : `/rapporter/${workOrder.id}`,
                 )}
-                className={INK_BUTTON}
+                className={buttonClassName({ variant: "secondary" })}
               >
                 <Icon name="file" className="h-4 w-4 shrink-0" />
                 {t("orders.revisions.openCurrentPdf")}
               </Link>
-              <Link href={backHref} className={INK_BUTTON}>
+              <Link
+                href={backHref}
+                className={buttonClassName({ variant: "secondary" })}
+              >
                 <Icon
                   name="arrowRight"
                   className="h-4 w-4 shrink-0 rotate-180"
@@ -501,9 +482,11 @@ export default async function ReportRevisionsPage({
         />
 
         {reports.length === 0 && (
-          <p className="rounded-xl border border-dashed border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-6 text-center text-sm font-bold text-[var(--muted,#62685f)]">
-            {t("orders.revisions.noReports")}
-          </p>
+          <EmptyState
+            variant="plain"
+            icon={<Icon name="clock" className="h-5 w-5" />}
+            title={t("orders.revisions.noReports")}
+          />
         )}
 
         {reports.map(({ report, revisions }) => {
@@ -513,9 +496,10 @@ export default async function ReportRevisionsPage({
             report.templateTitle ||
             t("orders.revisions.defaultName");
           return (
-            <section
+            <Card
+              as="section"
               key={report.id}
-              className={`${CARD} relative overflow-hidden p-3 transition sm:p-4 ${
+              className={`relative overflow-hidden p-3 transition sm:p-4 ${
                 active
                   ? "border-[var(--ink,#101310)] shadow-[0_2px_0_var(--signal,#d8ff3e)]"
                   : ""
@@ -529,11 +513,11 @@ export default async function ReportRevisionsPage({
               )}
               <div className="mb-2 flex flex-wrap items-start justify-between gap-2 border-b border-[var(--line,#dedcd1)] pb-2">
                 <div className="min-w-0">
-                  <h2 className="flex items-center gap-1.5 text-sm font-extrabold text-[var(--ink,#101310)]">
+                  <h2 className="type-ui flex items-center gap-1.5 text-[var(--ink,#101310)]">
                     <Icon name="file" className="h-4 w-4 shrink-0" />
                     {name}
                   </h2>
-                  <p className={`mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs ${MUTED}`}>
+                  <p className={`type-meta mt-0.5 flex flex-wrap items-center gap-x-1.5 ${MUTED}`}>
                     <span>
                       {t("orders.revisions.currentRevision", {
                         revision: report.revision,
@@ -551,18 +535,19 @@ export default async function ReportRevisionsPage({
                     {report.legalHold && (
                       <>
                         <span aria-hidden>·</span>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#dfc98b] bg-[var(--warning-surface,#fdf5e4)] px-2 py-0.5 font-bold text-[#6b4808]">
-                          <Icon name="shield" className="h-3 w-3 shrink-0" />
-                          {t("orders.detail.legalHoldBadge")}
-                        </span>
+                        <StatusBadge
+                          status="WAITING"
+                          label={t("orders.detail.legalHoldBadge")}
+                        />
                       </>
                     )}
                   </p>
                 </div>
                 {revisions.length === 0 && (
-                  <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2.5 py-1 text-xs font-bold text-[var(--muted,#62685f)]">
-                    {t("orders.revisions.noRevisions")}
-                  </span>
+                  <StatusBadge
+                    status="OPEN"
+                    label={t("orders.revisions.noRevisions")}
+                  />
                 )}
               </div>
 
@@ -579,23 +564,23 @@ export default async function ReportRevisionsPage({
                           )}
                           className={`block rounded-lg border p-2.5 transition ${
                             selected
-                              ? "border-[var(--ink,#101310)] bg-[#f8fce4]"
+                              ? "border-[var(--ink,#101310)] bg-[color-mix(in_srgb,var(--signal,#d8ff3e)_18%,var(--surface,#fffdf8))]"
                               : "border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] hover:border-[var(--ink,#101310)]"
                           }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="flex items-center gap-1.5 text-sm font-bold text-[var(--ink,#101310)]">
+                            <span className="type-ui flex items-center gap-1.5 text-[var(--ink,#101310)]">
                               <Icon name="clock" className="h-3.5 w-3.5 shrink-0" />
                               {t("orders.revisions.revisionLabel", {
                                 revision: revision.revision,
                               })}
                               {revision.reason ? ` – ${revision.reason}` : ""}
                             </span>
-                            <span className={`font-mono text-xs tabular-nums ${MUTED}`}>
+                            <span className={`type-meta font-mono tabular-nums ${MUTED}`}>
                               {formatDateTimeLocalized(revision.createdAt, locale)}
                             </span>
                           </div>
-                          <p className={`mt-0.5 text-xs ${MUTED}`}>
+                          <p className={`type-meta mt-0.5 ${MUTED}`}>
                             {t("orders.revisions.actor")}:{" "}
                             {revision.actorName ||
                               t("orders.revisions.unknownActor")}
@@ -612,7 +597,7 @@ export default async function ReportRevisionsPage({
                   })}
                 </ul>
               )}
-            </section>
+            </Card>
           );
         })}
 
@@ -623,11 +608,9 @@ export default async function ReportRevisionsPage({
           />
         )}
         {snapshot && !snapshot.ok && (
-          <p className="rounded-xl border border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] p-4 text-sm font-bold text-[var(--risk-text,#b42318)]">
-            {t("orders.revisions.snapshotMissing")}
-          </p>
+          <ErrorBanner message={t("orders.revisions.snapshotMissing")} />
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }

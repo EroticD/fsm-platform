@@ -3,6 +3,12 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
+import ErrorBanner from "@/components/ErrorBanner";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import { buttonClassName } from "@/components/ui/Button";
 import { controlClassName } from "@/components/ui/controlStyles";
 
 type CustomerOption = {
@@ -81,12 +87,6 @@ type ErrorBody = {
 
 const FALLBACK_ERROR = "errors.customerTransfer.importFailed";
 const EXPORT_FALLBACK_ERROR = "errors.customerTransfer.exportFailed";
-
-const FIELD = controlClassName("min-h-11 text-sm font-medium");
-const PRIMARY =
-  "signal-button inline-flex min-h-11 items-center justify-center gap-2 text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)] disabled:opacity-50";
-const SECONDARY =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)] disabled:opacity-50";
 
 const POLICY_KEYS = [
   "customer",
@@ -480,51 +480,44 @@ export default function CustomerTransferTab({
 
   function renderTransferError(error: TransferUiError) {
     return (
-      <div role="alert" className="space-y-1 text-sm font-bold text-red-700">
-        <p>{transferErrorText(error)}</p>
-        <p className="font-mono text-xs font-normal" data-error-code={error.code}>
-          {error.code}
-        </p>
-      </div>
+      <ErrorBanner autoFocus={false} message={transferErrorText(error)} />
     );
   }
 
   return (
     <div className="space-y-6">
-      <section className="office-card space-y-4 p-5 sm:p-6">
+      <Card as="section" className="space-y-4 p-5 sm:p-6">
         <div className="flex items-center gap-2 border-b border-[var(--line,#dedcd1)] pb-3">
           <Icon name="folder" className="h-4 w-4 shrink-0" />
-          <h2 className="text-base font-extrabold">{t("settings.customerTransfer.title")}</h2>
+          <h2 className="type-title-3">{t("settings.customerTransfer.title")}</h2>
         </div>
-        <p className="text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta text-[var(--muted,#62685f)]">
           {t("settings.customerTransfer.description")}
         </p>
         <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 text-xs sm:p-4">
-          <p className="font-bold">{t("settings.customerTransfer.warningTitle")}</p>
-          <p className="mt-1 text-[var(--muted,#62685f)]">
+          <p className="type-ui">{t("settings.customerTransfer.warningTitle")}</p>
+          <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
             {t("settings.customerTransfer.warningText")}
           </p>
         </div>
-      </section>
+      </Card>
 
-      <section className="office-card space-y-4 p-5 sm:p-6" aria-labelledby="ct-export-title">
-        <h2 id="ct-export-title" className="text-base font-extrabold">
+      <Card as="section" className="space-y-4 p-5 sm:p-6">
+        <h2 id="ct-export-title" className="type-title-3">
           {t("settings.customerTransfer.export.title")}
         </h2>
-        <p className="text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta text-[var(--muted,#62685f)]">
           {t("settings.customerTransfer.export.description")}
         </p>
 
-        <label className="flex flex-col gap-1 text-xs font-bold">
-          {t("settings.customerTransfer.export.searchLabel")}
-          <input
+        <Field label={t("settings.customerTransfer.export.searchLabel")}>
+          <Input
             type="search"
-            className={FIELD}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={t("settings.customerTransfer.export.searchPlaceholder")}
           />
-        </label>
+        </Field>
 
         <fieldset className="max-h-64 overflow-auto rounded-xl border border-[var(--line,#dedcd1)] p-3">
           <legend className="px-1 text-xs font-bold">
@@ -618,7 +611,7 @@ export default function CustomerTransferTab({
 
         <button
           type="button"
-          className={PRIMARY}
+          className={buttonClassName({ variant: "primary" })}
           disabled={exporting || selected.size === 0 || !piiConfirmed}
           onClick={startExport}
         >
@@ -657,7 +650,7 @@ export default function CustomerTransferTab({
             {exportJob.downloadUrl ? (
               <div className="mt-2 flex flex-wrap gap-2">
                 <a
-                  className={SECONDARY}
+                  className={buttonClassName({ variant: "secondary" })}
                   href={exportJob.downloadUrl}
                   download={exportJob.fileName}
                 >
@@ -668,7 +661,7 @@ export default function CustomerTransferTab({
                 </a>
                 {exportJob.keyDownloadUrl && (
                   <a
-                    className={SECONDARY}
+                    className={buttonClassName({ variant: "secondary" })}
                     href={exportJob.keyDownloadUrl}
                     download
                   >
@@ -689,40 +682,37 @@ export default function CustomerTransferTab({
             )}
           </div>
         )}
-      </section>
+      </Card>
 
-      <section className="office-card space-y-4 p-5 sm:p-6" aria-labelledby="ct-import-title">
-        <h2 id="ct-import-title" className="text-base font-extrabold">
+      <Card as="section" className="space-y-4 p-5 sm:p-6">
+        <h2 id="ct-import-title" className="type-title-3">
           {t("settings.customerTransfer.import.title")}
         </h2>
-        <p className="text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta text-[var(--muted,#62685f)]">
           {t("settings.customerTransfer.import.description")}
         </p>
 
-        <label className="flex flex-col gap-1 text-xs font-bold">
-          {t("settings.customerTransfer.import.passphraseLabel")}
-          <input
+        <Field
+          label={t("settings.customerTransfer.import.passphraseLabel")}
+          hint={t("settings.customerTransfer.import.passphraseHelp")}
+        >
+          <Input
             type="password"
             name="transfer-passphrase"
             autoComplete="off"
             spellCheck={false}
-            className={FIELD}
             value={passphrase}
             onChange={(event) => setPassphrase(event.target.value)}
             placeholder={t("settings.customerTransfer.import.passphrasePlaceholder")}
           />
-        </label>
-        <p className="text-xs text-[var(--muted,#62685f)]">
-          {t("settings.customerTransfer.import.passphraseHelp")}
-        </p>
+        </Field>
 
-        <label className="flex flex-col gap-1 text-xs font-bold">
-          {t("settings.customerTransfer.import.fileLabel")}
+        <Field label={t("settings.customerTransfer.import.fileLabel")}>
           <input
             ref={fileRef}
             type="file"
             accept=".zip,.fsmenc,application/zip"
-            className={FIELD}
+            className={controlClassName()}
             onChange={(event) => {
               const file = event.target.files?.[0] ?? null;
               setImportFile(file);
@@ -737,12 +727,12 @@ export default function CustomerTransferTab({
               }
             }}
           />
-        </label>
+        </Field>
         {importFile && !importing && !importResult && (
           <div>
             <button
               type="button"
-              className={SECONDARY}
+              className={buttonClassName({ variant: "secondary" })}
               onClick={() => void uploadImport(importFile)}
             >
               <Icon name="file" className="h-4 w-4" />
@@ -823,22 +813,27 @@ export default function CustomerTransferTab({
               ))}
             </div>
 
-            <div className="overflow-auto rounded-xl border border-[var(--line,#dedcd1)]">
-              <table className="w-full text-xs">
+            <div
+              className="overflow-auto rounded-xl border border-[var(--line,#dedcd1)]"
+              role="region"
+              aria-label={t("settings.customerTransfer.import.actions")}
+              tabIndex={0}
+            >
+              <table className="office-table">
                 <caption className="sr-only">
                   {t("settings.customerTransfer.import.actions")}
                 </caption>
                 <thead>
-                  <tr className="border-b border-[var(--line,#dedcd1)] text-left">
-                    <th scope="col" className="p-2">{t("settings.customerTransfer.import.entity")}</th>
-                    <th scope="col" className="p-2">{t("settings.customerTransfer.import.action")}</th>
+                  <tr>
+                    <th scope="col">{t("settings.customerTransfer.import.entity")}</th>
+                    <th scope="col">{t("settings.customerTransfer.import.action")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {actionGroups.map(([type, actions]) => (
-                    <tr key={type} className="border-b border-[var(--line,#dedcd1)] last:border-0">
-                      <td className="p-2 font-medium">{type}</td>
-                      <td className="p-2">
+                    <tr key={type}>
+                      <td className="font-medium">{type}</td>
+                      <td>
                         {Object.entries(actions)
                           .sort()
                           .map(([action, count]) => `${action}: ${count}`)
@@ -869,8 +864,8 @@ export default function CustomerTransferTab({
             )}
 
             {preview.errors.length > 0 && (
-              <div className="rounded-xl border border-red-300 p-3 text-xs">
-                <p className="font-bold text-red-800">
+              <div className="rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] p-3 text-xs">
+                <p className="type-ui text-[var(--risk-text,#b42318)]">
                   {t("settings.customerTransfer.import.errors", {
                     count: preview.errors.length,
                   })}
@@ -897,12 +892,11 @@ export default function CustomerTransferTab({
                   </p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {POLICY_KEYS.map((key) => (
-                      <label key={key} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-medium">
-                          {t(`settings.customerTransfer.import.policies.${key}`)}
-                        </span>
-                        <select
-                          className={FIELD}
+                      <Field
+                        key={key}
+                        label={t(`settings.customerTransfer.import.policies.${key}`)}
+                      >
+                        <Select
                           value={policies[key]}
                           onChange={(event) =>
                             setPolicies((current) => ({
@@ -922,8 +916,8 @@ export default function CustomerTransferTab({
                               {t("settings.customerTransfer.import.policy.update")}
                             </option>
                           )}
-                        </select>
-                      </label>
+                        </Select>
+                      </Field>
                     ))}
                   </div>
                 </fieldset>
@@ -941,7 +935,7 @@ export default function CustomerTransferTab({
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    className={PRIMARY}
+                    className={buttonClassName({ variant: "primary" })}
                     disabled={importing || !confirmed}
                     onClick={confirmImport}
                   >
@@ -950,13 +944,17 @@ export default function CustomerTransferTab({
                       ? t("settings.customerTransfer.import.importing")
                       : t("settings.customerTransfer.import.confirm")}
                   </button>
-                  <button type="button" className={SECONDARY} onClick={abortImport}>
+                  <button
+                    type="button"
+                    className={buttonClassName({ variant: "secondary" })}
+                    onClick={abortImport}
+                  >
                     {t("settings.customerTransfer.import.abort")}
                   </button>
                 </div>
               </>
             ) : (
-              <p role="alert" className="text-sm font-bold text-red-700">
+              <p role="alert" className="type-ui text-[var(--risk-text,#b42318)]">
                 {t("settings.customerTransfer.import.cannotImport")}
               </p>
             )}
@@ -976,21 +974,25 @@ export default function CustomerTransferTab({
             <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
               {t("settings.customerTransfer.import.cleanupNote")}
             </p>
-            <button type="button" className={`${SECONDARY} mt-2`} onClick={resetImport}>
+            <button
+              type="button"
+              className={`${buttonClassName({ variant: "secondary" })} mt-2`}
+              onClick={resetImport}
+            >
               {t("settings.customerTransfer.import.newImport")}
             </button>
           </div>
         )}
 
         {importFile && !preview && !importResult && !importError && !previewError && (
-          <p className="text-xs text-[var(--muted,#62685f)]">
+          <p className="type-meta text-[var(--muted,#62685f)]">
             {t("settings.customerTransfer.import.fileInfo", {
               name: importFile.name,
               size: Math.ceil(importFile.size / 1024),
             })}
           </p>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

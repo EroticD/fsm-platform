@@ -20,6 +20,9 @@ import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import Card from "@/components/ui/Card";
 import { buttonClassName } from "@/components/ui/Button";
+import { Field, Input, Select } from "@/components/ui";
+import SubmitButton from "@/components/SubmitButton";
+import StatusBadge from "@/components/StatusBadge";
 import EmptyState from "@/components/EmptyState";
 import Icon, { type IconName } from "@/components/icons";
 import Pagination, { paginationLabels } from "@/components/Pagination";
@@ -46,13 +49,10 @@ const FILTER_OPTION_LIMIT = 300;
 
 // Command Center-verdier for filtrene. Kort og knapper kommer fra de felles
 // komponentene; feltene leser de samme tokenene som resten av kontoret.
-const FIELD =
-  "min-h-10 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm font-medium text-[var(--ink,#101310)] outline-none transition focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]";
-const LABEL = "type-eyebrow mb-1 block text-[var(--muted,#62685f)]";
 const EYEBROW = "type-eyebrow text-[var(--muted,#62685f)]";
 const MUTED = "text-[var(--muted,#62685f)]";
 const FILTER_CHIP =
-  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold transition";
+  "type-micro inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 py-1 transition";
 const ACTIVE_CHIP =
   "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]";
 const INACTIVE_CHIP =
@@ -320,7 +320,7 @@ export default async function ReportsPage({
                   <Icon name={range.icon} className="h-3.5 w-3.5 shrink-0" />
                   <span>{t(range.labelKey)}</span>
                   <span
-                    className={`rounded-full px-1.5 text-xs font-black tabular-nums ${
+                    className={`type-micro rounded-full px-1.5 tabular-nums ${
                       active
                         ? "bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)]"
                         : "border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--ink,#101310)]"
@@ -400,31 +400,30 @@ export default async function ReportsPage({
               />
             )}
 
-            <div className="sm:col-span-2 lg:col-span-4">
-              <label htmlFor="report-filter-q" className={LABEL}>
-                {t("orders.reportsPage.freeText")}
-              </label>
-              <input
+            <Field
+              id="report-filter-q"
+              label={t("orders.reportsPage.freeText")}
+              className="sm:col-span-2 lg:col-span-4"
+            >
+              <Input
                 id="report-filter-q"
                 type="search"
                 name="q"
                 defaultValue={filters.q}
                 maxLength={100}
                 placeholder={t("orders.reportsPage.freeTextPlaceholder")}
-                className={FIELD}
               />
-            </div>
+            </Field>
 
             {showCustomers && (
-              <div>
-                <label htmlFor="report-filter-customer" className={LABEL}>
-                  {t("orders.reportsPage.customer")}
-                </label>
-                <select
+              <Field
+                id="report-filter-customer"
+                label={t("orders.reportsPage.customer")}
+              >
+                <Select
                   id="report-filter-customer"
                   name="kunde"
                   defaultValue={filters.customer ?? ""}
-                  className={FIELD}
                 >
                   <option value="">{t("orders.reportsPage.allCustomers")}</option>
                   {customers.map((customer) => (
@@ -432,20 +431,19 @@ export default async function ReportsPage({
                       {customer.name}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
             )}
 
             {showTechnicians && technicianOptions.length > 0 && (
-              <div>
-                <label htmlFor="report-filter-technician" className={LABEL}>
-                  {t("orders.reportsPage.technician")}
-                </label>
-                <select
+              <Field
+                id="report-filter-technician"
+                label={t("orders.reportsPage.technician")}
+              >
+                <Select
                   id="report-filter-technician"
                   name="montor"
                   defaultValue={filters.technician ?? ""}
-                  className={FIELD}
                 >
                   <option value="">{t("orders.reportsPage.allTechnicians")}</option>
                   {technicianOptions.map((technician) => (
@@ -453,30 +451,26 @@ export default async function ReportsPage({
                       {technician.name}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              </Field>
             )}
 
-            <div>
-              <label htmlFor="report-filter-sort" className={LABEL}>
-                {t("orders.reportsPage.sort")}
-              </label>
-              <select
+            <Field id="report-filter-sort" label={t("orders.reportsPage.sort")}>
+              <Select
                 id="report-filter-sort"
                 name="sorter"
                 defaultValue={filters.sort}
-                className={FIELD}
               >
                 {SORTS.map((sort) => (
                   <option key={sort.key} value={sort.key}>
                     {t(sort.labelKey)}
                   </option>
                 ))}
-              </select>
-            </div>
+              </Select>
+            </Field>
 
             <div className="flex items-end">
-              <label className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 text-sm font-bold text-[var(--ink,#101310)]">
+              <label className="type-ui flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 text-[var(--ink,#101310)]">
                 <input
                   type="checkbox"
                   name="avvik"
@@ -492,13 +486,12 @@ export default async function ReportsPage({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 sm:col-span-2 lg:col-span-4">
-              <button
-                type="submit"
+              <SubmitButton
                 className={buttonClassName({ variant: "secondary" })}
               >
                 <Icon name="filter" className="h-3.5 w-3.5 shrink-0" />
                 {t("orders.reportsPage.applyFilters")}
-              </button>
+              </SubmitButton>
               {hasActiveFilters && (
                 <Link
                   href={resetHref}
@@ -638,7 +631,7 @@ export default async function ReportsPage({
                         )}
                         <Link
                           href={reportHref(report.workOrderId, report.id)}
-                          className="min-w-0 truncate text-sm font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4 transition hover:decoration-[var(--ink,#101310)]"
+                          className="type-ui min-w-0 truncate text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4 transition hover:decoration-[var(--ink,#101310)]"
                         >
                           {reportDisplayName(
                             report,
@@ -646,7 +639,7 @@ export default async function ReportsPage({
                           )}
                         </Link>
                       </div>
-                      <p className={`mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs ${MUTED}`}>
+                      <p className={`type-meta mt-0.5 flex flex-wrap items-center gap-x-1.5 ${MUTED}`}>
                         {report.reportNumber && (
                           <span className="font-bold tabular-nums">
                             {t("orders.reportsPage.reportNumber", {
@@ -673,7 +666,7 @@ export default async function ReportsPage({
                       </p>
                       {shownUnitNames.length > 0 && (
                         <p
-                          className={`mt-0.5 flex min-w-0 items-center gap-1.5 truncate text-xs ${MUTED}`}
+                          className={`type-meta mt-0.5 flex min-w-0 items-center gap-1.5 truncate ${MUTED}`}
                           title={unitNames.join(", ")}
                         >
                           <Icon name="wrench" className="h-3.5 w-3.5 shrink-0" />
@@ -693,14 +686,14 @@ export default async function ReportsPage({
                     </div>
 
                     <div className="min-w-0 md:w-56 md:shrink-0">
-                      <p className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-[var(--ink,#101310)]">
+                      <p className="type-meta flex min-w-0 items-center gap-1.5 text-[var(--ink,#101310)]">
                         <Icon name="building" className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {workOrder?.customer?.name ||
                             t("orders.reportsPage.internalOrder")}
                         </span>
                       </p>
-                      <p className={`mt-0.5 flex min-w-0 items-center gap-1.5 text-xs ${MUTED}`}>
+                      <p className={`type-meta mt-0.5 flex min-w-0 items-center gap-1.5 ${MUTED}`}>
                         <Icon name="folder" className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {workOrder?.title ||
@@ -713,7 +706,7 @@ export default async function ReportsPage({
                     </div>
 
                     <div className="md:w-28 md:shrink-0">
-                      <p className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold tabular-nums text-[var(--ink,#101310)]">
+                      <p className="type-meta flex items-center gap-1.5 whitespace-nowrap tabular-nums text-[var(--ink,#101310)]">
                         <Icon name="calendar" className="h-3.5 w-3.5 shrink-0" />
                         {formatDateLocalized(
                           report.completedAt,
@@ -722,7 +715,7 @@ export default async function ReportsPage({
                           t("orders.reportsPage.noDate"),
                         )}
                       </p>
-                      <p className={`mt-0.5 flex items-center gap-1.5 text-xs ${MUTED}`}>
+                      <p className={`type-meta mt-0.5 flex items-center gap-1.5 ${MUTED}`}>
                         <Icon name="pen" className="h-3.5 w-3.5 shrink-0" />
                         <span className="truncate">
                           {report.technicianName ||
@@ -734,76 +727,62 @@ export default async function ReportsPage({
 
                     <div className="flex flex-wrap items-center gap-1 md:w-64 md:shrink-0">
                       {summary.usesUnits && unitCount > 0 ? (
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${
+                        <StatusBadge
+                          status={deviations > 0 ? "REJECTED" : "COMPLETED"}
+                          label={
                             deviations > 0
-                              ? "border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
-                              : "border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] text-[var(--ink,#101310)]"
-                          }`}
-                        >
-                          <Icon
-                            name={deviations > 0 ? "alert" : "check"}
-                            className="h-3 w-3 shrink-0"
-                          />
-                          {deviations > 0
-                            ? t("orders.reportsPage.deviations", {
-                                count: deviations,
-                              })
-                            : t("orders.reportsPage.units", {
-                                count: unitCount,
-                              })}
-                        </span>
+                              ? t("orders.reportsPage.deviations", {
+                                  count: deviations,
+                                })
+                              : t("orders.reportsPage.units", {
+                                  count: unitCount,
+                                })
+                          }
+                        />
                       ) : !summary.usesUnits ? (
-                        <span className={`inline-flex items-center gap-1 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-0.5 text-xs font-bold ${MUTED}`}>
-                          <Icon name="wrench" className="h-3 w-3 shrink-0" />
-                          {t("orders.reportsPage.noUnits")}
-                        </span>
+                        <StatusBadge
+                          status="CREDITED"
+                          label={t("orders.reportsPage.noUnits")}
+                        />
                       ) : null}
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${
-                          report.isLocked
-                            ? "border-[var(--ink,#101310)] bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)]"
-                            : "border-[#dfc98b] bg-[var(--warning-surface,#fdf5e4)] text-[#6b4808]"
-                        }`}
-                        title={lockTitle}
-                      >
-                        <Icon
-                          name={report.isLocked ? "shield" : "pen"}
-                          className="h-3 w-3 shrink-0"
+                      <span title={lockTitle}>
+                        <StatusBadge
+                          status={report.isLocked ? "COMPLETED" : "WAITING"}
+                          label={
+                            report.isLocked
+                              ? t("orders.reportsPage.locked")
+                              : t("orders.reportsPage.openForEdit")
+                          }
                         />
-                        {report.isLocked
-                          ? t("orders.reportsPage.locked")
-                          : t("orders.reportsPage.openForEdit")}
                       </span>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold ${
-                          acknowledgement.acknowledged
-                            ? "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
-                            : "border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--muted,#62685f)]"
-                        }`}
-                        title={acknowledgementTitle}
-                      >
-                        <Icon
-                          name={acknowledgement.acknowledged ? "check" : "clock"}
-                          className="h-3 w-3 shrink-0"
+                      <span title={acknowledgementTitle}>
+                        <StatusBadge
+                          status={
+                            acknowledgement.acknowledged ? "COMPLETED" : "OPEN"
+                          }
+                          label={
+                            acknowledgement.acknowledged
+                              ? t("customers.reportList.acknowledgedWithDate", {
+                                  date: formatDateLocalized(
+                                    acknowledgement.at,
+                                    locale,
+                                    undefined,
+                                    t("orders.reportsPage.noDate"),
+                                  ),
+                                })
+                              : t("customers.reportList.notAcknowledged")
+                          }
                         />
-                        {acknowledgement.acknowledged
-                          ? t("customers.reportList.acknowledgedWithDate", {
-                              date: formatDateLocalized(
-                                acknowledgement.at,
-                                locale,
-                                undefined,
-                                t("orders.reportsPage.noDate"),
-                              ),
-                            })
-                          : t("customers.reportList.notAcknowledged")}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 md:ml-auto md:shrink-0 md:justify-end">
                       <Link
                         href={reportHref(report.workOrderId, report.id)}
-                        className="inline-flex min-h-9 items-center justify-center gap-1 rounded-md border border-[var(--ink,#101310)] px-2.5 py-1 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
+                        className={buttonClassName({
+                          variant: "secondary",
+                          size: "sm",
+                        })}
                       >
                         <Icon name="file" className="h-3.5 w-3.5 shrink-0" />
                         {t("customers.reportList.open")}
@@ -813,7 +792,10 @@ export default async function ReportsPage({
                           <summary
                             aria-label={t("customers.reportList.moreActions")}
                             title={t("customers.reportList.moreActions")}
-                            className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-md border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)] [&::-webkit-details-marker]:hidden"
+                            className={`${buttonClassName({
+                              variant: "secondary",
+                              size: "sm",
+                            })} h-9 w-9 cursor-pointer list-none px-0 [&::-webkit-details-marker]:hidden`}
                           >
                             <Icon name="more" className="h-4 w-4" />
                           </summary>
@@ -824,7 +806,7 @@ export default async function ReportsPage({
                                   report.workOrderId,
                                   report.id,
                                 )}
-                                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+                                className="type-meta flex items-center gap-1.5 rounded-lg px-3 py-2 text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
                               >
                                 <Icon name="clock" className="h-3.5 w-3.5 shrink-0" />
                                 {t("customers.reportList.revision", {
@@ -835,7 +817,7 @@ export default async function ReportsPage({
                             {canOpenForm && (
                               <Link
                                 href={`/mine-oppdrag/${report.workOrderId}/skjema/${report.templateId}?returnTo=${encodeURIComponent(formReturnTo)}`}
-                                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-[#6b4808] transition hover:bg-[var(--warning-surface,#fdf5e4)]"
+                                className="type-meta flex items-center gap-1.5 rounded-lg px-3 py-2 text-[var(--warning-text,#7a4f0c)] transition hover:bg-[var(--warning-surface,#fdf5e4)]"
                               >
                                 <Icon name="pen" className="h-3.5 w-3.5 shrink-0" />
                                 {t("orders.reportsPage.openForm")}
@@ -844,7 +826,7 @@ export default async function ReportsPage({
                             {canOpenWorkOrder && (
                               <Link
                                 href={`/oppdrag/${report.workOrderId}`}
-                                className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+                                className="type-meta flex items-center gap-1.5 rounded-lg px-3 py-2 text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
                               >
                                 <Icon name="folder" className="h-3.5 w-3.5 shrink-0" />
                                 {t("orders.reportsPage.openWorkOrder")}

@@ -13,6 +13,8 @@ import CustomerToast from "@/components/customer/CustomerToast";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
 import Card from "@/components/ui/Card";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 import { buttonClassName } from "@/components/ui/Button";
 import StatusBadge from "@/components/StatusBadge";
 import SubmitButton from "@/components/SubmitButton";
@@ -453,17 +455,18 @@ export default async function WorkOrdersPage({
     return `/oppdrag${qs ? `?${qs}` : ""}`;
   };
 
+  const DEFAULT_TAG_COLOR = "#62685f";
   const tagChips = (
     tags: { id: string; name: string; color: string | null }[],
   ) =>
     tags.map((tag) => (
       <span
         key={tag.id}
-        className="rounded-full px-1.5 py-0.5 text-xs font-bold"
+        className="type-micro rounded-full px-2 py-0.5 font-bold"
         suppressHydrationWarning
         style={{
-          backgroundColor: tag.color || "#3b82f6",
-          color: readableTextColor(tag.color || "#3b82f6"),
+          backgroundColor: tag.color || DEFAULT_TAG_COLOR,
+          color: readableTextColor(tag.color || DEFAULT_TAG_COLOR),
         }}
       >
         {tag.name}
@@ -536,7 +539,7 @@ export default async function WorkOrdersPage({
           {isSortKey(rawSort) ? (
             <input type="hidden" name="sort" value={rawSort} />
           ) : null}
-          <input
+          <Input
             type="search"
             id="orders-search"
             name="q"
@@ -544,7 +547,7 @@ export default async function WorkOrdersPage({
             aria-label={t("orders.list.search")}
             defaultValue={search}
             placeholder={t("orders.list.searchPlaceholder")}
-            className="min-w-[14rem] flex-1 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm font-medium text-[var(--ink,#101310)] outline-none transition placeholder:text-[#6b6559] focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]"
+            className="min-w-[14rem] flex-1"
           />
           <button
             type="submit"
@@ -726,7 +729,7 @@ export default async function WorkOrdersPage({
                             tabIndex={-1}
                             className="absolute inset-0 z-0"
                           />
-                          <span className="block text-xs font-bold tabular-nums">
+                          <span className="type-meta type-tabular block">
                             {formatDateRangeLocalized(
                               wo.scheduledFor,
                               wo.scheduledTo,
@@ -734,7 +737,7 @@ export default async function WorkOrdersPage({
                             ) || t("orders.list.noDate")}
                           </span>
                           {overdue ? (
-                            <span className="mt-0.5 block text-xs font-bold text-[var(--risk-text,#b42318)]">
+                            <span className="type-meta mt-0.5 block text-[var(--risk-text,#b42318)]">
                               {t("orders.list.overdue")}
                             </span>
                           ) : null}
@@ -744,7 +747,7 @@ export default async function WorkOrdersPage({
                             <Link
                               href={`/oppdrag/${wo.id}`}
                               prefetch={false}
-                              className="relative z-10 line-clamp-2 font-bold leading-5 text-[var(--ink,#101310)] hover:underline"
+                              className="type-ui relative z-10 line-clamp-2 text-[var(--ink,#101310)] hover:underline"
                             >
                               {wo.title}
                             </Link>
@@ -773,9 +776,9 @@ export default async function WorkOrdersPage({
                             )}
                           />
                         </td>
-                        <td className="relative z-10 max-w-[15rem] px-3 py-2 align-top text-xs">
+                        <td className="relative z-10 max-w-[15rem] px-3 py-2 align-top">
                           {wo.technicians.length > 0 ? (
-                            <span className="block truncate font-bold">
+                            <span className="type-meta block truncate">
                               {wo.technicians
                                 .map((tech) => tech.name)
                                 .filter(Boolean)
@@ -796,15 +799,15 @@ export default async function WorkOrdersPage({
                                 name="returnTo"
                                 value={listReturnTo}
                               />
-                              <span className="w-full font-bold text-[var(--risk-text,#b42318)]">
+                              <span className="type-meta block w-full text-[var(--risk-text,#b42318)]">
                                 {t("orders.list.unassigned")}
                               </span>
-                              <select
+                              <Select
                                 name="technicianId"
                                 required
                                 defaultValue=""
                                 aria-label={t("orders.list.chooseTechnician")}
-                                className="min-h-9 min-w-0 max-w-full flex-1 rounded-md border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-1.5 text-xs text-[var(--ink,#101310)]"
+                                className="min-w-0 max-w-full flex-1"
                               >
                                 <option value="" disabled>
                                   {t("orders.list.chooseTechnician")}
@@ -814,7 +817,7 @@ export default async function WorkOrdersPage({
                                     {member.name || member.id}
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                               <SubmitButton
                                 pendingLabel={t("orders.fieldDetail.updating")}
                                 className={buttonClassName({
@@ -826,7 +829,7 @@ export default async function WorkOrdersPage({
                               </SubmitButton>
                             </form>
                           ) : (
-                            <span className="font-bold text-[var(--risk-text,#b42318)]">
+                            <span className="type-meta font-bold text-[var(--risk-text,#b42318)]">
                               {t("orders.list.unassigned")}
                             </span>
                           )}
@@ -836,7 +839,7 @@ export default async function WorkOrdersPage({
                             {wo.tags.length > 0 ? (
                               tagChips(wo.tags)
                             ) : (
-                              <span className="text-xs text-[var(--muted,#62685f)] opacity-60">—</span>
+                              <span className="type-meta text-[var(--muted,#62685f)] opacity-60">—</span>
                             )}
                           </div>
                           <span className="type-micro mt-0.5 block text-[var(--muted,#62685f)]">
@@ -909,7 +912,7 @@ export default async function WorkOrdersPage({
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p
-                          className={`text-xs font-bold tabular-nums ${
+                          className={`type-micro type-tabular ${
                             overdue
                               ? "text-[var(--risk-text,#b42318)]"
                               : "text-[var(--muted,#62685f)]"
@@ -922,10 +925,10 @@ export default async function WorkOrdersPage({
                           ) || t("orders.list.noDate")}
                           {overdue ? ` · ${t("orders.list.overdue")}` : ""}
                         </p>
-                        <p className="mt-0.5 line-clamp-2 text-sm font-bold leading-5">
+                        <p className="type-ui mt-0.5 line-clamp-2">
                           {wo.title}
                         </p>
-                        <p className="truncate text-xs text-[var(--muted,#62685f)]">
+                        <p className="type-meta truncate text-[var(--muted,#62685f)]">
                           {wo.customer?.name || t("orders.list.noCustomer")}
                           {wo.site ? ` · ${wo.site.name}` : ""}
                           {address ? ` · ${address}` : ""}
@@ -940,7 +943,7 @@ export default async function WorkOrdersPage({
                         )}
                       />
                     </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold">
+                      <div className="type-meta mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span
                           className={
                             wo.technicians.length === 0
@@ -967,7 +970,7 @@ export default async function WorkOrdersPage({
                           {tagChips(wo.tags)}
                         </div>
                       ) : null}
-                      <span className="mt-1 block text-right text-xs font-bold text-[var(--ink,#101310)]">
+                      <span className="type-meta mt-1 block text-right text-[var(--ink,#101310)]">
                         {t("orders.list.openOrder")}
                         <Icon name="arrowRight" className="ml-1 inline-block h-3.5 w-3.5 align-[-0.125em]" />
                       </span>
@@ -979,12 +982,12 @@ export default async function WorkOrdersPage({
                         >
                           <input type="hidden" name="workOrderId" value={wo.id} />
                           <input type="hidden" name="returnTo" value={listReturnTo} />
-                          <select
+                          <Select
                             name="technicianId"
                             required
                             defaultValue=""
                             aria-label={t("orders.list.chooseTechnician")}
-                            className="min-h-10 min-w-0 flex-1 rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2 text-xs font-medium text-[var(--ink,#101310)]"
+                            className="min-w-0 flex-1"
                           >
                             <option value="" disabled>
                               {t("orders.list.chooseTechnician")}
@@ -994,7 +997,7 @@ export default async function WorkOrdersPage({
                                 {member.name || member.id}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                           <SubmitButton
                             pendingLabel={t("orders.fieldDetail.updating")}
                             className={buttonClassName({

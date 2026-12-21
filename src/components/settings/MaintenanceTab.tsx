@@ -3,6 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
+import ErrorBanner from "@/components/ErrorBanner";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Textarea from "@/components/ui/Textarea";
 import {
   MAINTENANCE_MESSAGE_MAX_LENGTH,
   type MaintenanceModeView,
@@ -17,15 +23,6 @@ type ApiPayload = Partial<MaintenanceModeView> & {
 type MaintenanceTabProps = {
   initialView?: MaintenanceModeView | null;
 };
-
-const CARD = "office-card space-y-4 p-4 sm:p-5";
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)] disabled:cursor-wait disabled:opacity-60";
-const LABEL =
-  "block text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]";
-const INPUT =
-  "mt-1 w-full rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2 text-sm text-[var(--ink,#101310)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink,#101310)]";
-const MUTED = "text-xs text-[var(--muted,#62685f)]";
 
 function toLocalInputValue(iso: string | null): string {
   if (!iso) return "";
@@ -193,63 +190,65 @@ export default function MaintenanceTab({ initialView = null }: MaintenanceTabPro
   return (
     <div data-maintenance-settings className="space-y-5">
       {errorKey && (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t(errorKey, { max: MAINTENANCE_MESSAGE_MAX_LENGTH })}
-        </p>
+        <ErrorBanner
+          message={t(errorKey, { max: MAINTENANCE_MESSAGE_MAX_LENGTH })}
+        />
       )}
 
-      <section
-        className={`${CARD} border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)]`}
+      <Card
+        as="section"
+        className="space-y-4 border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] p-4 sm:p-5"
       >
         <div className="flex items-start gap-3">
           <Icon name="shield" className="mt-0.5 h-5 w-5 shrink-0" />
           <div className="min-w-0">
-            <h2 className="text-base font-extrabold text-[var(--risk-text,#b42318)]">
+            <h2 className="type-title-3 text-[var(--risk-text,#b42318)]">
               {t("maintenance.settings.warningTitle")}
             </h2>
-            <p className="mt-1 text-sm text-[var(--risk-text,#b42318)]">
+            <p className="type-meta mt-1 text-[var(--risk-text,#b42318)]">
               {t("maintenance.settings.warning")}
             </p>
           </div>
         </div>
         {view?.envOverride && (
           <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3">
-            <p className="text-sm font-extrabold text-[var(--ink,#101310)]">
+            <p className="type-ui text-[var(--ink,#101310)]">
               {t("maintenance.settings.envOverrideTitle")}
             </p>
-            <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
               {t("maintenance.settings.envOverride")}
             </p>
           </div>
         )}
-      </section>
+      </Card>
 
-      <section className={CARD}>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
         <div className="flex items-start gap-3">
           <Icon name="settings" className="mt-0.5 h-5 w-5 shrink-0" />
           <div className="min-w-0">
-            <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+            <h2 className="type-title-3 text-[var(--ink,#101310)]">
               {t("maintenance.settings.title")}
             </h2>
-            <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
               {t("maintenance.settings.description")}
             </p>
           </div>
         </div>
 
-        <p className={MUTED}>{t("maintenance.settings.retryNotice")}</p>
+        <p className="type-meta text-[var(--muted,#62685f)]">
+          {t("maintenance.settings.retryNotice")}
+        </p>
 
         {loading && !view ? (
-          <p className="text-sm text-[var(--muted,#62685f)]">
+          <p className="type-body text-[var(--muted,#62685f)]">
             {t("maintenance.settings.statusTitle")} …
           </p>
         ) : view ? (
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div className="rounded-xl border border-[var(--line,#dedcd1)] p-3">
-              <dt className={LABEL}>{t("maintenance.settings.statusTitle")}</dt>
+              <dt className="type-eyebrow text-[var(--muted,#62685f)]">
+                {t("maintenance.settings.statusTitle")}
+              </dt>
               <dd
                 className={`mt-1 font-bold ${
                   effectiveOn
@@ -261,7 +260,7 @@ export default function MaintenanceTab({ initialView = null }: MaintenanceTabPro
                   ? t("maintenance.settings.effectiveOn")
                   : t("maintenance.settings.effectiveOff")}
               </dd>
-              <dd className={MUTED}>
+              <dd className="type-meta text-[var(--muted,#62685f)]">
                 {t("maintenance.settings.dbState", {
                   state: view.dbEnabled
                     ? t("maintenance.settings.stateOn")
@@ -273,7 +272,9 @@ export default function MaintenanceTab({ initialView = null }: MaintenanceTabPro
               </dd>
             </div>
             <div className="rounded-xl border border-[var(--line,#dedcd1)] p-3">
-              <dt className={LABEL}>{t("maintenance.settings.updatedAt")}</dt>
+              <dt className="type-eyebrow text-[var(--muted,#62685f)]">
+                {t("maintenance.settings.updatedAt")}
+              </dt>
               <dd className="mt-1 font-bold text-[var(--ink,#101310)]">
                 {view.updatedAt ? (
                   <time dateTime={view.updatedAt} suppressHydrationWarning>
@@ -284,16 +285,16 @@ export default function MaintenanceTab({ initialView = null }: MaintenanceTabPro
                 )}
               </dd>
               {view.updatedById && (
-                <dd className={MUTED}>
+                <dd className="type-meta text-[var(--muted,#62685f)]">
                   {t("maintenance.settings.updatedBy")}: {view.updatedById}
                 </dd>
               )}
             </div>
           </dl>
         ) : null}
-      </section>
+      </Card>
 
-      <section className={CARD}>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
         <form onSubmit={(event) => void submit(event)} className="space-y-4">
           <div className="flex items-start gap-3 rounded-xl border border-[var(--line,#dedcd1)] p-3">
             <input
@@ -306,70 +307,72 @@ export default function MaintenanceTab({ initialView = null }: MaintenanceTabPro
             <div className="min-w-0">
               <label
                 htmlFor="maintenance-enabled"
-                className="text-sm font-extrabold text-[var(--ink,#101310)]"
+                className="type-ui text-[var(--ink,#101310)]"
               >
                 {t("maintenance.settings.toggleLabel")}
               </label>
-              <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
+              <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
                 {t("maintenance.settings.warning")}
               </p>
             </div>
           </div>
 
-          <div>
-            <label htmlFor="maintenance-message" className={LABEL}>
-              {t("maintenance.settings.messageLabel")}
-            </label>
-            <textarea
+          <Field
+            id="maintenance-message"
+            label={t("maintenance.settings.messageLabel")}
+            hint={
+              <>
+                {t("maintenance.settings.messageHint", {
+                  max: MAINTENANCE_MESSAGE_MAX_LENGTH,
+                })}{" "}
+                ({message.trim().length}/{MAINTENANCE_MESSAGE_MAX_LENGTH})
+              </>
+            }
+          >
+            <Textarea
               id="maintenance-message"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               rows={4}
               placeholder={t("maintenance.settings.messagePlaceholder")}
-              className={INPUT}
             />
-            <p className={`${MUTED} mt-1`}>
-              {t("maintenance.settings.messageHint", {
-                max: MAINTENANCE_MESSAGE_MAX_LENGTH,
-              })}{" "}
-              ({message.trim().length}/{MAINTENANCE_MESSAGE_MAX_LENGTH})
-            </p>
-          </div>
+          </Field>
 
-          <div>
-            <label htmlFor="maintenance-planned-end" className={LABEL}>
-              {t("maintenance.settings.plannedEndLabel")}
-            </label>
-            <input
+          <Field
+            id="maintenance-planned-end"
+            label={t("maintenance.settings.plannedEndLabel")}
+            hint={t("maintenance.settings.plannedEndHint")}
+          >
+            <Input
               id="maintenance-planned-end"
               type="datetime-local"
               value={plannedEnd}
               onChange={(event) => setPlannedEnd(event.target.value)}
-              className={INPUT}
             />
-            <p className={`${MUTED} mt-1`}>
-              {t("maintenance.settings.plannedEndHint")}
-            </p>
-          </div>
+          </Field>
 
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={busy} className={BUTTON}>
+            <Button
+              type="submit"
+              pending={busy}
+              variant="primary"
+            >
               <Icon name="check" className="h-4 w-4" />
               {busy
                 ? t("maintenance.settings.saving")
                 : t("maintenance.settings.save")}
-            </button>
+            </Button>
             {saved && (
               <p
                 role="status"
-                className="rounded-xl border border-[#b9c99a] bg-[var(--success-surface,#eef7d6)] px-3 py-2 text-sm font-bold text-[var(--success-text,#283509)]"
+                className="type-ui rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] px-3 py-2 text-[var(--success-text,#283509)]"
               >
                 {t("maintenance.settings.saved")}
               </p>
             )}
           </div>
         </form>
-      </section>
+      </Card>
     </div>
   );
 }

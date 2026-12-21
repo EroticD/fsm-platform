@@ -5,6 +5,8 @@ import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import PageHeader from "@/components/PageHeader";
 import Card from "@/components/ui/Card";
+import { Field, Select, Textarea } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
 import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import SubmitButton from "@/components/SubmitButton";
@@ -128,10 +130,6 @@ function StatementSection({
   );
 }
 
-const TEXTAREA =
-  "min-h-24 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm leading-6 text-[var(--ink,#101310)] outline-none focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]";
-const LABEL = "mb-1 block text-xs font-bold uppercase tracking-[0.12em]";
-
 export default async function AnnualAccountsPage({
   searchParams,
 }: {
@@ -171,7 +169,7 @@ export default async function AnnualAccountsPage({
           selected ? (
             <a
               href={`/api/regnskap/arsrapport/${encodeURIComponent(selected.id)}/pdf`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
+              className={buttonClassName({ variant: "secondary" })}
             >
               <Icon name="file" className="h-4 w-4" />
               {t("annualAccountsUi.downloadPdf")}
@@ -184,7 +182,7 @@ export default async function AnnualAccountsPage({
       {saved ? (
         <p
           role="status"
-          className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]"
+          className="rounded-2xl border border-[var(--success-text,#283509)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]"
         >
           {t("annualAccountsUi.feedback.saved")}
         </p>
@@ -192,7 +190,7 @@ export default async function AnnualAccountsPage({
       {justFinalized ? (
         <p
           role="status"
-          className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]"
+          className="rounded-2xl border border-[var(--success-text,#283509)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]"
         >
           {t("annualAccountsUi.feedback.finalized")}
         </p>
@@ -249,28 +247,23 @@ async function AnnualAccountsContent({
           action="/regnskap/arsregnskap"
           className="flex flex-wrap items-end gap-2"
         >
-          <label className="min-w-44">
-            <span className={LABEL}>
-              {t("annualAccountsUi.selector.yearLabel")}
-            </span>
-            <select
-              name="year"
-              defaultValue={fiscalYear.id}
-              className="min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
-            >
-              {fiscalYears.map((year) => (
-                <option key={year.id} value={year.id}>
-                  {year.year}
-                  {year.reportStatus === "FINALIZED"
-                    ? t("annualAccountsUi.selector.finalizedSuffix")
-                    : year.status === "CLOSED"
-                      ? t("annualAccountsUi.selector.closedSuffix")
-                      : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          <SubmitButton className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-4 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]">
+          <div className="min-w-44">
+            <Field label={t("annualAccountsUi.selector.yearLabel")}>
+              <Select name="year" defaultValue={fiscalYear.id}>
+                {fiscalYears.map((year) => (
+                  <option key={year.id} value={year.id}>
+                    {year.year}
+                    {year.reportStatus === "FINALIZED"
+                      ? t("annualAccountsUi.selector.finalizedSuffix")
+                      : year.status === "CLOSED"
+                        ? t("annualAccountsUi.selector.closedSuffix")
+                        : ""}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
+          <SubmitButton className={buttonClassName({ variant: "primary" })}>
             {t("annualAccountsUi.selector.show")}
           </SubmitButton>
         </form>
@@ -281,7 +274,7 @@ async function AnnualAccountsContent({
           <span
             className={`rounded-full border px-2.5 py-1 font-bold ${
               finalized
-                ? "border-[#b6d7a6] bg-[#edf8e8] text-[#255d17]"
+                ? "border-[var(--success-text,#283509)] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]"
                 : "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
             }`}
           >
@@ -401,7 +394,7 @@ async function AnnualAccountsContent({
           </div>
           <p
             className={`text-xs font-bold ${
-              balanced ? "text-[#255d17]" : "text-[var(--risk-text,#b42318)]"
+              balanced ? "text-[var(--success-text,#283509)]" : "text-[var(--risk-text,#b42318)]"
             }`}
           >
             {balanced
@@ -449,53 +442,41 @@ async function AnnualAccountsContent({
           <form action={saveAnnualReportNotesAction} className="space-y-4">
             <input type="hidden" name="fiscalYearId" value={fiscalYear.id} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <label>
-                <span className={LABEL}>
-                  {t("annualAccountsUi.notes.accountingPrinciples")}
-                </span>
-                <textarea
+              <Field label={t("annualAccountsUi.notes.accountingPrinciples")}>
+                <Textarea
                   name="accountingPrinciples"
                   defaultValue={notes.accountingPrinciples}
                   maxLength={8000}
-                  className={TEXTAREA}
+                  className="min-h-24 leading-6"
                 />
-              </label>
-              <label>
-                <span className={LABEL}>
-                  {t("annualAccountsUi.notes.goingConcern")}
-                </span>
-                <textarea
+              </Field>
+              <Field label={t("annualAccountsUi.notes.goingConcern")}>
+                <Textarea
                   name="goingConcern"
                   defaultValue={notes.goingConcern}
                   maxLength={8000}
-                  className={TEXTAREA}
+                  className="min-h-24 leading-6"
                 />
-              </label>
-              <label>
-                <span className={LABEL}>
-                  {t("annualAccountsUi.notes.employees")}
-                </span>
-                <textarea
+              </Field>
+              <Field label={t("annualAccountsUi.notes.employees")}>
+                <Textarea
                   name="employees"
                   defaultValue={notes.employees}
                   maxLength={8000}
-                  className={TEXTAREA}
+                  className="min-h-24 leading-6"
                 />
-              </label>
-              <label>
-                <span className={LABEL}>
-                  {t("annualAccountsUi.notes.eventsAfterBalanceDate")}
-                </span>
-                <textarea
+              </Field>
+              <Field label={t("annualAccountsUi.notes.eventsAfterBalanceDate")}>
+                <Textarea
                   name="eventsAfterBalanceDate"
                   defaultValue={notes.eventsAfterBalanceDate}
                   maxLength={8000}
-                  className={TEXTAREA}
+                  className="min-h-24 leading-6"
                 />
-              </label>
+              </Field>
             </div>
             <SubmitButton
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] px-4 py-2 text-xs font-bold"
+              className={buttonClassName({ variant: "secondary" })}
               pendingLabel={t("annualAccountsUi.notes.saving")}
             >
               <Icon name="check" className="h-4 w-4" />
@@ -521,7 +502,7 @@ async function AnnualAccountsContent({
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={`/api/regnskap/arsrapport/${encodeURIComponent(fiscalYear.id)}/pdf`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] px-4 py-2 text-xs font-bold hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
+            className={buttonClassName({ variant: "secondary" })}
           >
             <Icon name="file" className="h-4 w-4" />
             {finalized
@@ -534,7 +515,7 @@ async function AnnualAccountsContent({
               <SubmitButton
                 disabled={!balanced}
                 pendingLabel={t("annualAccountsUi.finalization.finalizing")}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-4 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
+                className={buttonClassName({ variant: "primary" })}
               >
                 <Icon name="check" className="h-4 w-4" />
                 {t("annualAccountsUi.finalization.finalize")}

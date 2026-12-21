@@ -4,7 +4,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
-import { controlClassName } from "@/components/ui/controlStyles";
+import { Field, Input, Select } from "@/components/ui";
+import Button, { buttonClassName } from "@/components/ui/Button";
+import SubmitButton from "@/components/SubmitButton";
 import type { SearchFilters } from "@/lib/search-filters";
 import { SEARCH_GROUP_KINDS } from "@/lib/search-filters";
 import { buildSearchHref } from "./search-params";
@@ -27,11 +29,7 @@ type FilterFormProps = {
   onApply?: () => void;
 };
 
-const FIELD = controlClassName("min-h-11 text-sm font-medium");
-const SIGNAL_BUTTON =
-  "signal-button text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]";
-const LEGEND =
-  "text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]";
+const SIGNAL_BUTTON = buttonClassName({ variant: "primary", size: "sm" });
 
 function countActiveFilters(filters: SearchFilters): number {
   const singleValues = [
@@ -83,26 +81,26 @@ function FilterForm({
       <input type="hidden" name="q" value={query} />
 
       <div className="flex items-center justify-between gap-3">
-        <h2 id={titleId} className="text-base font-extrabold text-[var(--ink,#101310)]">
+        <h2 id={titleId} className="type-title-3 text-[var(--ink,#101310)]">
           {t("components.search.filters.title")}
         </h2>
         <a
           href={buildSearchHref({ q: query, filters: {} })}
-          className="text-xs font-bold text-[var(--ink,#101310)] underline-offset-2 hover:underline"
+          className="type-meta text-[var(--ink,#101310)] underline-offset-2 hover:underline"
         >
           {t("components.search.filters.clear")}
         </a>
       </div>
 
       <fieldset>
-        <legend className={LEGEND}>
+        <legend className="type-eyebrow text-[var(--muted,#62685f)]">
           {t("components.search.filters.types")}
         </legend>
         <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
           {SEARCH_GROUP_KINDS.map((kind) => (
             <label
               key={kind}
-              className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-1 text-sm text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+              className="type-ui flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-1 text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
             >
               <input
                 type="checkbox"
@@ -117,18 +115,11 @@ function FilterForm({
         </div>
       </fieldset>
 
-      <div>
-        <label
-          htmlFor={statusId}
-          className={LEGEND}
-        >
-          {t("components.search.filters.status")}
-        </label>
-        <select
+      <Field id={statusId} label={t("components.search.filters.status")}>
+        <Select
           id={statusId}
           name="status"
           defaultValue={filters.status ?? ""}
-          className={`${FIELD} mt-1`}
         >
           <option value="">{t("components.search.filters.allStatuses")}</option>
           {SEARCH_STATUS_OPTIONS.map((option) => (
@@ -136,22 +127,15 @@ function FilterForm({
               {tl(option.labelKey)}
             </option>
           ))}
-        </select>
-      </div>
+        </Select>
+      </Field>
 
       {showCustomers && (
-        <div>
-          <label
-            htmlFor={customerId}
-            className={LEGEND}
-          >
-            {t("components.search.filters.customer")}
-          </label>
-          <select
+        <Field id={customerId} label={t("components.search.filters.customer")}>
+          <Select
             id={customerId}
             name="customer"
             defaultValue={filters.customer ?? ""}
-            className={`${FIELD} mt-1`}
           >
             <option value="">{t("components.search.filters.allCustomers")}</option>
             {customers.map((customer) => (
@@ -159,23 +143,19 @@ function FilterForm({
                 {customer.name}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
       )}
 
       {showTechnicians && technicians.length > 0 && (
-        <div>
-          <label
-            htmlFor={technicianId}
-            className={LEGEND}
-          >
-            {t("components.search.filters.technician")}
-          </label>
-          <select
+        <Field
+          id={technicianId}
+          label={t("components.search.filters.technician")}
+        >
+          <Select
             id={technicianId}
             name="technician"
             defaultValue={filters.technician ?? ""}
-            className={`${FIELD} mt-1`}
           >
             <option value="">{t("components.search.filters.allTechnicians")}</option>
             {technicians.map((technician) => (
@@ -183,73 +163,45 @@ function FilterForm({
                 {technician.name}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label
-            htmlFor={dateFromId}
-            className={LEGEND}
-          >
-            {t("components.search.filters.dateFrom")}
-          </label>
-          <input
+        <Field id={dateFromId} label={t("components.search.filters.dateFrom")}>
+          <Input
             id={dateFromId}
             type="date"
             name="dateFrom"
             defaultValue={filters.dateFrom ?? ""}
-            className={`${FIELD} mt-1`}
           />
-        </div>
-        <div>
-          <label
-            htmlFor={dateToId}
-            className={LEGEND}
-          >
-            {t("components.search.filters.dateTo")}
-          </label>
-          <input
+        </Field>
+        <Field id={dateToId} label={t("components.search.filters.dateTo")}>
+          <Input
             id={dateToId}
             type="date"
             name="dateTo"
             defaultValue={filters.dateTo ?? ""}
-            className={`${FIELD} mt-1`}
           />
-        </div>
+        </Field>
       </div>
 
-      <div>
-        <label
-          htmlFor={tagId}
-          className={LEGEND}
-        >
-          {t("components.search.filters.tag")}
-        </label>
-        <input
+      <Field id={tagId} label={t("components.search.filters.tag")}>
+        <Input
           id={tagId}
           type="text"
           name="tag"
           maxLength={64}
           defaultValue={filters.tag ?? ""}
           placeholder={t("components.search.filters.tagPlaceholder")}
-          className={`${FIELD} mt-1`}
         />
-      </div>
+      </Field>
 
-      <div>
-        <label
-          htmlFor={hmsTypeId}
-          className={LEGEND}
-        >
-          {t("components.search.filters.hmsType")}
-        </label>
-        <select
+      <Field id={hmsTypeId} label={t("components.search.filters.hmsType")}>
+        <Select
           id={hmsTypeId}
           name="hmsType"
           defaultValue={filters.hmsType ?? ""}
-          className={`${FIELD} mt-1`}
         >
           <option value="">{t("components.search.filters.allHmsTypes")}</option>
           {SEARCH_HMS_TYPE_OPTIONS.map((option) => (
@@ -257,15 +209,12 @@ function FilterForm({
               {tl(option.labelKey)}
             </option>
           ))}
-        </select>
-      </div>
+        </Select>
+      </Field>
 
-      <button
-        type="submit"
-        className={`${SIGNAL_BUTTON} w-full`}
-      >
+      <SubmitButton className={`${SIGNAL_BUTTON} w-full`}>
         {t("components.search.filters.apply")}
-      </button>
+      </SubmitButton>
     </form>
   );
 }
@@ -384,7 +333,7 @@ function MobileFilters({
         aria-controls={panelId}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="office-card flex min-h-11 w-full items-center justify-between gap-3 px-4 py-2.5 text-sm font-bold text-[var(--ink,#101310)] transition hover:border-[#bdb3a0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)]"
+        className={`${buttonClassName({ variant: "secondary" })} w-full justify-between`}
       >
         <span className="flex min-w-0 items-center gap-2">
           <Icon name="filter" className="h-4 w-4 shrink-0" />
@@ -416,17 +365,18 @@ function MobileFilters({
             className="absolute inset-x-0 top-0 flex max-h-[85vh] flex-col overflow-hidden rounded-b-card border-b border-[var(--line,#dedcd1)] bg-[var(--canvas,#f4f5f2)] shadow-2xl"
           >
             <div className="flex items-center justify-between gap-3 border-b border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-4 py-3">
-              <h2 className="text-base font-extrabold text-[var(--ink,#101310)]">
+              <h2 className="type-title-3 text-[var(--ink,#101310)]">
                 {t("components.search.filters.title")}
               </h2>
-              <button
+              <Button
                 type="button"
                 data-autofocus
                 onClick={applyFilters}
-                className={SIGNAL_BUTTON}
+                variant="primary"
+                size="sm"
               >
                 {t("components.search.filters.showResults")}
-              </button>
+              </Button>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
@@ -440,13 +390,15 @@ function MobileFilters({
             </div>
 
             <div className="border-t border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-              <button
+              <Button
                 type="button"
                 onClick={applyFilters}
-                className={`${SIGNAL_BUTTON} w-full`}
+                variant="primary"
+                size="sm"
+                className="w-full"
               >
                 {t("components.search.filters.showResults")}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

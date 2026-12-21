@@ -3,28 +3,35 @@
  * signal-lime. Alt leser shellens tokenene med fallback, slik at kundekortet
  * følger paletten selv om det rendres før tokenene er lastet.
  */
-export const CUSTOMER_CARD = "office-card";
+import { buttonClassName } from "@/components/ui/Button";
+import { controlClassName } from "@/components/ui/controlStyles";
+
+/**
+ * Felles stilbiter for kundeflatene i det hybride uttrykket: papir, blekk og
+ * signal-lime. Alt leser shellens tokenene med fallback, slik at kundekortet
+ * følger paletten selv om det rendres før tokenene er lastet.
+ *
+ * Knapper og skjemakontroller delegerer til de felles primitivene, slik at
+ * kundeflatene aldri får en egen knappe- eller feltvariant.
+ */
+export const CUSTOMER_CARD = "office-card rounded-card";
 export const CUSTOMER_INSET =
   "rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)]";
 export const CUSTOMER_SURFACE =
   "rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)]";
 export const CUSTOMER_EYEBROW =
-  "text-xs font-bold uppercase leading-4 tracking-[0.12em] text-[var(--muted,#62685f)]";
+  "type-eyebrow text-[var(--muted,#62685f)]";
 export const CUSTOMER_MUTED = "text-[var(--muted,#62685f)]";
 export const CUSTOMER_INK = "text-[var(--ink,#101310)]";
 export const CUSTOMER_LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-[0.06em] text-[var(--muted,#62685f)]";
-export const CUSTOMER_CONTROL =
-  "w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-base font-medium text-[var(--ink,#101310)] outline-none transition placeholder:text-[#6b6559] hover:border-[#bcb3a0] focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)] [--focus-ring:var(--ink,#101310)]";
+  "type-eyebrow mb-1 block text-[var(--ink,#101310)]";
+export const CUSTOMER_CONTROL = controlClassName();
 
-export const CUSTOMER_SIGNAL_BUTTON =
-  "signal-button whitespace-nowrap border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-xs text-[var(--ink,#101310)] shadow-[2px_2px_0_var(--ink,#101310)] transition hover:translate-x-px hover:translate-y-px hover:shadow-[1px_1px_0_var(--ink,#101310)]";
-
-export const CUSTOMER_INK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)] [--focus-ring:var(--ink,#101310)]";
-
-export const CUSTOMER_RISK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#e7b5ae] bg-[#fdf4f2] px-3 py-2 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:border-[var(--risk-text,#b42318)] hover:bg-[#fbe9e7] [--focus-ring:var(--risk-text,#b42318)]";
+export const CUSTOMER_SIGNAL_BUTTON = buttonClassName({ variant: "primary" });
+export const CUSTOMER_INK_BUTTON = buttonClassName({ variant: "secondary" });
+export const CUSTOMER_RISK_BUTTON = buttonClassName({
+  variant: "danger-outline",
+});
 
 export const CUSTOMER_LINK =
   "font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4 transition hover:decoration-[var(--ink,#101310)]";

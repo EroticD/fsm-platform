@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   FIELD_GROUPS,
@@ -14,6 +14,8 @@ import {
   DEFAULT_FIELD_POLICY_MATRIX,
   normalizeFieldPolicyMatrix,
 } from "@/lib/field-policy";
+import Button, { buttonClassName } from "@/components/ui/Button";
+import ErrorBanner from "@/components/ErrorBanner";
 import type { FieldPolicyActionState } from "@/app/innstillinger/field-policy-actions";
 
 const ACCESS_LEVELS: readonly FieldAccessLevel[] = ["full", "own", "none"];
@@ -31,11 +33,6 @@ const ACCESS_CLASS: Record<FieldAccessLevel, string> = {
 };
 
 const INITIAL_STATE: FieldPolicyActionState = { status: "idle" };
-
-const BUTTON =
-  "inline-flex min-h-11 items-center justify-center rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)] transition hover:opacity-85 disabled:cursor-wait disabled:opacity-60";
-const SECONDARY =
-  "inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[var(--line,#dedcd1)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)]";
 
 function fieldLabelKey(group: FieldGroup): string {
   return `settings.fieldPolicy.fields.${group}`;
@@ -92,17 +89,12 @@ export default function FieldPolicyMatrixEditor({ matrix, action }: Props) {
         aria-label={t("settings.fieldPolicy.title")}
         tabIndex={0}
       >
-        <table className="w-full min-w-[560px] border-collapse text-left text-xs">
+        <table className="office-table min-w-[560px]">
           <thead>
             <tr>
-              <th className="border-b border-[var(--line,#dedcd1)] px-2 py-2 font-bold uppercase tracking-[0.06em] text-[var(--muted,#62685f)]">
-                {t("settings.fieldPolicy.field")}
-              </th>
+              <th scope="col">{t("settings.fieldPolicy.field")}</th>
               {FIELD_ROLES.map((role) => (
-                <th
-                  key={role}
-                  className="border-b border-[var(--line,#dedcd1)] px-2 py-2 text-center font-bold uppercase tracking-[0.06em] text-[var(--muted,#62685f)]"
-                >
+                <th key={role} scope="col" className="text-center">
                   {role}
                 </th>
               ))}
@@ -111,7 +103,7 @@ export default function FieldPolicyMatrixEditor({ matrix, action }: Props) {
           <tbody>
             {FIELD_GROUPS.map((group) => (
               <tr key={group}>
-                <th className="border-b border-[var(--line,#dedcd1)] px-2 py-2 text-left font-bold text-[var(--ink,#101310)]">
+                <th scope="row" className="text-left text-[var(--ink,#101310)]">
                   {t(fieldLabelKey(group))}
                 </th>
                 {FIELD_ROLES.map((role) => {
@@ -119,10 +111,7 @@ export default function FieldPolicyMatrixEditor({ matrix, action }: Props) {
                   const options = allowedLevels(group, role);
                   const locked = options.length <= 1;
                   return (
-                    <td
-                      key={role}
-                      className="border-b border-[var(--line,#dedcd1)] px-2 py-2 text-center"
-                    >
+                    <td key={role} className="text-center">
                       <input
                         type="hidden"
                         name={`level.${group}.${role}`}
@@ -164,36 +153,31 @@ export default function FieldPolicyMatrixEditor({ matrix, action }: Props) {
       </div>
 
       <div className="space-y-1 text-xs leading-5 text-[var(--muted,#62685f)]">
-        <p>{t("settings.fieldPolicy.helpText")}</p>
-        <p>{t("settings.fieldPolicy.lockedAdmin")}</p>
-        <p>{t("settings.fieldPolicy.lockedRole")}</p>
+        <p className="type-meta">{t("settings.fieldPolicy.helpText")}</p>
+        <p className="type-meta">{t("settings.fieldPolicy.lockedAdmin")}</p>
+        <p className="type-meta">{t("settings.fieldPolicy.lockedRole")}</p>
       </div>
 
       {state.status === "saved" ? (
         <p
           role="status"
-          className="rounded-xl border border-[#bcd39a] bg-[var(--success-surface,#eef7d6)] p-3 text-sm font-bold text-[var(--success-text,#283509)]"
+          className="type-ui rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] p-3 text-[var(--success-text,#283509)]"
         >
           {t("settings.fieldPolicy.saved")}
         </p>
       ) : null}
       {state.status === "error" ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#e7b5ae] bg-[#fdf4f2] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t("settings.fieldPolicy.error")}
-        </p>
+        <ErrorBanner message={t("settings.fieldPolicy.error")} autoFocus={false} />
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" disabled={pending} className={BUTTON}>
+        <Button type="submit" pending={pending}>
           {t("settings.fieldPolicy.save")}
-        </button>
+        </Button>
         <button
           type="button"
           onClick={() => setValues(DEFAULT_FIELD_POLICY_MATRIX)}
-          className={SECONDARY}
+          className={buttonClassName({ variant: "secondary" })}
         >
           {t("settings.fieldPolicy.reset")}
         </button>

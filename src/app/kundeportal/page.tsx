@@ -21,9 +21,16 @@ import ReportHistory from "@/components/portal/ReportHistory";
 import ContactUpdateForm from "@/components/portal/ContactUpdateForm";
 import PortalShell from "@/components/portal/PortalShell";
 import StatusBadge from "@/components/StatusBadge";
+import EmptyState from "@/components/EmptyState";
 import { buttonClassName } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { brandCard, brandInset } from "@/components/ui/brandStyles";
+import {
+  portalEyebrow,
+  portalHeaderActionClassName,
+  portalLink,
+  warningNotice,
+} from "@/components/portal/portalStyles";
 import {
   BOOKING_MIN_LEAD_HOURS,
   PORTAL_BOOKING_PAGE_SIZE,
@@ -259,10 +266,7 @@ export default async function KundeportalPage({
       }}
       userName={user.name ?? user.email ?? ""}
       headerAction={
-        <Link
-          href="/kundeportal"
-          className={buttonClassName({ size: "sm" })}
-        >
+        <Link href="/kundeportal" className={portalHeaderActionClassName}>
           {t("portal.refresh")}
         </Link>
       }
@@ -282,18 +286,14 @@ export default async function KundeportalPage({
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Link
               href="#kommende"
-              className={`${brandCard} group relative col-span-2 flex min-h-32 min-w-0 flex-col overflow-hidden p-4 transition hover:-translate-y-0.5 hover:border-[#b9ae98] hover:shadow-[0_4px_14px_rgba(20,17,11,0.08)] lg:col-span-1`}
+              className={`${brandCard} group flex min-h-32 min-w-0 flex-col p-4 transition hover:border-ink`}
             >
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-1 bg-[var(--signal,#d8ff3e)]"
-              />
-              <p className="text-xs font-bold uppercase leading-4 tracking-[0.1em] text-[var(--muted,#62685f)]">
+              <p className={portalEyebrow}>
                 {t("portal.summary.nextAppointment")}
               </p>
               {nextAppointment ? (
                 <>
-                  <p className="mt-1 truncate text-lg font-extrabold tracking-tight text-[var(--ink,#101310)]">
+                  <p className="type-title-3 mt-1 truncate text-ink">
                     {formatDateLocalized(
                       nextAppointment.scheduledFor ??
                         nextAppointment.scheduledTo,
@@ -302,16 +302,16 @@ export default async function KundeportalPage({
                       t("portal.summary.noDate"),
                     )}
                   </p>
-                  <p className="truncate text-xs font-semibold text-[var(--muted,#62685f)]">
+                  <p className="type-meta truncate text-muted">
                     {nextAppointment.title}
                   </p>
                 </>
               ) : (
-                <p className="mt-1 text-lg font-extrabold tracking-tight text-[var(--ink,#101310)]">
+                <p className="type-title-3 mt-1 text-ink">
                   {t("portal.summary.noConfirmed")}
                 </p>
               )}
-              <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-bold text-[var(--ink,#101310)] group-hover:underline group-hover:decoration-[var(--signal,#d8ff3e)] group-hover:decoration-2 group-hover:underline-offset-4">
+              <span className="type-meta mt-auto inline-flex items-center gap-1 pt-3 text-ink group-hover:underline group-hover:decoration-[var(--signal,#d8ff3e)] group-hover:decoration-2 group-hover:underline-offset-4">
                 {t("portal.summary.seeUpcoming")}
                 <Icon name="arrowRight" className="h-3.5 w-3.5 shrink-0" />
               </span>
@@ -319,24 +319,18 @@ export default async function KundeportalPage({
 
             <Link
               href="#bestillinger"
-              className={`${brandCard} group relative flex min-h-32 min-w-0 flex-col overflow-hidden p-4 transition hover:-translate-y-0.5 hover:border-[#b9ae98] hover:shadow-[0_4px_14px_rgba(20,17,11,0.08)]`}
+              className={`${brandCard} group flex min-h-32 min-w-0 flex-col p-4 transition hover:border-ink`}
             >
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-1 bg-[#d97706]"
-              />
-              <p className="text-xs font-bold uppercase leading-4 tracking-[0.1em] text-[var(--muted,#62685f)]">
-                {t("portal.summary.pending")}
-              </p>
-              <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight text-[var(--ink,#101310)] tabular-nums">
+              <p className={portalEyebrow}>{t("portal.summary.pending")}</p>
+              <p className="type-title-2 mt-1 text-ink tabular-nums">
                 {pendingRequestCount}
               </p>
-              <p className="text-xs font-semibold text-[var(--muted,#62685f)]">
+              <p className="type-meta text-muted">
                 {pendingRequestCount > 0
                   ? t("portal.summary.pendingHint")
                   : t("portal.summary.pendingNone")}
               </p>
-              <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-bold text-[var(--ink,#101310)] group-hover:underline group-hover:decoration-[var(--signal,#d8ff3e)] group-hover:decoration-2 group-hover:underline-offset-4">
+              <span className="type-meta mt-auto inline-flex items-center gap-1 pt-3 text-ink group-hover:underline group-hover:decoration-[var(--signal,#d8ff3e)] group-hover:decoration-2 group-hover:underline-offset-4">
                 {t("portal.summary.seeBookings")}
                 <Icon name="arrowRight" className="h-3.5 w-3.5 shrink-0" />
               </span>
@@ -344,24 +338,18 @@ export default async function KundeportalPage({
 
             <Link
               href="#rapporter"
-              className={`${brandCard} group relative flex min-h-32 min-w-0 flex-col overflow-hidden p-4 transition hover:-translate-y-0.5 hover:border-[#b9ae98] hover:shadow-[0_4px_14px_rgba(20,17,11,0.08)]`}
+              className={`${brandCard} group flex min-h-32 min-w-0 flex-col p-4 transition hover:border-ink`}
             >
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 top-0 h-1 bg-[var(--ink,#101310)]"
-              />
-              <p className="text-xs font-bold uppercase leading-4 tracking-[0.1em] text-[var(--muted,#62685f)]">
-                {t("portal.summary.reports")}
-              </p>
-              <p className="mt-1 text-3xl font-extrabold leading-none tracking-tight text-[var(--ink,#101310)] tabular-nums">
+              <p className={portalEyebrow}>{t("portal.summary.reports")}</p>
+              <p className="type-title-2 mt-1 text-ink tabular-nums">
                 {reportsAwaitingAck}
               </p>
-              <p className="text-xs font-semibold text-[var(--muted,#62685f)]">
+              <p className="type-meta text-muted">
                 {reportsAwaitingAck > 0
                   ? t("portal.summary.reportsHint")
                   : t("portal.summary.reportsNone")}
               </p>
-              <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-bold text-[var(--ink,#101310)] group-hover:underline group-hover:decoration-[var(--signal,#d8ff3e)] group-hover:decoration-2 group-hover:underline-offset-4">
+              <span className="type-meta mt-auto inline-flex items-center gap-1 pt-3 text-ink group-hover:underline group-hover:decoration-[var(--signal,#d8ff3e)] group-hover:decoration-2 group-hover:underline-offset-4">
                 {t("portal.summary.seeReports")}
                 <Icon name="arrowRight" className="h-3.5 w-3.5 shrink-0" />
               </span>
@@ -369,11 +357,9 @@ export default async function KundeportalPage({
 
             <Link
               href="#bestillinger"
-              className="col-span-2 flex min-h-20 items-center justify-between gap-3 rounded-card border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-4 py-4 text-[var(--ink,#101310)] shadow-[2px_2px_0_var(--ink,#101310)] transition hover:translate-x-px hover:translate-y-px hover:shadow-[1px_1px_0_var(--ink,#101310)] lg:col-span-1"
+              className={`${buttonClassName({ variant: "secondary" })} col-span-2 min-h-20 w-full justify-between px-4 py-4 text-base lg:col-span-1`}
             >
-              <span className="text-base font-extrabold">
-                {t("portal.summary.cta")}
-              </span>
+              <span className="font-extrabold">{t("portal.summary.cta")}</span>
               <span aria-hidden="true" className="text-xl">
                 <Icon name="arrowRight" className="h-5 w-5" />
               </span>
@@ -387,16 +373,12 @@ export default async function KundeportalPage({
             {/* Registrert utstyr */}
             {canViewEquipment && (
             <Card as="section" className="space-y-4 p-4 sm:p-5">
-              <h2 className="type-title-3 flex items-center gap-2 border-b border-[var(--line,#dedcd1)] pb-3 text-[var(--ink,#101310)]">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
-                />
-                <span>{t("portal.equipment.title")}</span>
+              <h2 className="type-title-3 border-b border-line pb-3 text-ink">
+                {t("portal.equipment.title")}
               </h2>
               <div className="space-y-3">
                 {customer.products.length === 0 ? (
-                  <p className="text-sm italic text-[var(--muted,#62685f)]">
+                  <p className="type-meta text-muted">
                     {t("portal.equipment.empty")}
                   </p>
                 ) : (
@@ -406,16 +388,14 @@ export default async function KundeportalPage({
                       className={`${brandInset} flex items-center justify-between gap-3 p-3`}
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-[var(--ink,#101310)]">
-                          {product.model}
-                        </p>
-                        <p className="text-xs text-[var(--muted,#62685f)]">
+                        <p className="type-ui text-ink">{product.model}</p>
+                        <p className="type-meta text-muted">
                           {t("portal.equipment.serial", {
                             serial: product.serialNumber || "–",
                           })}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2.5 py-1 text-xs font-semibold text-[var(--muted,#62685f)]">
+                      <span className="type-micro shrink-0 rounded-full border border-line bg-surface px-2.5 py-1 text-muted">
                         {product.location ||
                           t("portal.equipment.unknownBuilding")}
                       </span>
@@ -429,32 +409,27 @@ export default async function KundeportalPage({
             {/* Serviceavtaler */}
             {canViewContracts && (
             <Card as="section" className="space-y-4 p-4 sm:p-5">
-              <h2 className="type-title-3 flex items-center gap-2 border-b border-[var(--line,#dedcd1)] pb-3 text-[var(--ink,#101310)]">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
-                />
-                <span>{t("portal.contracts.title")}</span>
+              <h2 className="type-title-3 border-b border-line pb-3 text-ink">
+                {t("portal.contracts.title")}
               </h2>
               <div className="space-y-3">
                 {customer.contracts.length === 0 ? (
-                  <p className="text-sm italic text-[var(--muted,#62685f)]">
+                  <p className="type-meta text-muted">
                     {t("portal.contracts.empty")}
                   </p>
                 ) : (
                   customer.contracts.map((contract) => (
                     <div key={contract.id} className={`${brandInset} p-3`}>
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-bold text-[var(--ink,#101310)]">
-                          {contract.title}
-                        </p>
+                        <p className="type-ui text-ink">{contract.title}</p>
                         {!contract.isActive && (
-                          <span className="inline-flex min-h-6 items-center rounded-full border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_22%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-2 py-0.5 text-xs font-bold uppercase text-[var(--warning-text,#7a4f0c)]">
-                            {t("portal.contracts.paused")}
-                          </span>
+                          <StatusBadge
+                            status="WAITING"
+                            label={t("portal.contracts.paused")}
+                          />
                         )}
                       </div>
-                      <p className="mt-1 text-xs leading-5 text-[var(--muted,#62685f)]">
+                      <p className="type-meta mt-1 text-muted">
                         {t("portal.contracts.start", {
                           date: formatDateLocalized(
                             contract.startDate,
@@ -470,7 +445,7 @@ export default async function KundeportalPage({
                           }),
                         })}
                       </p>
-                      <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+                      <p className="type-meta text-muted">
                         {t("portal.contracts.next", {
                           date: formatDateLocalized(
                             contract.nextServiceDate,
@@ -497,14 +472,10 @@ export default async function KundeportalPage({
               id="bestillinger"
               className="scroll-mt-24 p-4 sm:p-5"
             >
-              <h2 className="type-title-3 flex items-center gap-2 border-b border-[var(--line,#dedcd1)] pb-3 text-[var(--ink,#101310)]">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
-                />
-                <span>{t("portal.booking.title")}</span>
+              <h2 className="type-title-3 border-b border-line pb-3 text-ink">
+                {t("portal.booking.title")}
               </h2>
-              <p className="mb-4 mt-2 text-sm leading-6 text-[var(--muted,#62685f)]">
+              <p className="type-meta mb-4 mt-2 text-muted">
                 {t("portal.booking.desc")}
               </p>
               {canBook ? (
@@ -522,7 +493,7 @@ export default async function KundeportalPage({
                 sites={customer.sites}
               />
               ) : (
-                <p className="mb-4 rounded-xl border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_22%,transparent)] bg-[var(--warning-surface,#fdf5e4)] px-3 py-2 text-sm leading-5 text-[var(--warning-text,#7a4f0c)]">
+                <p className={`mb-4 ${warningNotice}`}>
                   {t("portal.expansion.booking.forbidden")}
                 </p>
               )}
@@ -552,22 +523,18 @@ export default async function KundeportalPage({
               id="kommende"
               className="scroll-mt-24 p-4 sm:p-5"
             >
-              <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-[var(--line,#dedcd1)] pb-3">
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
                 <div className="min-w-0">
-                  <h2 className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-[var(--ink,#101310)]">
-                    <span
-                      aria-hidden="true"
-                      className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
-                    />
-                    <span>{t("portal.upcoming.title")}</span>
+                  <h2 className="type-title-3 text-ink">
+                    {t("portal.upcoming.title")}
                   </h2>
-                  <p className="mt-1 text-xs leading-5 text-[var(--muted,#62685f)]">
+                  <p className="type-meta mt-1 text-muted">
                     {t("portal.upcoming.desc")}
                   </p>
                 </div>
                 <a
                   href="/api/kundeportal/export"
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[var(--ink,#101310)] px-3 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+                  className={buttonClassName({ variant: "secondary", size: "sm" })}
                 >
                   <Icon name="arrowRight" className="h-3.5 w-3.5 rotate-90" />
                   {t("portal.upcoming.export")}
@@ -575,21 +542,18 @@ export default async function KundeportalPage({
               </div>
 
               {upcomingTotal === 0 ? (
-                <div className="rounded-xl border border-dashed border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-6 text-center">
-                  <p className="text-sm italic text-[var(--muted,#62685f)]">
-                    {t("portal.upcoming.empty")}
-                  </p>
-                </div>
+                <EmptyState
+                  variant="plain"
+                  title={t("portal.upcoming.empty")}
+                />
               ) : (
                 <div className="space-y-3">
                   {upcomingWorkOrders.map((wo) => (
                     <article key={wo.id} className={`${brandInset} p-3`}>
                       <div className="mb-2 flex flex-wrap justify-between items-start gap-2">
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-[var(--ink,#101310)]">
-                            {wo.title}
-                          </p>
-                          <p className="flex items-center gap-1.5 text-xs text-[var(--muted,#62685f)]">
+                          <p className="type-ui text-ink">{wo.title}</p>
+                          <p className="type-meta flex items-center gap-1.5 text-muted">
                             <Icon name="calendar" className="h-3.5 w-3.5 shrink-0" />
                             {formatDateLocalized(
                               wo.scheduledFor,
@@ -601,17 +565,17 @@ export default async function KundeportalPage({
                         </div>
                         <StatusBadge status={wo.status} />
                       </div>
-                      <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-[var(--muted,#62685f)]">
+                      <p className="type-meta flex flex-wrap items-center gap-x-1.5 text-muted">
                         <Icon name="building" className="h-3.5 w-3.5 shrink-0" />
                         {customer.name}
                         {wo.technicians.length > 0 && (
-                          <span className="font-bold text-[var(--ink,#101310)]">
+                          <span className="font-bold text-ink">
                             • {wo.technicians.map((tech) => tech.name).join(", ")}
                           </span>
                         )}
                       </p>
                       {wo.description && (
-                        <p className="mt-1 text-xs italic leading-5 text-[var(--muted,#62685f)]">
+                        <p className="mt-1 text-xs leading-5 text-muted">
                           {markdownToPlainText(wo.description)}
                         </p>
                       )}
@@ -655,30 +619,26 @@ export default async function KundeportalPage({
         >
           <h2
             id="kontakt-title"
-            className="type-title-3 mb-4 flex items-center gap-2 border-b border-[var(--line,#dedcd1)] pb-3 text-[var(--ink,#101310)]"
+            className="type-title-3 mb-4 border-b border-line pb-3 text-ink"
           >
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
-            />
-            <span>{t("portal.contact.title")}</span>
+            {t("portal.contact.title")}
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Avdeling / lokasjon */}
             <div className={`${brandInset} p-3`}>
-              <p className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--muted,#62685f)]">
+              <p className={portalEyebrow}>
                 {customer.department
                   ? t("portal.contact.department")
                   : t("portal.contact.company")}
               </p>
-              <p className="text-sm font-bold text-[var(--ink,#101310)]">
+              <p className="type-ui break-words text-ink">
                 {customer.department?.name || customer.name}
               </p>
               {customer.department ? (
                 <>
                   {(customer.department.address ||
                     customer.department.city) && (
-                    <p className="mt-1 text-sm leading-6 text-[var(--muted,#62685f)]">
+                    <p className="type-meta mt-1 text-muted">
                       {customer.department.address || ""}
                       {customer.department.postalCode
                         ? `, ${customer.department.postalCode}`
@@ -689,22 +649,22 @@ export default async function KundeportalPage({
                     </p>
                   )}
                   {customer.department.phone && (
-                    <p className="mt-1 flex items-center gap-1.5 text-sm">
+                    <p className="type-meta mt-1 flex items-center gap-1.5">
                       <Icon name="phone" className="h-4 w-4 shrink-0" />
                       <a
                         href={`tel:${customer.department.phone}`}
-                        className="font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                        className={portalLink}
                       >
                         {customer.department.phone}
                       </a>
                     </p>
                   )}
                   {customer.department.email && (
-                    <p className="flex items-center gap-1.5 text-sm">
+                    <p className="type-meta flex items-center gap-1.5">
                       <Icon name="mail" className="h-4 w-4 shrink-0" />
                       <a
                         href={`mailto:${customer.department.email}`}
-                        className="min-w-0 break-words font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                        className={`min-w-0 break-words ${portalLink}`}
                       >
                         {customer.department.email}
                       </a>
@@ -713,27 +673,24 @@ export default async function KundeportalPage({
                 </>
               ) : (
                 <>
-                  <p className="mt-1 text-sm leading-6 text-[var(--muted,#62685f)]">
+                  <p className="type-meta mt-1 text-muted">
                     {customer.address || t("portal.contact.notProvided")}{" "}
                     {customer.postalCode || ""} {customer.city || ""}
                   </p>
                   {customer.phone && (
-                    <p className="mt-1 flex items-center gap-1.5 text-sm">
+                    <p className="type-meta mt-1 flex items-center gap-1.5">
                       <Icon name="phone" className="h-4 w-4 shrink-0" />
-                      <a
-                        href={`tel:${customer.phone}`}
-                        className="font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
-                      >
+                      <a href={`tel:${customer.phone}`} className={portalLink}>
                         {customer.phone}
                       </a>
                     </p>
                   )}
                   {customer.email && (
-                    <p className="flex items-center gap-1.5 text-sm">
+                    <p className="type-meta flex items-center gap-1.5">
                       <Icon name="mail" className="h-4 w-4 shrink-0" />
                       <a
                         href={`mailto:${customer.email}`}
-                        className="min-w-0 break-words font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                        className={`min-w-0 break-words ${portalLink}`}
                       >
                         {customer.email}
                       </a>
@@ -745,31 +702,31 @@ export default async function KundeportalPage({
 
             {/* Ansvarlig montør */}
             <div className={`${brandInset} p-3`}>
-              <p className="text-xs font-bold uppercase tracking-[0.1em] text-[var(--muted,#62685f)]">
+              <p className={portalEyebrow}>
                 {t("portal.contact.responsible")}
               </p>
               {customer.responsibleTechnician ? (
                 <>
-                  <p className="text-sm font-bold text-[var(--ink,#101310)]">
+                  <p className="type-ui text-ink">
                     {customer.responsibleTechnician.name}
                   </p>
                   {customer.responsibleTechnician.phone && (
-                    <p className="mt-1 flex items-center gap-1.5 text-sm">
+                    <p className="type-meta mt-1 flex items-center gap-1.5">
                       <Icon name="phone" className="h-4 w-4 shrink-0" />
                       <a
                         href={`tel:${customer.responsibleTechnician.phone}`}
-                        className="font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                        className={portalLink}
                       >
                         {customer.responsibleTechnician.phone}
                       </a>
                     </p>
                   )}
                   {customer.responsibleTechnician.email && (
-                    <p className="flex items-center gap-1.5 text-sm">
+                    <p className="type-meta flex items-center gap-1.5">
                       <Icon name="mail" className="h-4 w-4 shrink-0" />
                       <a
                         href={`mailto:${customer.responsibleTechnician.email}`}
-                        className="min-w-0 break-words font-bold text-[var(--ink,#101310)] underline decoration-[var(--signal,#d8ff3e)] decoration-2 underline-offset-4"
+                        className={`min-w-0 break-words ${portalLink}`}
                       >
                         {customer.responsibleTechnician.email}
                       </a>
@@ -777,7 +734,7 @@ export default async function KundeportalPage({
                   )}
                 </>
               ) : (
-                <p className="text-sm text-[var(--muted,#62685f)]">
+                <p className="type-meta text-muted">
                   {t("portal.contact.noResponsible")}
                 </p>
               )}

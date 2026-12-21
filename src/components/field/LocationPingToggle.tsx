@@ -177,12 +177,12 @@ export default function LocationPingToggle({
             : null;
 
   return (
-    <div className="rounded-xl border border-[var(--field-line)] bg-field/65 px-3 py-2">
+    <div className="rounded-xl border border-field-line bg-field/65 px-3 py-2">
       <button
         type="button"
         aria-pressed={state === "sharing"}
         onClick={state === "sharing" ? stopByUser : start}
-        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-signal/40 bg-field px-3 text-sm font-black text-signal transition hover:bg-signal/10"
+        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-field-line bg-surface/5 px-3 text-sm font-bold text-paper transition hover:border-signal/60 hover:bg-surface/10"
       >
         {state === "sharing" ? labels.stop : labels.start}
       </button>

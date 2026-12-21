@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import ImageUploadField from "@/components/ImageUploadField";
 import MarkdownEditor from "@/components/MarkdownEditor";
 import Icon from "@/components/icons";
+import { Field, Input, Select } from "@/components/ui";
 import {
   commentTriggerOptions,
   fieldOptions,
@@ -23,9 +24,6 @@ export type TemplateField = {
   conditionalFieldId?: string;
   conditionalValue?: string;
 };
-
-const inputClass =
-  "w-full border-2 border-line p-3 rounded-xl text-base sm:text-sm font-bold text-ink bg-surface outline-none focus:border-success";
 
 /** Gjør en lagret svarverdi om til tekst, slik at den kan vises i et felt. */
 function asText(value: unknown): string {
@@ -70,25 +68,30 @@ function StatusInput({
   }, [value, triggers, onNeedsComment]);
 
   return (
-    <fieldset className="bg-surface/50 p-4 rounded-xl border-2 border-line space-y-3">
-      <legend className="flex items-center gap-2 text-sm font-black text-ink">
+    <fieldset className="space-y-3 rounded-xl border-2 border-line bg-surface/50 p-4">
+      <legend className="flex items-center gap-2 type-eyebrow text-ink">
         <Icon name="flag" className="h-4 w-4 shrink-0" />
-        {field.label} {field.required && <span className="text-red-500">*</span>}
+        {field.label}
+        {field.required && (
+          <span aria-hidden="true" className="text-risk">
+            *
+          </span>
+        )}
       </legend>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {options.map((option, index) => {
           const selected = value === option;
           const negative = triggers.includes(option);
           const box = selected
             ? negative
-              ? "border-red-500 bg-red-50"
-              : "border-green-600 bg-green-50"
-            : "border-line bg-surface hover:bg-surface";
+              ? "border-alarm bg-risk-surface"
+              : "border-success-text bg-success-surface"
+            : "border-line bg-surface hover:border-ink/40";
           return (
             <label
               key={option}
-              className={`flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer transition ${box}`}
+              className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 p-3 transition ${box}`}
             >
               <input
                 type="radio"
@@ -101,17 +104,24 @@ function StatusInput({
                   setValue(option);
                   onValueChange?.(option);
                 }}
-                className="w-5 h-5 text-success"
+                className={`h-5 w-5 ${
+                  negative
+                    ? "accent-[var(--alarm)]"
+                    : "accent-[var(--success-text)]"
+                }`}
               />
-              <span className="font-bold text-ink text-sm">{option}</span>
+              <span className="text-sm font-bold text-ink">{option}</span>
             </label>
           );
         })}
       </div>
 
       {mustComment ? (
-        <div className="bg-amber-50 border-2 border-amber-300 rounded-xl p-3">
-          <label htmlFor={`${commentName}-comment`} className="block text-2xs font-black uppercase tracking-wider text-amber-900 mb-2">
+        <div className="rounded-xl border-2 border-warning-border bg-warning-surface p-3">
+          <label
+            htmlFor={`${commentName}-comment`}
+            className="mb-2 block type-eyebrow text-warning-text"
+          >
             {t("orders.fieldInput.commentRequired", { value })}
           </label>
           <MarkdownEditor
@@ -166,10 +176,17 @@ export default function FieldInput({
 }) {
   const t = useTranslations("common");
   const fieldId = useId();
+  const labelWithIcon = (icon: "list" | "clock" | "pen") => (
+    <span className="inline-flex items-center gap-2">
+      <Icon name={icon} className="h-4 w-4 shrink-0" />
+      {field.label}
+    </span>
+  );
+
   switch (field.type) {
     case "CHECKBOX":
       return (
-        <label className="flex items-center gap-3 p-4 border-2 border-line rounded-xl cursor-pointer hover:bg-surface transition bg-surface/50">
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-surface/50 p-4 transition hover:bg-surface">
           <input
             type="checkbox"
             name={name}
@@ -185,10 +202,15 @@ export default function FieldInput({
             onChange={(event) =>
               onValueChange?.(event.target.checked ? "true" : "false")
             }
-            className="w-6 h-6 text-success rounded border-line focus:ring-success"
+            className="h-6 w-6 rounded border-line accent-ink"
           />
           <span className="font-bold text-ink">
-            {field.label} {field.required && <span className="text-red-500">*</span>}
+            {field.label}
+            {field.required && (
+              <span aria-hidden="true" className="ml-0.5 text-risk">
+                *
+              </span>
+            )}
           </span>
         </label>
       );
@@ -208,10 +230,11 @@ export default function FieldInput({
 
     case "TEXTAREA":
       return (
-        <div>
-          <label htmlFor={`${fieldId}-textarea`} className="block text-sm font-black text-ink mb-2">
-            {field.label} {field.required && <span className="text-red-500">*</span>}
-          </label>
+        <Field
+          id={`${fieldId}-textarea`}
+          label={field.label}
+          required={field.required}
+        >
           <MarkdownEditor
             id={`${fieldId}-textarea`}
             name={name}
@@ -221,17 +244,17 @@ export default function FieldInput({
             placeholder={t("orders.fieldInput.textareaPlaceholder")}
             onChange={onValueChange}
           />
-        </div>
+        </Field>
       );
 
     case "NUMBER":
       return (
-        <div>
-          <label htmlFor={`${fieldId}-number`} className="mb-2 flex items-center gap-2 text-sm font-black text-ink">
-            <Icon name="list" className="h-4 w-4 shrink-0" />
-            {field.label} {field.required && <span className="text-red-500">*</span>}
-          </label>
-          <input
+        <Field
+          id={`${fieldId}-number`}
+          label={labelWithIcon("list")}
+          required={field.required}
+        >
+          <Input
             id={`${fieldId}-number`}
             type="number"
             step="any"
@@ -240,44 +263,41 @@ export default function FieldInput({
             defaultValue={asText(defaultValue)}
             placeholder={t("orders.fieldInput.numberPlaceholder")}
             onChange={(event) => onValueChange?.(event.target.value)}
-            className={inputClass}
           />
-        </div>
+        </Field>
       );
 
     case "DATE":
       return (
-        <div>
-          <label htmlFor={`${fieldId}-date`} className="mb-2 flex items-center gap-2 text-sm font-black text-ink">
-            <Icon name="clock" className="h-4 w-4 shrink-0" />
-            {field.label} {field.required && <span className="text-red-500">*</span>}
-          </label>
-          <input
+        <Field
+          id={`${fieldId}-date`}
+          label={labelWithIcon("clock")}
+          required={field.required}
+        >
+          <Input
             id={`${fieldId}-date`}
             type="date"
             name={name}
             required={field.required}
             defaultValue={asText(defaultValue)}
             onChange={(event) => onValueChange?.(event.target.value)}
-            className={inputClass}
           />
-        </div>
+        </Field>
       );
 
     case "SELECT":
       return (
-        <div>
-          <label htmlFor={`${fieldId}-select`} className="mb-2 flex items-center gap-2 text-sm font-black text-ink">
-            <Icon name="list" className="h-4 w-4 shrink-0" />
-            {field.label} {field.required && <span className="text-red-500">*</span>}
-          </label>
-          <select
+        <Field
+          id={`${fieldId}-select`}
+          label={labelWithIcon("list")}
+          required={field.required}
+        >
+          <Select
             id={`${fieldId}-select`}
             name={name}
             required={field.required}
             defaultValue={asText(defaultValue)}
             onChange={(event) => onValueChange?.(event.target.value)}
-            className={inputClass}
           >
             <option value="" disabled>
               {t("orders.fieldInput.selectPlaceholder")}
@@ -287,8 +307,8 @@ export default function FieldInput({
                 {opt}
               </option>
             ))}
-          </select>
-        </div>
+          </Select>
+        </Field>
       );
 
     case "IMAGE":
@@ -307,12 +327,12 @@ export default function FieldInput({
 
     case "SIGNATURE":
       return (
-        <div>
-          <label htmlFor={`${fieldId}-signature`} className="mb-2 flex items-center gap-2 text-sm font-black text-ink">
-            <Icon name="pen" className="h-4 w-4 shrink-0" />
-            {field.label} {field.required && <span className="text-red-500">*</span>}
-          </label>
-          <input
+        <Field
+          id={`${fieldId}-signature`}
+          label={labelWithIcon("pen")}
+          required={field.required}
+        >
+          <Input
             id={`${fieldId}-signature`}
             type="text"
             name={name}
@@ -320,18 +340,19 @@ export default function FieldInput({
             defaultValue={asText(defaultValue)}
             placeholder={t("orders.fieldInput.signaturePlaceholder")}
             onChange={(event) => onValueChange?.(event.target.value)}
-            className="w-full border-2 border-dashed border-success p-4 rounded-xl text-base sm:text-sm font-bold text-ink bg-signal/10 outline-none focus:border-success"
+            className="border-dashed"
           />
-        </div>
+        </Field>
       );
 
     default:
       return (
-        <div>
-          <label htmlFor={`${fieldId}-text`} className="block text-sm font-black text-ink mb-2">
-            {field.label} {field.required && <span className="text-red-500">*</span>}
-          </label>
-          <input
+        <Field
+          id={`${fieldId}-text`}
+          label={field.label}
+          required={field.required}
+        >
+          <Input
             id={`${fieldId}-text`}
             type="text"
             name={name}
@@ -339,9 +360,8 @@ export default function FieldInput({
             defaultValue={asText(defaultValue)}
             placeholder={t("orders.fieldInput.textPlaceholder")}
             onChange={(event) => onValueChange?.(event.target.value)}
-            className={inputClass}
           />
-        </div>
+        </Field>
       );
   }
 }

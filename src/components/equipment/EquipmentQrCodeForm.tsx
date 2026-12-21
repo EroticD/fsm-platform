@@ -4,6 +4,9 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import BarcodeScanner from "@/components/scanner/BarcodeScanner";
 import Icon from "@/components/icons";
+import SubmitButton from "@/components/SubmitButton";
+import { Field, Input } from "@/components/ui";
+import Button, { buttonClassName } from "@/components/ui/Button";
 import { addEquipmentQrCodeAction } from "@/app/enheter/actions";
 
 /**
@@ -36,14 +39,13 @@ export default function EquipmentQrCodeForm({
       <input type="hidden" name="customerId" value={customerId} />
       <input type="hidden" name="source" value={source} />
 
-      <div>
-        <label
-          htmlFor={valueId}
-          className="block text-2xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]"
-        >
-          {t("assets.externalQr.form.value")}
-        </label>
-        <input
+      <Field
+        id={valueId}
+        label={t("assets.externalQr.form.value")}
+        hint={t("assets.externalQr.form.valueHint")}
+        required
+      >
+        <Input
           id={valueId}
           name="value"
           type="text"
@@ -58,28 +60,25 @@ export default function EquipmentQrCodeForm({
             setSource("MANUAL");
           }}
           placeholder={t("assets.externalQr.form.valuePlaceholder")}
-          className="mt-1 min-h-11 w-full rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm text-[var(--ink,#101310)] focus:border-[var(--ink,#101310)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)]"
         />
-        <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
-          {t("assets.externalQr.form.valueHint")}
-        </p>
-      </div>
+      </Field>
 
       <div className="flex flex-wrap gap-2">
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={() => setScanning((current) => !current)}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
         >
           <Icon name={scanning ? "close" : "camera"} className="h-4 w-4" />
           {scanning
             ? t("assets.externalQr.form.cancelScan")
             : t("assets.externalQr.form.scan")}
-        </button>
+        </Button>
       </div>
 
       {scanning && (
-        <div className="rounded-2xl bg-[#101310] p-3">
+        <div className="rounded-2xl bg-[var(--ink,#101310)] p-3">
           <BarcodeScanner
             autoStart
             showManual={false}
@@ -88,31 +87,23 @@ export default function EquipmentQrCodeForm({
         </div>
       )}
 
-      <div>
-        <label
-          htmlFor={labelId}
-          className="block text-2xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]"
-        >
-          {t("assets.externalQr.form.label")}
-        </label>
-        <input
+      <Field id={labelId} label={t("assets.externalQr.form.label")}>
+        <Input
           id={labelId}
           name="label"
           type="text"
           maxLength={120}
           autoComplete="off"
           placeholder={t("assets.externalQr.form.labelPlaceholder")}
-          className="mt-1 min-h-11 w-full rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm text-[var(--ink,#101310)] focus:border-[var(--ink,#101310)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)]"
         />
-      </div>
+      </Field>
 
-      <button
-        type="submit"
-        className="signal-button inline-flex min-h-11 items-center justify-center gap-1.5 border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-4 text-sm text-[var(--ink,#101310)]"
+      <SubmitButton
+        className={buttonClassName({ variant: "secondary" })}
       >
         <Icon name="plus" className="h-4 w-4" />
         {t("assets.externalQr.form.submit")}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

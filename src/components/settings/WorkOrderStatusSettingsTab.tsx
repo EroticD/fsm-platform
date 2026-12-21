@@ -1,13 +1,17 @@
 import { getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
 import ValidatedForm from "@/components/forms/ValidatedForm";
+import ErrorBanner from "@/components/ErrorBanner";
+import SubmitButton from "@/components/SubmitButton";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import { buttonClassName } from "@/components/ui/Button";
+import { controlClassName } from "@/components/ui/controlStyles";
 import { WORK_ORDER_STATUS_LABEL_KEYS } from "@/lib/work-order-status-colors";
 import type { WorkOrderStatusSettingsView } from "@/server/work-order-status-settings";
 import type { WorkOrderStatusCategory } from "@/lib/work-order-status";
-
-const LABEL = "mb-1 block text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]";
-const INPUT =
-  "min-h-10 w-full rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2.5 py-1.5 text-sm";
 
 const CATEGORIES: WorkOrderStatusCategory[] = ["OPEN", "PLANNED", "CLOSED"];
 
@@ -33,14 +37,19 @@ export default async function WorkOrderStatusSettingsTab({
   return (
     <div className="space-y-4">
       {error ? (
-        <p role="alert" className="rounded-xl border border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]">
-          {error === "duplikat"
-            ? t("settings.workOrderStatus.custom.errors.duplicate")
-            : t("settings.workOrderStatus.error")}
-        </p>
+        <ErrorBanner
+          message={
+            error === "duplikat"
+              ? t("settings.workOrderStatus.custom.errors.duplicate")
+              : t("settings.workOrderStatus.error")
+          }
+        />
       ) : null}
       {ok ? (
-        <p role="status" className="rounded-xl border border-[#b9c99a] bg-[var(--success-surface,#eef7d6)] p-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p
+          role="status"
+          className="type-ui rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] p-3 text-[var(--success-text,#283509)]"
+        >
           {t("settings.workOrderStatus.saved")}
         </p>
       ) : null}
@@ -49,16 +58,21 @@ export default async function WorkOrderStatusSettingsTab({
         <div className="flex items-start gap-3 border-b border-[var(--line,#dedcd1)] pb-3">
           <Icon name="settings" className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
-            <h2 className="text-base font-extrabold">{t("settings.workOrderStatus.title")}</h2>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--muted,#62685f)]">
+            <h2 className="type-title-3">
+              {t("settings.workOrderStatus.title")}
+            </h2>
+            <p className="type-meta mt-1 max-w-2xl leading-6 text-[var(--muted,#62685f)]">
               {t("settings.workOrderStatus.description")}
             </p>
           </div>
         </div>
 
-        <label className="block max-w-md">
-          <span className={LABEL}>{t("settings.workOrderStatus.defaultStatus")}</span>
-          <select name="defaultStatus" defaultValue={view.defaultStatus} className={INPUT}>
+        <Field
+          label={t("settings.workOrderStatus.defaultStatus")}
+          hint={t("settings.workOrderStatus.defaultHint")}
+          className="max-w-md"
+        >
+          <Select name="defaultStatus" defaultValue={view.defaultStatus}>
             {view.rows
               .filter((row) => row.category !== "CLOSED")
               .map((row) => (
@@ -66,35 +80,39 @@ export default async function WorkOrderStatusSettingsTab({
                   {t(WORK_ORDER_STATUS_LABEL_KEYS[row.status])}
                 </option>
               ))}
-          </select>
-          <span className="mt-1 block text-xs leading-5 text-[var(--muted,#62685f)]">
-            {t("settings.workOrderStatus.defaultHint")}
-          </span>
-        </label>
+          </Select>
+        </Field>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
+        <div
+          className="overflow-x-auto"
+          role="region"
+          aria-label={t("settings.workOrderStatus.title")}
+          tabIndex={0}
+        >
+          <table className="office-table min-w-[42rem]">
             <thead>
-              <tr className="border-b border-[var(--line,#dedcd1)] text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
-                <th scope="col" className="px-2 py-2">{t("settings.workOrderStatus.status")}</th>
-                <th scope="col" className="px-2 py-2">{t("settings.workOrderStatus.category")}</th>
-                <th scope="col" className="px-2 py-2">{t("settings.workOrderStatus.order")}</th>
-                <th scope="col" className="px-2 py-2">{t("settings.workOrderStatus.active")}</th>
+              <tr>
+                <th scope="col">{t("settings.workOrderStatus.status")}</th>
+                <th scope="col">{t("settings.workOrderStatus.category")}</th>
+                <th scope="col">{t("settings.workOrderStatus.order")}</th>
+                <th scope="col">{t("settings.workOrderStatus.active")}</th>
               </tr>
             </thead>
             <tbody>
               {view.rows.map((row) => (
-                <tr key={row.status} className="border-b border-[var(--line,#dedcd1)] last:border-0">
-                  <th scope="row" className="px-2 py-2 text-left font-bold">
+                <tr key={row.status}>
+                  <th scope="row" className="text-left font-bold">
                     {t(WORK_ORDER_STATUS_LABEL_KEYS[row.status])}
-                    <code className="ml-1 text-2xs font-normal text-[var(--muted,#62685f)]">{row.status}</code>
+                    <code className="ml-1 text-2xs font-normal text-[var(--muted,#62685f)]">
+                      {row.status}
+                    </code>
                   </th>
-                  <td className="px-2 py-2">
+                  <td>
                     <select
                       name={`category_${row.status}`}
                       defaultValue={row.category}
                       aria-label={`${t("settings.workOrderStatus.category")}: ${t(WORK_ORDER_STATUS_LABEL_KEYS[row.status])}`}
-                      className={INPUT}
+                      className={controlClassName("min-h-11")}
                     >
                       {CATEGORIES.map((category) => (
                         <option key={category} value={category}>
@@ -103,7 +121,7 @@ export default async function WorkOrderStatusSettingsTab({
                       ))}
                     </select>
                   </td>
-                  <td className="px-2 py-2">
+                  <td>
                     <input
                       type="number"
                       name={`sortOrder_${row.status}`}
@@ -111,10 +129,10 @@ export default async function WorkOrderStatusSettingsTab({
                       max={9999}
                       defaultValue={row.sortOrder}
                       aria-label={`${t("settings.workOrderStatus.order")}: ${t(WORK_ORDER_STATUS_LABEL_KEYS[row.status])}`}
-                      className={`${INPUT} w-24 text-center tabular-nums`}
+                      className={controlClassName("min-h-11 w-24 text-center")}
                     />
                   </td>
-                  <td className="px-2 py-2">
+                  <td>
                     <input
                       type="checkbox"
                       name={`active_${row.status}`}
@@ -129,19 +147,22 @@ export default async function WorkOrderStatusSettingsTab({
           </table>
         </div>
 
-        <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+        <p className="type-meta leading-5 text-[var(--muted,#62685f)]">
           {t("settings.workOrderStatus.hint")}
         </p>
 
         <div className="flex flex-wrap gap-2">
-          <button type="submit" className="signal-button min-h-11 text-xs">
+          <SubmitButton
+            pendingLabel={t("settings.workOrderStatus.save")}
+            className={buttonClassName({ variant: "primary" })}
+          >
             <Icon name="check" className="h-4 w-4" />
             {t("settings.workOrderStatus.save")}
-          </button>
+          </SubmitButton>
           <button
             type="submit"
             formAction={reset}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold"
+            className={buttonClassName({ variant: "secondary" })}
           >
             {t("settings.workOrderStatus.reset")}
           </button>
@@ -153,38 +174,37 @@ export default async function WorkOrderStatusSettingsTab({
        * innebygd status som faktisk skrives på oppdraget. Deaktiverte
        * statuser skjules i velgeren, men beholdes på oppdrag som bruker dem.
        */}
-      <section className="office-card space-y-4 p-4 sm:p-5">
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
         <div className="flex items-start gap-3 border-b border-[var(--line,#dedcd1)] pb-3">
           <Icon name="plus" className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
-            <h2 className="text-base font-extrabold">
+            <h2 className="type-title-3">
               {t("settings.workOrderStatus.custom.title")}
             </h2>
-            <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 max-w-2xl leading-6 text-[var(--muted,#62685f)]">
               {t("settings.workOrderStatus.custom.description")}
             </p>
           </div>
         </div>
 
         {view.customStatuses.length === 0 ? (
-          <p className="text-sm italic text-[var(--muted,#62685f)]">
+          <p className="type-meta italic text-[var(--muted,#62685f)]">
             {t("settings.workOrderStatus.custom.empty")}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
+          <div
+            className="overflow-x-auto"
+            role="region"
+            aria-label={t("settings.workOrderStatus.custom.title")}
+            tabIndex={0}
+          >
+            <table className="office-table min-w-[32rem]">
               <thead>
-                <tr className="border-b border-[var(--line,#dedcd1)] text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
-                  <th scope="col" className="px-2 py-2">
-                    {t("settings.workOrderStatus.custom.label")}
-                  </th>
-                  <th scope="col" className="px-2 py-2">
-                    {t("settings.workOrderStatus.category")}
-                  </th>
-                  <th scope="col" className="px-2 py-2">
-                    {t("settings.workOrderStatus.custom.state")}
-                  </th>
-                  <th scope="col" className="px-2 py-2">
+                <tr>
+                  <th scope="col">{t("settings.workOrderStatus.custom.label")}</th>
+                  <th scope="col">{t("settings.workOrderStatus.category")}</th>
+                  <th scope="col">{t("settings.workOrderStatus.custom.state")}</th>
+                  <th scope="col">
                     <span className="sr-only">
                       {t("settings.workOrderStatus.custom.toggle")}
                     </span>
@@ -193,17 +213,14 @@ export default async function WorkOrderStatusSettingsTab({
               </thead>
               <tbody>
                 {view.customStatuses.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="border-b border-[var(--line,#dedcd1)] last:border-0"
-                  >
-                    <th scope="row" className="px-2 py-2 text-left font-bold">
+                  <tr key={row.id}>
+                    <th scope="row" className="text-left font-bold">
                       {row.label}
                     </th>
-                    <td className="px-2 py-2">
+                    <td>
                       {t(`settings.workOrderStatus.categories.${row.category}`)}
                     </td>
-                    <td className="px-2 py-2">
+                    <td>
                       <span
                         className={`rounded-full border px-2 py-0.5 text-xs font-bold ${
                           row.isActive
@@ -216,7 +233,7 @@ export default async function WorkOrderStatusSettingsTab({
                           : t("settings.workOrderStatus.custom.inactive")}
                       </span>
                     </td>
-                    <td className="px-2 py-2 text-right">
+                    <td className="text-right">
                       <form action={toggleCustom}>
                         <input type="hidden" name="id" value={row.id} />
                         <input
@@ -226,7 +243,10 @@ export default async function WorkOrderStatusSettingsTab({
                         />
                         <button
                           type="submit"
-                          className="min-h-9 rounded-lg border border-[var(--line,#dedcd1)] px-2.5 py-1 text-xs font-bold"
+                          className={buttonClassName({
+                            variant: "secondary",
+                            size: "sm",
+                          })}
                         >
                           {row.isActive
                             ? t("settings.workOrderStatus.custom.deactivate")
@@ -245,54 +265,47 @@ export default async function WorkOrderStatusSettingsTab({
           action={createCustom}
           className="grid gap-2 border-t border-[var(--line,#dedcd1)] pt-3 sm:grid-cols-[1fr_12rem_7rem_auto] sm:items-end"
         >
-          <label className="block">
-            <span className={LABEL}>
-              {t("settings.workOrderStatus.custom.label")}
-            </span>
-            <input
+          <Field label={t("settings.workOrderStatus.custom.label")} required>
+            <Input
               type="text"
               name="label"
               required
               maxLength={60}
               placeholder={t("settings.workOrderStatus.custom.labelPlaceholder")}
-              className={INPUT}
             />
-          </label>
-          <label className="block">
-            <span className={LABEL}>
-              {t("settings.workOrderStatus.category")}
-            </span>
-            <select name="category" defaultValue="PLANNED" className={INPUT}>
+          </Field>
+          <Field label={t("settings.workOrderStatus.category")}>
+            <Select name="category" defaultValue="PLANNED">
               {CATEGORIES.map((category) => (
                 <option key={category} value={category}>
                   {t(`settings.workOrderStatus.categories.${category}`)}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className={LABEL}>
-              {t("settings.workOrderStatus.order")}
-            </span>
-            <input
+            </Select>
+          </Field>
+          <Field label={t("settings.workOrderStatus.order")}>
+            <Input
               type="number"
               name="sortOrder"
               min={0}
               max={9999}
               defaultValue={0}
-              className={`${INPUT} text-center tabular-nums`}
+              className="text-center"
             />
-          </label>
-          <button type="submit" className="signal-button min-h-10 text-xs">
+          </Field>
+          <SubmitButton
+            pendingLabel={t("settings.workOrderStatus.custom.add")}
+            className={buttonClassName({ variant: "primary" })}
+          >
             <Icon name="plus" className="h-4 w-4" />
             {t("settings.workOrderStatus.custom.add")}
-          </button>
+          </SubmitButton>
         </form>
 
-        <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+        <p className="type-meta leading-5 text-[var(--muted,#62685f)]">
           {t("settings.workOrderStatus.custom.hint")}
         </p>
-      </section>
+      </Card>
     </div>
   );
 }

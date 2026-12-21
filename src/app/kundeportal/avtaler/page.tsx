@@ -3,7 +3,14 @@ import { formatDateLocalized } from "@/lib/dates";
 import { parsePage } from "@/lib/pagination";
 import Pagination, { paginationLabels } from "@/components/Pagination";
 import PortalShell from "@/components/portal/PortalShell";
-import { brandCard, brandInset } from "@/components/ui/brandStyles";
+import Card from "@/components/ui/Card";
+import EmptyState from "@/components/EmptyState";
+import StatusBadge from "@/components/StatusBadge";
+import { brandInset } from "@/components/ui/brandStyles";
+import {
+  CONTRACT_BADGE_STATUS,
+  portalPageTitle,
+} from "@/components/portal/portalStyles";
 import { getPortalContracts } from "@/server/portal-expansion";
 import { PortalNoAccess, loadPortalPage } from "../portal-page";
 import { requireModulePage } from "@/lib/module-guards";
@@ -27,14 +34,14 @@ export default async function PortalContractsPage({
         customer={context.customer}
         userName={context.user.name ?? context.user.email ?? ""}
       >
-        <section className={brandCard}>
-          <h2 className="text-lg font-extrabold">
+        <Card as="section" className="p-4 sm:p-5">
+          <h2 className={portalPageTitle}>
             {t("portal.expansion.contracts.title")}
           </h2>
-          <p className="mt-2 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-2 text-muted">
             {t("portal.expansion.contracts.forbidden")}
           </p>
-        </section>
+        </Card>
       </PortalShell>
     );
   }
@@ -49,32 +56,35 @@ export default async function PortalContractsPage({
       customer={context.customer}
       userName={context.user.name ?? context.user.email ?? ""}
     >
-      <section className={`${brandCard} p-4 sm:p-5`}>
-        <h2 className="text-lg font-extrabold tracking-tight">
-          {t("portal.expansion.contracts.title")}
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-[var(--muted,#62685f)]">
-          {t("portal.expansion.contracts.intro")}
-        </p>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
+        <div>
+          <h2 className={portalPageTitle}>
+            {t("portal.expansion.contracts.title")}
+          </h2>
+          <p className="type-meta mt-1 text-muted">
+            {t("portal.expansion.contracts.intro")}
+          </p>
+        </div>
 
         {!result.ok ? (
-          <p className="mt-4 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta text-muted">
             {t("portal.expansion.contracts.forbidden")}
           </p>
         ) : result.data.items.length === 0 ? (
-          <p className="mt-4 text-sm italic text-[var(--muted,#62685f)]">
-            {t("portal.expansion.contracts.empty")}
-          </p>
+          <EmptyState
+            variant="plain"
+            title={t("portal.expansion.contracts.empty")}
+          />
         ) : (
-          <ul className="mt-4 space-y-3">
+          <ul className="space-y-3">
             {result.data.items.map((contract) => (
               <li key={contract.id} className={`${brandInset} min-w-0 p-3`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="break-words text-sm font-bold">
+                    <p className="type-ui break-words text-ink">
                       {contract.title}
                     </p>
-                    <p className="text-xs text-[var(--muted,#62685f)]">
+                    <p className="type-meta text-muted">
                       {contract.contractNumber
                         ? t("portal.expansion.contracts.number", {
                             number: contract.contractNumber,
@@ -82,13 +92,18 @@ export default async function PortalContractsPage({
                         : t("portal.expansion.contracts.noNumber")}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2.5 py-1 text-xs font-bold">
-                    {t(`portal.expansion.contracts.statuses.${contract.status}`)}
-                  </span>
+                  <StatusBadge
+                    status={
+                      CONTRACT_BADGE_STATUS[contract.status] ?? contract.status
+                    }
+                    label={t(
+                      `portal.expansion.contracts.statuses.${contract.status}`,
+                    )}
+                  />
                 </div>
-                <dl className="mt-2 space-y-1 text-xs leading-5 text-[var(--muted,#62685f)]">
+                <dl className="type-meta mt-2 space-y-1 text-muted">
                   <div className="flex flex-wrap gap-x-1.5">
-                    <dt className="font-bold">
+                    <dt className="font-bold text-ink">
                       {t("portal.expansion.contracts.periodLabel")}:
                     </dt>
                     <dd>
@@ -99,7 +114,7 @@ export default async function PortalContractsPage({
                     </dd>
                   </div>
                   <div className="flex flex-wrap gap-x-1.5">
-                    <dt className="font-bold">
+                    <dt className="font-bold text-ink">
                       {t("portal.expansion.contracts.intervalLabel")}:
                     </dt>
                     <dd>
@@ -109,7 +124,7 @@ export default async function PortalContractsPage({
                     </dd>
                   </div>
                   <div className="flex flex-wrap gap-x-1.5">
-                    <dt className="font-bold">
+                    <dt className="font-bold text-ink">
                       {t("portal.expansion.contracts.nextServiceLabel")}:
                     </dt>
                     <dd>
@@ -118,7 +133,7 @@ export default async function PortalContractsPage({
                   </div>
                   {contract.slaPolicyName && (
                     <div className="flex flex-wrap gap-x-1.5">
-                      <dt className="font-bold">
+                      <dt className="font-bold text-ink">
                         {t("portal.expansion.contracts.slaLabel")}:
                       </dt>
                       <dd>{contract.slaPolicyName}</dd>
@@ -126,10 +141,10 @@ export default async function PortalContractsPage({
                   )}
                 </dl>
                 {contract.lines.length > 0 && (
-                  <ul className="mt-2 space-y-1 border-t border-[var(--line,#dedcd1)] pt-2 text-xs leading-5">
+                  <ul className="type-meta mt-2 space-y-1 border-t border-line pt-2">
                     {contract.lines.map((line) => (
-                      <li key={line.id} className="text-[var(--muted,#62685f)]">
-                        <span className="font-bold text-[var(--ink,#101310)]">
+                      <li key={line.id} className="text-muted">
+                        <span className="font-bold text-ink">
                           {line.productModel ||
                             t("portal.expansion.contracts.allEquipment")}
                         </span>
@@ -169,7 +184,7 @@ export default async function PortalContractsPage({
             className="pt-3"
           />
         )}
-      </section>
+      </Card>
     </PortalShell>
   );
 }

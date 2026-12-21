@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Icon from "@/components/icons";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
 import { formatDateRangeLocalized } from "@/lib/dates";
 import {
   dashboardOrderAddress,
@@ -46,7 +48,7 @@ const QUEUE_LABEL_KEYS: Record<QueueKey, string> = {
 const QUEUE_LABEL_TONE: Record<QueueKey, string> = {
   overdue: "text-[var(--risk-text,#b42318)]",
   today: "text-[var(--success-text,#283509)]",
-  unassigned: "text-[#7a5a12]",
+  unassigned: "text-[var(--warning-text,#7a4f0c)]",
 };
 
 export default function PriorityQueue({
@@ -68,8 +70,9 @@ export default function PriorityQueue({
     SORT_OPTIONS.find((option) => option.key === sort) ?? SORT_OPTIONS[0];
 
   return (
-    <section
-      className="office-card overflow-visible"
+    <Card
+      as="section"
+      className="overflow-visible"
       aria-labelledby="queue-title"
     >
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--line,#dedcd1)] px-4 py-3.5">
@@ -77,22 +80,22 @@ export default function PriorityQueue({
           <div className="flex items-center gap-2">
             <h2
               id="queue-title"
-              className="text-xl font-black tracking-tight text-[var(--ink,#101310)]"
+              className="type-title-3 text-[var(--ink,#101310)]"
             >
               {t("dashboard.queue.title")}
             </h2>
-            <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-[var(--ink,#101310)] px-1.5 py-0.5 text-xs font-black tabular-nums text-[var(--paper,#f2efe6)]">
+            <span className="type-micro type-tabular inline-flex min-w-6 items-center justify-center rounded-full bg-[var(--ink,#101310)] px-1.5 py-0.5 text-[var(--paper,#f2efe6)]">
               {rows.length}
             </span>
           </div>
-          <p className="mt-0.5 text-xs font-bold text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-0.5 text-[var(--muted,#62685f)]">
             {t(activeSort.summaryKey)}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <details className="group relative">
-            <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-xs font-bold text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)] [&::-webkit-details-marker]:hidden">
+            <summary className={`${buttonClassName({ variant: "secondary", size: "sm" })} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
               <span>
                 {t("dashboard.queue.sortLabel")}: {t(activeSort.labelKey)}
               </span>
@@ -110,7 +113,7 @@ export default function PriorityQueue({
                     href={sortLinks[option.key]}
                     prefetch={false}
                     aria-current={active ? "true" : undefined}
-                    className={`flex min-h-9 items-center justify-between gap-3 rounded-lg px-2.5 text-xs font-bold transition ${
+                    className={`flex min-h-9 items-center justify-between gap-3 rounded-lg px-2.5 type-meta transition ${
                       active
                         ? "bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
                         : "text-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)]"
@@ -129,7 +132,7 @@ export default function PriorityQueue({
             prefetch={false}
             aria-label={t("dashboard.queue.filter")}
             title={t("dashboard.queue.filter")}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] text-[var(--ink,#101310)] transition hover:border-[var(--ink,#101310)]"
+            className={`${buttonClassName({ variant: "secondary", size: "sm" })} w-9 px-0`}
           >
             <Icon name="filter" className="h-4 w-4" />
           </Link>
@@ -137,14 +140,14 @@ export default function PriorityQueue({
       </div>
 
       {rows.length === 0 ? (
-        <div className="flex items-center gap-3 px-4 py-7 text-sm">
+        <div className="flex items-center gap-3 px-4 py-7">
           <span
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--signal,#d8ff3e)] text-sm font-black text-[var(--ink,#101310)]"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--ink,#101310)]"
             aria-hidden
           >
             <Icon name="check" className="h-4 w-4" />
           </span>
-          <p className="font-bold text-[var(--ink,#101310)]">
+          <p className="type-body font-bold text-[var(--ink,#101310)]">
             {t("dashboard.queue.empty")}
           </p>
         </div>
@@ -164,13 +167,13 @@ export default function PriorityQueue({
                   href={`/oppdrag/${order.id}`}
                   className={`group flex flex-col gap-2 border-l-4 px-3 py-3 transition sm:flex-row sm:items-center sm:gap-4 sm:px-4 ${
                     overdue
-                      ? "border-l-[var(--risk,#f04427)] bg-[#fdf1ef] hover:bg-[#fbe7e3]"
-                      : "border-l-transparent hover:bg-[#f4f7e8]"
+                      ? "border-l-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] hover:bg-[color-mix(in_srgb,var(--risk-surface,#fdf4f2)_70%,var(--paper,#f2efe6))]"
+                      : "border-l-transparent hover:bg-[var(--paper,#f2efe6)]"
                   }`}
                 >
                   <div className="flex shrink-0 items-center gap-2 sm:w-28 sm:flex-col sm:items-start sm:gap-1">
                     <span
-                      className={`text-xs font-black tabular-nums ${
+                      className={`type-micro type-tabular ${
                         overdue
                           ? "text-[var(--risk-text,#b42318)]"
                           : "text-[var(--ink,#101310)]"
@@ -183,7 +186,7 @@ export default function PriorityQueue({
                       ) || t("dashboard.orderList.noDate")}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 text-2xs font-black uppercase tracking-[0.08em] ${QUEUE_LABEL_TONE[queueKey]}`}
+                      className={`type-eyebrow inline-flex items-center gap-1 ${QUEUE_LABEL_TONE[queueKey]}`}
                     >
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
@@ -191,7 +194,7 @@ export default function PriorityQueue({
                             ? "bg-[var(--risk,#f04427)]"
                             : queueKey === "today"
                               ? "bg-[var(--signal,#d8ff3e)] ring-1 ring-[var(--ink,#101310)]"
-                              : "bg-[#c78b16]"
+                              : "bg-[var(--warning-text,#7a4f0c)]"
                         }`}
                         aria-hidden
                       />
@@ -201,7 +204,7 @@ export default function PriorityQueue({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-3">
-                      <p className="line-clamp-2 text-sm font-black leading-5 text-[var(--ink,#101310)] sm:text-base">
+                      <p className="type-ui line-clamp-2 text-[var(--ink,#101310)]">
                         {order.title}
                       </p>
                       <Icon
@@ -209,14 +212,14 @@ export default function PriorityQueue({
                         className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted,#62685f)] transition group-hover:translate-x-0.5 group-hover:text-[var(--ink,#101310)] sm:hidden"
                       />
                     </div>
-                    <p className="mt-1 truncate text-xs font-medium text-[var(--muted,#62685f)]">
+                    <p className="type-meta mt-1 truncate text-[var(--muted,#62685f)]">
                       {order.customer?.name ||
                         t("dashboard.orderList.noCustomer")}
                       <span aria-hidden> · </span>
                       {technicianNames || t("dashboard.orderList.unassigned")}
                     </p>
                     {address ? (
-                      <p className="mt-0.5 truncate text-xs text-[var(--muted,#62685f)]">
+                      <p className="type-meta mt-0.5 truncate text-[var(--muted,#62685f)]">
                         {address}
                       </p>
                     ) : null}
@@ -244,6 +247,6 @@ export default function PriorityQueue({
           })}
         </ol>
       )}
-    </section>
+    </Card>
   );
 }

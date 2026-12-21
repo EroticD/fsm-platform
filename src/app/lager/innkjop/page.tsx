@@ -16,11 +16,14 @@ import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import { brandInset } from "@/components/ui/brandStyles";
 import Icon from "@/components/icons";
+import { PURCHASE_ORDER_BADGE_STATUS, sectionTitle, successNotice } from "../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -115,7 +118,7 @@ export default async function PurchasingPage({
       />
 
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("inventory.feedback.saved")}
         </p>
       )}
@@ -123,7 +126,7 @@ export default async function PurchasingPage({
 
       {canManage && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("inventory.purchasing.create.title")}
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -197,7 +200,7 @@ export default async function PurchasingPage({
                 </Field>
               </div>
               <fieldset className="rounded-xl border border-line p-3">
-                <legend className="type-eyebrow px-1 text-ink">
+                <legend className={`${sectionTitle} px-1`}>
                   {t("inventory.purchasing.create.selectItems")}
                 </legend>
                 <div className="mt-2 space-y-2">
@@ -222,12 +225,11 @@ export default async function PurchasingPage({
                   ))}
                 </div>
               </fieldset>
-              <button
+              <SubmitButton
                 className={buttonClassName({ variant: "primary" })}
-                type="submit"
               >
                 {t("inventory.purchasing.create.createButton")}
-              </button>
+              </SubmitButton>
             </form>
           )}
         </Card>
@@ -235,7 +237,7 @@ export default async function PurchasingPage({
 
       <Card as="section" data-purchase-orders className="p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("inventory.purchasing.ordersTitle")}
           </h2>
           <form className="flex flex-wrap items-end gap-2" action="/lager/innkjop">
@@ -259,12 +261,11 @@ export default async function PurchasingPage({
                 </option>
               ))}
             </Select>
-            <button
+            <SubmitButton
               className={buttonClassName({ variant: "secondary", size: "sm" })}
-              type="submit"
             >
               {t("inventory.purchasing.filter.apply")}
-            </button>
+            </SubmitButton>
           </form>
         </div>
 
@@ -310,8 +311,11 @@ export default async function PurchasingPage({
                     </td>
                     <td>{order.supplierName}</td>
                     <td>{order.locationName}</td>
-                    <td className="text-xs font-bold">
-                      {t(`inventory.purchasing.status.${order.status.toLowerCase()}`)}
+                    <td>
+                      <StatusBadge
+                        status={PURCHASE_ORDER_BADGE_STATUS[order.status] ?? order.status}
+                        label={t(`inventory.purchasing.status.${order.status.toLowerCase()}`)}
+                      />
                     </td>
                     <td className="text-xs">
                       {formatDateLocalized(order.expectedAt, locale, undefined, "—")}
@@ -330,7 +334,7 @@ export default async function PurchasingPage({
 
       <Card as="section" className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("inventory.purchasing.suppliers.title")}
           </h2>
           <Link
@@ -341,9 +345,11 @@ export default async function PurchasingPage({
           </Link>
         </div>
         {suppliers.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">
-            {t("inventory.purchasing.suppliers.empty")}
-          </p>
+          <EmptyState
+            variant="plain"
+            icon={<Icon name="building" className="h-6 w-6" />}
+            title={t("inventory.purchasing.suppliers.empty")}
+          />
         ) : (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {suppliers.map((supplier) => (

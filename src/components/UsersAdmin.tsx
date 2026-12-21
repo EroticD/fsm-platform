@@ -5,7 +5,12 @@ import InviteActionForm from "@/components/InviteActionForm";
 import ConfirmSubmitForm from "@/components/ConfirmSubmitForm";
 import CustomerContactSelect from "@/components/billing/CustomerContactSelect";
 import Icon from "@/components/icons";
-import { controlClassName } from "@/components/ui/controlStyles";
+import ErrorBanner from "@/components/ErrorBanner";
+import Card from "@/components/ui/Card";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import { buttonClassName } from "@/components/ui/Button";
 import {
   createUser,
   deleteUser,
@@ -140,51 +145,41 @@ export default async function UsersAdmin({
     "flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 transition-colors hover:bg-[var(--paper,#f2efe6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ink,#101310)] sm:gap-3 sm:px-4 [&::-webkit-details-marker]:hidden";
   const summaryChevronClass =
     "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--muted,#62685f)] transition-transform group-open:rotate-180";
-  const fieldClass = controlClassName("min-h-10 text-xs font-bold");
-  const formLabelClass =
-    "mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]";
-  const actionButtonClass =
-    "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)] focus-visible:ring-offset-1";
   const statusBadgeClass =
     "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-bold uppercase";
   const infoBoxClass =
     "rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3 text-xs text-[var(--muted,#62685f)]";
-  const inputClass = controlClassName("min-h-11 text-sm font-medium");
-  const inkButton =
-    "inline-flex min-h-9 items-center justify-center rounded-lg border border-[var(--ink,#101310)] bg-transparent px-3 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)] focus-visible:ring-offset-1";
-  const dangerButton =
-    "inline-flex min-h-9 items-center justify-center rounded-lg border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 text-xs font-bold text-[var(--risk-text,#b42318)] transition hover:bg-[#f6d9cf] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--risk,#f04427)] focus-visible:ring-offset-1";
+  const inkButton = buttonClassName({ variant: "secondary" });
+  const dangerButton = buttonClassName({ variant: "danger-outline" });
+  const actionButtonClass = buttonClassName({ variant: "secondary" });
 
   return (
     <div className="space-y-6">
       {errorMessage && (
-        <div className="flex items-center gap-2 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-4 py-3 text-sm font-bold text-[var(--risk-text,#b42318)]">
-          <Icon name="alert" className="h-4 w-4 shrink-0" />
-          {errorMessage}
-        </div>
+        <ErrorBanner autoFocus={false} message={errorMessage} />
       )}
 
       {isAdmin && (
-        <div className="office-card relative flex flex-col justify-between gap-3 overflow-hidden p-4 pl-5 sm:flex-row sm:items-center">
+        <Card className="relative flex flex-col justify-between gap-3 overflow-hidden p-4 pl-5 sm:flex-row sm:items-center">
           <span
             aria-hidden="true"
             className="absolute inset-y-0 left-0 w-1 bg-[var(--signal,#d8ff3e)]"
           />
           <div>
-            <p className="text-sm font-bold text-[var(--ink,#101310)]">
+            <p className="type-ui text-[var(--ink,#101310)]">
               {t("users.roles.title")}
             </p>
-            <p className="text-xs text-[var(--muted,#62685f)]">
+            <p className="type-meta text-[var(--muted,#62685f)]">
               {t("users.roles.description")}
             </p>
           </div>
           <Link
             href="/innstillinger?tab=roller"
-            className="inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-lg border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[#cbef35] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)] focus-visible:ring-offset-2"
+            className={`${buttonClassName({ variant: "secondary" })} whitespace-nowrap`}
           >
             {t("users.roles.manage")} →
           </Link>
-        </div>
+        </Card>
       )}
 
       <details className="group office-card">
@@ -210,7 +205,7 @@ export default async function UsersAdmin({
             action={createUser}
             formClassName="space-y-4"
             submitLabel={t("users.add.submit")}
-            buttonClassName="signal-button mt-2 w-full text-xs shadow-[2px_2px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ink,#101310)] focus-visible:ring-offset-2"
+            buttonClassName={`${buttonClassName({ variant: "primary" })} mt-2 w-full`}
             labels={{
               ready: t("users.invite.ready", { name: "{name}" }),
               sent: t("users.invite.sent"),
@@ -221,47 +216,46 @@ export default async function UsersAdmin({
           >
             <input type="hidden" name="returnTo" value={returnTo} />
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="new-user-name" className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">{t("users.add.fullName")}</label>
-                <input
+              <Field label={t("users.add.fullName")} required>
+                <Input
                   id="new-user-name"
                   type="text"
                   name="name"
                   required
                   placeholder={t("users.add.namePlaceholder")}
-                  className={inputClass}
                 />
-              </div>
-              <div>
-                <label htmlFor="new-user-email" className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">{t("users.add.email")}</label>
-                <input
+              </Field>
+              <Field label={t("users.add.email")} required>
+                <Input
                   id="new-user-email"
                   type="email"
                   name="email"
                   required
                   placeholder={t("users.add.emailPlaceholder")}
-                  className={inputClass}
                 />
-              </div>
-              <div>
-                <label htmlFor="new-user-phone" className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">{t("users.add.phone")} <span className="font-normal normal-case tracking-normal text-[var(--muted,#62685f)]">{t("users.add.optional")}</span></label>
-                <input
+              </Field>
+              <Field
+                label={
+                  <>
+                    {t("users.add.phone")}{" "}
+                    <span className="font-normal normal-case tracking-normal text-[var(--muted,#62685f)]">
+                      {t("users.add.optional")}
+                    </span>
+                  </>
+                }
+              >
+                <Input
                   id="new-user-phone"
                   type="tel"
                   name="phone"
                   placeholder={t("users.add.phonePlaceholder")}
-                  className={inputClass}
                 />
-              </div>
-              <div>
-                <label htmlFor="new-user-role" className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
-                  {t("users.add.role")}
-                </label>
-                <select
+              </Field>
+              <Field label={t("users.add.role")}>
+                <Select
                   id="new-user-role"
                   name="role"
                   defaultValue={defaultRole?.key ?? ""}
-                  className={inputClass}
                 >
                   {roles.map((role) => (
                     <option key={role.key} value={role.key}>
@@ -269,22 +263,21 @@ export default async function UsersAdmin({
                       {role.key === "CUSTOMER" ? t("users.add.customerSuffix") : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {roles.length === 0 && (
-                  <p className="mt-1 text-xs text-[var(--risk-text,#b42318)]">
+                  <p className="type-meta mt-1 text-[var(--risk-text,#b42318)]">
                     {t("users.add.noRoles")}
                   </p>
                 )}
-              </div>
-              <div>
-                <label htmlFor="new-user-department" className="mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
-                  {t("users.add.department")}
-                </label>
-                <select
+              </Field>
+              <Field
+                label={t("users.add.department")}
+                hint={t("users.add.departmentHelp")}
+              >
+                <Select
                   id="new-user-department"
                   name="departmentId"
                   defaultValue={defaultDepartment?.id ?? ""}
-                  className={inputClass}
                 >
                   <option value="">{t("users.add.noDepartment")}</option>
                   {departments.map((department) => (
@@ -293,11 +286,8 @@ export default async function UsersAdmin({
                       {department.isDefault ? t("users.add.defaultSuffix") : ""}
                     </option>
                   ))}
-                </select>
-                <p className="mt-1 text-xs text-[var(--muted,#62685f)]">
-                  {t("users.add.departmentHelp")}
-                </p>
-              </div>
+                </Select>
+              </Field>
               {canManageCustomers && (
                 <CustomerContactSelect
                   customers={customers.map((customer) => ({
@@ -364,7 +354,7 @@ export default async function UsersAdmin({
                         {u.name || t("users.list.noName")}
                       </span>
                       {isMe && (
-                        <span className="inline-flex shrink-0 rounded border border-[#c7d98e] bg-[var(--success-surface,#eef7d6)] px-1.5 py-0.5 text-xs font-bold uppercase text-[var(--success-text,#283509)]">
+                        <span className="inline-flex shrink-0 rounded border border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] px-1.5 py-0.5 text-xs font-bold uppercase text-[var(--success-text,#283509)]">
                           <span className="sm:hidden">
                             {t("users.list.thisIsYouShort")}
                           </span>
@@ -394,8 +384,8 @@ export default async function UsersAdmin({
                   <span
                     className={`${statusBadgeClass} ${
                       u.isActive
-                        ? "border-[#c7d98e] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]"
-                        : "border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)]"
+                        ? "border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)]"
+                        : "border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)]"
                     }`}
                   >
                     {u.isActive ? t("users.list.active") : t("users.list.inactive")}
@@ -413,7 +403,7 @@ export default async function UsersAdmin({
                       <span className="min-w-0 truncate">{u.email}</span>
                     </span>
                     {isMe && (
-                      <span className={`${statusBadgeClass} border-[#c7d98e] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)] sm:hidden`}>
+                      <span className={`${statusBadgeClass} border-[var(--line,#dedcd1)] bg-[var(--success-surface,#eef7d6)] text-[var(--success-text,#283509)] sm:hidden`}>
                         {t("users.list.thisIsYou")}
                       </span>
                     )}
@@ -450,14 +440,16 @@ export default async function UsersAdmin({
                         <form action={changeRole} className="flex items-end gap-2">
                           <input type="hidden" name="returnTo" value={returnTo} />
                           <input type="hidden" name="id" value={u.id} />
-                          <label className="min-w-0 flex-1">
-                            <span className={formLabelClass}>{t("users.add.role")}</span>
-                            <select
+                          <Field
+                            label={t("users.add.role")}
+                            className="min-w-0 flex-1"
+                          >
+                            <Select
                               name="role"
                               aria-label={`${t("users.add.role")}: ${u.name || u.email || u.id}`}
                               defaultValue={u.role}
                               disabled={isMe}
-                              className={fieldClass}
+                              className="min-h-11"
                             >
                               {!roles.some((role) => role.key === u.role) && (
                                 <option value={u.role}>{roleLabel}</option>
@@ -467,13 +459,10 @@ export default async function UsersAdmin({
                                   {role.label}
                                 </option>
                               ))}
-                            </select>
-                          </label>
+                            </Select>
+                          </Field>
                           {!isMe && (
-                            <button
-                              type="submit"
-                              className={inkButton}
-                            >
+                            <button type="submit" className={inkButton}>
                               {t("users.list.saveRole")}
                             </button>
                           )}
@@ -482,14 +471,16 @@ export default async function UsersAdmin({
                         {isAdmin && (
                           <form action={changeDepartment} className="flex items-end gap-2">
                             <input type="hidden" name="id" value={u.id} />
-                            <label className="min-w-0 flex-1">
-                              <span className={formLabelClass}>{t("users.add.department")}</span>
-                              <select
+                            <Field
+                              label={t("users.add.department")}
+                              className="min-w-0 flex-1"
+                            >
+                              <Select
                                 name="departmentId"
                                 aria-label={`${t("users.add.department")}: ${u.name || u.email || u.id}`}
                                 defaultValue={u.departmentId ?? ""}
                                 disabled={u.role === "CUSTOMER"}
-                                className={fieldClass}
+                                className="min-h-11"
                               >
                                 <option value="">{t("users.list.noDepartmentOption")}</option>
                                 {departments.map((department) => (
@@ -497,12 +488,9 @@ export default async function UsersAdmin({
                                     {department.name}
                                   </option>
                                 ))}
-                              </select>
-                            </label>
-                            <button
-                              type="submit"
-                              className={inkButton}
-                            >
+                              </Select>
+                            </Field>
+                            <button type="submit" className={inkButton}>
                               {t("users.list.saveDepartment")}
                             </button>
                           </form>
@@ -511,21 +499,19 @@ export default async function UsersAdmin({
                         {isAdmin && (
                           <form action={changePhone} className="flex items-end gap-2">
                             <input type="hidden" name="id" value={u.id} />
-                            <label className="min-w-0 flex-1">
-                              <span className={formLabelClass}>{t("users.add.phone")}</span>
-                              <input
+                            <Field
+                              label={t("users.add.phone")}
+                              className="min-w-0 flex-1"
+                            >
+                              <Input
                                 type="tel"
                                 name="phone"
                                 aria-label={`${t("users.add.phone")}: ${u.name || u.email || u.id}`}
                                 defaultValue={u.phone ?? ""}
                                 placeholder={t("users.list.phonePlaceholder")}
-                                className={fieldClass}
                               />
-                            </label>
-                            <button
-                              type="submit"
-                              className={inkButton}
-                            >
+                            </Field>
+                            <button type="submit" className={inkButton}>
                               {t("users.list.savePhone")}
                             </button>
                           </form>
@@ -571,8 +557,8 @@ export default async function UsersAdmin({
                               type="submit"
                               className={`${actionButtonClass} ${
                                 u.isActive
-                                  ? "border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)] hover:bg-[#f6e8c5]"
-                                  : "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)] hover:bg-[#cbef35]"
+                                  ? "border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)]"
+                                  : "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
                               }`}
                             >
                               {u.isActive
@@ -595,7 +581,7 @@ export default async function UsersAdmin({
                             <input type="hidden" name="id" value={u.id} />
                             <button
                               type="submit"
-                              className={`${actionButtonClass} border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)] hover:bg-[#f6e8c5]`}
+                              className={`${actionButtonClass} border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] text-[var(--warning-text,#7a4f0c)]`}
                               title={t("users.list.resetTwoFactorHint")}
                             >
                               {t("users.list.resetTwoFactor")}
@@ -630,7 +616,7 @@ export default async function UsersAdmin({
                         <form action={changePermissions} className="space-y-3 border-t border-[var(--line,#dedcd1)] pt-4">
                           <input type="hidden" name="id" value={u.id} />
                           {u.role === "ADMIN" || u.role === "CUSTOMER" ? (
-                            <div className="rounded-xl border border-[#e2cf9b] bg-[var(--warning-surface,#fdf5e4)] p-3 text-xs text-[var(--warning-text,#7a4f0c)]">
+                            <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--warning-surface,#fdf5e4)] p-3 text-xs text-[var(--warning-text,#7a4f0c)]">
                               {u.role === "ADMIN"
                                 ? t("users.list.adminHint")
                                 : t("users.list.customerHint")}

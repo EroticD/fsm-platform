@@ -158,7 +158,7 @@ export default async function PriceBookDetailPage({
 
       {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
       {query.saved || query.created ? (
-        <p className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3 text-sm font-bold">
+        <p role="status" className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-5 py-4 text-sm font-bold">
           {t("priceBook.detail.saved")}
         </p>
       ) : null}
@@ -166,25 +166,25 @@ export default async function PriceBookDetailPage({
       <Card as="section" className="p-4 sm:p-5">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
               {t("priceBook.form.description")}
             </dt>
             <dd>{priceBook.description || "—"}</dd>
           </div>
           <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
               {t("priceBook.detail.validity")}
             </dt>
             <dd>{validityText}</dd>
           </div>
           <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
               {t("priceBook.form.currency")}
             </dt>
             <dd>{priceBook.currency}</dd>
           </div>
           <div>
-            <dt className="text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+            <dt className="type-eyebrow text-[var(--muted,#62685f)]">
               {t("priceBook.detail.updated")}
             </dt>
             <dd>
@@ -235,7 +235,7 @@ export default async function PriceBookDetailPage({
               className="flex min-w-0 flex-col gap-3 p-4 sm:p-5"
             >
               <header className="border-b border-[var(--line,#dedcd1)] pb-2">
-                <h2 className="text-xs font-black uppercase tracking-[0.12em]">
+                <h2 className="type-eyebrow">
                   {t(`priceBook.tiers.${tier}`)}
                 </h2>
                 {summary ? (

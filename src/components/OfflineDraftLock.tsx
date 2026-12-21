@@ -10,6 +10,9 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
+import { buttonClassName } from "@/components/ui/Button";
+import { controlClassName } from "@/components/ui/controlStyles";
+import Input from "@/components/ui/Input";
 import { OUTBOX_CHANGED_EVENT } from "@/lib/offline/draft-outbox";
 import {
   changeOfflinePinForUser,
@@ -349,7 +352,7 @@ export default function OfflineDraftLock({
     return (
       <div
         role="status"
-        className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs font-bold text-amber-950"
+        className="border-b border-warning-border bg-warning-surface px-4 py-2 text-center text-xs font-bold text-warning-text"
       >
         {t("p3.offlineLock.cryptoUnavailable")}
       </div>
@@ -380,7 +383,7 @@ export default function OfflineDraftLock({
   return (
     <section
       aria-label={title}
-      className="border-b border-blue-200 bg-blue-50/90 px-4 py-2 text-blue-950"
+      className="border-b border-info-border bg-info-surface/90 px-4 py-2 text-info"
     >
       <div className="mx-auto max-w-3xl space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -462,7 +465,7 @@ export default function OfflineDraftLock({
         </div>
 
         {description && (
-          <p className="text-xs leading-relaxed text-blue-900/90">
+          <p className="text-xs leading-relaxed text-info/90">
             {description}
           </p>
         )}
@@ -483,11 +486,11 @@ export default function OfflineDraftLock({
               <div className="min-w-32 flex-1">
                 <label
                   htmlFor={currentId}
-                  className="mb-1 block text-2xs font-black uppercase tracking-wide"
+                  className="mb-1 block type-eyebrow text-ink"
                 >
                   {t("p3.offlineLock.currentPinLabel")}
                 </label>
-                <input
+                <Input
                   id={currentId}
                   type="password"
                   inputMode="numeric"
@@ -499,7 +502,7 @@ export default function OfflineDraftLock({
                     setCurrentPin(event.target.value.replace(/\D/g, ""))
                   }
                   aria-describedby={`${hintId}${error ? ` ${errorId}` : ""}`}
-                  className="min-h-10 w-full rounded-lg border border-blue-300 bg-surface px-3 py-2 text-base font-bold tracking-widest text-blue-950"
+                  className="font-bold tracking-widest"
                 />
               </div>
             )}
@@ -507,7 +510,7 @@ export default function OfflineDraftLock({
             <div className="min-w-32 flex-1">
               <label
                 htmlFor={pinId}
-                className="mb-1 block text-2xs font-black uppercase tracking-wide"
+                className="mb-1 block type-eyebrow text-ink"
               >
                 {effectiveMode === "change"
                   ? t("p3.offlineLock.newPinLabel")
@@ -528,7 +531,7 @@ export default function OfflineDraftLock({
                   setPin(event.target.value.replace(/\D/g, ""))
                 }
                 aria-describedby={`${hintId}${error ? ` ${errorId}` : ""}`}
-                className="min-h-10 w-full rounded-lg border border-blue-300 bg-surface px-3 py-2 text-base font-bold tracking-widest text-blue-950"
+                className={controlClassName("font-bold tracking-widest")}
               />
             </div>
 
@@ -536,11 +539,11 @@ export default function OfflineDraftLock({
               <div className="min-w-32 flex-1">
                 <label
                   htmlFor={confirmId}
-                  className="mb-1 block text-2xs font-black uppercase tracking-wide"
+                  className="mb-1 block type-eyebrow text-ink"
                 >
                   {t("p3.offlineLock.pinConfirmLabel")}
                 </label>
-                <input
+                <Input
                   id={confirmId}
                   type="password"
                   inputMode="numeric"
@@ -552,7 +555,7 @@ export default function OfflineDraftLock({
                     setConfirmation(event.target.value.replace(/\D/g, ""))
                   }
                   aria-describedby={`${hintId}${error ? ` ${errorId}` : ""}`}
-                  className="min-h-10 w-full rounded-lg border border-blue-300 bg-surface px-3 py-2 text-base font-bold tracking-widest text-blue-950"
+                  className="font-bold tracking-widest"
                 />
               </div>
             )}
@@ -561,7 +564,7 @@ export default function OfflineDraftLock({
               type="submit"
               disabled={busy}
               aria-busy={busy}
-              className="min-h-10 rounded-lg bg-blue-700 px-4 py-2 text-sm font-black text-white transition hover:bg-blue-800 disabled:opacity-60"
+              className={buttonClassName({ variant: "primary" })}
             >
               {effectiveMode === "change"
                 ? t("p3.offlineLock.changeAction")
@@ -572,14 +575,14 @@ export default function OfflineDraftLock({
                   : t("p3.offlineLock.unlockAction")}
             </button>
 
-            <p id={hintId} className="w-full text-2xs text-blue-900/75">
+            <p id={hintId} className="w-full text-2xs text-info/75">
               {t("p3.offlineLock.pinHint", { min: PIN_MIN_LENGTH })}
             </p>
             {error && (
               <p
                 id={errorId}
                 role="alert"
-                className="w-full text-xs font-bold text-red-700"
+                className="w-full text-xs font-bold text-risk"
               >
                 {error}
               </p>

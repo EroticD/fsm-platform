@@ -51,12 +51,12 @@ export default function FieldLiveStatus({
 
   return (
     <span
-      className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--field-line)] bg-surface/[0.05] px-2.5 text-2xs font-bold text-paper/70 ${className}`}
+      className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border border-field-line bg-surface/[0.05] px-2.5 text-2xs font-bold text-paper/70 ${className}`}
     >
       <span
         aria-hidden
         className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-          online ? "bg-signal" : "bg-risk"
+          online ? "bg-signal" : "bg-alarm"
         }`}
       />
       <span aria-live="polite">{online ? onlineLabel : offlineLabel}</span>

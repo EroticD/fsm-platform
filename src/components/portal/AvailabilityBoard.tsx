@@ -7,6 +7,9 @@ import type {
   PortalAvailabilityDay,
   PortalAvailabilitySlot,
 } from "@/server/availability";
+import Button from "@/components/ui/Button";
+import { brandInset } from "@/components/ui/brandStyles";
+import { errorNotice, portalEyebrow, successNotice } from "@/components/portal/portalStyles";
 import {
   holdSlotAction,
   loadAvailabilityAction,
@@ -216,12 +219,12 @@ export default function AvailabilityBoard({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div
-          className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-[var(--muted,#62685f)]"
+          className="type-meta flex flex-wrap items-center gap-x-4 gap-y-1 text-muted"
           aria-live="polite"
         >
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="h-2.5 w-2.5 rounded-full border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)]"
+              className="h-2.5 w-2.5 rounded-full border border-success-text/25 bg-[var(--success-surface,#eef7d6)]"
               aria-hidden="true"
             />
             {t("portal.bookingWizard.legendFree")}
@@ -229,8 +232,11 @@ export default function AvailabilityBoard({
           <span>{t("portal.bookingWizard.legendSlot", { minutes: day?.slotMinutes ?? 30 })}</span>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
+            className="min-w-11 px-0"
             onClick={() => {
               const parsed = parseDateOnly(anchor);
               const previous = parsed
@@ -241,13 +247,15 @@ export default function AvailabilityBoard({
               chooseDate(next);
             }}
             disabled={!canGoBack}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm font-bold text-[var(--ink,#101310)] disabled:cursor-not-allowed disabled:opacity-40"
             aria-label={t("portal.bookingWizard.previousWeek")}
           >
             ←
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
+            className="min-w-11 px-0"
             onClick={() => {
               const parsed = parseDateOnly(anchor);
               const next = parsed
@@ -258,11 +266,10 @@ export default function AvailabilityBoard({
               chooseDate(clamped);
             }}
             disabled={!canGoForward}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm font-bold text-[var(--ink,#101310)] disabled:cursor-not-allowed disabled:opacity-40"
             aria-label={t("portal.bookingWizard.nextWeek")}
           >
             →
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -283,18 +290,18 @@ export default function AvailabilityBoard({
               })}
               className={`flex min-h-14 flex-col items-center justify-center rounded-xl border px-1 py-2 text-center transition ${
                 active
-                  ? "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
-                  : "border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--ink,#101310)] hover:border-[var(--ink,#101310)]"
+                  ? "border-ink bg-[var(--signal,#d8ff3e)] text-ink"
+                  : "border-line bg-paper text-ink hover:border-ink"
               }`}
             >
-              <span className="text-xs font-bold uppercase leading-tight">
+              <span className="type-eyebrow leading-tight">
                 {formatDateLocalized(date, locale, { weekday: "short" })}
               </span>
-              <span className="text-base font-black leading-tight">
+              <span className="type-title-3 leading-tight tabular-nums">
                 {formatDateLocalized(date, locale, { day: "numeric" })}
               </span>
               {isToday && (
-                <span className="text-2xs font-bold leading-tight">
+                <span className="type-micro leading-tight">
                   {t("portal.bookingWizard.earliest")}
                 </span>
               )}
@@ -303,14 +310,14 @@ export default function AvailabilityBoard({
         })}
       </div>
 
-      <div className="rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] p-3">
-        <h3 className="text-sm font-extrabold text-[var(--ink,#101310)]">
+      <div className={`${brandInset} p-3`}>
+        <h3 className="type-title-3 text-ink">
           {t("portal.bookingWizard.dayTitle", { date: selectedDateLabel })}
         </h3>
         {held && (
           <div
             role="status"
-            className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#b9cdb4] bg-[var(--success-surface,#eef7d6)] px-3 py-2 text-xs font-bold text-[var(--success-text,#283509)]"
+            className={`mt-2 flex flex-wrap items-center justify-between gap-2 ${successNotice}`}
           >
             <span>
               {t("portal.bookingWizard.held", {
@@ -321,33 +328,34 @@ export default function AvailabilityBoard({
                 minutes: Math.max(0, Math.ceil(remainingSeconds / 60)),
               })}
             </span>
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => void clearHeld()}
-              className="inline-flex min-h-11 items-center rounded-full border border-[var(--success-text,#283509)] px-3 text-xs font-bold"
             >
               {t("portal.bookingWizard.release")}
-            </button>
+            </Button>
           </div>
         )}
         {loading ? (
-          <p className="mt-2 text-sm italic text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-2 text-muted">
             {t("portal.bookingWizard.loading")}
           </p>
         ) : error ? (
-          <p role="alert" className="mt-2 text-sm font-bold text-[var(--risk-text,#b42318)]">
+          <p role="alert" className={`mt-2 ${errorNotice}`}>
             {error}
           </p>
         ) : slotsByTechnician.length === 0 ? (
-          <div className="mt-2 space-y-1 text-sm text-[var(--muted,#62685f)]">
-            <p className="font-bold">{t("portal.bookingWizard.noSlots")}</p>
+          <div className="type-meta mt-2 space-y-1 text-muted">
+            <p className="font-bold text-ink">{t("portal.bookingWizard.noSlots")}</p>
             <p>{t("portal.bookingWizard.tryAnotherDay")}</p>
           </div>
         ) : (
           <div className="mt-3 space-y-3">
             {slotsByTechnician.map((technician) => (
               <div key={technician.technicianId}>
-                <p className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+                <p className={portalEyebrow}>
                   {technician.technicianName ||
                     t("portal.availability.unknownName")}
                 </p>
@@ -364,10 +372,10 @@ export default function AvailabilityBoard({
                         onClick={() => void chooseSlot(slot)}
                         disabled={Boolean(holdingKey)}
                         aria-pressed={active}
-                        className={`inline-flex min-h-11 items-center justify-center rounded-full border px-3 text-sm font-bold tabular-nums transition ${
+                        className={`type-ui inline-flex min-h-11 items-center justify-center rounded-full border px-3 tabular-nums transition ${
                           active
-                            ? "border-[var(--ink,#101310)] bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)]"
-                            : "border-[#c7d98e] bg-[var(--success-surface,#eef7d6)] text-[var(--ink,#101310)] hover:border-[var(--ink,#101310)] hover:bg-[var(--signal,#d8ff3e)]"
+                            ? "border-ink bg-ink text-paper"
+                            : "border-success-text/25 bg-[var(--success-surface,#eef7d6)] text-ink hover:border-ink hover:bg-surface"
                         } disabled:cursor-wait`}
                       >
                         {slot.from}–{slot.to}
@@ -380,21 +388,21 @@ export default function AvailabilityBoard({
           </div>
         )}
         {day?.unconfiguredPolicy && (
-          <p className="mt-3 text-xs leading-5 text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-3 text-muted">
             {t("portal.bookingWizard.unconfiguredPolicy", {
               count: day.unconfiguredTechnicianCount,
             })}
           </p>
         )}
         {day && !day.businessHoursConfigured && (
-          <p className="mt-1 text-xs leading-5 text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-1 text-muted">
             {t("portal.bookingWizard.defaultBusinessHours")}
           </p>
         )}
       </div>
 
       {sites.length > 0 && (
-        <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+        <p className="type-meta text-muted">
           {t("portal.bookingWizard.siteHint")}
         </p>
       )}

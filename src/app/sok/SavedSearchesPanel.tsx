@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
-import { controlClassName } from "@/components/ui/controlStyles";
+import { Field, Input } from "@/components/ui";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
 import type { SavedSearch } from "@/server/saved-searches";
 import type { SearchFilters } from "@/lib/search-filters";
 import { deleteSearchAction, saveSearchAction } from "./actions";
 import { buildSearchHref } from "./search-params";
 import FilterHiddenInputs from "./FilterHiddenInputs";
 
-const FIELD = controlClassName("min-h-11 text-sm font-medium");
-const INK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]";
+const QUIET_BUTTON = buttonClassName({ variant: "secondary", size: "sm" });
+const DANGER_BUTTON = buttonClassName({ variant: "danger", size: "sm" });
 
 /**
  * Personlige lagrede søk med gjenoppretting, sletting og «lagre dette søket».
@@ -36,20 +37,17 @@ export default async function SavedSearchesPanel({
   const nameId = `${idPrefix}-name`;
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="office-card p-4 sm:p-5"
-    >
+    <Card as="section" aria-labelledby={titleId} className="p-4 sm:p-5">
       <h2
         id={titleId}
-        className="flex items-center gap-2 text-sm font-extrabold text-[var(--ink,#101310)]"
+        className="type-ui flex items-center gap-2 text-[var(--ink,#101310)]"
       >
         <Icon name="flag" className="h-4 w-4 shrink-0" />
         {t("components.search.saved.title")}
       </h2>
 
       {searches.length === 0 ? (
-        <p className="mt-2 text-sm text-[var(--muted,#62685f)]">
+        <p className="type-meta mt-2 text-[var(--muted,#62685f)]">
           {t("components.search.saved.empty")}
         </p>
       ) : (
@@ -79,7 +77,7 @@ export default async function SavedSearchesPanel({
                     <Icon name="close" className="h-3.5 w-3.5" />
                   </summary>
                   <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3 shadow-lg">
-                    <p className="text-xs font-bold text-[var(--ink,#101310)]">
+                    <p className="type-meta text-[var(--ink,#101310)]">
                       {t("components.search.saved.confirmDelete")}
                     </p>
                     <form action={deleteSearchAction} className="mt-2">
@@ -89,7 +87,7 @@ export default async function SavedSearchesPanel({
                       <FilterHiddenInputs filters={filters} />
                       <button
                         type="submit"
-                        className="w-full rounded-lg border border-[var(--risk,#f04427)] bg-[var(--risk,#f04427)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[#d33218]"
+                        className={`${DANGER_BUTTON} w-full`}
                       >
                         {t("components.search.saved.delete")}
                       </button>
@@ -103,7 +101,7 @@ export default async function SavedSearchesPanel({
       )}
 
       <div className="mt-4 border-t border-[var(--line,#dedcd1)] pt-4">
-        <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]">
+        <h3 className="type-eyebrow text-[var(--muted,#62685f)]">
           {t("components.search.saved.saveTitle")}
         </h3>
         {query.trim() ? (
@@ -111,28 +109,26 @@ export default async function SavedSearchesPanel({
             <input type="hidden" name="q" value={query} />
             <input type="hidden" name="page" value={page} />
             <FilterHiddenInputs filters={filters} />
-            <label htmlFor={nameId} className="sr-only">
-              {t("components.search.saved.name")}
-            </label>
-            <input
-              id={nameId}
-              type="text"
-              name="name"
-              required
-              maxLength={80}
-              placeholder={t("components.search.saved.namePlaceholder")}
-              className={FIELD}
-            />
-            <button type="submit" className={`${INK_BUTTON} w-full`}>
+            <Field id={nameId} label={<span className="sr-only">{t("components.search.saved.name")}</span>}>
+              <Input
+                id={nameId}
+                type="text"
+                name="name"
+                required
+                maxLength={80}
+                placeholder={t("components.search.saved.namePlaceholder")}
+              />
+            </Field>
+            <button type="submit" className={`${QUIET_BUTTON} w-full`}>
               {t("components.search.saved.save")}
             </button>
           </form>
         ) : (
-          <p className="mt-1 text-sm text-[var(--muted,#62685f)]">
+          <p className="type-meta mt-1 text-[var(--muted,#62685f)]">
             {t("components.search.saved.needQuery")}
           </p>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

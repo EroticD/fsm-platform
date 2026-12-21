@@ -7,7 +7,8 @@ import {
   type PortalFormState,
 } from "@/app/kundeportal/report-actions";
 import Button from "@/components/ui/Button";
-import { controlClassName } from "@/components/ui/controlStyles";
+import { Field, Textarea } from "@/components/ui";
+import { errorNotice, successNotice } from "./portalStyles";
 
 const INITIAL_STATE: PortalFormState = { status: "idle" };
 
@@ -34,42 +35,32 @@ export default function ContactUpdateForm() {
     <form
       ref={formRef}
       action={formAction}
-      className="mt-4 space-y-2 border-t border-[var(--line,#dedcd1)] pt-4"
+      className="mt-4 space-y-3 border-t border-line pt-4"
     >
-      <label
-        htmlFor="contact-update-message"
-        className="block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
+      <Field
+        id="contact-update-message"
+        label={t("p3.portalReports.requestUpdate")}
+        hint={t("p3.portalReports.requestUpdateExplain")}
       >
-        {t("p3.portalReports.requestUpdate")}
-      </label>
-      <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
-        {t("p3.portalReports.requestUpdateExplain")}
-      </p>
+        <Textarea
+          id="contact-update-message"
+          name="message"
+          rows={2}
+          placeholder={t("p3.portalReports.requestUpdatePlaceholder")}
+        />
+      </Field>
 
       {state.status === "success" && (
-        <p
-          role="status"
-          className="rounded-xl border border-[#b9cdb4] bg-[var(--success-surface,#eef7d6)] px-3 py-2 text-sm font-bold text-[var(--success-text,#283509)]"
-        >
+        <p role="status" className={successNotice}>
           {t("p3.portalReports.requestUpdateSuccess")}
         </p>
       )}
       {state.status === "error" && (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
+        <p role="alert" className={errorNotice}>
           {t(ERROR_KEYS[state.reason] ?? "p3.portalReports.requestUpdateError")}
         </p>
       )}
 
-      <textarea
-        id="contact-update-message"
-        name="message"
-        rows={2}
-        placeholder={t("p3.portalReports.requestUpdatePlaceholder")}
-        className={controlClassName()}
-      />
       <Button type="submit" variant="secondary" pending={pending}>
         {pending
           ? t("p3.portalReports.requestUpdateSending")

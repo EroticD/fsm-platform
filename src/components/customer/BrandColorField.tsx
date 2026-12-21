@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Input } from "@/components/ui";
+import { controlClassName } from "@/components/ui/controlStyles";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const FALLBACK_COLOR = "#2563eb";
@@ -28,9 +30,9 @@ export default function BrandColorField({
         value={pickerValue}
         onChange={(event) => setValue(event.target.value)}
         aria-label={label}
-        className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-1"
+        className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-1"
       />
-      <input
+      <Input
         id={id}
         type="text"
         name="brandColor"
@@ -39,7 +41,7 @@ export default function BrandColorField({
         maxLength={20}
         spellCheck={false}
         aria-label={label}
-        className="min-w-0 flex-1 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 font-mono text-sm font-medium text-[var(--ink,#101310)] outline-none transition focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]"
+        className={`min-w-0 flex-1 font-mono text-sm ${controlClassName()}`}
       />
     </div>
   );

@@ -5,6 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { getTranslations } from "next-intl/server";
 import prisma from "@/lib/prisma";
 import Icon from "@/components/icons";
+import { buttonClassName } from "@/components/ui/Button";
 import DashboardViewSwitch from "./DashboardViewSwitch";
 import type { DashboardView } from "./helpers";
 
@@ -61,7 +62,7 @@ export default function DashboardHeader({
   return (
     <header className="flex flex-col gap-5 pb-4 lg:flex-row lg:items-end lg:justify-between">
       <div className="min-w-0">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs font-black uppercase tracking-[0.16em] text-[var(--muted,#62685f)]">
+        <p className="type-eyebrow flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--muted,#62685f)]">
           <span
             aria-hidden
             className="inline-block h-2 w-2 bg-[var(--ink,#101310)]"
@@ -75,7 +76,7 @@ export default function DashboardHeader({
           ) : null}
         </p>
 
-        <h1 className="mt-1 flex items-start gap-2 text-5xl font-black leading-[0.95] tracking-[-0.055em] text-[var(--ink,#101310)] sm:text-6xl">
+        <h1 className="type-display mt-1 flex items-start gap-2 text-[var(--ink,#101310)]">
           <span>{t("dashboard.planningTitle")}</span>
           <span
             aria-hidden
@@ -83,7 +84,7 @@ export default function DashboardHeader({
           />
         </h1>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-[var(--ink,#101310)] sm:text-sm">
+        <div className="type-ui mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[var(--ink,#101310)]">
           <time dateTime={dateIso} className="first-letter:uppercase">
             {fullDate}
           </time>
@@ -125,11 +126,9 @@ export default function DashboardHeader({
         {canCreate ? (
           <Link
             href={newOrderHref}
-            className="signal-button min-h-11 px-4 text-sm shadow-[3px_3px_0_var(--ink,#101310)] hover:shadow-[1px_1px_0_var(--ink,#101310)]"
+            className={buttonClassName({ variant: "primary" })}
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--ink,#101310)] text-[var(--signal,#d8ff3e)]">
-              <Icon name="plus" className="h-4 w-4" />
-            </span>
+            <Icon name="plus" className="h-4 w-4 shrink-0" />
             {t("dashboard.quickActions.newWorkOrder")}
           </Link>
         ) : null}

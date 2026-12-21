@@ -5,6 +5,13 @@ import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
 import PageHeader from "@/components/PageHeader";
+import PageShell from "@/components/PageShell";
+import Card from "@/components/ui/Card";
+import Input from "@/components/ui/Input";
+import { buttonClassName } from "@/components/ui/Button";
+import SubmitButton from "@/components/SubmitButton";
+import ErrorBanner from "@/components/ErrorBanner";
+import EmptyState from "@/components/EmptyState";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
 import { formatDateTimeLocalized } from "@/lib/dates";
@@ -17,12 +24,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("sms.page.title") };
 }
 
-const CARD = "office-card";
-const INK_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]";
-const SIGNAL_BUTTON =
-  "signal-button text-xs shadow-[2px_2px_0_var(--ink,#101310)]";
-const MUTED = "text-xs text-[var(--muted,#62685f)]";
+const INK_BUTTON = buttonClassName({ variant: "secondary" });
+const SIGNAL_BUTTON = buttonClassName({ variant: "primary" });
+const MUTED = "type-meta text-[var(--muted,#62685f)]";
 
 function errorKey(reason: string | undefined): string | null {
   if (!reason) return null;
@@ -91,8 +95,9 @@ export default async function MessagesPage({
   const errorMessage = errorKey(params.error);
 
   return (
-    <div className="mx-auto min-h-screen max-w-4xl space-y-5 p-4 sm:p-6">
-      <PageHeader
+    <PageShell size="narrow">
+      <div className="space-y-5">
+        <PageHeader
         title={t("sms.page.title")}
         subtitle={t("sms.page.subtitle", { unread: data.unread })}
         icon={<Icon name="mail" className="h-5 w-5" />}
@@ -113,71 +118,65 @@ export default async function MessagesPage({
         }
       />
 
-      {errorMessage && (
-        <p
-          role="alert"
-          className="rounded-xl border border-[#e7b5ae] bg-[var(--risk-surface,#fdf4f2)] p-3 text-sm font-bold text-[var(--risk-text,#b42318)]"
-        >
-          {t(errorMessage)}
-        </p>
-      )}
+      {errorMessage && <ErrorBanner message={t(errorMessage)} />}
 
-      <form className={`${CARD} flex flex-wrap gap-2 p-3`} action="/meldinger">
-        {unreadOnly && <input type="hidden" name="u" value="1" />}
-        {workOrderId && <input type="hidden" name="oppdrag" value={workOrderId} />}
-        {customerId && <input type="hidden" name="kunde" value={customerId} />}
-        <label htmlFor="sms-search" className="sr-only">
-          {t("sms.page.search")}
-        </label>
-        <input
-          id="sms-search"
-          name="q"
-          type="search"
-          defaultValue={query}
-          placeholder={t("sms.page.searchPlaceholder")}
-          className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm"
-        />
-        <button type="submit" className={SIGNAL_BUTTON}>
-          {t("sms.page.search")}
-        </button>
-        {(query || workOrderId || customerId) && (
-          <Link href="/meldinger" className={INK_BUTTON}>
-            {t("sms.page.clearFilters")}
-          </Link>
-        )}
-      </form>
+      <Card className="flex flex-wrap gap-2 p-3">
+        <form className="flex flex-1 flex-wrap gap-2" action="/meldinger">
+          {unreadOnly && <input type="hidden" name="u" value="1" />}
+          {workOrderId && <input type="hidden" name="oppdrag" value={workOrderId} />}
+          {customerId && <input type="hidden" name="kunde" value={customerId} />}
+          <label htmlFor="sms-search" className="sr-only">
+            {t("sms.page.search")}
+          </label>
+          <Input
+            id="sms-search"
+            name="q"
+            type="search"
+            defaultValue={query}
+            placeholder={t("sms.page.searchPlaceholder")}
+            className="min-w-0 flex-1"
+          />
+          <SubmitButton className={SIGNAL_BUTTON}>
+            {t("sms.page.search")}
+          </SubmitButton>
+          {(query || workOrderId || customerId) && (
+            <Link href="/meldinger" className={INK_BUTTON}>
+              {t("sms.page.clearFilters")}
+            </Link>
+          )}
+        </form>
+      </Card>
 
       {data.threads.length === 0 ? (
-        <div className={`${CARD} p-10 text-center`}>
-          <p className="flex justify-center text-[var(--muted,#62685f)]" aria-hidden="true">
-            <Icon name="mail" className="h-8 w-8" />
-          </p>
-          <p className="mt-2 font-extrabold text-[var(--ink,#101310)]">
-            {t("sms.page.emptyTitle")}
-          </p>
-          <p className={`text-sm ${MUTED}`}>{t("sms.page.emptyDescription")}</p>
-          {workOrderId && (
-            <form action={startWorkOrderThreadAction} className="mt-4">
-              <input type="hidden" name="workOrderId" value={workOrderId} />
-              <button type="submit" className={SIGNAL_BUTTON}>
-                {t("sms.page.startThread")}
-              </button>
-            </form>
-          )}
-        </div>
+        <EmptyState
+          icon={<Icon name="mail" className="h-6 w-6" />}
+          title={t("sms.page.emptyTitle")}
+          description={t("sms.page.emptyDescription")}
+          action={
+            workOrderId ? (
+              <form action={startWorkOrderThreadAction}>
+                <input type="hidden" name="workOrderId" value={workOrderId} />
+                <SubmitButton className={SIGNAL_BUTTON}>
+                  {t("sms.page.startThread")}
+                </SubmitButton>
+              </form>
+            ) : undefined
+          }
+        />
       ) : (
         <ul className="space-y-3">
           {data.threads.map((thread) => {
             const last = thread.messages[0];
             return (
-              <li key={thread.id} className={`${CARD} p-0`}>
+              <li key={thread.id}>
+                <Card className="p-0">
                 <Link
                   href={`/meldinger/${thread.id}`}
                   className="block p-4 transition-colors hover:bg-[var(--paper,#f2efe6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ink,#101310)]"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-base font-extrabold text-[var(--ink,#101310)]">
+                      <p className="type-title-3 truncate text-[var(--ink,#101310)]">
                         {thread.customer.name}
                       </p>
                       <p className={`mt-0.5 truncate ${MUTED}`}>
@@ -187,7 +186,7 @@ export default async function MessagesPage({
                     </div>
                     <div className="flex items-center gap-2">
                       {thread.unreadCount > 0 && (
-                        <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-[var(--signal,#d8ff3e)] px-2 py-0.5 text-xs font-black text-[var(--ink,#101310)]">
+                        <span className="type-tabular inline-flex min-w-6 items-center justify-center rounded-full bg-[var(--signal,#d8ff3e)] px-2 py-0.5 text-xs font-black text-[var(--ink,#101310)]">
                           {thread.unreadCount}
                         </span>
                       )}
@@ -196,10 +195,11 @@ export default async function MessagesPage({
                       </time>
                     </div>
                   </div>
-                  <p className="mt-2 line-clamp-2 text-sm text-[#2a2f28]">
+                  <p className="mt-2 line-clamp-2 text-sm text-[var(--ink,#101310)]">
                     {last?.body ?? t("sms.page.noMessages")}
                   </p>
                 </Link>
+                </Card>
               </li>
             );
           })}
@@ -207,13 +207,16 @@ export default async function MessagesPage({
       )}
 
       {data.totalPages > 1 && (
-        <nav className={`${CARD} flex items-center justify-between gap-3 p-2 text-xs`}>
+        <nav className="office-card flex items-center justify-between gap-3 p-2 text-xs">
           {data.page > 1 ? (
             <Link href={pageLink(data.page - 1)} className={INK_BUTTON}>
               {t("sms.page.previous")}
             </Link>
           ) : (
-            <span aria-disabled="true" className={`px-3 py-2 font-bold ${MUTED}`}>
+            <span
+              aria-disabled="true"
+              className={`${buttonClassName({ variant: "secondary" })} cursor-not-allowed opacity-50`}
+            >
               {t("sms.page.previous")}
             </span>
           )}
@@ -225,12 +228,16 @@ export default async function MessagesPage({
               {t("sms.page.next")}
             </Link>
           ) : (
-            <span aria-disabled="true" className={`px-3 py-2 font-bold ${MUTED}`}>
+            <span
+              aria-disabled="true"
+              className={`${buttonClassName({ variant: "secondary" })} cursor-not-allowed opacity-50`}
+            >
               {t("sms.page.next")}
             </span>
           )}
         </nav>
       )}
-    </div>
+      </div>
+    </PageShell>
   );
 }

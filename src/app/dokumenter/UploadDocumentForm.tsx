@@ -5,8 +5,13 @@ import { useTranslations } from "next-intl";
 import { uploadErrorMessage } from "@/lib/upload-error";
 import TagSelector from "@/components/TagSelector";
 import Icon from "@/components/icons";
+import { Field, Input, Textarea } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
+import SubmitButton from "@/components/SubmitButton";
 import DocumentContextFields from "./DocumentContextFields";
 import type { DocumentFormContext } from "./action-types";
+
+const SIGNAL_BUTTON = buttonClassName({ variant: "primary" });
 
 export default function UploadDocumentForm({
   folderId,
@@ -20,10 +25,6 @@ export default function UploadDocumentForm({
   context: DocumentFormContext;
 }) {
   const t = useTranslations("common");
-  const fieldClass =
-    "min-h-10 w-full rounded-lg border border-[var(--line,#dedcd1)] bg-surface px-3 text-sm font-medium text-[var(--ink,#101310)] outline-none transition focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]";
-  const labelClass =
-    "mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]";
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
@@ -82,71 +83,67 @@ export default function UploadDocumentForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       <DocumentContextFields context={context} />
-      <div>
-        <label htmlFor="upload-pdf-input" className={labelClass}>
-          {t("documents.upload.pdfFile")}
-        </label>
-        <input
+      <Field id="upload-pdf-input" label={t("documents.upload.pdfFile")}>
+        <Input
           id="upload-pdf-input"
           type="file"
           accept="application/pdf"
           onChange={handleFileChange}
-          className={fieldClass}
         />
+      </Field>
+      <div className="space-y-1">
         {uploading && (
-          <p className="mt-1 text-xs font-bold text-[var(--muted,#62685f)]">
+          <p className="type-meta text-[var(--muted,#62685f)]">
             {t("documents.upload.uploading")}
           </p>
         )}
         {fileUrl && (
-          <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-[var(--ink,#101310)]">
+          <p className="type-meta flex items-center gap-1.5 text-[var(--ink,#101310)]">
             <Icon name="check" className="h-3.5 w-3.5 shrink-0" />
             {t("documents.upload.uploaded", { name: fileName })}
           </p>
         )}
         {error && (
-          <p className="mt-1 text-xs font-bold text-[var(--risk-text,#b42318)]">
+          <p role="alert" className="type-meta font-bold text-[var(--risk-text,#b42318)]">
             {error}
           </p>
         )}
       </div>
-      <div>
-        <label htmlFor="upload-document-title" className={labelClass}>
-          {t("documents.upload.title")}
-        </label>
-        <input
+      <Field id="upload-document-title" label={t("documents.upload.title")} required>
+        <Input
           id="upload-document-title"
           type="text"
           name="title"
           required
           placeholder={t("documents.upload.titlePlaceholder")}
-          className={fieldClass}
         />
-      </div>
-      <div>
-        <label htmlFor="upload-document-description" className={labelClass}>
-          {t("documents.upload.description")}
-        </label>
-        <textarea
+      </Field>
+      <Field
+        id="upload-document-description"
+        label={t("documents.upload.description")}
+      >
+        <Textarea
           id="upload-document-description"
           name="description"
           rows={2}
           placeholder={t("documents.upload.descriptionPlaceholder")}
-          className={`${fieldClass} py-2`}
         />
-      </div>
+      </Field>
       <div>
-        <label className={labelClass}>{t("documents.upload.tags")}</label>
-        <TagSelector allTags={allTags} />
+        <span className="type-eyebrow block text-[var(--ink,#101310)]">
+          {t("documents.upload.tags")}
+        </span>
+        <div className="mt-1.5">
+          <TagSelector allTags={allTags} />
+        </div>
       </div>
-      <button
-        type="submit"
+      <SubmitButton
         disabled={!fileUrl || uploading}
-        className="signal-button min-h-10 w-full rounded-[10px] text-xs font-bold shadow-[2px_2px_0_var(--ink,#101310)] transition hover:shadow-[1px_1px_0_var(--ink,#101310)] disabled:cursor-not-allowed disabled:opacity-50"
+        className={`${SIGNAL_BUTTON} w-full`}
       >
         <Icon name="check" className="h-4 w-4" />
         {t("documents.upload.save")}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

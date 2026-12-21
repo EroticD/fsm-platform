@@ -26,11 +26,18 @@ import EmptyState from "@/components/EmptyState";
 import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
 import Card from "@/components/ui/Card";
 import { Field, Input, Select } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import { brandInset } from "@/components/ui/brandStyles";
 import Icon from "@/components/icons";
+import {
+  PURCHASE_ORDER_BADGE_STATUS,
+  sectionTitle,
+  successNotice,
+} from "../../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -98,7 +105,12 @@ export default async function PurchaseOrderPage({
             </Link>
             <div className={`${brandInset} px-4 py-2 text-right`}>
               <p className="type-eyebrow text-muted">{t("inventory.status")}</p>
-              <p className="text-lg font-black">{statusLabel}</p>
+              <div className="mt-1 flex justify-end">
+                <StatusBadge
+                  status={PURCHASE_ORDER_BADGE_STATUS[order.status] ?? order.status}
+                  label={statusLabel}
+                />
+              </div>
               <p className="mt-1 text-xs text-muted">
                 {t("inventory.purchasing.order.totals.ordered")}{" "}
                 <span className="font-bold tabular-nums">
@@ -117,7 +129,7 @@ export default async function PurchaseOrderPage({
       />
 
       {meldt && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {t("inventory.feedback.saved")}
         </p>
       )}
@@ -187,7 +199,7 @@ export default async function PurchaseOrderPage({
       </Card>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">{t("purchasing.dispatch.title")}</h2>
+        <h2 className={sectionTitle}>{t("purchasing.dispatch.title")}</h2>
         <p className="mt-1 text-sm text-muted">{t("purchasing.dispatch.description")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {(["json", "csv", "edi"] as const).map((format) => (
@@ -222,14 +234,18 @@ export default async function PurchaseOrderPage({
                   placeholder={t("purchasing.dispatch.referencePlaceholder")}
                 />
               </Field>
-              <button className={buttonClassName({ variant: "primary" })} type="submit">
+              <SubmitButton className={buttonClassName({ variant: "primary" })}>
                 {t("purchasing.dispatch.sendButton")}
-              </button>
+              </SubmitButton>
             </form>
           )}
-        <h3 className="mt-5 type-eyebrow text-ink">{t("purchasing.dispatch.historyTitle")}</h3>
+        <h3 className={`${sectionTitle} mt-5`}>{t("purchasing.dispatch.historyTitle")}</h3>
         {dispatches.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">{t("purchasing.dispatch.historyEmpty")}</p>
+          <EmptyState
+            variant="plain"
+            icon={<Icon name="clock" className="h-6 w-6" />}
+            title={t("purchasing.dispatch.historyEmpty")}
+          />
         ) : (
           <div className="mt-2 overflow-x-auto" role="region" aria-label={t("purchasing.dispatch.historyTitle")} tabIndex={0}>
             <table className="office-table min-w-[32rem]">
@@ -262,31 +278,29 @@ export default async function PurchaseOrderPage({
             <form action={orderPurchaseOrderAction}>
               <input type="hidden" name="purchaseOrderId" value={order.id} />
               <input type="hidden" name="returnTo" value={returnTo} />
-              <button
+              <SubmitButton
                 className={buttonClassName({ variant: "primary" })}
-                type="submit"
               >
                 {t("inventory.purchasing.order.orderButton")}
-              </button>
+              </SubmitButton>
             </form>
           )}
           {order.canCancel && (
             <form action={cancelPurchaseOrderAction}>
               <input type="hidden" name="purchaseOrderId" value={order.id} />
               <input type="hidden" name="returnTo" value={returnTo} />
-              <button
+              <SubmitButton
                 className={buttonClassName({ variant: "secondary" })}
-                type="submit"
               >
                 {t("inventory.purchasing.order.cancelButton")}
-              </button>
+              </SubmitButton>
             </form>
           )}
         </Card>
       )}
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">
+        <h2 className={sectionTitle}>
           {t("inventory.purchasing.order.linesTitle")}
         </h2>
         {lines.length === 0 ? (
@@ -360,12 +374,11 @@ export default async function PurchaseOrderPage({
                           <input type="hidden" name="purchaseOrderId" value={order.id} />
                           <input type="hidden" name="lineId" value={line.id} />
                           <input type="hidden" name="returnTo" value={returnTo} />
-                          <button
+                          <SubmitButton
                             className={buttonClassName({ variant: "secondary", size: "sm" })}
-                            type="submit"
                           >
                             {t("inventory.purchasing.order.remove")}
-                          </button>
+                          </SubmitButton>
                         </form>
                       </td>
                     )}
@@ -417,19 +430,18 @@ export default async function PurchaseOrderPage({
                 defaultValue="0"
               />
             </Field>
-            <button
+            <SubmitButton
               className={`${buttonClassName({ variant: "primary" })} self-end`}
-              type="submit"
             >
               {t("inventory.purchasing.order.addButton")}
-            </button>
+            </SubmitButton>
           </form>
         )}
       </Card>
 
       {canManage && order.canReceive && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("inventory.purchasing.order.receiveTitle")}
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -451,11 +463,12 @@ export default async function PurchaseOrderPage({
                       {formatQuantity(line.remainingQuantity)} {line.unit}
                     </span>
                   </span>
-                  <span className="grid gap-1">
-                    <span className="type-eyebrow text-ink">
-                      {t("inventory.purchasing.order.receiveQuantity")}
-                    </span>
+                  <Field
+                    id={`receive-quantity-${line.id}`}
+                    label={t("inventory.purchasing.order.receiveQuantity")}
+                  >
                     <Input
+                      id={`receive-quantity-${line.id}`}
                       name={`quantity:${line.id}`}
                       type="number"
                       step="0.001"
@@ -463,62 +476,60 @@ export default async function PurchaseOrderPage({
                       max={line.remainingQuantity}
                       defaultValue={line.remainingQuantity || ""}
                       disabled={line.remainingQuantity <= 0}
-                      aria-label={t("inventory.purchasing.order.receiveQuantity")}
                     />
-                  </span>
+                  </Field>
                   {line.serialTracking && (
-                    <span className="grid gap-1">
-                      <span className="type-eyebrow text-ink">
-                        {t("purchasing.tracking.serialNumber")}
-                      </span>
+                    <Field
+                      id={`receive-serial-${line.id}`}
+                      label={t("purchasing.tracking.serialNumber")}
+                    >
                       <Input
+                        id={`receive-serial-${line.id}`}
                         name={`serialNumbers:${line.id}`}
                         placeholder={t("purchasing.tracking.serialPlaceholder")}
-                        aria-label={t("purchasing.tracking.serialPlaceholder")}
                         disabled={line.remainingQuantity <= 0}
                       />
-                    </span>
+                    </Field>
                   )}
                   {line.lotTracking && (
-                    <span className="grid gap-1">
-                      <span className="type-eyebrow text-ink">
-                        {t("purchasing.tracking.lotNumber")}
-                      </span>
+                    <Field
+                      id={`receive-lot-${line.id}`}
+                      label={t("purchasing.tracking.lotNumber")}
+                    >
                       <Input
+                        id={`receive-lot-${line.id}`}
                         name={`lotNumbers:${line.id}`}
                         placeholder={t("purchasing.tracking.lotPlaceholder")}
-                        aria-label={t("purchasing.tracking.lotPlaceholder")}
                         disabled={line.remainingQuantity <= 0}
                       />
-                    </span>
+                    </Field>
                   )}
-                  <span className="grid gap-1">
-                    <span className="type-eyebrow text-ink">
-                      {t("purchasing.tracking.expiry")}
-                    </span>
+                  <Field
+                    id={`receive-expiry-${line.id}`}
+                    label={t("purchasing.tracking.expiry")}
+                  >
                     <Input
+                      id={`receive-expiry-${line.id}`}
                       name={`expiryDate:${line.id}`}
                       type="date"
-                      aria-label={t("purchasing.tracking.expiry")}
                       disabled={line.remainingQuantity <= 0}
                     />
-                  </span>
+                  </Field>
                 </div>
               ))}
             </div>
-            <button
+            <SubmitButton
               className={buttonClassName({ variant: "primary" })}
-              type="submit"
             >
               {t("inventory.purchasing.order.receiveButton")}
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       )}
 
       {canManage && order.status === "DRAFT" && (
         <Card as="section" className="p-4 sm:p-5">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("inventory.purchasing.order.editTitle")}
           </h2>
           <form action={updateDraftAction} className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -535,12 +546,11 @@ export default async function PurchaseOrderPage({
             <Field id="draft-notes" label={t("inventory.purchasing.order.notes")}>
               <Input id="draft-notes" name="notes" defaultValue={order.notes ?? ""} />
             </Field>
-            <button
+            <SubmitButton
               className={`${buttonClassName({ variant: "primary" })} sm:col-span-2`}
-              type="submit"
             >
               {t("inventory.purchasing.order.saveButton")}
-            </button>
+            </SubmitButton>
           </form>
         </Card>
       )}

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Icon from "@/components/icons";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
 import TechnicianDropZone from "@/components/dnd/TechnicianDropZone";
 import { formatDateRangeLocalized } from "@/lib/dates";
 import type { FieldStatusRow } from "@/lib/dashboard-field-status";
@@ -41,7 +43,7 @@ function CoverageRing({ percent, label }: { percent: number; label: string }) {
         cy={size / 2}
         r={radius}
         fill="none"
-        stroke="#e7e3d7"
+        className="stroke-[var(--line,#dedcd1)]"
         strokeWidth={stroke}
       />
       <circle
@@ -110,7 +112,7 @@ export default function DashboardRail({
   return (
     <aside className="space-y-4 lg:col-start-2 lg:row-span-2">
       <section
-        className={`overflow-hidden rounded-2xl border border-[var(--ink,#101310)] bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)] shadow-[0_18px_40px_-26px_rgba(16,19,16,0.7)] ${
+        className={`overflow-hidden rounded-card border border-[var(--ink,#101310)] bg-[var(--ink,#101310)] text-[var(--paper,#f2efe6)] shadow-[0_18px_40px_-26px_rgba(16,19,16,0.7)] ${
           nextOrder ? "border-t-4 border-t-[var(--risk,#f04427)]" : ""
         }`}
         aria-labelledby="next-action-title"
@@ -119,7 +121,7 @@ export default function DashboardRail({
           <div className="flex items-center justify-between gap-3">
             <h2
               id="next-action-title"
-              className="text-2xs font-black uppercase tracking-[0.14em] text-[var(--paper,#f2efe6)]/65"
+              className="type-eyebrow text-[var(--paper,#f2efe6)]/65"
             >
               {t("dashboard.nextAction.title")}
             </h2>
@@ -135,7 +137,7 @@ export default function DashboardRail({
 
           {nextOrder ? (
             <>
-              <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--risk,#f04427)] px-2 py-0.5 text-2xs font-black uppercase tracking-[0.08em] text-[var(--ink,#101310)]">
+              <p className="type-eyebrow mt-3 inline-flex items-center gap-1.5 rounded-full bg-[var(--risk,#f04427)] px-2 py-0.5 text-[var(--ink,#101310)]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink,#101310)]" aria-hidden />
                 {t("dashboard.kpi.overdue")}
                 <span aria-hidden>·</span>
@@ -145,10 +147,10 @@ export default function DashboardRail({
                   locale,
                 ) || t("dashboard.orderList.noDate")}
               </p>
-              <h3 className="mt-2 line-clamp-2 text-lg font-black leading-6 tracking-tight">
+              <h3 className="type-title-3 mt-2 line-clamp-2">
                 {nextOrder.title}
               </h3>
-              <p className="mt-1 text-xs font-medium text-[var(--paper,#f2efe6)]/70">
+              <p className="type-meta mt-1 font-medium text-[var(--paper,#f2efe6)]/70">
                 {nextOrder.customer?.name ||
                   t("dashboard.orderList.noCustomer")}
                 <span aria-hidden> · </span>
@@ -158,13 +160,13 @@ export default function DashboardRail({
                   .join(", ") || t("dashboard.orderList.unassigned")}
               </p>
               {dashboardOrderAddress(nextOrder) ? (
-                <p className="mt-0.5 truncate text-xs text-[var(--paper,#f2efe6)]/70">
+                <p className="type-meta mt-0.5 truncate text-[var(--paper,#f2efe6)]/70">
                   {dashboardOrderAddress(nextOrder)}
                 </p>
               ) : null}
               <Link
                 href={`/oppdrag/${nextOrder.id}${canAssign ? "#tildel" : ""}`}
-                className="signal-button mt-4 w-full justify-between text-sm"
+                className={`${buttonClassName({ variant: "primary" })} mt-4 w-full justify-between`}
               >
                 <span>
                   {canAssign
@@ -181,7 +183,7 @@ export default function DashboardRail({
             </>
           ) : (
             <div className="mt-3">
-              <p className="flex items-center gap-2 text-base font-black">
+              <p className="type-body flex items-center gap-2 font-bold">
                 <span
                   className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
                   aria-hidden
@@ -190,12 +192,12 @@ export default function DashboardRail({
                 </span>
                 {t("dashboard.nextAction.emptyTitle")}
               </p>
-              <p className="mt-1 text-xs font-medium text-[var(--paper,#f2efe6)]/65">
+              <p className="type-meta mt-1 font-medium text-[var(--paper,#f2efe6)]/65">
                 {t("dashboard.nextAction.emptyDescription")}
               </p>
               <Link
                 href="/oppdrag?vis=forfalte"
-                className="signal-button mt-4 w-full justify-center text-sm"
+                className={`${buttonClassName({ variant: "primary" })} mt-4 w-full justify-center`}
               >
                 {t("dashboard.nextAction.allOverdue")}
                 <Icon name="arrowRight" className="h-4 w-4" />
@@ -205,37 +207,38 @@ export default function DashboardRail({
         </div>
       </section>
 
-      <section
-        className="office-card p-4"
+      <Card
+        as="section"
+        className="p-4"
         aria-labelledby="progress-title"
       >
         <div className="flex items-center justify-between gap-3">
           <h2
             id="progress-title"
-            className="text-2xs font-black uppercase tracking-[0.14em] text-[var(--muted,#62685f)]"
+            className="type-eyebrow text-[var(--muted,#62685f)]"
           >
             {t("dashboard.progress.title")}
           </h2>
-          <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-0.5 text-2xs font-black tabular-nums text-[var(--ink,#101310)]">
+          <span className="type-micro type-tabular rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-0.5 text-[var(--ink,#101310)]">
             {t("dashboard.progress.percent", { percent })}
           </span>
         </div>
 
         {counts.todayTotal === 0 ? (
-          <p className="mt-3 text-sm font-bold text-[var(--muted,#62685f)]">
+          <p className="type-ui mt-3 text-[var(--muted,#62685f)]">
             {t("dashboard.progress.empty")}
           </p>
         ) : (
           <>
             <p className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-black leading-none tracking-[-0.05em] tabular-nums text-[var(--ink,#101310)]">
+              <span className="type-title-1 type-tabular leading-none text-[var(--ink,#101310)]">
                 {counts.todayRemaining}
               </span>
-              <span className="text-sm font-bold text-[var(--ink,#101310)]">
+              <span className="type-ui text-[var(--ink,#101310)]">
                 {t("dashboard.progress.remaining")}
               </span>
             </p>
-            <p className="mt-1 text-xs font-medium text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 font-medium text-[var(--muted,#62685f)]">
               {t("dashboard.progress.ofToday", {
                 count: counts.todayTotal,
               })}
@@ -246,14 +249,14 @@ export default function DashboardRail({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={percent}
-              className="mt-3 h-2 overflow-hidden rounded-full bg-[#e7e3d7]"
+              className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--line,#dedcd1)]"
             >
               <div
                 className="h-full rounded-full bg-[var(--signal,#d8ff3e)]"
                 style={{ width: `${percent}%` }}
               />
             </div>
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-2xs font-bold text-[var(--muted,#62685f)]">
+            <div className="type-micro mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[var(--muted,#62685f)]">
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden
@@ -271,21 +274,22 @@ export default function DashboardRail({
             </div>
           </>
         )}
-      </section>
+      </Card>
 
-      <section
-        className="office-card overflow-hidden"
+      <Card
+        as="section"
+        className="overflow-hidden"
         aria-labelledby="team-title"
       >
         <div className="flex items-center justify-between gap-3 border-b border-[var(--line,#dedcd1)] px-4 py-3">
           <div className="min-w-0">
             <h2
               id="team-title"
-              className="text-2xs font-black uppercase tracking-[0.14em] text-[var(--muted,#62685f)]"
+              className="type-eyebrow text-[var(--muted,#62685f)]"
             >
               {t("dashboard.team.title")}
             </h2>
-            <p className="mt-0.5 text-xs font-bold text-[var(--ink,#101310)]">
+            <p className="type-meta mt-0.5 text-[var(--ink,#101310)]">
               {t("dashboard.team.coverageDetail", {
                 active: teamActive,
                 total: team.length,
@@ -294,7 +298,7 @@ export default function DashboardRail({
             {canAssign ? (
               <p
                 id="dashboard-team-dnd-hint"
-                className="mt-1 flex items-start gap-1 text-2xs font-bold leading-snug text-[var(--muted,#62685f)]"
+                className="type-micro mt-1 flex items-start gap-1 leading-snug text-[var(--muted,#62685f)]"
               >
                 <Icon
                   name="dots"
@@ -311,7 +315,7 @@ export default function DashboardRail({
         </div>
 
         {team.length === 0 ? (
-          <p className="px-4 py-4 text-xs font-medium text-[var(--muted,#62685f)]">
+          <p className="type-meta px-4 py-4 font-medium text-[var(--muted,#62685f)]">
             {t("dashboard.team.empty")}
           </p>
         ) : (
@@ -343,17 +347,17 @@ export default function DashboardRail({
               >
                 <div className="flex items-center gap-2.5">
                   <span
-                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ink,#101310)] text-2xs font-black uppercase text-[var(--signal,#d8ff3e)]"
+                    className="type-micro flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--ink,#101310)] uppercase text-[var(--signal,#d8ff3e)]"
                     aria-hidden
                   >
                     {initials(member.name)}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-sm font-bold text-[var(--ink,#101310)]">
+                      <span className="type-ui truncate text-[var(--ink,#101310)]">
                         {member.name || t("dashboard.unknownUser")}
                       </span>
-                      <span className="shrink-0 text-2xs font-bold tabular-nums text-[var(--muted,#62685f)]">
+                      <span className="type-micro type-tabular shrink-0 text-[var(--muted,#62685f)]">
                         {t("dashboard.team.load", { count: member.count })}
                       </span>
                     </div>
@@ -361,13 +365,13 @@ export default function DashboardRail({
                       <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <FieldStatusBadge status={member.field.status} t={t} />
                         {member.field.visit ? (
-                          <span className="min-w-0 truncate text-2xs font-medium text-[var(--muted,#62685f)]">
+                          <span className="type-micro min-w-0 truncate font-medium text-[var(--muted,#62685f)]">
                             {member.field.visit.title}
                           </span>
                         ) : null}
                       </div>
                     ) : null}
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#e7e3d7]">
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--line,#dedcd1)]">
                       <div
                         className={`h-full rounded-full ${
                           member.count === 0
@@ -390,7 +394,7 @@ export default function DashboardRail({
           <Link
             href="/oppdrag?vis=ikke-tildelt"
             prefetch={false}
-            className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--ink,#101310)]"
+            className="flex items-center justify-between gap-2 type-meta text-[var(--ink,#101310)]"
           >
             <span>{t("dashboard.kpi.unassigned")}</span>
             <span className="flex items-center gap-1.5 text-[var(--risk-text,#b42318)]">
@@ -402,46 +406,46 @@ export default function DashboardRail({
             </span>
           </Link>
         </div>
-      </section>
+      </Card>
 
       {showReviews && (
-      <section className="office-card p-4" aria-labelledby="reviews-title">
+      <Card as="section" className="p-4" aria-labelledby="reviews-title">
         <div className="flex items-center justify-between gap-3">
           <h2
             id="reviews-title"
-            className="text-2xs font-black uppercase tracking-[0.14em] text-[var(--muted,#62685f)]"
+            className="type-eyebrow text-[var(--muted,#62685f)]"
           >
             {t("reviews.railTitle")}
           </h2>
-          <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-0.5 text-2xs font-black tabular-nums text-[var(--ink,#101310)]">
+          <span className="type-micro type-tabular rounded-full border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-2 py-0.5 text-[var(--ink,#101310)]">
             {reviewSummary.count}
           </span>
         </div>
-        <p className="mt-2 text-2xl font-black tracking-tight text-[var(--ink,#101310)]">
+        <p className="type-title-2 mt-2 text-[var(--ink,#101310)]">
           {reviewSummary.average === null
             ? "–"
             : reviewSummary.average.toLocaleString(locale, {
                 maximumFractionDigits: 1,
               })}
-          <span className="ml-1 text-xs font-bold text-[var(--muted,#62685f)]">
+          <span className="ml-1 type-meta text-[var(--muted,#62685f)]">
             {t("reviews.averageShort")}
           </span>
         </p>
         <Link
           href="/anmeldelser"
           prefetch={false}
-          className="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-[10px] border border-[var(--line,#dedcd1)] px-3 py-2 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+          className={`${buttonClassName({ variant: "secondary", size: "sm" })} mt-3 w-full justify-between`}
         >
           {t("reviews.openList")}
           <Icon name="arrowRight" className="h-4 w-4" />
         </Link>
-      </section>
+      </Card>
       )}
 
-      <p className="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-[0.12em] text-[var(--muted,#62685f)]">
+      <p className="type-eyebrow flex items-center gap-1.5 text-[var(--muted,#62685f)]">
         <span
           aria-hidden
-          className="h-1.5 w-1.5 rounded-full bg-[var(--signal,#d8ff3e)] ring-1 ring-[#101310]/40"
+          className="h-1.5 w-1.5 rounded-full bg-[var(--signal,#d8ff3e)] ring-1 ring-[color-mix(in_srgb,var(--ink,#101310)_40%,transparent)]"
         />
         {t("dashboard.updatedAt", { time: updatedAt })}
       </p>

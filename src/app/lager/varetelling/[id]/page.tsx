@@ -29,6 +29,8 @@ import Card from "@/components/ui/Card";
 import { Field, Input } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import Icon from "@/components/icons";
+import { STOCK_COUNT_BADGE_STATUS, sectionTitle, successNotice } from "../../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -122,7 +124,7 @@ export default async function StockCountDetailPage({
               {t("stockCountUi.back")}
             </Link>
             <StatusBadge
-              status={count.status === "COUNTING" ? "IN_PROGRESS" : count.status}
+              status={STOCK_COUNT_BADGE_STATUS[count.status] ?? count.status}
               label={statusLabel}
             />
           </>
@@ -130,7 +132,7 @@ export default async function StockCountDetailPage({
       />
 
       {feedbackMessage && (
-        <p className="rounded-xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-4 py-3 text-sm font-bold text-[var(--success-text,#283509)]">
+        <p role="status" className={successNotice}>
           {feedbackMessage}
         </p>
       )}
@@ -189,31 +191,31 @@ export default async function StockCountDetailPage({
           <p className="type-eyebrow text-muted">
             {t("stockCountUi.detail.summary.lines")}
           </p>
-          <p className="text-2xl font-black tabular-nums">{summary.lineCount}</p>
+          <p className="type-title-2 tabular-nums">{summary.lineCount}</p>
         </Card>
         <Card as="div" className="p-4">
           <p className="type-eyebrow text-muted">
             {t("stockCountUi.detail.summary.counted")}
           </p>
-          <p className="text-2xl font-black tabular-nums">{summary.countedCount}</p>
+          <p className="type-title-2 tabular-nums">{summary.countedCount}</p>
         </Card>
         <Card as="div" className="p-4">
           <p className="type-eyebrow text-muted">
             {t("stockCountUi.detail.summary.uncounted")}
           </p>
-          <p className="text-2xl font-black tabular-nums">{summary.uncountedCount}</p>
+          <p className="type-title-2 tabular-nums">{summary.uncountedCount}</p>
         </Card>
         <Card as="div" className="p-4">
           <p className="type-eyebrow text-muted">
             {t("stockCountUi.detail.summary.deviations")}
           </p>
-          <p className="text-2xl font-black tabular-nums">{summary.deviationCount}</p>
+          <p className="type-title-2 tabular-nums">{summary.deviationCount}</p>
         </Card>
         <Card as="div" className="p-4">
           <p className="type-eyebrow text-muted">
             {t("stockCountUi.detail.summary.totalDifference")}
           </p>
-          <p className="text-2xl font-black tabular-nums">
+          <p className="type-title-2 tabular-nums">
             {signedQuantity(summary.totalDifference)}
           </p>
         </Card>
@@ -223,7 +225,7 @@ export default async function StockCountDetailPage({
         <Card as="section" className="grid gap-4 p-4 sm:p-5 lg:grid-cols-2">
           {count.status === "DRAFT" && (
             <div>
-              <h2 className="type-eyebrow text-ink">
+              <h2 className={sectionTitle}>
                 {t("stockCountUi.actions.start")}
               </h2>
               <p className="mt-1 text-sm text-muted">
@@ -232,19 +234,18 @@ export default async function StockCountDetailPage({
               <form action={startStockCountAction} className="mt-3">
                 <input type="hidden" name="countId" value={count.id} />
                 <input type="hidden" name="returnTo" value={returnTo} />
-                <button
+                <SubmitButton
                   className={buttonClassName({ variant: "primary" })}
-                  type="submit"
                 >
                   {t("stockCountUi.actions.start")}
-                </button>
+                </SubmitButton>
               </form>
             </div>
           )}
 
           {count.status === "COUNTING" && (
             <div>
-              <h2 className="type-eyebrow text-ink">
+              <h2 className={sectionTitle}>
                 {t("stockCountUi.actions.complete")}
               </h2>
               <p className="mt-1 text-sm text-muted">
@@ -270,12 +271,11 @@ export default async function StockCountDetailPage({
                   />
                 </Field>
                 <div>
-                  <button
+                  <SubmitButton
                     className={buttonClassName({ variant: "primary" })}
-                    type="submit"
                   >
                     {t("stockCountUi.actions.complete")}
-                  </button>
+                  </SubmitButton>
                 </div>
               </ConfirmSubmitForm>
             </div>
@@ -283,7 +283,7 @@ export default async function StockCountDetailPage({
 
           {count.status === "COMPLETED" && (
             <div>
-              <h2 className="type-eyebrow text-ink">
+              <h2 className={sectionTitle}>
                 {t("stockCountUi.actions.lock")}
               </h2>
               <p className="mt-1 text-sm text-muted">
@@ -297,19 +297,18 @@ export default async function StockCountDetailPage({
               >
                 <input type="hidden" name="countId" value={count.id} />
                 <input type="hidden" name="returnTo" value={returnTo} />
-                <button
+                <SubmitButton
                   className={buttonClassName({ variant: "primary" })}
-                  type="submit"
                 >
                   {t("stockCountUi.actions.lock")}
-                </button>
+                </SubmitButton>
               </ConfirmSubmitForm>
             </div>
           )}
 
           {canRunStockCountAction(count.status, "cancel") && (
             <div>
-              <h2 className="type-eyebrow text-ink">
+              <h2 className={sectionTitle}>
                 {t("stockCountUi.actions.cancel")}
               </h2>
               <p className="mt-1 text-sm text-muted">
@@ -324,12 +323,11 @@ export default async function StockCountDetailPage({
               >
                 <input type="hidden" name="countId" value={count.id} />
                 <input type="hidden" name="returnTo" value={returnTo} />
-                <button
+                <SubmitButton
                   className={buttonClassName({ variant: "secondary" })}
-                  type="submit"
                 >
                   {t("stockCountUi.actions.cancel")}
-                </button>
+                </SubmitButton>
               </ConfirmSubmitForm>
             </div>
           )}
@@ -338,7 +336,7 @@ export default async function StockCountDetailPage({
 
       <Card as="section" className="p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="type-eyebrow text-ink">
+          <h2 className={sectionTitle}>
             {t("stockCountUi.detail.linesTitle")}
           </h2>
           <form className="flex items-end gap-2" action={`/lager/varetelling/${count.id}`}>
@@ -349,12 +347,11 @@ export default async function StockCountDetailPage({
               aria-label={t("stockCountUi.detail.searchPlaceholder")}
               className="w-auto min-w-48"
             />
-            <button
+            <SubmitButton
               className={buttonClassName({ variant: "secondary" })}
-              type="submit"
             >
               {t("stockCountUi.detail.search")}
-            </button>
+            </SubmitButton>
           </form>
         </div>
 
@@ -492,16 +489,18 @@ export default async function StockCountDetailPage({
       </Card>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">
+        <h2 className={sectionTitle}>
           {t("stockCountUi.detail.deviationsTitle")}
         </h2>
         <p className="mt-1 text-sm text-muted">
           {t("stockCountUi.detail.deviationsDescription")}
         </p>
         {deviations.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">
-            {t("stockCountUi.detail.deviationsEmpty")}
-          </p>
+          <EmptyState
+            variant="plain"
+            icon={<Icon name="file" className="h-6 w-6" />}
+            title={t("stockCountUi.detail.deviationsEmpty")}
+          />
         ) : (
           <div
             className="mt-3 overflow-x-auto"

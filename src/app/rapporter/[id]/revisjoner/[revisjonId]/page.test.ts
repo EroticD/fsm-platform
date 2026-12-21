@@ -44,6 +44,13 @@ function collect(
     const props = (node as { props?: Record<string, unknown> }).props;
     if (typeof props?.href === "string") result.hrefs.push(props.href);
     if (typeof props?.src === "string") result.srcs.push(props.src);
+    // Felleskomponenter (PageHeader, EmptyState) sender tittel og handlinger
+    // som props i stedet for children; ta dem med i innsamlingen.
+    for (const key of ["title", "subtitle", "message", "action", "actions", "description"]) {
+      const value = props?.[key];
+      if (typeof value === "string") result.text.push(value);
+      else if (value != null && typeof value === "object") collect(value, result);
+    }
     collect(props?.children, result);
   }
   return result;

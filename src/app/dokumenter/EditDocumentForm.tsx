@@ -5,6 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { uploadErrorMessage } from "@/lib/upload-error";
 import TagSelector from "@/components/TagSelector";
 import Icon from "@/components/icons";
+import { Field, Input, Select, Textarea } from "@/components/ui";
+import Button, { buttonClassName } from "@/components/ui/Button";
+import SubmitButton from "@/components/SubmitButton";
 import DocumentContextFields from "./DocumentContextFields";
 import type { DocumentFormContext } from "./action-types";
 
@@ -47,10 +50,6 @@ export default function EditDocumentForm({
 }) {
   const t = useTranslations("common");
   const locale = useLocale();
-  const fieldClass =
-    "min-h-10 w-full rounded-lg border border-[var(--line,#dedcd1)] bg-surface px-3 text-sm font-medium text-[var(--ink,#101310)] outline-none transition focus:border-[var(--ink,#101310)] focus:ring-2 focus:ring-[var(--signal,#d8ff3e)]";
-  const labelClass =
-    "mb-1 block text-xs font-bold uppercase tracking-[0.08em] text-[var(--muted,#62685f)]";
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,14 +105,15 @@ export default function EditDocumentForm({
 
   return (
     <div>
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        size="sm"
         onClick={() => setOpen(!open)}
-        className="inline-flex min-h-9 items-center justify-center gap-1 rounded-md border border-[var(--ink,#101310)] bg-transparent px-2.5 py-1 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
       >
         <Icon name={open ? "close" : "edit"} className="h-3.5 w-3.5 shrink-0" />
         {open ? t("documents.edit.close") : t("documents.edit.open")}
-      </button>
+      </Button>
 
       {open && (
         <div className="mt-3 space-y-3">
@@ -123,69 +123,65 @@ export default function EditDocumentForm({
         >
           <DocumentContextFields context={context} />
           <input type="hidden" name="id" value={doc.id} />
-          <div>
-            <label htmlFor={`edit-document-title-${doc.id}`} className={labelClass}>
-              {t("documents.edit.title")}
-            </label>
-            <input
+          <Field id={`edit-document-title-${doc.id}`} label={t("documents.edit.title")} required>
+            <Input
               id={`edit-document-title-${doc.id}`}
               type="text"
               name="title"
               defaultValue={doc.title}
               required
-              className={fieldClass}
             />
-          </div>
-          <div>
-            <label htmlFor={`edit-document-description-${doc.id}`} className={labelClass}>
-              {t("documents.edit.description")}
-            </label>
-            <textarea
+          </Field>
+          <Field
+            id={`edit-document-description-${doc.id}`}
+            label={t("documents.edit.description")}
+          >
+            <Textarea
               id={`edit-document-description-${doc.id}`}
               name="description"
               rows={2}
               defaultValue={doc.description || ""}
-              className={`${fieldClass} py-2`}
             />
-          </div>
-          <div>
-            <label htmlFor={`edit-document-folder-${doc.id}`} className={labelClass}>
-              {t("documents.edit.folder")}
-            </label>
-            <select
+          </Field>
+          <Field
+            id={`edit-document-folder-${doc.id}`}
+            label={t("documents.edit.folder")}
+          >
+            <Select
               id={`edit-document-folder-${doc.id}`}
               name="folderId"
               defaultValue={doc.folderId || ""}
-              className={fieldClass}
             >
               <option value="">{t("documents.edit.rootFolder")}</option>
               {allFolders.map((f) => (
                 <option key={f.id} value={f.id}>{f.name}</option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
           <div>
-            <label className={labelClass}>{t("documents.edit.tags")}</label>
-            <TagSelector allTags={allTags} selectedTagNames={doc.tags.map((tag) => tag.name)} />
+            <span className="type-eyebrow block text-[var(--ink,#101310)]">
+              {t("documents.edit.tags")}
+            </span>
+            <div className="mt-1.5">
+              <TagSelector allTags={allTags} selectedTagNames={doc.tags.map((tag) => tag.name)} />
+            </div>
           </div>
-          <div>
-            <label htmlFor="edit-document-pdf-input" className={labelClass}>
-              {t("documents.edit.replaceFile")}
-            </label>
-            <input
+          <Field id="edit-document-pdf-input" label={t("documents.edit.replaceFile")}>
+            <Input
               id="edit-document-pdf-input"
               type="file"
               accept="application/pdf"
               onChange={handleFileChange}
-              className={fieldClass}
             />
+          </Field>
+          <div className="space-y-1">
             {uploading && (
-              <p className="mt-1 text-xs font-bold text-[var(--muted,#62685f)]">
+              <p className="type-meta text-[var(--muted,#62685f)]">
                 {t("documents.edit.uploadingNew")}
               </p>
             )}
             {replacing && (
-              <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-[var(--ink,#101310)]">
+              <p className="type-meta flex items-center gap-1.5 text-[var(--ink,#101310)]">
                 <Icon name="check" className="h-3.5 w-3.5 shrink-0" />
                 {t("documents.edit.newFileReady", {
                   name: newFileName,
@@ -194,7 +190,7 @@ export default function EditDocumentForm({
               </p>
             )}
             {!replacing && (
-              <p className="mt-1 font-mono text-xs text-[var(--muted,#62685f)]">
+              <p className="type-meta font-mono text-[var(--muted,#62685f)]">
                 {t("documents.edit.currentFile", {
                   name: doc.fileName,
                   size: (doc.fileSize / 1024).toFixed(0),
@@ -203,22 +199,21 @@ export default function EditDocumentForm({
             )}
           </div>
           {error && (
-            <p className="text-xs font-bold text-[var(--risk-text,#b42318)]">
+            <p role="alert" className="type-meta font-bold text-[var(--risk-text,#b42318)]">
               {error}
             </p>
           )}
-          <button
-            type="submit"
-            className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-4 text-xs font-bold text-[var(--paper,#f2efe6)] transition hover:opacity-85"
+          <SubmitButton
+            className={`${buttonClassName({ variant: "primary" })} w-full`}
           >
             <Icon name="check" className="h-4 w-4" />
             {t("documents.edit.save")}
-          </button>
+          </SubmitButton>
         </form>
 
         {doc.versions && doc.versions.length > 0 && (
-          <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-surface p-3">
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[var(--ink,#101310)]">
+          <div className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3">
+            <p className="type-meta mb-2 flex items-center gap-1.5 text-[var(--ink,#101310)]">
               <Icon name="clock" className="h-3.5 w-3.5 shrink-0" />
               {t("documents.edit.previousVersions", { count: doc.versions.length })}
             </p>

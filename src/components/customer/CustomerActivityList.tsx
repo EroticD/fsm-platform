@@ -4,6 +4,7 @@ import { formatDateTimeLocalized } from "@/lib/dates";
 import { describeAuditAction, type AuditTranslator } from "@/lib/audit-actions";
 import type { CustomerDetailData } from "@/server/customers";
 import Icon, { type IconName } from "@/components/icons";
+import EmptyState from "@/components/EmptyState";
 import { CUSTOMER_INSET, CUSTOMER_MUTED } from "./customerStyles";
 
 type ActivityItem = CustomerDetailData["activityFeed"][number];
@@ -40,7 +41,7 @@ export default async function CustomerActivityList({
   const translate = t as unknown as AuditTranslator;
 
   if (items.length === 0) {
-    return <p className={`text-xs italic ${CUSTOMER_MUTED}`}>{emptyLabel}</p>;
+    return <EmptyState variant="plain" title={emptyLabel} />;
   }
 
   return (
@@ -60,16 +61,16 @@ export default async function CustomerActivityList({
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-xs font-bold text-[var(--ink,#101310)]">
+                <span className="type-ui text-[var(--ink,#101310)]">
                   {describeAuditAction(item.action, translate) ?? item.action}
                 </span>
                 {showKind && (
-                  <span className="rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide text-[var(--muted,#62685f)]">
+                  <span className="type-micro rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-1.5 py-0.5 uppercase tracking-wide text-[var(--muted,#62685f)]">
                     {t(KIND_LABEL_KEY[item.kind])}
                   </span>
                 )}
               </span>
-              <span className={`mt-0.5 block text-xs ${CUSTOMER_MUTED}`}>
+              <span className={`type-meta mt-0.5 block ${CUSTOMER_MUTED}`}>
                 {item.userName || t("customers.overview.unknownUser")} •{" "}
                 {formatDateTimeLocalized(item.createdAt, locale)}
               </span>

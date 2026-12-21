@@ -4,7 +4,17 @@ import { parsePage } from "@/lib/pagination";
 import Pagination, { paginationLabels } from "@/components/Pagination";
 import PortalShell from "@/components/portal/PortalShell";
 import ConfirmSubmitForm from "@/components/ConfirmSubmitForm";
-import { brandCard, brandInset } from "@/components/ui/brandStyles";
+import Card from "@/components/ui/Card";
+import EmptyState from "@/components/EmptyState";
+import ErrorBanner from "@/components/ErrorBanner";
+import { Field, Input } from "@/components/ui";
+import { buttonClassName } from "@/components/ui/Button";
+import { brandInset } from "@/components/ui/brandStyles";
+import {
+  portalCardTitle,
+  portalPageTitle,
+  successNotice,
+} from "@/components/portal/portalStyles";
 import prisma from "@/lib/prisma";
 import {
   BOOKING_MIN_LEAD_HOURS,
@@ -78,15 +88,15 @@ export default async function PortalBookingsPage({
       customer={context.customer}
       userName={context.user.name ?? context.user.email ?? ""}
     >
-      <section className={`${brandCard} p-4 sm:p-5`}>
-        <h2 className="text-lg font-extrabold tracking-tight">
-          {t("portal.booking.title")}
-        </h2>
-        <p className="mt-1 text-sm leading-6 text-[var(--muted,#62685f)]">
-          {context.access.capabilities.canBook
-            ? t("portal.booking.desc")
-            : t("portal.expansion.booking.forbidden")}
-        </p>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
+        <div>
+          <h2 className={portalPageTitle}>{t("portal.booking.title")}</h2>
+          <p className="type-meta mt-1 text-muted">
+            {context.access.capabilities.canBook
+              ? t("portal.booking.desc")
+              : t("portal.expansion.booking.forbidden")}
+          </p>
+        </div>
 
         {context.access.capabilities.canBook ? (
           <div className="mt-4">
@@ -125,29 +135,28 @@ export default async function PortalBookingsPage({
           labels={paginationLabels(t)}
           className="pt-3"
         />
-      </section>
+      </Card>
 
       {canManageSites && (
-        <section
+        <Card
+          as="section"
           id="steder"
-          className={`${brandCard} scroll-mt-24 space-y-4 p-4 sm:p-5`}
+          className="scroll-mt-24 space-y-4 p-4 sm:p-5"
         >
           <div>
-            <h2 className="text-lg font-extrabold tracking-tight">
+            <h2 className={portalCardTitle}>
               {t("portal.expansion.sites.title")}
             </h2>
-            <p className="mt-1 text-sm leading-6 text-[var(--muted,#62685f)]">
+            <p className="type-meta mt-1 text-muted">
               {t("portal.expansion.sites.description")}
             </p>
           </div>
 
           {params.feil && (
-            <p className="rounded-xl border border-[#e7b7a4] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-sm font-bold text-[var(--risk-text,#b42318)]">
-              {t("portal.expansion.sites.error")}
-            </p>
+            <ErrorBanner message={t("portal.expansion.sites.error")} />
           )}
           {params.lagret && (
-            <p className="rounded-xl border border-[#b9cdb4] bg-[var(--success-surface,#eef7d6)] px-3 py-2 text-sm font-bold text-[var(--success-text,#283509)]">
+            <p role="status" className={successNotice}>
               {t("portal.expansion.sites.saved")}
             </p>
           )}
@@ -157,68 +166,63 @@ export default async function PortalBookingsPage({
             className={`${brandInset} space-y-3 p-3`}
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label htmlFor="portal-site-name" className="text-xs font-bold uppercase tracking-[0.12em]">
-                  {t("portal.expansion.sites.name")} *
-                </label>
-                <input
+              <Field
+                id="portal-site-name"
+                label={t("portal.expansion.sites.name")}
+                required
+              >
+                <Input
                   id="portal-site-name"
                   name="name"
                   required
                   maxLength={200}
-                  className="mt-1 min-h-11 w-full rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm"
                 />
-              </div>
-              <div>
-                <label htmlFor="portal-site-address" className="text-xs font-bold uppercase tracking-[0.12em]">
-                  {t("portal.expansion.sites.address")}
-                </label>
-                <input
+              </Field>
+              <Field
+                id="portal-site-address"
+                label={t("portal.expansion.sites.address")}
+              >
+                <Input
                   id="portal-site-address"
                   name="address"
                   maxLength={200}
-                  className="mt-1 min-h-11 w-full rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm"
                 />
-              </div>
-              <div>
-                <label htmlFor="portal-site-postal" className="text-xs font-bold uppercase tracking-[0.12em]">
-                  {t("portal.expansion.sites.postalCode")}
-                </label>
-                <input
+              </Field>
+              <Field
+                id="portal-site-postal"
+                label={t("portal.expansion.sites.postalCode")}
+              >
+                <Input
                   id="portal-site-postal"
                   name="postalCode"
                   maxLength={20}
-                  className="mt-1 min-h-11 w-full rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm"
                 />
-              </div>
-              <div>
-                <label htmlFor="portal-site-city" className="text-xs font-bold uppercase tracking-[0.12em]">
-                  {t("portal.expansion.sites.city")}
-                </label>
-                <input
+              </Field>
+              <Field
+                id="portal-site-city"
+                label={t("portal.expansion.sites.city")}
+              >
+                <Input
                   id="portal-site-city"
                   name="city"
                   maxLength={100}
-                  className="mt-1 min-h-11 w-full rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm"
                 />
-              </div>
+              </Field>
             </div>
-            <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
+            <label className="type-ui flex min-h-11 items-center gap-2 text-ink">
               <input type="checkbox" name="isPrimary" value="true" className="h-4 w-4" />
               {t("portal.expansion.sites.setPrimary")}
             </label>
-            <button
-              type="submit"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] px-4 text-sm font-bold"
-            >
+            <button type="submit" className={buttonClassName()}>
               {t("portal.expansion.sites.add")}
             </button>
           </form>
 
           {sites.length === 0 ? (
-            <p className="text-sm italic text-[var(--muted,#62685f)]">
-              {t("portal.expansion.sites.empty")}
-            </p>
+            <EmptyState
+              variant="plain"
+              title={t("portal.expansion.sites.empty")}
+            />
           ) : (
             <div className="space-y-2">
               {sites.map((site) => {
@@ -229,11 +233,11 @@ export default async function PortalBookingsPage({
                   <div key={site.id} className={`${brandInset} p-3`}>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-bold">
+                        <p className="type-ui text-ink">
                           {site.name}
                           {site.isPrimary ? ` · ${t("portal.expansion.sites.primary")}` : ""}
                         </p>
-                        <p className="text-xs text-[var(--muted,#62685f)]">
+                        <p className="type-meta text-muted">
                           {addressLine || t("portal.expansion.sites.noAddress")}
                         </p>
                       </div>
@@ -243,7 +247,10 @@ export default async function PortalBookingsPage({
                             <input type="hidden" name="id" value={site.id} />
                             <button
                               type="submit"
-                              className="inline-flex min-h-11 items-center rounded-full border border-[var(--ink,#101310)] px-3 text-xs font-bold"
+                              className={buttonClassName({
+                                variant: "secondary",
+                                size: "sm",
+                              })}
                             >
                               {t("portal.expansion.sites.makePrimary")}
                             </button>
@@ -261,73 +268,73 @@ export default async function PortalBookingsPage({
                           <input type="hidden" name="id" value={site.id} />
                           <button
                             type="submit"
-                            className="inline-flex min-h-11 items-center rounded-full border border-[#b42318] px-3 text-xs font-bold text-[#b42318]"
+                            className={buttonClassName({
+                              variant: "danger-outline",
+                              size: "sm",
+                            })}
                           >
                             {t("portal.expansion.sites.delete")}
                           </button>
                         </ConfirmSubmitForm>
                       </div>
                     </div>
-                    <details className="mt-2 border-t border-[var(--line,#dedcd1)] pt-2">
-                      <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-bold uppercase tracking-[0.08em]">
+                    <details className="mt-2 border-t border-line pt-2">
+                      <summary className="type-ui flex min-h-11 cursor-pointer list-none items-center text-ink">
                         {t("portal.expansion.sites.edit")}
                       </summary>
                       <form action={updatePortalSiteAction} className="mt-2 space-y-3">
                         <input type="hidden" name="id" value={site.id} />
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <div>
-                            <label htmlFor={`portal-site-${site.id}-name`} className="text-xs font-bold uppercase tracking-[0.12em]">
-                              {t("portal.expansion.sites.name")} *
-                            </label>
-                            <input
+                          <Field
+                            id={`portal-site-${site.id}-name`}
+                            label={t("portal.expansion.sites.name")}
+                            required
+                          >
+                            <Input
                               id={`portal-site-${site.id}-name`}
                               name="name"
                               required
                               maxLength={200}
                               defaultValue={site.name}
-                              className="mt-1 min-h-11 w-full rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm"
                             />
-                          </div>
-                          <div>
-                            <label htmlFor={`portal-site-${site.id}-address`} className="text-xs font-bold uppercase tracking-[0.12em]">
-                              {t("portal.expansion.sites.address")}
-                            </label>
-                            <input
+                          </Field>
+                          <Field
+                            id={`portal-site-${site.id}-address`}
+                            label={t("portal.expansion.sites.address")}
+                          >
+                            <Input
                               id={`portal-site-${site.id}-address`}
                               name="address"
                               maxLength={200}
                               defaultValue={site.address ?? ""}
-                              className="mt-1 min-h-11 w-full rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm"
                             />
-                          </div>
-                          <div>
-                            <label htmlFor={`portal-site-${site.id}-postal`} className="text-xs font-bold uppercase tracking-[0.12em]">
-                              {t("portal.expansion.sites.postalCode")}
-                            </label>
-                            <input
+                          </Field>
+                          <Field
+                            id={`portal-site-${site.id}-postal`}
+                            label={t("portal.expansion.sites.postalCode")}
+                          >
+                            <Input
                               id={`portal-site-${site.id}-postal`}
                               name="postalCode"
                               maxLength={20}
                               defaultValue={site.postalCode ?? ""}
-                              className="mt-1 min-h-11 w-full rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm"
                             />
-                          </div>
-                          <div>
-                            <label htmlFor={`portal-site-${site.id}-city`} className="text-xs font-bold uppercase tracking-[0.12em]">
-                              {t("portal.expansion.sites.city")}
-                            </label>
-                            <input
+                          </Field>
+                          <Field
+                            id={`portal-site-${site.id}-city`}
+                            label={t("portal.expansion.sites.city")}
+                          >
+                            <Input
                               id={`portal-site-${site.id}-city`}
                               name="city"
                               maxLength={100}
                               defaultValue={site.city ?? ""}
-                              className="mt-1 min-h-11 w-full rounded-[10px] border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 text-sm"
                             />
-                          </div>
+                          </Field>
                         </div>
                         <button
                           type="submit"
-                          className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--ink,#101310)] px-4 text-sm font-bold"
+                          className={buttonClassName({ variant: "secondary" })}
                         >
                           {t("portal.expansion.sites.save")}
                         </button>
@@ -338,7 +345,7 @@ export default async function PortalBookingsPage({
               })}
             </div>
           )}
-        </section>
+        </Card>
       )}
     </PortalShell>
   );

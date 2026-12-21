@@ -7,7 +7,7 @@ import {
   parseDateOnly,
   toDateOnly,
 } from "@/lib/dates";
-import { CUSTOMER_CONTROL, CUSTOMER_LABEL, CUSTOMER_MUTED } from "./customerStyles";
+import { Field, Input, Select } from "@/components/ui";
 
 /**
  * Datofeltene for en serviceavtale. Sluttdatoen holdes i takt med startdato og
@@ -132,7 +132,6 @@ export default function ContractDateFields({
   const [intervalMonths, setIntervalMonths] = useState(defaultIntervalMonths);
   const previousStartRef = useRef(defaultStartDate);
   const previousIntervalRef = useRef(defaultIntervalMonths);
-  const hintId = `${endId}-hint`;
 
   function handleStartChange(next: string) {
     setEndDate((current) =>
@@ -162,58 +161,40 @@ export default function ContractDateFields({
 
   return (
     <>
-      <div>
-        <label htmlFor={startId} className={CUSTOMER_LABEL}>
-          {startLabel}
-          {startRequired ? " *" : ""}
-        </label>
-        <input
+      <Field id={startId} label={startLabel} required={startRequired}>
+        <Input
           id={startId}
           type="date"
           name="startDate"
           required={startRequired}
           value={startDate}
           onChange={(event) => handleStartChange(event.target.value)}
-          className={CUSTOMER_CONTROL}
         />
-      </div>
-      <div>
-        <label htmlFor={endId} className={CUSTOMER_LABEL}>
-          {endLabel}
-        </label>
-        <input
+      </Field>
+      <Field id={endId} label={endLabel} hint={hint}>
+        <Input
           id={endId}
           type="date"
           name="endDate"
           value={endDate}
-          aria-describedby={hintId}
           onChange={(event) => setEndDate(event.target.value)}
-          className={CUSTOMER_CONTROL}
         />
-        <p id={hintId} className={`mt-1 text-xs leading-5 ${CUSTOMER_MUTED}`}>
-          {hint}
-        </p>
-      </div>
-      <div>
-        <label htmlFor={intervalId} className={CUSTOMER_LABEL}>
-          {intervalLabel}
-          {intervalRequired ? " *" : ""}
-        </label>
-        <select
+      </Field>
+      <Field id={intervalId} label={intervalLabel} required={intervalRequired}>
+        <Select
           id={intervalId}
           name="intervalMonths"
           required={intervalRequired}
           value={intervalMonths}
           onChange={(event) => handleIntervalChange(Number(event.target.value))}
-          className={CUSTOMER_CONTROL}
         >
           {intervalOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
           ))}
-        </select>
-      </div>
+        </Select>
+      </Field>
     </>
   );
 }

@@ -4,8 +4,14 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
 import PageHeader from "@/components/PageHeader";
+import PageShell from "@/components/PageShell";
 import ErrorBanner from "@/components/ErrorBanner";
 import SubmitButton from "@/components/SubmitButton";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 import { requireModulePage } from "@/lib/module-guards";
 import { getCurrentUser } from "@/lib/session";
 import { hasPermission } from "@/lib/permissions";
@@ -22,9 +28,8 @@ import {
 } from "../actions";
 import AccountingSettings from "@/components/accounting/AccountingSettings";
 
-const LABEL = "mb-1 block text-xs font-bold uppercase tracking-[0.12em]";
-const INPUT = "min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm";
-const CARD = "office-card space-y-4 p-4 sm:p-5";
+const NOTICE =
+  "rounded-2xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-5 py-4 text-sm font-bold text-[var(--success-text,#283509)]";
 
 export default async function BillingSettingsPage({
   searchParams,
@@ -51,70 +56,67 @@ export default async function BillingSettingsPage({
   ]);
 
   return (
-    <div className="office-app office-page">
-      <div className="mx-auto max-w-3xl space-y-4">
-        <PageHeader
-          title={t("invoicing.settings.title")}
-          subtitle={t("invoicing.settings.subtitle")}
-          icon={<Icon name="settings" className="h-5 w-5" />}
-          actions={
-            <Link href="/faktura" className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold">
-              <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
-              {t("invoicing.settings.back")}
-            </Link>
-          }
-        />
-        {params.saved ? (
-          <p role="status" className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]">
-            {t("invoicing.settings.saved")}
-          </p>
-        ) : null}
-        {params.taxSaved ? (
-          <p role="status" className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]">
-            {t("invoicing.settings.taxRateSaved")}
-          </p>
-        ) : null}
-        {params.currencySaved ? (
-          <p role="status" className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]">
-            {t("invoicing.settings.currencySaved")}
-          </p>
-        ) : null}
-        {params.accountingSaved ? (
-          <p role="status" className="rounded-xl border border-[#b6d7a6] bg-[#edf8e8] px-4 py-3 text-sm font-bold text-[#255d17]">
-            {t("invoicing.settings.saved")}
-          </p>
-        ) : null}
-        {params.error ? <ErrorBanner message={t("invoicing.errors.generic")} /> : null}
+    <PageShell size="narrow">
+      <PageHeader
+        title={t("invoicing.settings.title")}
+        subtitle={t("invoicing.settings.subtitle")}
+        icon={<Icon name="settings" className="h-5 w-5" />}
+        actions={
+          <Link
+            href="/faktura"
+            className={buttonClassName({ variant: "secondary" })}
+          >
+            <Icon name="arrowRight" className="h-4 w-4 rotate-180" />
+            {t("invoicing.settings.back")}
+          </Link>
+        }
+      />
+      {params.saved ? (
+        <p role="status" className={NOTICE}>
+          {t("invoicing.settings.saved")}
+        </p>
+      ) : null}
+      {params.taxSaved ? (
+        <p role="status" className={NOTICE}>
+          {t("invoicing.settings.taxRateSaved")}
+        </p>
+      ) : null}
+      {params.currencySaved ? (
+        <p role="status" className={NOTICE}>
+          {t("invoicing.settings.currencySaved")}
+        </p>
+      ) : null}
+      {params.accountingSaved ? (
+        <p role="status" className={NOTICE}>
+          {t("invoicing.settings.saved")}
+        </p>
+      ) : null}
+      {params.error ? <ErrorBanner message={t("invoicing.errors.generic")} /> : null}
 
-        <form action={updateBillingSettingsAction} className={CARD}>
-          <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
+      <Card as="section" className="p-4 sm:p-5">
+        <form action={updateBillingSettingsAction} className="space-y-4">
+          <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
             {t("invoicing.settings.title")}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.vatRate")}</span>
-              <input name="vatRate" type="number" min="0" max="100" step="0.01" defaultValue={settings.vatRate.toFixed(2)} className={INPUT} />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.dueDays")}</span>
-              <input name="invoiceDueDays" type="number" min="0" max="365" defaultValue={settings.invoiceDueDays} className={INPUT} />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.validityDays")}</span>
-              <input name="quoteValidityDays" type="number" min="1" max="3650" defaultValue={settings.quoteValidityDays} className={INPUT} />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.tokenTtl")}</span>
-              <input name="approvalTokenTtlHours" type="number" min="1" max="720" defaultValue={settings.approvalTokenTtlHours} className={INPUT} />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.invoicePrefix")}</span>
-              <input name="invoicePrefix" maxLength={20} defaultValue={settings.invoicePrefix} className={INPUT} />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.creditPrefix")}</span>
-              <input name="creditNotePrefix" maxLength={20} defaultValue={settings.creditNotePrefix} className={INPUT} />
-            </label>
+            <Field label={t("invoicing.settings.vatRate")}>
+              <Input name="vatRate" type="number" min="0" max="100" step="0.01" defaultValue={settings.vatRate.toFixed(2)} />
+            </Field>
+            <Field label={t("invoicing.settings.dueDays")}>
+              <Input name="invoiceDueDays" type="number" min="0" max="365" defaultValue={settings.invoiceDueDays} />
+            </Field>
+            <Field label={t("invoicing.settings.validityDays")}>
+              <Input name="quoteValidityDays" type="number" min="1" max="3650" defaultValue={settings.quoteValidityDays} />
+            </Field>
+            <Field label={t("invoicing.settings.tokenTtl")}>
+              <Input name="approvalTokenTtlHours" type="number" min="1" max="720" defaultValue={settings.approvalTokenTtlHours} />
+            </Field>
+            <Field label={t("invoicing.settings.invoicePrefix")}>
+              <Input name="invoicePrefix" maxLength={20} defaultValue={settings.invoicePrefix} />
+            </Field>
+            <Field label={t("invoicing.settings.creditPrefix")}>
+              <Input name="creditNotePrefix" maxLength={20} defaultValue={settings.creditNotePrefix} />
+            </Field>
           </div>
           <p className="text-xs leading-5 text-[var(--muted,#62685f)]">{t("invoicing.settings.hint")}</p>
           <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
@@ -124,217 +126,191 @@ export default async function BillingSettingsPage({
             })}
           </p>
 
-          <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 pt-2 text-xs font-black uppercase tracking-[0.12em]">
+          <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 pt-2 text-[var(--ink,#101310)]">
             {t("invoicing.settings.dunningTitle")}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.dunningEnabled")}</span>
-              <select name="dunningEnabled" defaultValue={settings.dunningEnabled ? "true" : "false"} className={INPUT}>
+            <Field label={t("invoicing.settings.dunningEnabled")}>
+              <Select name="dunningEnabled" defaultValue={settings.dunningEnabled ? "true" : "false"}>
                 <option value="true">{t("invoicing.settings.enabled")}</option>
                 <option value="false">{t("invoicing.settings.disabled")}</option>
-              </select>
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.firstReminderDays")}</span>
-              <input name="firstReminderDays" type="number" min="0" max="365" defaultValue={settings.firstReminderDays} className={INPUT} />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.secondReminderDays")}</span>
-              <input name="secondReminderDays" type="number" min="0" max="365" defaultValue={settings.secondReminderDays} className={INPUT} />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.collectionNoticeDays")}</span>
-              <input name="collectionNoticeDays" type="number" min="14" max="365" defaultValue={settings.collectionNoticeDays} className={INPUT} />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.reminderFee")}</span>
-              <input name="reminderFee" type="number" min="0" step="0.01" defaultValue={settings.reminderFee.toFixed(2)} className={INPUT} />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.lateInterestRate")}</span>
-              <input name="lateInterestRate" type="number" min="0" max="100" step="0.01" defaultValue={settings.lateInterestRate.toFixed(2)} className={INPUT} />
-            </label>
+              </Select>
+            </Field>
+            <Field label={t("invoicing.settings.firstReminderDays")}>
+              <Input name="firstReminderDays" type="number" min="0" max="365" defaultValue={settings.firstReminderDays} />
+            </Field>
+            <Field label={t("invoicing.settings.secondReminderDays")}>
+              <Input name="secondReminderDays" type="number" min="0" max="365" defaultValue={settings.secondReminderDays} />
+            </Field>
+            <Field label={t("invoicing.settings.collectionNoticeDays")}>
+              <Input name="collectionNoticeDays" type="number" min="14" max="365" defaultValue={settings.collectionNoticeDays} />
+            </Field>
+            <Field label={t("invoicing.settings.reminderFee")}>
+              <Input name="reminderFee" type="number" min="0" step="0.01" defaultValue={settings.reminderFee.toFixed(2)} />
+            </Field>
+            <Field label={t("invoicing.settings.lateInterestRate")}>
+              <Input name="lateInterestRate" type="number" min="0" max="100" step="0.01" defaultValue={settings.lateInterestRate.toFixed(2)} />
+            </Field>
           </div>
           <p className="text-xs leading-5 text-[var(--muted,#62685f)]">{t("invoicing.settings.dunningHint")}</p>
 
-          <SubmitButton className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-4 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]" pendingLabel={t("invoicing.settings.saving")}>
+          <SubmitButton className={buttonClassName({ variant: "primary" })} pendingLabel={t("invoicing.settings.saving")}>
             <Icon name="check" className="h-4 w-4" />
             {t("invoicing.settings.submit")}
           </SubmitButton>
         </form>
+      </Card>
 
-        <section id="tax-rates" className={CARD}>
-          <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
-            {t("invoicing.settings.taxRatesTitle")}
-          </h2>
-          <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
-            {t("invoicing.settings.taxRatesHint")}
-          </p>
-          <div className="space-y-3">
-            {taxRates.map((rate) => (
-              <form key={rate.id} action={saveTaxRateAction} className="grid gap-2 rounded-xl border border-[var(--line,#dedcd1)] p-3 sm:grid-cols-6 sm:items-end">
-                <input type="hidden" name="id" value={rate.id} />
-                <label>
-                  <span className={LABEL}>{t("invoicing.settings.code")}</span>
-                  <input name="code" defaultValue={rate.code} maxLength={20} className={INPUT} />
-                </label>
-                <label className="sm:col-span-2">
-                  <span className={LABEL}>{t("invoicing.settings.name")}</span>
-                  <input name="name" defaultValue={rate.name} maxLength={120} className={INPUT} />
-                </label>
-                <label>
-                  <span className={LABEL}>{t("invoicing.settings.rate")}</span>
-                  <input name="rate" type="number" min="0" max="100" step="0.01" defaultValue={rate.rate.toFixed(2)} className={INPUT} />
-                </label>
-                <label>
-                  <span className={LABEL}>{t("invoicing.settings.vatCode")}</span>
-                  <select name="vatCode" defaultValue={rate.vatCode} className={INPUT}>
-                    {["S", "E", "Z", "AE", "G", "K"].map((code) => (
-                      <option key={code} value={code}>{code}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span className={LABEL}>{t("invoicing.settings.externalCode")}</span>
-                  <input name="externalCode" defaultValue={rate.externalCode ?? ""} maxLength={40} className={INPUT} />
-                </label>
-                <input type="hidden" name="countryCode" value={rate.countryCode} />
-                <input type="hidden" name="sortOrder" value={rate.sortOrder} />
-                <label className="flex items-center gap-2 text-xs font-bold">
-                  <input type="checkbox" name="isDefault" defaultChecked={rate.isDefault} className="h-4 w-4" />
-                  {t("invoicing.settings.default")}
-                </label>
-                <label className="flex items-center gap-2 text-xs font-bold">
-                  <input type="checkbox" name="active" defaultChecked={rate.active} className="h-4 w-4" />
-                  {t("invoicing.settings.active")}
-                </label>
-                <div className="sm:col-span-4 sm:flex sm:justify-end">
-                  <SubmitButton className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] px-3 py-1.5 text-xs font-bold" pendingLabel={t("invoicing.settings.saving")}>
-                    {t("invoicing.settings.saveTaxRate")}
-                  </SubmitButton>
-                </div>
-              </form>
-            ))}
+      <Card as="section" id="tax-rates" className="space-y-4 p-4 sm:p-5">
+        <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
+          {t("invoicing.settings.taxRatesTitle")}
+        </h2>
+        <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+          {t("invoicing.settings.taxRatesHint")}
+        </p>
+        <div className="space-y-3">
+          {taxRates.map((rate) => (
+            <form key={rate.id} action={saveTaxRateAction} className="grid gap-2 rounded-xl border border-[var(--line,#dedcd1)] p-3 sm:grid-cols-6 sm:items-end">
+              <input type="hidden" name="id" value={rate.id} />
+              <Field label={t("invoicing.settings.code")}>
+                <Input name="code" defaultValue={rate.code} maxLength={20} />
+              </Field>
+              <Field label={t("invoicing.settings.name")} className="sm:col-span-2">
+                <Input name="name" defaultValue={rate.name} maxLength={120} />
+              </Field>
+              <Field label={t("invoicing.settings.rate")}>
+                <Input name="rate" type="number" min="0" max="100" step="0.01" defaultValue={rate.rate.toFixed(2)} />
+              </Field>
+              <Field label={t("invoicing.settings.vatCode")}>
+                <Select name="vatCode" defaultValue={rate.vatCode}>
+                  {["S", "E", "Z", "AE", "G", "K"].map((code) => (
+                    <option key={code} value={code}>{code}</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t("invoicing.settings.externalCode")}>
+                <Input name="externalCode" defaultValue={rate.externalCode ?? ""} maxLength={40} />
+              </Field>
+              <input type="hidden" name="countryCode" value={rate.countryCode} />
+              <input type="hidden" name="sortOrder" value={rate.sortOrder} />
+              <label className="type-ui flex items-center gap-2">
+                <input type="checkbox" name="isDefault" defaultChecked={rate.isDefault} className="h-4 w-4" />
+                {t("invoicing.settings.default")}
+              </label>
+              <label className="type-ui flex items-center gap-2">
+                <input type="checkbox" name="active" defaultChecked={rate.active} className="h-4 w-4" />
+                {t("invoicing.settings.active")}
+              </label>
+              <div className="sm:col-span-4 sm:flex sm:justify-end">
+                <SubmitButton className={buttonClassName({ variant: "secondary", size: "sm" })} pendingLabel={t("invoicing.settings.saving")}>
+                  {t("invoicing.settings.saveTaxRate")}
+                </SubmitButton>
+              </div>
+            </form>
+          ))}
+        </div>
+        <form action={saveTaxRateAction} className="grid gap-2 rounded-xl border border-dashed border-[var(--line,#dedcd1)] p-3 sm:grid-cols-6 sm:items-end">
+          <Field label={t("invoicing.settings.code")}>
+            <Input name="code" placeholder="NO25" maxLength={20} required />
+          </Field>
+          <Field label={t("invoicing.settings.name")} className="sm:col-span-2">
+            <Input name="name" maxLength={120} required />
+          </Field>
+          <Field label={t("invoicing.settings.rate")}>
+            <Input name="rate" type="number" min="0" max="100" step="0.01" required />
+          </Field>
+          <Field label={t("invoicing.settings.vatCode")}>
+            <Select name="vatCode" defaultValue="S">
+              {["S", "E", "Z", "AE", "G", "K"].map((code) => (
+                <option key={code} value={code}>{code}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label={t("invoicing.settings.externalCode")}>
+            <Input name="externalCode" maxLength={40} />
+          </Field>
+          <input type="hidden" name="countryCode" value="NO" />
+          <input type="hidden" name="sortOrder" value="99" />
+          <label className="type-ui flex items-center gap-2">
+            <input type="checkbox" name="active" defaultChecked className="h-4 w-4" />
+            {t("invoicing.settings.active")}
+          </label>
+          <div className="sm:col-span-4 sm:flex sm:justify-end">
+            <SubmitButton className={buttonClassName({ variant: "secondary", size: "sm" })} pendingLabel={t("invoicing.settings.saving")}>
+              {t("invoicing.settings.addTaxRate")}
+            </SubmitButton>
           </div>
-          <form action={saveTaxRateAction} className="grid gap-2 rounded-xl border border-dashed border-[var(--line,#dedcd1)] p-3 sm:grid-cols-6 sm:items-end">
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.code")}</span>
-              <input name="code" placeholder="NO25" maxLength={20} className={INPUT} required />
-            </label>
-            <label className="sm:col-span-2">
-              <span className={LABEL}>{t("invoicing.settings.name")}</span>
-              <input name="name" maxLength={120} className={INPUT} required />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.rate")}</span>
-              <input name="rate" type="number" min="0" max="100" step="0.01" className={INPUT} required />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.vatCode")}</span>
-              <select name="vatCode" defaultValue="S" className={INPUT}>
-                {["S", "E", "Z", "AE", "G", "K"].map((code) => (
-                  <option key={code} value={code}>{code}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.externalCode")}</span>
-              <input name="externalCode" maxLength={40} className={INPUT} />
-            </label>
-            <input type="hidden" name="countryCode" value="NO" />
-            <input type="hidden" name="sortOrder" value="99" />
-            <label className="flex items-center gap-2 text-xs font-bold">
-              <input type="checkbox" name="active" defaultChecked className="h-4 w-4" />
-              {t("invoicing.settings.active")}
-            </label>
-            <div className="sm:col-span-4 sm:flex sm:justify-end">
-              <SubmitButton className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-3 py-1.5 text-xs font-bold text-[var(--paper,#f2efe6)]" pendingLabel={t("invoicing.settings.saving")}>
-                {t("invoicing.settings.addTaxRate")}
-              </SubmitButton>
-            </div>
-          </form>
-        </section>
+        </form>
+      </Card>
 
-        <section id="currencies" className={CARD}>
-          <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
-            {t("invoicing.settings.currenciesTitle")}
-          </h2>
-          <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
-            {t("invoicing.settings.currenciesHint")}
-          </p>
-          <div className="space-y-3">
-            {currencies.map((currency) => (
-              <form key={currency.code} action={saveCurrencyAction} className="grid gap-2 rounded-xl border border-[var(--line,#dedcd1)] p-3 sm:grid-cols-6 sm:items-end">
-                <label>
-                  <span className={LABEL}>{t("invoicing.settings.currencyCode")}</span>
-                  <input name="code" defaultValue={currency.code} maxLength={3} className={INPUT} />
-                </label>
-                <label className="sm:col-span-2">
-                  <span className={LABEL}>{t("invoicing.settings.name")}</span>
-                  <input name="name" defaultValue={currency.name} maxLength={120} className={INPUT} />
-                </label>
-                <label>
-                  <span className={LABEL}>{t("invoicing.settings.symbol")}</span>
-                  <input name="symbol" defaultValue={currency.symbol} maxLength={10} className={INPUT} />
-                </label>
-                <label>
-                  <span className={LABEL}>{t("invoicing.settings.exchangeRateToNok")}</span>
-                  <input name="exchangeRateToNok" type="number" min="0.00000001" step="0.00000001" defaultValue={currency.exchangeRateToNok.toFixed(8)} className={INPUT} />
-                </label>
-                <label>
-                  <span className={LABEL}>{t("invoicing.settings.decimals")}</span>
-                  <input name="decimals" type="number" min="0" max="4" defaultValue={currency.decimals} className={INPUT} />
-                </label>
-                <input type="hidden" name="sortOrder" value={currency.sortOrder} />
-                <label className="flex items-center gap-2 text-xs font-bold">
-                  <input type="checkbox" name="active" defaultChecked={currency.active} className="h-4 w-4" />
-                  {t("invoicing.settings.active")}
-                </label>
-                <div className="sm:col-span-5 sm:flex sm:justify-end">
-                  <SubmitButton className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] px-3 py-1.5 text-xs font-bold" pendingLabel={t("invoicing.settings.saving")}>
-                    {t("invoicing.settings.saveCurrency")}
-                  </SubmitButton>
-                </div>
-              </form>
-            ))}
+      <Card as="section" id="currencies" className="space-y-4 p-4 sm:p-5">
+        <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
+          {t("invoicing.settings.currenciesTitle")}
+        </h2>
+        <p className="text-xs leading-5 text-[var(--muted,#62685f)]">
+          {t("invoicing.settings.currenciesHint")}
+        </p>
+        <div className="space-y-3">
+          {currencies.map((currency) => (
+            <form key={currency.code} action={saveCurrencyAction} className="grid gap-2 rounded-xl border border-[var(--line,#dedcd1)] p-3 sm:grid-cols-6 sm:items-end">
+              <Field label={t("invoicing.settings.currencyCode")}>
+                <Input name="code" defaultValue={currency.code} maxLength={3} />
+              </Field>
+              <Field label={t("invoicing.settings.name")} className="sm:col-span-2">
+                <Input name="name" defaultValue={currency.name} maxLength={120} />
+              </Field>
+              <Field label={t("invoicing.settings.symbol")}>
+                <Input name="symbol" defaultValue={currency.symbol} maxLength={10} />
+              </Field>
+              <Field label={t("invoicing.settings.exchangeRateToNok")}>
+                <Input name="exchangeRateToNok" type="number" min="0.00000001" step="0.00000001" defaultValue={currency.exchangeRateToNok.toFixed(8)} />
+              </Field>
+              <Field label={t("invoicing.settings.decimals")}>
+                <Input name="decimals" type="number" min="0" max="4" defaultValue={currency.decimals} />
+              </Field>
+              <input type="hidden" name="sortOrder" value={currency.sortOrder} />
+              <label className="type-ui flex items-center gap-2">
+                <input type="checkbox" name="active" defaultChecked={currency.active} className="h-4 w-4" />
+                {t("invoicing.settings.active")}
+              </label>
+              <div className="sm:col-span-5 sm:flex sm:justify-end">
+                <SubmitButton className={buttonClassName({ variant: "secondary", size: "sm" })} pendingLabel={t("invoicing.settings.saving")}>
+                  {t("invoicing.settings.saveCurrency")}
+                </SubmitButton>
+              </div>
+            </form>
+          ))}
+        </div>
+        <form action={saveCurrencyAction} className="grid gap-2 rounded-xl border border-dashed border-[var(--line,#dedcd1)] p-3 sm:grid-cols-6 sm:items-end">
+          <Field label={t("invoicing.settings.currencyCode")}>
+            <Input name="code" placeholder="EUR" maxLength={3} required />
+          </Field>
+          <Field label={t("invoicing.settings.name")} className="sm:col-span-2">
+            <Input name="name" maxLength={120} required />
+          </Field>
+          <Field label={t("invoicing.settings.symbol")}>
+            <Input name="symbol" maxLength={10} required />
+          </Field>
+          <Field label={t("invoicing.settings.exchangeRateToNok")}>
+            <Input name="exchangeRateToNok" type="number" min="0.00000001" step="0.00000001" required />
+          </Field>
+          <Field label={t("invoicing.settings.decimals")}>
+            <Input name="decimals" type="number" min="0" max="4" defaultValue={2} />
+          </Field>
+          <input type="hidden" name="sortOrder" value="99" />
+          <label className="type-ui flex items-center gap-2">
+            <input type="checkbox" name="active" defaultChecked className="h-4 w-4" />
+            {t("invoicing.settings.active")}
+          </label>
+          <div className="sm:col-span-5 sm:flex sm:justify-end">
+            <SubmitButton className={buttonClassName({ variant: "secondary", size: "sm" })} pendingLabel={t("invoicing.settings.saving")}>
+              {t("invoicing.settings.addCurrency")}
+            </SubmitButton>
           </div>
-          <form action={saveCurrencyAction} className="grid gap-2 rounded-xl border border-dashed border-[var(--line,#dedcd1)] p-3 sm:grid-cols-6 sm:items-end">
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.currencyCode")}</span>
-              <input name="code" placeholder="EUR" maxLength={3} className={INPUT} required />
-            </label>
-            <label className="sm:col-span-2">
-              <span className={LABEL}>{t("invoicing.settings.name")}</span>
-              <input name="name" maxLength={120} className={INPUT} required />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.symbol")}</span>
-              <input name="symbol" maxLength={10} className={INPUT} required />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.exchangeRateToNok")}</span>
-              <input name="exchangeRateToNok" type="number" min="0.00000001" step="0.00000001" className={INPUT} required />
-            </label>
-            <label>
-              <span className={LABEL}>{t("invoicing.settings.decimals")}</span>
-              <input name="decimals" type="number" min="0" max="4" defaultValue={2} className={INPUT} />
-            </label>
-            <input type="hidden" name="sortOrder" value="99" />
-            <label className="flex items-center gap-2 text-xs font-bold">
-              <input type="checkbox" name="active" defaultChecked className="h-4 w-4" />
-              {t("invoicing.settings.active")}
-            </label>
-            <div className="sm:col-span-5 sm:flex sm:justify-end">
-              <SubmitButton className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-3 py-1.5 text-xs font-bold text-[var(--paper,#f2efe6)]" pendingLabel={t("invoicing.settings.saving")}>
-                {t("invoicing.settings.addCurrency")}
-              </SubmitButton>
-            </div>
-          </form>
-        </section>
+        </form>
+      </Card>
 
-        <AccountingSettings />
-      </div>
-    </div>
+      <AccountingSettings />
+    </PageShell>
   );
 }

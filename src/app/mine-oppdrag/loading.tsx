@@ -19,7 +19,7 @@ export default async function Loading() {
           <Skeleton className="h-10 w-24 bg-surface/10" />
         </div>
 
-        <div className="rounded-[1.75rem] border border-[var(--field-line)] bg-field-card p-4 shadow-sm">
+        <div className="rounded-2xl border border-[var(--field-line)] bg-field-card p-4 shadow-sm">
           <div className="flex flex-wrap gap-2 sm:gap-3">
             <Skeleton className="h-12 flex-1 bg-surface/10" />
             <Skeleton className="h-12 w-24 bg-surface/10" />

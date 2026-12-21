@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
+import { buttonClassName } from "@/components/ui/Button";
 
 export type RouteErrorLabels = {
   title: string;
@@ -105,12 +106,12 @@ export default function RouteError({
     >
       <div className="w-full max-w-md rounded-2xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-6 text-center sm:p-8">
         <div
-          className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#e7b5ae] bg-[#fdf4f2] text-[var(--risk-text,#b42318)]"
+          className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] text-[var(--risk-text,#b42318)]"
           aria-hidden="true"
         >
           <Icon name="alert" className="h-6 w-6" strokeWidth={2} />
         </div>
-        <h1 className="text-2xl font-black text-[var(--ink,#101310)]">
+        <h1 className="type-title-1 text-[var(--ink,#101310)]">
           {labels.title}
         </h1>
         <p className="mt-2 text-sm text-[var(--muted,#62685f)]">
@@ -134,7 +135,7 @@ export default function RouteError({
             type="button"
             onClick={handleCopy}
             disabled={!digest}
-            className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-1.5 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)] disabled:cursor-not-allowed disabled:opacity-50"
+            className={`${buttonClassName({ variant: "secondary", size: "sm" })} mt-2`}
           >
             {copyState === "copied" ? labels.copied : labels.copyId}
           </button>
@@ -149,13 +150,13 @@ export default function RouteError({
           <button
             type="button"
             onClick={onRetry}
-            className="ink-button px-5 text-sm"
+            className={buttonClassName({ variant: "primary" })}
           >
             {labels.retry}
           </button>
           <Link
             href={backHref}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--line,#dedcd1)] bg-transparent px-5 py-2.5 text-sm font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--paper,#f2efe6)]"
+            className={buttonClassName({ variant: "secondary" })}
           >
             {labels.back}
           </Link>

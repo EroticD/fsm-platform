@@ -3,6 +3,7 @@
 import { useId, useRef, useState, type InputHTMLAttributes } from "react";
 import { useTranslations } from "next-intl";
 import Icon from "@/components/icons";
+import Input from "@/components/ui/Input";
 
 type IsoDateInputProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -51,7 +52,7 @@ export default function IsoDateInput({
 
   return (
     <div className="relative">
-      <input
+      <Input
         {...props}
         id={inputId}
         type="text"

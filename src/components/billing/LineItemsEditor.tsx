@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import Icon from "@/components/icons";
+import Button from "@/components/ui/Button";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 
 export type EditableLine = {
   description: string;
@@ -31,9 +35,6 @@ const EMPTY_LINE: EditableLine = {
   discountAmount: "",
   taxRateId: "",
 };
-
-const INPUT =
-  "min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm";
 
 /**
  * Redigerbare linjer for tilbud og fakturaer. Komponenten sender én skjult
@@ -124,65 +125,54 @@ export default function LineItemsEditor({
           key={index}
           className="rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-3"
         >
-          <legend className="px-1 text-xs font-black uppercase tracking-wide text-[var(--muted,#62685f)]">
+          <legend className="type-eyebrow px-1 text-[var(--muted,#62685f)]">
             {labels.lineFormat.replace("§", String(index + 1))}
           </legend>
           <div className="grid gap-2 sm:grid-cols-12">
-            <label className="sm:col-span-5">
-              <span className="mb-1 block text-xs font-bold">
-                {labels.description}
-              </span>
-              <input
+            <Field label={labels.description} className="sm:col-span-5" required>
+              <Input
                 value={line.description}
                 onChange={(event) => update(index, "description", event.target.value)}
-                className={INPUT}
                 maxLength={200}
                 required
               />
-            </label>
-            <label className="sm:col-span-2">
-              <span className="mb-1 block text-xs font-bold">
-                {labels.quantity}
-              </span>
-              <input
+            </Field>
+            <Field label={labels.quantity} className="sm:col-span-2" required>
+              <Input
                 type="number"
                 inputMode="decimal"
                 min="0.01"
                 step="0.01"
                 value={line.quantity}
                 onChange={(event) => update(index, "quantity", event.target.value)}
-                className={INPUT}
                 required
               />
-            </label>
-            <label className="sm:col-span-2">
-              <span className="mb-1 block text-xs font-bold">{labels.unit}</span>
-              <input
+            </Field>
+            <Field label={labels.unit} className="sm:col-span-2">
+              <Input
                 value={line.unit}
                 onChange={(event) => update(index, "unit", event.target.value)}
-                className={INPUT}
                 maxLength={120}
               />
-            </label>
-            <label className="sm:col-span-2">
-              <span className="mb-1 block text-xs font-bold">
-                {labels.unitPrice}
-              </span>
-              <input
+            </Field>
+            <Field label={labels.unitPrice} className="sm:col-span-2" required>
+              <Input
                 type="number"
                 inputMode="decimal"
                 min="0"
                 step="0.01"
                 value={line.unitPrice}
                 onChange={(event) => update(index, "unitPrice", event.target.value)}
-                className={INPUT}
                 required
               />
-            </label>
-            <label className="sm:col-span-1">
-              <span className="mb-1 block text-xs font-bold">{labels.vatRate}</span>
+            </Field>
+            <Field
+              label={labels.vatRate}
+              className="sm:col-span-1"
+              required={!hasTaxRates}
+            >
               {hasTaxRates ? (
-                <select
+                <Select
                   aria-label={labels.vatRate}
                   data-line-tax-rate={index}
                   value={selectedTaxRateId(line)}
@@ -195,7 +185,6 @@ export default function LineItemsEditor({
                       vatRate: selected ? String(selected.rate) : line.vatRate,
                     });
                   }}
-                  className={INPUT}
                 >
                   <option value="">—</option>
                   {taxRates!.map((rate) => (
@@ -204,9 +193,9 @@ export default function LineItemsEditor({
                       {rate.name} ({rate.rate} %)
                     </option>
                   ))}
-                </select>
+                </Select>
               ) : (
-                <input
+                <Input
                   type="number"
                   inputMode="decimal"
                   min="0"
@@ -214,18 +203,17 @@ export default function LineItemsEditor({
                   step="0.01"
                   value={line.vatRate}
                   onChange={(event) => update(index, "vatRate", event.target.value)}
-                  className={INPUT}
                   required
                 />
               )}
-            </label>
+            </Field>
           </div>
           <div className="mt-2 grid gap-2 sm:grid-cols-12">
-            <label className="sm:col-span-3">
-              <span className="mb-1 block text-xs font-bold">
-                {labels.discountPercent ?? "Rabatt %"}
-              </span>
-              <input
+            <Field
+              label={labels.discountPercent ?? "Rabatt %"}
+              className="sm:col-span-3"
+            >
+              <Input
                 type="number"
                 inputMode="decimal"
                 min="0"
@@ -235,14 +223,13 @@ export default function LineItemsEditor({
                 onChange={(event) =>
                   update(index, "discountPercent", event.target.value)
                 }
-                className={INPUT}
               />
-            </label>
-            <label className="sm:col-span-3">
-              <span className="mb-1 block text-xs font-bold">
-                {labels.discountAmount ?? "Rabatt"}
-              </span>
-              <input
+            </Field>
+            <Field
+              label={labels.discountAmount ?? "Rabatt"}
+              className="sm:col-span-3"
+            >
+              <Input
                 type="number"
                 inputMode="decimal"
                 min="0"
@@ -251,31 +238,27 @@ export default function LineItemsEditor({
                 onChange={(event) =>
                   update(index, "discountAmount", event.target.value)
                 }
-                className={INPUT}
               />
-            </label>
+            </Field>
             <div className="flex items-end justify-end sm:col-span-6">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => remove(index)}
                 disabled={lines.length === 1}
-                className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-[var(--line,#dedcd1)] px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Icon name="trash" className="h-4 w-4" />
                 {labels.remove}
-              </button>
+              </Button>
             </div>
           </div>
         </fieldset>
       ))}
-      <button
-        type="button"
-        onClick={add}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-[var(--ink,#101310)] px-3 py-2 text-xs font-bold"
-      >
+      <Button type="button" variant="secondary" onClick={add}>
         <Icon name="plus" className="h-4 w-4" />
         {labels.add}
-      </button>
+      </Button>
     </div>
   );
 }

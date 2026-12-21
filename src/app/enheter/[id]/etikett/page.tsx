@@ -92,7 +92,7 @@ export default async function EquipmentLabelPage({
         <div className="flex items-start justify-between gap-3 border-b border-ink pb-3">
           <div className="min-w-0">
             <p className="type-eyebrow text-muted">{t("assets.label.title")}</p>
-            <h1 className="mt-1 break-words text-xl font-black leading-tight text-ink">
+            <h1 className="type-title-2 mt-1 break-words text-ink">
               {equipment.model}
             </h1>
           </div>
@@ -109,15 +109,15 @@ export default async function EquipmentLabelPage({
               height={140}
               className="h-[140px] w-[140px] shrink-0 border border-line bg-white p-1"
             />
-            <dl className="min-w-0 flex-1 space-y-1 text-xs">
+            <dl className="type-meta min-w-0 flex-1 space-y-1">
               <div>
-                <dt className="font-bold uppercase tracking-[0.08em] text-muted">
+                <dt className="type-eyebrow text-muted">
                   {t("assets.detail.customer")}
                 </dt>
                 <dd className="break-words font-bold">{equipment.customer.name}</dd>
               </div>
               <div>
-                <dt className="font-bold uppercase tracking-[0.08em] text-muted">
+                <dt className="type-eyebrow text-muted">
                   {t("assets.detail.serial")}
                 </dt>
                 <dd className="break-all font-mono">
@@ -126,14 +126,14 @@ export default async function EquipmentLabelPage({
               </div>
               {equipment.location && (
                 <div>
-                  <dt className="font-bold uppercase tracking-[0.08em] text-muted">
+                  <dt className="type-eyebrow text-muted">
                     {t("assets.detail.location")}
                   </dt>
                   <dd className="break-words">{equipment.location}</dd>
                 </div>
               )}
               <div>
-                <dt className="font-bold uppercase tracking-[0.08em] text-muted">
+                <dt className="type-eyebrow text-muted">
                   {t("assets.detail.warrantyUntil")}
                 </dt>
                 <dd>
@@ -147,13 +147,13 @@ export default async function EquipmentLabelPage({
         ) : (
           <p
             role="alert"
-            className="mt-3 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] p-3 text-xs font-bold text-[var(--risk-text,#b42318)]"
+            className="type-meta mt-3 rounded-xl border border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] p-3 text-[var(--risk-text,#b42318)]"
           >
             {t("assets.label.noQr")}
           </p>
         )}
 
-        <div className="mt-3 border-t border-line pt-2 text-xs">
+        <div className="type-meta mt-3 border-t border-line pt-2">
           {department?.phone && (
             <p className="font-bold">
               {t("assets.label.servicePhone", { phone: department.phone })}

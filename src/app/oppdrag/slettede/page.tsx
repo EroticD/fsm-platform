@@ -83,17 +83,17 @@ export default async function DeletedWorkOrdersPage({
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center gap-2 rounded-2xl border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-5 py-4 text-sm font-bold text-[var(--success-text,#283509)]"
+          className="flex items-center gap-2 rounded-card border border-[color-mix(in_srgb,var(--success-text,#283509)_22%,transparent)] bg-[var(--success-surface,#eef7d6)] px-5 py-4 type-ui text-[var(--success-text,#283509)]"
         >
           <Icon name="check" className="h-4 w-4 shrink-0" />
           {t("orders.detail.restored")}
         </div>
       )}
 
-      <div className="rounded-2xl border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] p-4 text-sm text-[var(--warning-text,#7a4f0c)]">
-        <p className="font-black">{t("orders.detail.deletedInfoTitle")}</p>
+      <div className="rounded-card border border-[color-mix(in_srgb,var(--warning-text,#7a4f0c)_28%,transparent)] bg-[var(--warning-surface,#fdf5e4)] p-4 text-sm text-[var(--warning-text,#7a4f0c)]">
+        <p className="font-bold">{t("orders.detail.deletedInfoTitle")}</p>
         <p className="mt-1">{t("orders.detail.deletedInfo")}</p>
-        <p className="mt-1 text-xs font-medium">
+        <p className="mt-1 type-meta font-medium">
           {t("orders.detail.deletedRetention")}
         </p>
       </div>

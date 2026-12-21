@@ -4,6 +4,19 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import SignatureCanvas from "react-signature-canvas";
 import Icon from "@/components/icons";
+import { buttonClassName } from "@/components/ui/Button";
+import { controlClassName } from "@/components/ui/controlStyles";
+import {
+  FIELD_DARK_CONTROL,
+  FIELD_SECONDARY_BUTTON,
+} from "@/components/field/fieldStyles";
+
+/**
+ * Lerretet kan ikke lese CSS-variabler i 2D-konteksten, så fargene gjentas
+ * med verdiene til `--paper` og `--ink` fra globals.css.
+ */
+const SIGNATURE_PAPER = "#f2efe6";
+const SIGNATURE_INK = "#101310";
 
 /**
  * Signaturfelt som tegnes med finger eller mus.
@@ -103,9 +116,9 @@ export default function SignaturePad({
     const context = canvas.getContext("2d");
     if (!context) return;
 
-    context.fillStyle = "#ffffff";
+    context.fillStyle = SIGNATURE_PAPER;
     context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = "#111827";
+    context.fillStyle = SIGNATURE_INK;
     context.textBaseline = "middle";
 
     // Krymp skriften til navnet passer, uten å gjøre signaturen uleselig.
@@ -230,7 +243,7 @@ export default function SignaturePad({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label
           id={labelId}
-          className={`block text-sm font-black ${
+          className={`block type-eyebrow ${
             expanded ? "text-paper" : "text-ink"
           }`}
         >
@@ -241,11 +254,11 @@ export default function SignaturePad({
             <button
               type="button"
               onClick={clear}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
+              className={
                 expanded
-                  ? "bg-surface/10 text-paper hover:bg-surface/20"
-                  : "bg-surface/50 text-ink hover:bg-surface/70"
-              }`}
+                  ? `${FIELD_SECONDARY_BUTTON} text-xs`
+                  : buttonClassName({ variant: "ghost" })
+              }
             >
               <Icon name="trash" className="h-4 w-4" />
               {t("components.signature.clear")}
@@ -256,11 +269,11 @@ export default function SignaturePad({
             onClick={() => setExpanded((current) => !current)}
             aria-expanded={expanded}
             ref={triggerRef}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition ${
+            className={
               expanded
-                ? "signal-button"
-                : "border border-line bg-surface text-ink hover:bg-surface"
-            }`}
+                ? "signal-button min-h-11 text-xs"
+                : buttonClassName({ variant: "secondary" })
+            }
           >
             <Icon name={expanded ? "close" : "pen"} className="h-4 w-4" />
             {expanded
@@ -289,7 +302,7 @@ export default function SignaturePad({
 
       {existingUrl && showExisting && (
         <div className="rounded-xl border-2 border-line bg-paper p-3 text-ink">
-          <p className="mb-2 text-xs font-black uppercase tracking-wider text-muted">
+          <p className="mb-2 type-eyebrow text-muted">
             {t("components.signature.previous")}
           </p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -314,7 +327,7 @@ export default function SignaturePad({
       >
         <SignatureCanvas
           ref={padRef}
-          penColor="#111827"
+          penColor={SIGNATURE_INK}
           clearOnResize={false}
           canvasProps={{
             className: expanded
@@ -340,7 +353,7 @@ export default function SignaturePad({
       <details
         className={`rounded-xl border p-3 ${
           expanded
-            ? "border-[var(--field-line)] bg-field-card"
+            ? "border-field-line bg-field-card"
             : "border-line bg-surface/50"
         }`}
       >
@@ -366,21 +379,21 @@ export default function SignaturePad({
             onChange={(event) => setTypedName(event.target.value)}
             aria-label={t("p3.signature.keyboardLabel")}
             placeholder={t("p3.signature.keyboardPlaceholder")}
-            className={`min-w-0 flex-1 rounded-xl border-2 p-2.5 text-base font-bold sm:text-sm ${
+            className={
               expanded
-                ? "border-[var(--field-line)] bg-field text-paper placeholder:text-paper/65! focus:border-signal"
-                : "border-line bg-surface text-ink focus:border-success"
-            }`}
+                ? `${FIELD_DARK_CONTROL} min-w-0 flex-1 text-base font-bold sm:text-sm`
+                : controlClassName("min-w-0 flex-1 text-base font-bold sm:text-sm")
+            }
           />
           <button
             type="button"
             onClick={applyTypedSignature}
             disabled={typedName.trim() === ""}
-            className={`inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={
               expanded
-                ? "signal-button"
-                : "ink-button"
-            }`}
+                ? "signal-button min-h-11 text-sm"
+                : "ink-button min-h-11 text-sm"
+            }
           >
             {t("p3.signature.keyboardApply")}
           </button>
@@ -391,7 +404,7 @@ export default function SignaturePad({
         <div className="space-y-1">
           <label
             htmlFor={nameFieldId}
-            className={`block text-xs font-bold ${
+            className={`block type-eyebrow ${
               expanded ? "text-paper/90" : "text-ink"
             }`}
           >
@@ -403,11 +416,11 @@ export default function SignaturePad({
             name={nameFieldName}
             defaultValue={defaultName || ""}
             placeholder={t("components.signature.namePlaceholder")}
-            className={`w-full rounded-xl border-2 p-2.5 text-base font-bold sm:text-sm ${
+            className={
               expanded
-                ? "border-[var(--field-line)] bg-field-card text-paper placeholder:text-paper/65! focus:border-signal"
-                : "border-line bg-surface text-ink focus:border-success"
-            }`}
+                ? `${FIELD_DARK_CONTROL} w-full text-base font-bold sm:text-sm`
+                : controlClassName("w-full text-base font-bold sm:text-sm")
+            }
           />
         </div>
       )}
@@ -418,7 +431,7 @@ export default function SignaturePad({
       {dataUrl ? (
         <p
           className={`text-xs font-bold ${
-            expanded ? "text-signal" : "text-success"
+            expanded ? "text-signal" : "text-success-text"
           }`}
         >
           {t("components.signature.registered")}

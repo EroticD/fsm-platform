@@ -5,12 +5,12 @@ import ValidatedForm from "@/components/forms/ValidatedForm";
 import SubmitButton from "@/components/SubmitButton";
 import LineItemsEditor, { type EditableLine } from "@/components/billing/LineItemsEditor";
 import CustomerContactSelect from "@/components/billing/CustomerContactSelect";
-
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]";
-const INPUT =
-  "min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm";
-const CARD = "office-card min-w-0 p-4 sm:p-5";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 
 export type InvoiceFormDefaults = {
   id?: string;
@@ -63,8 +63,8 @@ export default async function InvoiceForm({
   return (
     <ValidatedForm action={action} className="space-y-4">
       {defaults.id ? <input type="hidden" name="id" value={defaults.id} /> : null}
-      <section className={CARD}>
-        <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
+      <Card as="section" className="min-w-0 p-4 sm:p-5">
+        <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
           {t("invoicing.form.details")}
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -82,81 +82,69 @@ export default async function InvoiceForm({
               noContacts: t("invoicing.form.noContacts"),
             }}
           />
-          <label>
-            <span className={LABEL}>{t("invoicing.form.workOrder")}</span>
-            <select name="workOrderId" defaultValue={defaults.workOrderId} className={INPUT}>
+          <Field label={t("invoicing.form.workOrder")} hint={t("invoicing.form.workOrderHint")}>
+            <Select name="workOrderId" defaultValue={defaults.workOrderId}>
               <option value="">{t("invoicing.form.noWorkOrder")}</option>
               {options.workOrders.map((workOrder) => (
                 <option key={workOrder.id} value={workOrder.id}>
                   {workOrder.reference} · {workOrder.title}
                 </option>
               ))}
-            </select>
-            <span className="mt-1 block text-xs text-[var(--muted,#62685f)]">
-              {t("invoicing.form.workOrderHint")}
-            </span>
-          </label>
-          <label>
-            <span className={LABEL}>{t("invoicing.form.report")}</span>
-            <select name="reportId" defaultValue={defaults.reportId} className={INPUT}>
+            </Select>
+          </Field>
+          <Field label={t("invoicing.form.report")}>
+            <Select name="reportId" defaultValue={defaults.reportId}>
               <option value="">{t("invoicing.form.noReport")}</option>
               {options.reports.map((report) => (
                 <option key={report.id} value={report.id}>
                   {report.reportNumber ?? report.name ?? report.id} · {report.workOrderTitle}
                 </option>
               ))}
-            </select>
-          </label>
-          <label>
-            <span className={LABEL}>{t("invoicing.form.quote")}</span>
-            <select name="quoteId" defaultValue={defaults.quoteId} className={INPUT}>
+            </Select>
+          </Field>
+          <Field label={t("invoicing.form.quote")}>
+            <Select name="quoteId" defaultValue={defaults.quoteId}>
               <option value="">{t("invoicing.form.noQuote")}</option>
               {options.quotes.map((quote) => (
                 <option key={quote.id} value={quote.id}>
                   {quote.quoteNumber ?? quote.title} · {quote.customerName}
                 </option>
               ))}
-            </select>
-          </label>
-          <label>
-            <span className={LABEL}>{t("invoicing.form.salesOrder")}</span>
-            <select name="salesOrderId" defaultValue={defaults.salesOrderId} className={INPUT}>
+            </Select>
+          </Field>
+          <Field label={t("invoicing.form.salesOrder")}>
+            <Select name="salesOrderId" defaultValue={defaults.salesOrderId}>
               <option value="">{t("invoicing.form.noSalesOrder")}</option>
               {options.salesOrders.map((order) => (
                 <option key={order.id} value={order.id}>
                   {order.orderNumber} · {order.title} · {order.customerName}
                 </option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </Field>
           {options.isAdmin ? (
-            <label>
-              <span className={LABEL}>{t("invoicing.form.department")}</span>
-              <select name="departmentId" defaultValue={defaults.departmentId} className={INPUT}>
+            <Field label={t("invoicing.form.department")}>
+              <Select name="departmentId" defaultValue={defaults.departmentId}>
                 <option value="">{t("invoicing.form.defaultDepartment")}</option>
                 {options.departments.map((department) => (
                   <option key={department.id} value={department.id}>
                     {department.name}
                   </option>
                 ))}
-              </select>
-            </label>
+              </Select>
+            </Field>
           ) : null}
-          <label>
-            <span className={LABEL}>{t("invoicing.form.issueDate")}</span>
-            <input type="date" name="issueDate" defaultValue={defaults.issueDate} className={INPUT} />
-          </label>
-          <label>
-            <span className={LABEL}>{t("invoicing.form.dueDate")}</span>
-            <input type="date" name="dueDate" defaultValue={defaults.dueDate} className={INPUT} />
-          </label>
-          <label>
-            <span className={LABEL}>{t("invoicing.form.vatRate")}</span>
-            <input type="number" name="vatRate" min="0" max="100" step="0.01" defaultValue={defaults.vatRate} className={INPUT} />
-          </label>
-          <label>
-            <span className={LABEL}>{t("invoicing.form.currency")}</span>
-            <select name="currency" defaultValue={defaults.currency || "NOK"} className={INPUT}>
+          <Field label={t("invoicing.form.issueDate")}>
+            <Input type="date" name="issueDate" defaultValue={defaults.issueDate} />
+          </Field>
+          <Field label={t("invoicing.form.dueDate")}>
+            <Input type="date" name="dueDate" defaultValue={defaults.dueDate} />
+          </Field>
+          <Field label={t("invoicing.form.vatRate")}>
+            <Input type="number" name="vatRate" min="0" max="100" step="0.01" defaultValue={defaults.vatRate} />
+          </Field>
+          <Field label={t("invoicing.form.currency")}>
+            <Select name="currency" defaultValue={defaults.currency || "NOK"}>
               {options.currencies.length === 0 ? (
                 <option value="NOK">NOK</option>
               ) : (
@@ -166,51 +154,44 @@ export default async function InvoiceForm({
                   </option>
                 ))
               )}
-            </select>
-          </label>
-          <label>
-            <span className={LABEL}>{t("invoicing.form.exchangeRate")}</span>
-            <input
+            </Select>
+          </Field>
+          <Field label={t("invoicing.form.exchangeRate")}>
+            <Input
               type="number"
               name="exchangeRate"
               min="0"
               step="0.00000001"
               defaultValue={defaults.exchangeRate || "1"}
-              className={INPUT}
             />
-          </label>
-          <label>
-            <span className={LABEL}>{t("invoicing.form.documentDiscountPercent")}</span>
-            <input
+          </Field>
+          <Field label={t("invoicing.form.documentDiscountPercent")}>
+            <Input
               type="number"
               name="discountPercent"
               min="0"
               max="100"
               step="0.01"
               defaultValue={defaults.discountPercent || "0"}
-              className={INPUT}
             />
-          </label>
-          <label>
-            <span className={LABEL}>{t("invoicing.form.documentDiscountAmount")}</span>
-            <input
+          </Field>
+          <Field label={t("invoicing.form.documentDiscountAmount")}>
+            <Input
               type="number"
               name="discountAmount"
               min="0"
               step="0.01"
               defaultValue={defaults.discountAmount || ""}
-              className={INPUT}
             />
-          </label>
-          <label className="sm:col-span-2">
-            <span className={LABEL}>{t("invoicing.form.notes")}</span>
-            <textarea name="notes" defaultValue={defaults.notes} rows={3} className={INPUT} />
-          </label>
+          </Field>
+          <Field label={t("invoicing.form.notes")} className="sm:col-span-2">
+            <Textarea name="notes" defaultValue={defaults.notes} rows={3} />
+          </Field>
         </div>
-      </section>
+      </Card>
 
-      <section className={CARD}>
-        <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
+      <Card as="section" className="min-w-0 p-4 sm:p-5">
+        <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
           {t("invoicing.form.linesTitle")}
         </h2>
         <p className="mt-2 text-xs leading-5 text-[var(--muted,#62685f)]">
@@ -235,11 +216,11 @@ export default async function InvoiceForm({
             }}
           />
         </div>
-      </section>
+      </Card>
 
       <div className="flex flex-wrap items-center gap-2">
         <SubmitButton
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-4 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
+          className={buttonClassName({ variant: "primary" })}
           pendingLabel={t("invoicing.form.saving")}
         >
           <Icon name="check" className="h-4 w-4" />
@@ -247,7 +228,7 @@ export default async function InvoiceForm({
         </SubmitButton>
         <Link
           href={cancelHref}
-          className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[var(--line,#dedcd1)] px-4 py-2 text-xs font-bold"
+          className={buttonClassName({ variant: "secondary" })}
         >
           {t("cancel")}
         </Link>

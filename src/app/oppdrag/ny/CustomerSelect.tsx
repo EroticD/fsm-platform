@@ -6,6 +6,8 @@ import CustomerSiteSelect, {
   type CustomerSiteOption,
 } from "@/components/CustomerSiteSelect";
 import { controlClassName } from "@/components/ui/controlStyles";
+import Select from "@/components/ui/Select";
+import { buttonClassName } from "@/components/ui/Button";
 
 export type CustomerOption = {
   id: string;
@@ -275,7 +277,7 @@ export default function CustomerSelect({
       {!hideLabel && (
         <label
           htmlFor={`${listboxId}-search`}
-          className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
+          className="type-eyebrow mb-1 block text-[var(--ink,#101310)]"
         >
           {optional
             ? t("orders.customerSelect.labelOptional")
@@ -287,7 +289,7 @@ export default function CustomerSelect({
 
       {selected && (
         <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] px-3 py-2">
-          <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-[var(--ink,#101310)]">
+          <span className="flex min-w-0 items-center gap-2 type-ui text-[var(--ink,#101310)]">
             <span
               aria-hidden="true"
               className="h-2 w-2 shrink-0 rounded-full bg-[var(--signal,#d8ff3e)]"
@@ -319,7 +321,7 @@ export default function CustomerSelect({
                 }
               }
             }}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-[10px] border border-[var(--ink,#101310)] bg-transparent px-3 text-xs font-bold text-[var(--ink,#101310)] transition hover:bg-[var(--ink,#101310)] hover:text-[var(--paper,#f2efe6)]"
+            className={`${buttonClassName({ variant: "secondary", size: "sm" })} shrink-0`}
           >
             {t("orders.customerSelect.change")}
           </button>
@@ -384,12 +386,12 @@ export default function CustomerSelect({
       {isOpen && (
         <div className="absolute z-20 mt-2 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] p-2 shadow-[0_18px_40px_-18px_rgba(16,19,16,0.35)]">
           {loading && (
-            <p className="px-2 py-1 text-xs text-[var(--muted,#62685f)]" role="status">
+            <p className="type-meta px-2 py-1 text-[var(--muted,#62685f)]" role="status">
               {t("orders.customerSelect.searching")}
             </p>
           )}
           {loadError && (
-            <p className="px-2 py-1 text-xs font-bold text-[var(--risk-text,#b42318)]" role="alert">
+            <p className="type-meta px-2 py-1 text-[var(--risk-text,#b42318)]" role="alert">
               {t("orders.customerSelect.searchFailed")}
             </p>
           )}
@@ -400,7 +402,7 @@ export default function CustomerSelect({
             className="max-h-56 space-y-1 overflow-y-auto"
           >
             {visibleOptions.length === 0 && !loading && !loadError ? (
-              <li className="px-2 py-3 text-center text-xs text-[var(--muted,#62685f)]">
+              <li className="type-meta px-2 py-3 text-center text-[var(--muted,#62685f)]">
                 {t("orders.customerSelect.noMatch")}
               </li>
             ) : (
@@ -416,14 +418,14 @@ export default function CustomerSelect({
                     choose(customer);
                   }}
                   onMouseEnter={() => setActiveIndex(index)}
-                  className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-sm ${
+                  className={`type-ui flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-[10px] px-3 py-2 ${
                     index === activeIndex
                       ? "bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)]"
                       : "text-[var(--ink,#101310)] hover:bg-[var(--paper,#f2efe6)]"
                   }`}
                 >
                   <span className="font-bold">{customer.name}</span>
-                  <span className="shrink-0 text-xs text-[var(--muted,#62685f)]">
+                  <span className="type-meta shrink-0 text-[var(--muted,#62685f)]">
                     {customer.city || ""}
                     {customer.customerNumber
                       ? ` (${t("orders.customerSelect.customerNumber", {
@@ -439,7 +441,7 @@ export default function CustomerSelect({
       )}
 
       {customers.length === 0 && !selected && (
-        <p className="mt-1 text-xs font-bold text-[var(--risk-text,#b42318)]">
+        <p className="type-meta mt-1 text-[var(--risk-text,#b42318)]">
           {t("orders.customerSelect.noCustomers")}
         </p>
       )}
@@ -448,20 +450,20 @@ export default function CustomerSelect({
         <div className="mt-3">
           <label
             htmlFor={`${listboxId}-contact`}
-            className="mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]"
+            className="type-eyebrow mb-1 block text-[var(--ink,#101310)]"
           >
             {t("orders.customerSelect.contactLabel")}
           </label>
           {contactsLoading ? (
-            <p className="text-xs text-[var(--muted,#62685f)]" role="status">
+            <p className="type-meta text-[var(--muted,#62685f)]" role="status">
               {t("orders.customerSelect.loadingContacts")}
             </p>
           ) : contactOptions.length === 0 ? (
-            <p className="text-xs italic text-[var(--muted,#62685f)]">
+            <p className="type-meta italic text-[var(--muted,#62685f)]">
               {t("orders.customerSelect.noContacts")}
             </p>
           ) : (
-            <select
+            <Select
               id={`${listboxId}-contact`}
               name="contactId"
               defaultValue={
@@ -469,7 +471,6 @@ export default function CustomerSelect({
                   ? (selectedContactId ?? "")
                   : ""
               }
-              className={controlClassName("min-h-11")}
             >
               <option value="">{t("orders.customerSelect.noContactOption")}</option>
               {contactOptions.map((contact) => (
@@ -478,7 +479,7 @@ export default function CustomerSelect({
                   {contact.role ? ` (${contact.role})` : ""}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </div>
       )}

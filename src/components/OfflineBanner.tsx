@@ -271,8 +271,8 @@ export default function OfflineBanner({ userId }: { userId?: string | null }) {
       aria-atomic="true"
       className={`sticky top-0 z-50 border-b px-4 py-2 text-xs font-bold backdrop-blur ${
         online
-          ? "border-blue-200 bg-blue-50/95 text-blue-900"
-          : "border-amber-300 bg-amber-50/95 text-amber-950"
+          ? "border-info-border bg-info-surface/95 text-info"
+          : "border-warning-border bg-warning-surface/95 text-warning-text"
       }`}
     >
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center">

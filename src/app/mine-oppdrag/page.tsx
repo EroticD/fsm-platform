@@ -36,6 +36,17 @@ import FieldProgressRing from "@/components/field/FieldProgressRing";
 import FieldStatLink from "@/components/field/FieldStatLink";
 import FieldModeStrip from "@/components/field/FieldModeStrip";
 import LocationPingToggle from "@/components/field/LocationPingToggle";
+import {
+  FIELD_APP,
+  FIELD_DARK_CONTROL,
+  FIELD_ERROR_BOX,
+  FIELD_HEADER_BUTTON,
+  FIELD_PRIMARY_BUTTON,
+  FIELD_SECONDARY_BUTTON,
+  FIELD_SECTION_LABEL,
+  FIELD_STATUS_BASE,
+} from "@/components/field/fieldStyles";
+import { buttonClassName } from "@/components/ui/Button";
 import TodayWarmup from "@/components/mine-oppdrag/TodayWarmup";
 import HeroStatusActions from "@/components/mine-oppdrag/HeroStatusActions";
 import CalendarFeedSettings from "@/components/CalendarFeedSettings";
@@ -122,8 +133,6 @@ type CardTone = "default" | "overdue" | "available" | "history";
 type CardSurface = "dark" | "paper";
 
 /** Field Pulse-flatene. */
-const DARK_APP = "field-app";
-
 const CARD_TONES: Record<CardTone, string> = {
   default: "field-card transition hover:brightness-110",
   overdue: "field-card ring-1 ring-risk/30 transition hover:brightness-110",
@@ -141,9 +150,9 @@ const PAPER_CARD_TONES: Record<CardTone, string> = {
 };
 
 const BADGE_TONES = {
-  risk: "bg-risk text-ink",
-  signal: "bg-signal text-ink",
-  neutral: "bg-surface/10 text-paper/85",
+  risk: "border-transparent bg-alarm text-ink",
+  signal: "border-transparent bg-signal text-ink",
+  neutral: "border-field-line bg-surface/10 text-paper/85",
 } as const;
 
 type ListVisit = {
@@ -283,12 +292,12 @@ function PrioritySection({
       <div className="flex items-center justify-between gap-2 px-1">
         <h2
           id={`${id}-title`}
-          className="text-sm font-black uppercase tracking-[0.18em] text-paper/80"
+          className={FIELD_SECTION_LABEL}
         >
           {title}
         </h2>
         <span
-          className={`rounded-full px-2.5 py-1 text-xs font-black ${BADGE_TONES[tone]}`}
+          className={`${FIELD_STATUS_BASE} ${BADGE_TONES[tone]}`}
         >
           {count}
         </span>
@@ -331,7 +340,7 @@ function PaperSheet({
           {title}
         </h2>
         {typeof count === "number" && (
-          <span className="rounded-full bg-surface/60 px-2.5 py-1 text-xs font-black text-ink">
+          <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-bold text-ink">
             {count}
           </span>
         )}
@@ -727,17 +736,17 @@ export default async function TechnicianDashboard({
       ? "bg-surface/60 text-ink"
       : "bg-surface/[0.07] text-paper/80";
     const phoneClass = onPaper
-      ? "border-line bg-surface text-success hover:bg-signal/15"
-      : "border-signal/35 bg-signal/10 text-signal hover:bg-signal/20";
+      ? "border-line bg-surface text-ink hover:bg-paper"
+      : "border-field-line bg-surface/5 text-paper hover:border-signal/60 hover:bg-surface/10";
     const mapClass = onPaper
-      ? "border-line bg-surface text-ink hover:bg-surface/70"
-      : "border-[var(--field-line)] bg-surface/5 text-paper/90 hover:border-signal/60";
-    const footerClass = onPaper ? "border-line" : "border-[var(--field-line)]";
-    const openClass = onPaper ? "text-success" : "text-signal";
+      ? "border-line bg-surface text-ink hover:bg-paper"
+      : "border-field-line bg-surface/5 text-paper hover:border-signal/60 hover:bg-surface/10";
+    const footerClass = onPaper ? "border-line" : "border-field-line";
+    const openClass = onPaper ? "text-ink" : "text-signal";
     const statusLabel = displayStatusLabel(wo);
     const cardTone = onPaper ? PAPER_CARD_TONES[tone] : CARD_TONES[tone];
     const focusOffset = onPaper
-      ? "focus-within:ring-success"
+      ? "focus-within:ring-ink"
       : "focus-within:ring-signal";
 
     return (
@@ -824,8 +833,8 @@ export default async function TechnicianDashboard({
                   className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold shadow-sm"
                   suppressHydrationWarning
                   style={{
-                    backgroundColor: tag.color || "#3b82f6",
-                    color: readableTextColor(tag.color || "#3b82f6"),
+                    backgroundColor: tag.color || "var(--muted)",
+                    color: tag.color ? readableTextColor(tag.color) : "var(--paper)",
                   }}
                 >
                   <Icon name="flag" className="h-3 w-3" />
@@ -957,7 +966,7 @@ export default async function TechnicianDashboard({
 
   return (
     <div
-      className={`min-h-screen ${DARK_APP} p-4 pb-32 sm:p-6 sm:pb-12`}
+      className={`min-h-screen ${FIELD_APP} p-4 pb-32 sm:p-6 sm:pb-12`}
     >
       <div className="mx-auto max-w-3xl space-y-6">
         <TodayWarmup orderIds={todayOrderIds} />
@@ -969,7 +978,7 @@ export default async function TechnicianDashboard({
         {/* STATUSLINJE */}
         <header className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-signal px-2.5 text-2xs font-black uppercase tracking-[0.14em] text-ink">
+            <span className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-signal px-2.5 text-2xs font-extrabold uppercase tracking-[0.14em] text-ink">
               <Icon name="shield" className="h-3.5 w-3.5" />
               {t("orders.fieldList.onDuty")}
             </span>
@@ -1031,11 +1040,11 @@ export default async function TechnicianDashboard({
                 href={refreshHref}
                 aria-label={t("orders.fieldList.refresh")}
                 title={t("orders.fieldList.refresh")}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--field-line)] bg-field-card text-paper/80 shadow-sm transition hover:bg-surface/10"
+                className={`${FIELD_HEADER_BUTTON} h-11 w-11 p-0`}
               >
                 <Icon name="sync" className="h-4 w-4" />
               </Link>
-              <LogoutButton className="min-h-11 shrink-0 rounded-xl border border-[var(--field-line)] bg-field-card px-3 py-2 text-xs font-bold text-paper/85 shadow-sm transition hover:bg-surface/10 disabled:opacity-60">
+              <LogoutButton className={`${FIELD_HEADER_BUTTON} shrink-0`}>
                 {t("orders.fieldList.logOut")}
               </LogoutButton>
             </div>
@@ -1045,10 +1054,7 @@ export default async function TechnicianDashboard({
         <FieldModeStrip />
 
         {claimError && (
-          <div
-            role="alert"
-            className="rounded-2xl border-2 border-risk/50 bg-risk/10 p-3 text-sm font-bold text-risk"
-          >
+          <div role="alert" className={`${FIELD_ERROR_BOX} text-sm`}>
             {claimError}
           </div>
         )}
@@ -1063,7 +1069,7 @@ export default async function TechnicianDashboard({
             <div className="relative">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-2xs font-black uppercase tracking-[0.28em] text-signal">
+                  <p className="text-2xs font-extrabold uppercase tracking-[0.2em] text-signal">
                     {t("orders.fieldList.nextJob")}
                   </p>
                   <p className="mt-1 text-xs font-bold text-paper/70">
@@ -1175,7 +1181,7 @@ export default async function TechnicianDashboard({
                         ? t("orders.fieldList.continueForm")
                         : t("orders.fieldList.startForm")
                     }
-                    className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-[var(--field-line)] bg-surface/5 px-4 text-sm font-black text-paper no-underline transition hover:border-signal/60 hover:bg-surface/10"
+                    className={`${FIELD_SECONDARY_BUTTON} min-h-14 w-full`}
                   >
                     <Icon name="file" className="h-4 w-4" />
                     {t("orders.fieldList.toForm")}
@@ -1223,7 +1229,7 @@ export default async function TechnicianDashboard({
                       aria-label={t("orders.fieldList.callPhone", {
                         phone: heroPhone,
                       })}
-                      className="inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl border border-[var(--field-line)] bg-surface/5 px-4 text-sm font-black text-paper transition hover:border-signal/60 hover:bg-surface/10"
+                      className={`${FIELD_SECONDARY_BUTTON} min-h-14 flex-1`}
                     >
                       <Icon name="phone" className="h-4 w-4" />
                       {t("orders.fieldList.call")}
@@ -1241,7 +1247,7 @@ export default async function TechnicianDashboard({
                         address: heroAddress?.query || hero.title,
                       })}
                       newTabLabel={t("orders.fieldList.newTab")}
-                      className="min-h-14 flex-1 justify-center rounded-2xl border border-[var(--field-line)] bg-surface/5 px-4 text-sm font-black text-paper no-underline hover:border-signal/60 hover:bg-surface/10"
+                      className={`${FIELD_SECONDARY_BUTTON} min-h-14 flex-1`}
                     />
                   )}
                 </div>
@@ -1273,7 +1279,7 @@ export default async function TechnicianDashboard({
           </section>
         ) : (
           <section className="field-card p-6">
-            <p className="text-2xs font-black uppercase tracking-[0.28em] text-signal">
+            <p className="text-2xs font-extrabold uppercase tracking-[0.2em] text-signal">
               {t("orders.fieldList.nextJob")}
             </p>
             <p className="mt-2 text-xl font-black text-paper">
@@ -1347,7 +1353,7 @@ export default async function TechnicianDashboard({
             )}
             <a
               href="#senere"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface/60 px-3 text-sm font-bold text-ink no-underline transition hover:bg-surface"
+              className={buttonClassName({ variant: "secondary" })}
             >
               {t("orders.fieldList.seeDay")}
               <Icon name="arrowRight" className="h-4 w-4" />
@@ -1368,20 +1374,14 @@ export default async function TechnicianDashboard({
               aria-label={t("orders.fieldList.search")}
               defaultValue={searchQuery}
               placeholder={t("orders.fieldList.searchPlaceholder")}
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--field-line)] bg-field px-3 text-sm font-bold text-paper outline-none transition placeholder:text-paper/65! focus:border-signal"
+              className={`${FIELD_DARK_CONTROL} min-w-0 flex-1`}
             />
-            <button
-              type="submit"
-              className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl bg-surface/10 px-5 text-sm font-bold text-paper transition hover:bg-surface/15"
-            >
+            <button type="submit" className={FIELD_SECONDARY_BUTTON}>
               <Icon name="search" className="h-4 w-4" />
               {t("orders.fieldList.search")}
             </button>
             {searchQuery && (
-              <Link
-                href="/mine-oppdrag"
-                className="flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--field-line)] px-4 text-sm font-bold text-paper/80 transition hover:bg-surface/10"
-              >
+              <Link href="/mine-oppdrag" className={FIELD_SECONDARY_BUTTON}>
                 {t("orders.fieldList.reset")}
               </Link>
             )}
@@ -1398,7 +1398,7 @@ export default async function TechnicianDashboard({
             {canClaim && (
               <a
                 href="#ledige"
-                className="signal-button mt-2 text-sm shadow-sm"
+                className={`${FIELD_PRIMARY_BUTTON} mt-2`}
               >
                 {t("orders.fieldList.takeWorkOrderCta")}
               </a>
@@ -1408,7 +1408,7 @@ export default async function TechnicianDashboard({
 
         {assignedTotal === 0 && unassignedTotal === 0 && (
           <div className="field-card p-4 text-center">
-            <p className="text-sm italic text-paper/70">
+            <p className="text-sm text-paper/70">
               {t("orders.fieldList.noActive")}
             </p>
           </div>
@@ -1497,10 +1497,7 @@ export default async function TechnicianDashboard({
 
         {calendarFeedEnabled && (
           <section aria-labelledby="kalenderabonnement">
-            <h2
-              id="kalenderabonnement"
-              className="type-eyebrow px-1 text-paper/60"
-            >
+            <h2 id="kalenderabonnement" className={`${FIELD_SECTION_LABEL} px-1`}>
               {t("orders.fieldList.calendarFeedTitle")}
             </h2>
             <p className="mt-1 px-1 text-xs text-paper/60">

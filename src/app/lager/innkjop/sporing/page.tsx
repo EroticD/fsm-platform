@@ -8,13 +8,16 @@ import { hasPermission } from "@/lib/permissions";
 import { formatDateTimeLocalized, formatDateLocalized } from "@/lib/dates";
 import { formatQuantity } from "@/lib/inventory";
 import { searchTracking } from "@/server/inventory-tracking";
-import ErrorBanner from "@/components/ErrorBanner";
 import PageHeader from "@/components/PageHeader";
 import PageShell from "@/components/PageShell";
+import StatusBadge from "@/components/StatusBadge";
+import EmptyState from "@/components/EmptyState";
 import Card from "@/components/ui/Card";
 import { Input } from "@/components/ui";
 import { buttonClassName } from "@/components/ui/Button";
 import Icon from "@/components/icons";
+import { TRACKING_STATUS_BADGE_STATUS, sectionTitle } from "../../_ui";
+import SubmitButton from "@/components/SubmitButton";
 
 function param(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -58,8 +61,6 @@ export default async function TrackingPage({
           </Link>
         }
       />
-      <ErrorBanner message={undefined} />
-
       <Card as="section" className="p-4 sm:p-5">
         <form className="flex flex-wrap gap-2" action="/lager/innkjop/sporing">
           <Input
@@ -69,16 +70,20 @@ export default async function TrackingPage({
             aria-label={t("purchasing.tracking.searchPlaceholder")}
             className="w-auto min-w-60"
           />
-          <button className={buttonClassName({ variant: "primary", size: "sm" })} type="submit">
+          <SubmitButton className={buttonClassName({ variant: "primary", size: "sm" })}>
             {t("purchasing.tracking.searchButton")}
-          </button>
+          </SubmitButton>
         </form>
       </Card>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">{t("purchasing.tracking.serialsTitle")}</h2>
+        <h2 className={sectionTitle}>{t("purchasing.tracking.serialsTitle")}</h2>
         {serials.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">{t("purchasing.tracking.serialsEmpty")}</p>
+          <EmptyState
+            variant="plain"
+            icon={<Icon name="search" className="h-6 w-6" />}
+            title={t("purchasing.tracking.serialsEmpty")}
+          />
         ) : (
           <div className="mt-3 overflow-x-auto" role="region" aria-label={t("purchasing.tracking.serialsTitle")} tabIndex={0}>
             <table className="office-table min-w-[48rem]">
@@ -104,8 +109,11 @@ export default async function TrackingPage({
                       <span className="block font-mono text-xs text-muted">{serial.sku}</span>
                     </td>
                     <td>{serial.locationName ?? "—"}</td>
-                    <td className="text-xs font-bold">
-                      {t(`purchasing.tracking.statusLabels.${serial.status}` as never)}
+                    <td>
+                      <StatusBadge
+                        status={TRACKING_STATUS_BADGE_STATUS[serial.status] ?? serial.status}
+                        label={t(`purchasing.tracking.statusLabels.${serial.status}` as never)}
+                      />
                     </td>
                     <td className="text-xs">{formatDateTimeLocalized(serial.updatedAt, locale)}</td>
                   </tr>
@@ -117,9 +125,13 @@ export default async function TrackingPage({
       </Card>
 
       <Card as="section" className="p-4 sm:p-5">
-        <h2 className="type-eyebrow text-ink">{t("purchasing.tracking.movementsTitle")}</h2>
+        <h2 className={sectionTitle}>{t("purchasing.tracking.movementsTitle")}</h2>
         {movements.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">{t("purchasing.tracking.movementsEmpty")}</p>
+          <EmptyState
+            variant="plain"
+            icon={<Icon name="clock" className="h-6 w-6" />}
+            title={t("purchasing.tracking.movementsEmpty")}
+          />
         ) : (
           <div className="mt-3 overflow-x-auto" role="region" aria-label={t("purchasing.tracking.movementsTitle")} tabIndex={0}>
             <table className="office-table min-w-[52rem]">

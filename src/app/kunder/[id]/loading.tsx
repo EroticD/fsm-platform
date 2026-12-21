@@ -1,21 +1,14 @@
 import { getTranslations } from "next-intl/server";
 import { Skeleton } from "@/components/Skeleton";
-import { LEGACY_SURFACE } from "@/components/customer/customerStyles";
+import PageShell from "@/components/PageShell";
 
 /** Skjelett for kundekortet: header, fire nøkkeltall, faner og to paneler. */
 export default async function Loading() {
   const t = await getTranslations("common");
 
   return (
-    <div
-      className="office-app office-page"
-      role="status"
-      aria-live="polite"
-    >
-      <div
-        className={`mx-auto max-w-6xl space-y-4 ${LEGACY_SURFACE}`}
-        aria-hidden="true"
-      >
+    <PageShell>
+      <div className="space-y-4" aria-hidden="true">
         <div className="office-card px-5 py-5 sm:px-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
@@ -99,6 +92,6 @@ export default async function Loading() {
       </div>
 
       <span className="sr-only">{t("components.loading")}</span>
-    </div>
+    </PageShell>
   );
 }

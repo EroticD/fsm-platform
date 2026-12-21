@@ -2,7 +2,15 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import PortalShell from "@/components/portal/PortalShell";
 import Pagination, { paginationLabels } from "@/components/Pagination";
-import { brandCard, brandInset } from "@/components/ui/brandStyles";
+import Card from "@/components/ui/Card";
+import EmptyState from "@/components/EmptyState";
+import StatusBadge from "@/components/StatusBadge";
+import { buttonClassName } from "@/components/ui/Button";
+import { brandInset } from "@/components/ui/brandStyles";
+import {
+  portalLink,
+  portalPageTitle,
+} from "@/components/portal/portalStyles";
 import { requireModulePage } from "@/lib/module-guards";
 import { formatDateLocalized } from "@/lib/dates";
 import { formatAmount } from "@/lib/billing";
@@ -31,36 +39,51 @@ export default async function PortalInvoicesPage({
       customer={context.customer}
       userName={context.user.name ?? context.user.email ?? ""}
     >
-      <section className={`${brandCard} p-4 sm:p-5`}>
-        <h2 className="text-lg font-extrabold tracking-tight">{t("portal.invoices.title")}</h2>
-        <p className="mt-1 text-sm leading-6 text-[var(--muted,#62685f)]">{t("portal.invoices.intro")}</p>
+      <Card as="section" className="space-y-4 p-4 sm:p-5">
+        <div>
+          <h2 className={portalPageTitle}>{t("portal.invoices.title")}</h2>
+          <p className="type-meta mt-1 text-muted">{t("portal.invoices.intro")}</p>
+        </div>
 
         {!result.ok ? (
-          <p className="mt-4 text-sm text-[var(--muted,#62685f)]">{t("portal.invoices.forbidden")}</p>
+          <p className="type-meta text-muted">{t("portal.invoices.forbidden")}</p>
         ) : result.data.invoices.length === 0 ? (
-          <p className="mt-4 text-sm italic text-[var(--muted,#62685f)]">{t("portal.invoices.empty")}</p>
+          <EmptyState variant="plain" title={t("portal.invoices.empty")} />
         ) : (
-          <ul className="mt-4 space-y-3">
+          <ul className="space-y-3">
             {result.data.invoices.map((invoice) => (
               <li key={invoice.id} className={`${brandInset} min-w-0 p-3`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <Link href={`/kundeportal/faktura/${invoice.id}`} className="break-words text-sm font-bold underline decoration-2 underline-offset-4">
+                    <Link
+                      href={`/kundeportal/faktura/${invoice.id}`}
+                      className={`type-ui break-words ${portalLink}`}
+                    >
                       {invoice.invoiceNumber ?? t("invoicing.list.draftNumber")}
                     </Link>
-                    <p className="text-xs text-[var(--muted,#62685f)]">
+                    <p className="type-meta text-muted">
                       {invoice.issueDate ? formatDateLocalized(invoice.issueDate, locale) : t("invoicing.list.noDate")}
                       {invoice.dueDate ? ` · ${t("invoicing.list.due", { date: formatDateLocalized(invoice.dueDate, locale) })}` : ""}
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-2.5 py-1 text-xs font-bold">
-                    {t(`invoicing.status.${invoice.status}`)}
-                  </span>
+                  <StatusBadge
+                    status={invoice.status}
+                    label={t(`invoicing.status.${invoice.status}`)}
+                  />
                 </div>
-                <dl className="mt-2 grid gap-1 text-xs leading-5 text-[var(--muted,#62685f)] sm:grid-cols-3">
-                  <div className="flex gap-1"><dt className="font-bold">{t("portal.invoices.total")}:</dt><dd>{formatAmount(invoice.total, invoice.currency)}</dd></div>
-                  <div className="flex gap-1"><dt className="font-bold">{t("portal.invoices.paid")}:</dt><dd>{formatAmount(invoice.paidTotal, invoice.currency)}</dd></div>
-                  <div className="flex gap-1"><dt className="font-bold">{t("portal.invoices.outstanding")}:</dt><dd className="font-bold text-[var(--ink,#101310)]">{formatAmount(invoice.outstanding, invoice.currency)}</dd></div>
+                <dl className="type-meta mt-2 grid gap-1 text-muted sm:grid-cols-3">
+                  <div className="flex gap-1">
+                    <dt className="font-bold text-ink">{t("portal.invoices.total")}:</dt>
+                    <dd className="tabular-nums">{formatAmount(invoice.total, invoice.currency)}</dd>
+                  </div>
+                  <div className="flex gap-1">
+                    <dt className="font-bold text-ink">{t("portal.invoices.paid")}:</dt>
+                    <dd className="tabular-nums">{formatAmount(invoice.paidTotal, invoice.currency)}</dd>
+                  </div>
+                  <div className="flex gap-1">
+                    <dt className="font-bold text-ink">{t("portal.invoices.outstanding")}:</dt>
+                    <dd className="font-bold tabular-nums text-ink">{formatAmount(invoice.outstanding, invoice.currency)}</dd>
+                  </div>
                 </dl>
                 {paymentsEnabled.configured &&
                 paymentsEnabled.provider === invoice.paymentProvider &&
@@ -69,7 +92,7 @@ export default async function PortalInvoicesPage({
                 Number(invoice.outstanding.toString()) > 0 ? (
                   <a
                     href={invoice.paymentLinkUrl}
-                    className="mt-2 inline-flex min-h-10 items-center justify-center rounded-[10px] bg-[var(--ink,#101310)] px-3 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
+                    className={`mt-2 ${buttonClassName({ variant: "secondary", size: "sm" })}`}
                   >
                     {t("portal.invoices.pay")}
                   </a>
@@ -88,10 +111,10 @@ export default async function PortalInvoicesPage({
             className="pt-3"
           />
         ) : null}
-        <p className="mt-4 border-t border-[var(--line,#dedcd1)] pt-3 text-xs leading-5 text-[var(--muted,#62685f)]">
+        <p className="type-meta border-t border-line pt-3 text-muted">
           {t("portal.invoices.manualPayment")}
         </p>
-      </section>
+      </Card>
     </PortalShell>
   );
 }

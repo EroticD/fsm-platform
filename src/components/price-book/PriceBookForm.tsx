@@ -3,12 +3,12 @@ import { getTranslations } from "next-intl/server";
 import Icon from "@/components/icons";
 import ValidatedForm from "@/components/forms/ValidatedForm";
 import SubmitButton from "@/components/SubmitButton";
-
-const LABEL =
-  "mb-1 block text-xs font-bold uppercase tracking-[0.12em] text-[var(--ink,#101310)]";
-const INPUT =
-  "min-h-11 w-full rounded-xl border border-[var(--line,#dedcd1)] bg-[var(--surface,#fffdf8)] px-3 py-2 text-sm";
-const CARD = "office-card min-w-0 p-4 sm:p-5";
+import Card from "@/components/ui/Card";
+import { buttonClassName } from "@/components/ui/Button";
+import Field from "@/components/ui/Field";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
+import Textarea from "@/components/ui/Textarea";
 
 export type PriceBookFormDefaults = {
   id?: string;
@@ -38,77 +38,65 @@ export default async function PriceBookForm({
       {defaults.id ? (
         <input type="hidden" name="id" value={defaults.id} />
       ) : null}
-      <section className={CARD}>
-        <h2 className="border-b border-[var(--line,#dedcd1)] pb-2 text-xs font-black uppercase tracking-[0.12em]">
+      <Card as="section" className="min-w-0 p-4 sm:p-5">
+        <h2 className="type-eyebrow border-b border-[var(--line,#dedcd1)] pb-2 text-[var(--ink,#101310)]">
           {t("priceBook.form.details")}
         </h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <label className="sm:col-span-2">
-            <span className={LABEL}>{t("priceBook.form.name")}</span>
-            <input
+          <Field label={t("priceBook.form.name")} className="sm:col-span-2" required>
+            <Input
               name="name"
               defaultValue={defaults.name}
               required
               maxLength={200}
-              className={INPUT}
             />
-          </label>
-          <label className="sm:col-span-2">
-            <span className={LABEL}>{t("priceBook.form.description")}</span>
-            <textarea
+          </Field>
+          <Field label={t("priceBook.form.description")} className="sm:col-span-2">
+            <Textarea
               name="description"
               defaultValue={defaults.description}
               rows={3}
               maxLength={2000}
-              className={INPUT}
             />
-          </label>
-          <label>
-            <span className={LABEL}>{t("priceBook.form.currency")}</span>
-            <input
+          </Field>
+          <Field label={t("priceBook.form.currency")} required>
+            <Input
               name="currency"
               defaultValue={defaults.currency}
               required
               maxLength={3}
               pattern="[A-Za-z]{3}"
-              className={INPUT}
             />
-          </label>
-          <label>
-            <span className={LABEL}>{t("priceBook.form.status")}</span>
-            <select
+          </Field>
+          <Field label={t("priceBook.form.status")}>
+            <Select
               name="isActive"
               defaultValue={defaults.isActive ? "true" : "false"}
-              className={INPUT}
             >
               <option value="true">{t("priceBook.form.activeOption")}</option>
               <option value="false">{t("priceBook.form.inactiveOption")}</option>
-            </select>
-          </label>
-          <label>
-            <span className={LABEL}>{t("priceBook.form.validFrom")}</span>
-            <input
+            </Select>
+          </Field>
+          <Field label={t("priceBook.form.validFrom")}>
+            <Input
               type="date"
               name="validFrom"
               defaultValue={defaults.validFrom}
-              className={INPUT}
             />
-          </label>
-          <label>
-            <span className={LABEL}>{t("priceBook.form.validTo")}</span>
-            <input
+          </Field>
+          <Field label={t("priceBook.form.validTo")}>
+            <Input
               type="date"
               name="validTo"
               defaultValue={defaults.validTo}
-              className={INPUT}
             />
-          </label>
+          </Field>
         </div>
-      </section>
+      </Card>
 
       <div className="flex flex-wrap items-center gap-2">
         <SubmitButton
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--ink,#101310)] px-4 py-2 text-xs font-bold text-[var(--paper,#f2efe6)]"
+          className={buttonClassName({ variant: "primary" })}
           pendingLabel={t("priceBook.form.saving")}
         >
           <Icon name="check" className="h-4 w-4" />
@@ -117,7 +105,7 @@ export default async function PriceBookForm({
         {cancelHref ? (
           <Link
             href={cancelHref}
-            className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[var(--line,#dedcd1)] px-4 py-2 text-xs font-bold"
+            className={buttonClassName({ variant: "secondary" })}
           >
             {t("priceBook.form.cancel")}
           </Link>

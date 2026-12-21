@@ -21,7 +21,7 @@ export default async function CustomerOrdersReportsSwitch({
   const t = await getTranslations("common");
 
   const optionClass = (selected: boolean) =>
-    `flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] border px-3 text-xs font-bold transition sm:flex-none ${
+    `type-ui flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] border px-3 transition sm:flex-none ${
       selected
         ? "border-[var(--ink,#101310)] bg-[var(--signal,#d8ff3e)] text-[var(--ink,#101310)] shadow-[1px_1px_0_var(--ink,#101310)]"
         : "border-transparent text-[var(--muted,#62685f)] hover:bg-[var(--paper,#f2efe6)] hover:text-[var(--ink,#101310)]"
@@ -51,9 +51,9 @@ export default async function CustomerOrdersReportsSwitch({
         {t("customers.reports.title")}
         {reportCount > 0 && (
           <span
-            className={`rounded-full px-1.5 py-0.5 text-xs font-black tabular-nums ${
+            className={`type-micro type-tabular rounded-full px-1.5 py-0.5 ${
               active === "reports"
-                ? "bg-[#101310]/10 text-[var(--ink,#101310)]"
+                ? "bg-[var(--ink,#101310)]/10 text-[var(--ink,#101310)]"
                 : "border border-[var(--line,#dedcd1)] bg-[var(--paper,#f2efe6)] text-[var(--muted,#62685f)]"
             }`}
           >
