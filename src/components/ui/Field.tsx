@@ -47,7 +47,10 @@ export default function Field({
   children: ReactNode;
 }) {
   const generatedId = useId();
-  const controlId = id ?? generatedId;
+  const childId = isValidElement(children)
+    ? (children.props as { id?: string }).id
+    : undefined;
+  const controlId = id ?? childId ?? generatedId;
   const hintId = hint ? `${controlId}-hint` : undefined;
   const errorId = error ? `${controlId}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;

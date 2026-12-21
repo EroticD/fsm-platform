@@ -5,6 +5,13 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.2 — 2026-12-21
+
+- Rettet tilgjengelighetsfeil i `Field`: når kontrollen hadde eksplisitt `id`
+  (for eksempel avdelingsskjemaet), pekte `label` på en annen id og feltene
+  mistet tilgjengelig navn. Field bruker nå barnets id når det finnes, slik at
+  label, hjelpetekst og feilmelding kobles til riktig kontroll.
+
 ## 0.11.1 — 2026-12-21
 
 - **Plattformdekkende UI-samsvar:** alle hovedflater bruker nå samme
