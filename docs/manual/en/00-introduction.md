@@ -1,6 +1,6 @@
 # Introduction and system overview
 
-*Applies to FSM Platform version 0.11.5, 21 December 2026.*
+*Applies to FSM Platform version 0.11.6, 21 December 2026.*
 
 ## What FSM Platform is
 
