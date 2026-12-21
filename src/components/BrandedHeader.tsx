@@ -66,6 +66,13 @@ export const BREADCRUMB_LABELS: Record<string, string> = {
   tilbud: "nav.quotes",
   ordre: "nav.orders",
   regnskap: "nav.accounting",
+  bilag: "accountingUi.layout.nav.entries",
+  kontoplan: "accountingUi.layout.nav.chart",
+  mva: "accountingUi.layout.nav.vat",
+  bank: "accountingUi.layout.nav.bank",
+  revisjon: "accountingUi.layout.nav.audit",
+  arsregnskap: "accountingUi.layout.nav.annual",
+  varetelling: "stockCountUi.title",
   lager: "nav.inventory",
   utlegg: "nav.expenses",
   avtaler: "nav.contracts",
@@ -665,7 +672,11 @@ function breadcrumbLabel(
       ? "nav.today"
       : segment === "kunder" && parent === "mine-oppdrag"
         ? "nav.customersEquipment"
-        : BREADCRUMB_LABELS[segment];
+        : segment === "ny" && parent === "ordre"
+          ? "ordersMinimum.new.title"
+          : segment === "ny" && parent === "bilag"
+            ? "accountingUi.layout.nav.newEntry"
+            : BREADCRUMB_LABELS[segment];
   if (key) return translate(key);
 
   const decoded = (() => {

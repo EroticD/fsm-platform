@@ -5,6 +5,13 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.10.3 — 2026-12-21
+
+- Rettet brødsmulestier for de nye sidene: bilag, kontoplan, MVA, bank,
+  revisjon, årsregnskap og varetelling bruker nå oversatte etiketter også i
+  engelsk demo. `/ordre/ny` og `/regnskap/bilag/ny` viser riktig tittel i
+  stedet for «New work order».
+
 ## 0.10.2 — 2026-12-21
 
 - Alle nye sider for salgsordre, regnskap, varetelling og årsregnskap er
