@@ -1,8 +1,8 @@
 # ISO/IEC 27001:2022 and SOC 2 Readiness Package
 
 **Status:** readiness draft, not certified and not audited.
-**Version:** 0.11.1 (2026-12-21); package revision 0.1.
-**Baseline:** `master`/`dev` @ `v0.11.1`, 2026-12-21.
+**Version:** 0.11.2 (2026-12-21); package revision 0.1.
+**Baseline:** `master`/`dev` @ `v0.11.2`, 2026-12-21.
 **Product:** FSM Platform (`fsm-platform`).
 **Owner:** Platform Lead (document owner), with the role owners listed below.
 
