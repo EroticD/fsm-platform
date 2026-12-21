@@ -63,6 +63,7 @@ services:
       # AUTH_TRUST_HOST gjør at appen kan kjøre bak en proxy/container uten at
       # NextAuth avviser vertsnavnet.
       AUTH_TRUST_HOST: "true"
+      REQUIRE_2FA_ROLES: ${REQUIRE_2FA_ROLES:-}
       TRUST_PROXY: ${TRUST_PROXY:-false}
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-}
       METRICS_SECRET: ${METRICS_SECRET:-}
