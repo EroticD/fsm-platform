@@ -5,6 +5,12 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.3 — 2026-12-21
+
+- Rettet tilgjengelighetsfeil i kundeoverføringen: filfeltet er nå koblet til
+  ledeteksten via `Field` og eksplisitt id, slik at skjermlesere får et navn på
+  filopplastingskontrollen.
+
 ## 0.11.2 — 2026-12-21
 
 - Rettet tilgjengelighetsfeil i `Field`: når kontrollen hadde eksplisitt `id`
