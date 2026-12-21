@@ -5,6 +5,13 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.10.1 — 2026-12-21
+
+- Rettet tidsavhengig feil i `runShutdown`: når den globale tidsgrensen er
+  brukt opp, avbrytes resten av oppryddingskøen selv om timeren fyrer et par
+  millisekunder før klokken har passert fristen. Hindrer at senere oppgaver
+  kjøres etter en timeout og stabiliserer `shutdown.test.ts` i CI.
+
 ## 0.10.0 — 2026-12-21
 
 ### Minimumsnivå for tilbud, faktura, ordre og regnskap (2026-12-21)
