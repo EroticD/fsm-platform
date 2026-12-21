@@ -189,6 +189,10 @@ async function executeShutdown(
         error: error instanceof Error ? error.message : String(error),
         durationMs: Date.now() - started,
       });
+      // Tidsgrensen er global. Når den er brukt opp, skal ingen senere
+      // oppryddingsoppgaver startes, selv om timeren skulle fyre et par
+      // millisekunder før klokken har passert deadline.
+      if (error instanceof ShutdownTimeoutError) break;
     }
   }
 
