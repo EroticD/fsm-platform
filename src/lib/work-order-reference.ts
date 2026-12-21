@@ -37,10 +37,20 @@ export function generateWorkOrderReference(
   now = new Date(),
   random: (size: number) => Buffer = randomBytes,
 ): string {
-  const bytes = random(REFERENCE_SUFFIX_LENGTH);
+  let bytes = random(REFERENCE_SUFFIX_LENGTH * 2);
   let suffix = "";
-  for (let index = 0; index < REFERENCE_SUFFIX_LENGTH; index += 1) {
-    suffix += REFERENCE_SUFFIX_ALPHABET[bytes[index] % REFERENCE_SUFFIX_ALPHABET.length];
+  let cursor = 0;
+  // 36 tegn * 7 = 252. Bytes under 252 fordeles jevnt med 7 verdier per tegn;
+  // resten forkastes, så fordelingen er uten modulo-bias.
+  while (suffix.length < REFERENCE_SUFFIX_LENGTH) {
+    if (cursor >= bytes.length) {
+      bytes = random(REFERENCE_SUFFIX_LENGTH * 2);
+      cursor = 0;
+    }
+    const byte = bytes[cursor];
+    cursor += 1;
+    if (byte >= 252) continue;
+    suffix += REFERENCE_SUFFIX_ALPHABET[Math.floor(byte / 7)];
   }
   return `O-${workOrderReferenceDatePart(now)}-${suffix}`;
 }

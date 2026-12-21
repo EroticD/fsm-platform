@@ -1,7 +1,7 @@
 {
   "name": "fsm-platform",
   "type": "module",
-  "version": "0.11.3",
+  "version": "0.11.4",
   "private": true,
   "license": "BUSL-1.1",
   "engines": {
@@ -120,12 +120,13 @@
     "@vitest/coverage-v8": "^5.1.2",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^10.17.0",
-    "eslint-config-next": "^16.5.2",
+    "eslint-config-next": "^16.5.3",
     "lighthouse": "^13.8.0",
     "prisma": "^7.10.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.0"
   }
 }

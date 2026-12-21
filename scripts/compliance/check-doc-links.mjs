@@ -117,11 +117,28 @@ function normalizeAnchor(value) {
 }
 
 function stripCode(content) {
-  return content
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/~~~[\s\S]*?~~~/g, "")
-    .replace(/`[^`\n]*`/g, "")
-    .replace(/<!--[\s\S]*?-->/g, "");
+  let result = content;
+  let previous = "";
+  // Gjenta til uttrykket er stabilt, slik at nøstede kodeblokker og
+  // HTML-kommentarer ikke blir stående igjen som lenker.
+  do {
+    previous = result;
+    result = result
+      .replace(/```[\s\S]*?```/g, "")
+      .replace(/~~~[\s\S]*?~~~/g, "")
+      .replace(/`[^`\n]*`/g, "");
+    let commentStart = result.indexOf("<!--");
+    while (commentStart !== -1) {
+      const commentEnd = result.indexOf("-->", commentStart + 4);
+      if (commentEnd === -1) {
+        result = result.slice(0, commentStart);
+        break;
+      }
+      result = result.slice(0, commentStart) + result.slice(commentEnd + 3);
+      commentStart = result.indexOf("<!--");
+    }
+  } while (result !== previous);
+  return result;
 }
 
 function walk(directory) {

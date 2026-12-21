@@ -71,9 +71,9 @@ try {
   });
 
   if (!user) {
-    fail(`Fant ingen bruker med e-postadressen ${email}.`);
+    fail("Fant ingen bruker med oppgitt e-postadresse.");
   } else if (!user.isActive) {
-    fail(`Brukeren ${email} er deaktivert. Aktiver kontoen først.`);
+    fail("Brukeren er deaktivert. Aktiver kontoen først.");
   } else {
     const token = `${TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
     const prefix = token.slice(0, KEY_PREFIX_LENGTH);
@@ -88,7 +88,7 @@ try {
       },
     });
 
-    console.log(`✔ Opprettet API-nøkkel «${name}» for ${user.email}.`);
+    console.log("✔ Opprettet API-nøkkel.");
     console.log(`  Prefix: ${prefix}`);
     console.log(`  Token (vises bare én gang): ${token}`);
     if (expiresAt) console.log(`  Utløper: ${expiresAt.toISOString()}`);

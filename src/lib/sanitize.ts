@@ -25,13 +25,69 @@ export const LIMITS = {
   markdown: 20000,
 } as const;
 
-/** HTML-tagger, men ikke «a < b»: det må være en bokstav etter < eller </. */
-const HTML_TAG = /<\/?[a-zA-Z][^>]*>/g;
-const HTML_COMMENT = /<!--[\s\S]*?-->/g;
-/** Skript og stiler fjernes med innhold – resten av koden er bare søppel. */
-const HTML_BLOCK = /<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
 /** Kontrolltegn utenom tab, linjeskift og vognretur – og retningsstyring. */
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g;
+
+/** Fjerner HTML-kommentarer med en lineær skanning (ingen regex-backtracking). */
+function stripHtmlComments(value: string): string {
+  let result = value;
+  let start = result.indexOf("<!--");
+  while (start !== -1) {
+    const end = result.indexOf("-->", start + 4);
+    if (end === -1) return result.slice(0, start);
+    result = result.slice(0, start) + result.slice(end + 3);
+    start = result.indexOf("<!--", start);
+  }
+  return result;
+}
+
+/** Fjerner script/style-elementer med innhold, også nøstede varianter. */
+function stripDangerousElements(value: string): string {
+  let result = value;
+  for (const tag of ["script", "style"]) {
+    let searchFrom = 0;
+    while (searchFrom < result.length) {
+      const lower = result.toLowerCase();
+      const start = lower.indexOf(`<${tag}`, searchFrom);
+      if (start === -1) break;
+      const boundary = lower[start + tag.length + 1] ?? "";
+      if (boundary && !/[\s/>]/.test(boundary)) {
+        searchFrom = start + 1;
+        continue;
+      }
+      const openEnd = result.indexOf(">", start + tag.length + 1);
+      if (openEnd === -1) return result.slice(0, start);
+      const closeStart = lower.indexOf(`</${tag}`, openEnd + 1);
+      if (closeStart === -1) return result.slice(0, start);
+      const closeEnd = result.indexOf(">", closeStart + tag.length + 2);
+      if (closeEnd === -1) return result.slice(0, start);
+      result = result.slice(0, start) + result.slice(closeEnd + 1);
+      searchFrom = start;
+    }
+  }
+  return result;
+}
+
+/** Fjerner HTML-tagger med en enkel lineær skanning. */
+function stripHtmlTags(value: string): string {
+  let output = "";
+  let index = 0;
+  while (index < value.length) {
+    if (value[index] === "<") {
+      const next = value[index + 1] ?? "";
+      if (next === "/" || /[a-zA-Z]/.test(next)) {
+        const end = value.indexOf(">", index + 1);
+        if (end !== -1) {
+          index = end + 1;
+          continue;
+        }
+      }
+    }
+    output += value[index];
+    index += 1;
+  }
+  return output;
+}
 
 const asString = (value: unknown): string => {
   if (typeof value === "string") return value;
@@ -41,11 +97,18 @@ const asString = (value: unknown): string => {
 
 /** Fjerner HTML og kontrolltegn. Beholder linjeskift hvis `multiline`. */
 function strip(value: unknown, multiline: boolean): string {
-  const text = asString(value)
-    .replace(HTML_COMMENT, "")
-    .replace(HTML_BLOCK, "")
-    .replace(HTML_TAG, "")
-    .replace(CONTROL_CHARS, "");
+  // Begrens råinputen før sanitering, slik at svært store felt ikke kan bruke
+  // unødvendig mye CPU. Feltene kappes uansett til LIMITS etterpå.
+  const raw = asString(value).slice(0, 100000);
+  let text = raw;
+  let previous = "";
+  do {
+    previous = text;
+    text = stripHtmlComments(text);
+    text = stripDangerousElements(text);
+    text = stripHtmlTags(text);
+  } while (text !== previous);
+  text = text.replace(CONTROL_CHARS, "");
   const normalized = text.replace(/\r\n?/g, "\n");
   return multiline ? normalized : normalized.replace(/\s+/g, " ");
 }

@@ -303,28 +303,54 @@ type Token =
 
 function tokenizeFilter(input: string): Token[] | null {
   const tokens: Token[] = [];
-  const regex = /"((?:[^"\\]|\\.)*)"|([()])|([A-Za-z0-9_.:$@-]+)/g;
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(input)) !== null) {
-    if (match.index !== lastIndex && input.slice(lastIndex, match.index).trim()) {
-      return null;
+  const isWordChar = (char: string) => /[A-Za-z0-9_.:$@-]/.test(char);
+  let index = 0;
+  while (index < input.length) {
+    const char = input[index];
+    if (/\s/.test(char)) {
+      index += 1;
+      continue;
     }
-    lastIndex = regex.lastIndex;
-    if (match[1] !== undefined) {
-      tokens.push({
-        type: "string",
-        value: match[1].replace(/\\(.)/g, "$1"),
-      });
-    } else if (match[2] === "(") {
+    if (char === "(") {
       tokens.push({ type: "lparen" });
-    } else if (match[2] === ")") {
-      tokens.push({ type: "rparen" });
-    } else if (match[3]) {
-      tokens.push({ type: "word", value: match[3] });
+      index += 1;
+      continue;
     }
+    if (char === ")") {
+      tokens.push({ type: "rparen" });
+      index += 1;
+      continue;
+    }
+    if (char === '"') {
+      let value = "";
+      let closed = false;
+      index += 1;
+      while (index < input.length) {
+        const current = input[index];
+        index += 1;
+        if (current === "\\") {
+          if (index >= input.length) return null;
+          value += input[index];
+          index += 1;
+        } else if (current === '"') {
+          closed = true;
+          break;
+        } else {
+          value += current;
+        }
+      }
+      if (!closed) return null;
+      tokens.push({ type: "string", value });
+      continue;
+    }
+    if (isWordChar(char)) {
+      const start = index;
+      while (index < input.length && isWordChar(input[index])) index += 1;
+      tokens.push({ type: "word", value: input.slice(start, index) });
+      continue;
+    }
+    return null;
   }
-  if (input.slice(lastIndex).trim()) return null;
   return tokens;
 }
 

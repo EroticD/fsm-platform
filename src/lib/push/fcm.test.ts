@@ -85,7 +85,7 @@ describe("FCM HTTP v1", () => {
   it("henter OAuth-token og sender melding med mock fetch", async () => {
     const { config } = serviceAccount();
     const fetchMock = vi.fn(async (url: string | URL) => {
-      if (String(url).includes("oauth2.googleapis.com")) {
+      if (String(url).startsWith("https://oauth2.googleapis.com/")) {
         return new Response(
           JSON.stringify({ access_token: "access-1", expires_in: 3600 }),
           { status: 200 },
@@ -133,7 +133,7 @@ describe("FCM HTTP v1", () => {
     const fetchMock = vi.fn(
       async (url: string | URL) =>
         new Response(
-          String(url).includes("oauth2.googleapis.com")
+          String(url).startsWith("https://oauth2.googleapis.com/")
             ? JSON.stringify({ access_token: "access-1", expires_in: 3600 })
             : JSON.stringify({
                 error: {
@@ -141,7 +141,7 @@ describe("FCM HTTP v1", () => {
                   details: [{ errorCode: "UNREGISTERED" }],
                 },
               }),
-          { status: String(url).includes("oauth2.googleapis.com") ? 200 : 404 },
+          { status: String(url).startsWith("https://oauth2.googleapis.com/") ? 200 : 404 },
         ),
     );
 

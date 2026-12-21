@@ -5,6 +5,20 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.4 — 2026-12-21
+
+- **Sikkerhet og kvalitet:** lukket åpne CodeQL- og avhengighetsfunn.
+  Oppdaterte `eslint-config-next` og `typescript-eslint` slik at avhengighetene
+  ikke lenger drar inn sårbare `minimatch`-versjoner (`npm audit` er nå 0).
+- Skrev om SCIM-filtertokeniseringen og HTML-saniteringen til lineære
+  skannefunksjoner uten tilbakesporing, med gjentatt sanitering slik at nøstede
+  script/style-tagger og kommentarer ikke blir stående.
+- Rettet XML-dekoding i SMS-innboks (unngår dobbelt-unescaping), backslash-
+  escaping i CSV/Markdown-hjelpere og URL-sjekker i FCM-testene.
+- Fjernet logging av demopassord og miljøavledede e-post-/navneverdier i
+  CLI-hjelpere; bruker nå trygge meldinger og unik, upartisk
+  referansegenerering med kryptografisk tilfeldighet i arbeidsoppdragsnumre.
+
 ## 0.11.3 — 2026-12-21
 
 - Rettet tilgjengelighetsfeil i kundeoverføringen: filfeltet er nå koblet til
