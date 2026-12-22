@@ -101,7 +101,7 @@ RUN --mount=type=cache,target=/root/.npm \
 # Pinnet med digest; oppdater med
 #   docker buildx imagetools inspect debian:bookworm-slim
 # (se docs/SUPPLY-CHAIN.md).
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS tessdata
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS tessdata
 # Sjekksummene låser de eksakte OCR-dataene. Oppdater dem bevisst sammen med
 # URL-versjonen; ellers stopper bygget hvis innholdet på CDN-et endres.
 ARG NOR_TRAINEDDATA_SHA256=6c5d91a5b684da387bfcf16b38bae8d94771812dc9ef706b413c728ca1d37c93
