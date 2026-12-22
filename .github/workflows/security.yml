@@ -80,7 +80,7 @@ jobs:
           persist-credentials: false
 
       - name: Skann etter lekkede hemmeligheter
-        uses: trufflesecurity/trufflehog@3bd2b5887eb0efb8fa18bfd1d296032924e4ffdc # v3.99.9
+        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
         with:
           # Pinn CLI-imaget som action-en kjører i stedet for «latest».
           version: 3.99.9
