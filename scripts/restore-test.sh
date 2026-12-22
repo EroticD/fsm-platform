@@ -138,7 +138,14 @@ DB_CREATED=true
 echo "→ Gjenoppretter $BACKUP_FILE ..."
 # ON_ERROR_STOP gjør at en avkuttet eller korrupt dump feiler i stedet for å
 # etterlate en halv database som ser «vellykket» ut.
-database_stream "$BACKUP_FILE" | docker compose exec -T postgres \
+# pg_dump setter search_path til tom under gjenoppretting. Det bryter
+# inlining av SQL-funksjoner som fsm_search_norm(), som kaller unaccent uten
+# skjema og forutsetter at public er synlig. Den midlertidige testdatabasen
+# tåler derfor at vi lar public stå i search_path; dumpen skjema-kvalifiserer
+# fortsatt alle objekter.
+database_stream "$BACKUP_FILE" | sed \
+  "s/^SELECT pg_catalog.set_config('search_path', '', false);/SELECT pg_catalog.set_config('search_path', 'public, pg_catalog', false);/" \
+  | docker compose exec -T postgres \
   psql -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$TEST_DB" >/dev/null
 
 echo "→ Kontrollerer kjernedata ..."
