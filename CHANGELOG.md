@@ -5,6 +5,13 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.7 — 2026-12-21
+
+- Restore-testen setter `search_path` til `public, pg_catalog` under
+  gjenoppretting av den midlertidige testdatabasen, slik at SQL-funksjoner som
+  `fsm_search_norm()` kan bruke `unaccent` og ukentlig restore-test faktisk
+  fullfører.
+
 ## 0.11.6 — 2026-12-21
 
 - Sikkerhetsoppdatering: `mysql2` overstyres til `^3.27.0` for å lukke
