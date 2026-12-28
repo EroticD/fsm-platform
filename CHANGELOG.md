@@ -5,6 +5,19 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.8 — 2026-12-28
+
+- Sikkerhetsoppdatering: Prisma CLI-laget i Docker-imaget overstyrer nå
+  `mysql2` til 3.27.0, slik at CVE-2026-139877 / GHSA-f763-mv98-7rv9 ikke
+  lenger finnes i publiserte image. Docker-bygget skanner imaget med Trivy før
+  publisering.
+- Rensket eksempel-URL-er for database i `.env.example`, Azure-eksempelet og
+  `docs/OPERATIONS.md` slik at de ikke ligner reelle hemmeligheter.
+- TruffleHog-skjermingen bruker en smal ekskluderingsliste for de tre kjente
+  eksempelfilene ved fullhistorikk-skann; push og PR skanner dem fortsatt.
+- Oppdaterte Debian-digest, CodeQL-actions, TruffleHog 3.100.2,
+  dependency-review-action 5.0.1, Playwright 1.66.1 og Lighthouse 13.9.1.
+
 ## 0.11.7 — 2026-12-21
 
 - Restore-testen setter `search_path` til `public, pg_catalog` under
