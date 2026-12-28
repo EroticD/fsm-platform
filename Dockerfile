@@ -74,6 +74,7 @@ RUN --mount=type=cache,target=/root/.npm \
  && cd /cli \
  && npm init -y >/dev/null \
  && npm pkg set overrides.effect="^3.22.6" \
+ && npm pkg set overrides.mysql2="^3.27.0" \
  && PRISMA_VERSION="${PRISMA_VERSION}" PRISMA_INTEGRITY="${PRISMA_INTEGRITY}" node -e ' \
       const fs = require("node:fs"); \
       const crypto = require("node:crypto"); \
