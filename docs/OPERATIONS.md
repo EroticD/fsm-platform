@@ -609,11 +609,12 @@ sekvenser, fjerner `CREATE` på `public`, og beskytter revisjonssporet:
 - `fsm_app` får ikke `UPDATE`/`DELETE`/`TRUNCATE` på `AuditLog`.
 - `fsm_app` får ingen rettigheter på `_prisma_migrations`.
 
-Sett deretter i `.env` (URL-kod passord med spesialtegn):
+Sett deretter i `.env` (URL-kod passord med spesialtegn, og legg til
+`:<passord>` etter brukernavnet):
 
 ```dotenv
-DATABASE_RUNTIME_URL=postgresql://fsm_app:bytt-meg@postgres:5432/fsm_db?schema=public
-DATABASE_MIGRATION_URL=postgresql://fsm_migrator:bytt-meg@postgres:5432/fsm_db?schema=public
+DATABASE_RUNTIME_URL=postgresql://fsm_app@postgres:5432/fsm_db?schema=public
+DATABASE_MIGRATION_URL=postgresql://fsm_migrator@postgres:5432/fsm_db?schema=public
 ```
 
 `docker-compose.prod.yml` sender begge videre til appcontaineren.

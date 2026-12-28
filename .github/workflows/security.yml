@@ -85,7 +85,11 @@ jobs:
           # Pinn CLI-imaget som action-en kjører i stedet for «latest».
           version: 3.100.2
           path: ./
-          extra_args: --results=verified,unknown
+          # Planlagte kjøringer og manuell dispatcher skanner hele historikken.
+          # De tre eksempelfilene har eldre commits med plassholder-passord som
+          # TruffleHog flagger; push/PR skanner dem fortsatt, mens full historikk
+          # bruker en smal ekskluderingsliste for de kjente eksemplene.
+          extra_args: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '--results=verified,unknown --exclude-paths=.trufflehog-exclude-paths.txt' || '--results=verified,unknown' }}
 
   dependency-review:
     name: Avhengighetsgjennomgang
