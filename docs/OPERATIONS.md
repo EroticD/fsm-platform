@@ -1167,8 +1167,8 @@ SCIM-flaten ligger under `/api/scim/v2` og krever `Authorization: Bearer
 - Trygg opprydding: `docker image prune -f` og `docker builder prune -f`.
   **Ikke** kjør `docker system prune --volumes` – det sletter
   `fsm_uploads`/`fsm_postgres_data`.
-- Slett gamle backupfiler bare når de er kopiert eksternt og
-  `RETENTION_DAYS` er passert. `backup.sh` gjør dette automatisk lokalt.
+- Slett gamle backupfiler bare når de er kopiert eksternt. `backup.sh` roterer
+  lokalt og beholder de nyeste `RETENTION_BACKUPS` komplette settene (standard 3).
 - Ved sletting av dokument/vedlegg/oppdrag frigjøres filen først når ingen
   andre rader refererer til den (`src/lib/upload-cleanup.ts`). Sjekk volumet
   etter store slettinger.

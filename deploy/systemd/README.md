@@ -35,7 +35,7 @@ BACKUP_DIR=/var/backups/fsm
 BACKUP_STATUS_FILE=/opt/fsm-platform/monitoring/backup-status.json
 BACKUP_AGE_RECIPIENT=age1...
 BACKUP_REMOTE=remote:fsm-backups
-RETENTION_DAYS=30
+RETENTION_BACKUPS=3
 # AGE_IDENTITY=/sikker/age/keys.txt
 ```
 

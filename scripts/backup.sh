@@ -19,7 +19,10 @@
 #   BACKUP_VERIFY_REMOTE  verifiser ekstern kopi med rclone check (standard true)
 #   BACKUP_STATUS_FILE    statusfil for freshness/metrics
 #                         (standard <BACKUP_DIR>/backup-status.json)
-#   RETENTION_DAYS        hvor lenge lokale filer beholdes (standard 30)
+#   RETENTION_BACKUPS     hvor mange komplette lokale backup-sett som beholdes
+#                         (standard 3). Eldre sett og løse filer slettes etter
+#                         vellykket kjøring; før ny backup ryddes også gamle sett
+#                         slik at en full disk ikke stopper rotasjonen.
 #
 # Docker Compose leser COMPOSE_FILE, så produksjon kan brukes med:
 #   COMPOSE_FILE=docker-compose.prod.yml ./scripts/backup.sh
@@ -36,6 +39,7 @@ DB_NAME="${POSTGRES_DB:-fsm_db}"
 AGE_RECIPIENT="${BACKUP_AGE_RECIPIENT:-}"
 REQUIRE_ENCRYPTION="${REQUIRE_BACKUP_ENCRYPTION:-false}"
 STATUS_FILE="${BACKUP_STATUS_FILE:-$BACKUP_DIR/backup-status.json}"
+RETENTION_BACKUPS="${RETENTION_BACKUPS:-3}"
 
 # I produksjon skal en backup aldri skrives ukryptert til disk. Feil lukket
 # før noe dumpes, slik at et manglende miljøoppsett ikke gir en stille
@@ -56,15 +60,52 @@ if [ -n "$AGE_RECIPIENT" ] && ! command -v age >/dev/null 2>&1; then
   exit 1
 fi
 
-# Fjern en halvskrevet fil hvis en pipeline feiler. Ukrypterte filer skrives
-# aldri til disk når kryptering er slått på.
-CURRENT_OUTPUT=""
+# Fjern filene som ble påbegynt i denne kjøringen hvis noe feiler. En avbrutt
+# kjøring skal ikke etterlate en DB-fil uten tilhørende opplastings- og
+# sjekksumfil.
+CREATED_OUTPUTS=()
 cleanup_partial() {
-  if [ -n "$CURRENT_OUTPUT" ] && [ -f "$CURRENT_OUTPUT" ]; then
-    rm -f "$CURRENT_OUTPUT"
-  fi
+  local output
+  for output in "${CREATED_OUTPUTS[@]}"; do
+    [ -f "$output" ] && rm -f -- "$output" || true
+  done
 }
 trap cleanup_partial ERR
+
+# Rotér lokale backup-sett etter antall, ikke etter alder. Et sett regnes som
+# komplett når opplastingsarkivet finnes; DB-, opplastings- og sjekksumfilene
+# for eldre sett slettes sammen, og løse filer fra avbrutte kjøringer ryddes.
+prune_old_backups() {
+  local keep_count="${1:-$RETENTION_BACKUPS}"
+  local dir="$BACKUP_DIR"
+  [ -d "$dir" ] || return 0
+  local -a keep_stamps=()
+  mapfile -t keep_stamps < <(
+    find "$dir" -maxdepth 1 -type f \
+      \( -name 'uploads-*.tar.gz' -o -name 'uploads-*.tar.gz.age' \) -printf '%f\n' \
+      | sed -n -E 's/^uploads-([0-9]{8}-[0-9]{6})\.tar\.gz(\.age)?$/\1/p' \
+      | sort -ru | head -n "$keep_count"
+  )
+  [ "${#keep_stamps[@]}" -gt 0 ] || return 0
+  local keep_list=" ${keep_stamps[*]} "
+  local file base stamp
+  for file in "$dir"/db-*.sql.gz "$dir"/db-*.sql.gz.age \
+              "$dir"/uploads-*.tar.gz "$dir"/uploads-*.tar.gz.age \
+              "$dir"/checksums-*.sha256; do
+    [ -f "$file" ] || continue
+    base="$(basename "$file")"
+    stamp="$(printf '%s\n' "$base" | sed -n -E 's/^(db|uploads|checksums)-([0-9]{8}-[0-9]{6}).*/\2/p')"
+    [ -n "$stamp" ] || continue
+    if [[ "$keep_list" != *" $stamp "* ]]; then
+      rm -f -- "$file"
+      echo "→ Slettet gammel backup $base"
+    fi
+  done
+}
+
+# Rydd før ny backup skrives, slik at en disk med gamle sett frigjør plass før
+# det nye opplastingsarkivet på flere GB skal skrives.
+prune_old_backups "$RETENTION_BACKUPS"
 
 encrypt_or_plain() {
   # Leser fra stdin og skriver til filen i $1. Krypterer når mottaker er satt.
@@ -81,11 +122,10 @@ DB_SUFFIX=".sql.gz"
 DB_FILE="$BACKUP_DIR/db-$STAMP$DB_SUFFIX"
 
 echo "→ Dumper database $DB_NAME ..."
-CURRENT_OUTPUT="$DB_FILE"
+CREATED_OUTPUTS+=("$DB_FILE")
 docker compose exec -T postgres pg_dump -U "$DB_USER" -d "$DB_NAME" \
   | gzip -c | encrypt_or_plain "$DB_FILE"
 [ -s "$DB_FILE" ] || { echo "Databasebackupen ble tom." >&2; exit 1; }
-CURRENT_OUTPUT=""
 
 echo "→ Finner opplastingsvolumet ..."
 if [ -z "${UPLOADS_VOLUME:-}" ]; then
@@ -102,7 +142,7 @@ UPLOADS_SUFFIX=".tar.gz"
 UPLOADS_FILE="$BACKUP_DIR/uploads-$STAMP$UPLOADS_SUFFIX"
 
 echo "→ Pakker $UPLOADS_VOLUME ..."
-CURRENT_OUTPUT="$UPLOADS_FILE"
+CREATED_OUTPUTS+=("$UPLOADS_FILE")
 # Tar skriver til stdout, slik at også opplastingsarkivet kan krypteres uten
 # en midlertidig ukryptert fil.
 docker run --rm \
@@ -111,7 +151,6 @@ docker run --rm \
   tar czf - -C /data . \
   | encrypt_or_plain "$UPLOADS_FILE"
 [ -s "$UPLOADS_FILE" ] || { echo "Opplastingsarkivet ble tomt." >&2; exit 1; }
-CURRENT_OUTPUT=""
 
 if [ -n "$AGE_RECIPIENT" ]; then
   echo "→ Krypterte backupene med age."
@@ -121,6 +160,7 @@ fi
 # fil, også etter kopiering. Den inneholder bare hasher, ikke persondata, og
 # trenger derfor ikke krypteres.
 CHECKSUMS_FILE="$BACKUP_DIR/checksums-$STAMP.sha256"
+CREATED_OUTPUTS+=("$CHECKSUMS_FILE")
 echo "→ Skriver sjekksummer ..."
 (
   cd "$BACKUP_DIR"
@@ -175,10 +215,10 @@ cat >"$STATUS_TMP" <<JSON
 JSON
 mv "$STATUS_TMP" "$STATUS_FILE"
 
-# Behold 30 dager. Juster med RETENTION_DAYS om nødvendig. Sletting skjer bare
-# etter at dump og arkiv er skrevet og eventuelt kopiert eksternt.
-RETENTION_DAYS="${RETENTION_DAYS:-30}"
-find "$BACKUP_DIR" -type f -mtime "+$RETENTION_DAYS" -delete
+# Rotér lokalt: behold de nyeste RETENTION_BACKUPS komplette settene. Eldre
+# sett og løse filer slettes bare etter at dump, arkiv, sjekksum, eventuell
+# ekstern kopi og statusfil er skrevet.
+prune_old_backups "$RETENTION_BACKUPS"
 
 echo "✓ Ferdig:"
 echo "  $DB_FILE"
