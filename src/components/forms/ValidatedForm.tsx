@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -9,6 +10,7 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import {
+  cancelPendingFormIssueScroll,
   focusFormIssue,
   validateFormControls,
   type FormIssue,
@@ -39,6 +41,10 @@ export default function ValidatedForm({
   const formRef = useRef<HTMLFormElement>(null);
   const prefix = useId().replace(/[^a-zA-Z0-9_-]+/g, "");
   const [issues, setIssues] = useState<FormIssue[]>([]);
+
+  // En utsatt korreksjonsrulling skal ikke leve videre etter at skjemaet er
+  // borte (navigasjon).
+  useEffect(() => () => cancelPendingFormIssueScroll(), []);
 
   return (
     <form

@@ -28,6 +28,7 @@ import {
 } from "@/components/field/fieldStyles";
 import { Field, Input, Select } from "@/components/ui";
 import {
+  cancelPendingFormIssueScroll,
   clearFormIssue,
   focusFormIssue,
   isFormControl,
@@ -680,10 +681,36 @@ export default function ReportForm({
   }, [dismissSubmitError, saveDraftNow, writeLocalDraft]);
 
   /**
+   * Fjerner valideringsfeil for felt som ikke lenger finnes i skjemaet – en
+   * enhet som er slettet, eller et betinget felt som er blitt skjult – sammen
+   * med selve feilmeldingen. Kjøres etter at DOM-en har fått sin oppdatering.
+   */
+  const pruneStaleFormIssues = (current: FormIssue[]) => {
+    if (current.length === 0 || typeof window === "undefined") return;
+    window.requestAnimationFrame(() => {
+      const form = formRef.current;
+      if (!form) return;
+      const remaining = current.filter((issue) =>
+        form.querySelector(`#${CSS.escape(issue.fieldId)}`),
+      );
+      if (remaining.length === current.length) return;
+      for (const issue of current) {
+        if (!remaining.includes(issue)) {
+          document
+            .getElementById(`${validationPrefix}-${issue.fieldId}-error`)
+            ?.remove();
+        }
+      }
+      setFormIssues(remaining);
+    });
+  };
+
+  /**
    * Rydder valideringsfeilen for feltet montøren nettopp rettet, og beholder
    * feilene for resten til de også er rettet eller skjemaet sendes på nytt.
    */
   const handleFormEdit = (event: React.FormEvent<HTMLFormElement>) => {
+    let nextIssues = formIssues;
     if (formIssues.length > 0) {
       const target = event.target;
       const control =
@@ -695,14 +722,18 @@ export default function ReportForm({
           if (formRef.current) {
             clearFormIssue(formRef.current, issue, validationPrefix);
           }
-          setFormIssues((prev) =>
-            prev.filter((entry) => entry.name !== name),
-          );
+          nextIssues = formIssues.filter((entry) => entry.name !== name);
+          setFormIssues(nextIssues);
         }
       }
     }
     scheduleSave();
+    pruneStaleFormIssues(nextIssues);
   };
+
+  // En utsatt korreksjonsrulling skal ikke leve videre etter at skjemaet er
+  // borte (navigasjon eller bytte av oppdrag).
+  useEffect(() => () => cancelPendingFormIssueScroll(), []);
 
   // Lagre når fanen skjules eller lukkes, så siste endring ikke går tapt.
   useEffect(() => {
@@ -1119,6 +1150,7 @@ export default function ReportForm({
     setDuplicateProductUnitKey((prev) => (prev === key ? null : prev));
     setState((s) => ({ ...s, units: s.units.filter((u) => u.key !== key) }));
     scheduleSave();
+    pruneStaleFormIssues(formIssues);
   };
 
   /**

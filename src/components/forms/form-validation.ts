@@ -292,6 +292,7 @@ export function clearFormIssue(
   issue: FormIssue,
   prefix: string,
 ): void {
+  const paragraphId = `${prefix}-${issue.fieldId}-error`;
   const control = form.querySelector<HTMLElement>(
     `#${CSS.escape(issue.fieldId)}`,
   );
@@ -308,12 +309,24 @@ export function clearFormIssue(
         }
       }
     }
-  } else {
-    // Kontrollen kan være fjernet fra DOM-en etter en remount; rydd i så fall
-    // meldingen og attributtene på resten av skjemaet som peker på den.
-    for (const element of Array.from(form.elements)) {
-      if (!isFormControl(element)) continue;
-      clearFormControlError(element, prefix);
+    return;
+  }
+
+  // Kontrollen kan være borte (remount eller slettet enhet). Fjern bare denne
+  // feilens melding og referansen til den, så feil på andre felt blir stående.
+  document.getElementById(paragraphId)?.remove();
+  for (const element of Array.from(form.elements)) {
+    if (!isFormControl(element)) continue;
+    const describedBy = element.getAttribute("aria-describedby");
+    if (!describedBy) continue;
+    const tokens = describedBy.split(/\s+/).filter(Boolean);
+    if (!tokens.includes(paragraphId)) continue;
+    const kept = tokens.filter((token) => token !== paragraphId);
+    if (kept.length > 0) {
+      element.setAttribute("aria-describedby", kept.join(" "));
+    } else {
+      element.removeAttribute("aria-describedby");
+      element.removeAttribute("aria-invalid");
     }
   }
 }
@@ -323,6 +336,15 @@ interface PendingIssueScroll {
 }
 
 let pendingIssueScroll: PendingIssueScroll | null = null;
+
+/**
+ * Avbryter en utsatt korreksjonsrulling. Kalles når skjemaet forsvinner, så en
+ * timer ikke lever videre mot et frakoblet anker.
+ */
+export function cancelPendingFormIssueScroll(): void {
+  pendingIssueScroll?.cancel();
+  pendingIssueScroll = null;
+}
 
 /**
  * Fokuserer første ugyldige kontroll og ruller ankeret (fieldsettet for
@@ -342,8 +364,7 @@ export function focusFormIssue(form: HTMLFormElement, issue: FormIssue): void {
   const scroll = () =>
     anchor?.scrollIntoView({ block: "center", behavior: "smooth" });
 
-  pendingIssueScroll?.cancel();
-  pendingIssueScroll = null;
+  cancelPendingFormIssueScroll();
   if (typeof window === "undefined") {
     scroll();
     return;

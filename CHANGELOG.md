@@ -69,6 +69,13 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
     taster eller navigerer, og ved en ny valideringsfeil.
   - Sperrelisten bruker et rent enhetsnavn uten ikon (`unitName`) i stedet for
     overskriftsetiketten med 🔧.
+- **Rapportskjemaet (RN-oppfølging):**
+  - Når en ugyldig kontroll er borte (remount/sletting), rydder `clearFormIssue`
+    bare feilen som hører til den, ikke alle feilene i skjemaet.
+  - Utsatt korreksjonsrulling avbrytes når skjemaet unmountes (navigasjon eller
+    bytte av oppdrag).
+  - Valideringsfeil for felt som forsvinner (slettet enhet eller skjult
+    betinget felt) fjernes fra oppsummeringen etter at DOM-en er oppdatert.
 
 ## 0.11.9 — 2026-12-30
 
