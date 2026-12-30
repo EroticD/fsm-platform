@@ -21,7 +21,6 @@ import Icon from "@/components/icons";
 import {
   FIELD_PRIMARY_BUTTON,
   FIELD_SHEET_PANEL,
-  PAPER_ERROR_BOX,
   PAPER_FIELD_LABEL,
   PAPER_INFO_BOX,
   PAPER_SECTION_LABEL,
@@ -29,7 +28,8 @@ import {
 } from "@/components/field/fieldStyles";
 import { Field, Input, Select } from "@/components/ui";
 import {
-  clearFormValidation,
+  clearFormControlError,
+  isFormControl,
   validateFormControls,
   type FormIssue,
 } from "@/components/forms/form-validation";
@@ -668,15 +668,27 @@ export default function ReportForm({
   }, [dismissSubmitError, saveDraftNow, writeLocalDraft]);
 
   /**
-   * Rydder innebygde valideringsfeil når montøren retter på skjemaet, og
-   * lagrer kladden som før.
+   * Rydder valideringsfeilen for feltet montøren nettopp rettet, og beholder
+   * feilene for resten til de også er rettet eller skjemaet sendes på nytt.
    */
-  const handleFormEdit = () => {
+  const handleFormEdit = (event: React.FormEvent<HTMLFormElement>) => {
     if (formIssues.length > 0) {
-      if (formRef.current) {
-        clearFormValidation(formRef.current, validationPrefix);
+      const target = event.target;
+      const control =
+        target instanceof Element ? target.closest("input, select, textarea") : null;
+      if (control && isFormControl(control)) {
+        const name = control.name || control.id;
+        const issue = formIssues.find((entry) => entry.name === name);
+        if (issue) {
+          const invalid = document.getElementById(issue.fieldId);
+          if (invalid && isFormControl(invalid)) {
+            clearFormControlError(invalid, validationPrefix);
+          }
+          setFormIssues((prev) =>
+            prev.filter((entry) => entry.name !== name),
+          );
+        }
       }
-      setFormIssues([]);
     }
     scheduleSave();
   };
@@ -1818,31 +1830,6 @@ export default function ReportForm({
           </div>
         )}
 
-        {missingUnits && (
-          <p id="report-no-units-error" role="alert" className={PAPER_ERROR_BOX}>
-            {t("orders.reportForm.noUnits")}
-          </p>
-        )}
-
-        {missingAssessment && (
-          <p id="report-missing-assessment" role="alert" className={PAPER_WARNING_BOX}>
-            {t("orders.reportForm.missingAssessment")}
-          </p>
-        )}
-
-        {missingRequired.length > 0 && (
-          <p
-            id="report-missing-required"
-            role="status"
-            aria-live="polite"
-            className={PAPER_ERROR_BOX}
-          >
-            {t("orders.reportForm.missingRequired", {
-              fields: missingRequiredSummary,
-            })}
-          </p>
-        )}
-
         {units.map((unit, index) => (
           <div
             key={unit.key}
@@ -2250,9 +2237,11 @@ export default function ReportForm({
       </div>
       </div>
 
-      {/* Sticky lagreknapp på mobil, så skjemaet kan fylles ut med én hånd.
-          CSS-en skjuler den mens et felt har fokus, se globals.css. */}
+      {/* Fast handlingslinje på mobil. CSS-en skjuler den mens et felt har
+          fokus, men beholder varsler og valideringsoppsummering synlige (uten
+          selve knappen), se globals.css. */}
       <div className="report-sticky-submit sticky bottom-0 z-20 -mx-4 border-t border-field-line bg-field/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+        <div className="report-submit-notices">
         {formIssues.length > 0 && (
           <div
             id="report-validation-summary"
@@ -2319,6 +2308,8 @@ export default function ReportForm({
             {t("orders.reportForm.offlineNotice")}
           </p>
         )}
+        </div>
+        <div className="report-submit-action">
         <SubmitButton
           isEditing={isEditing}
           disabled={
@@ -2335,6 +2326,7 @@ export default function ReportForm({
             photosBusy ? "report-photos-busy" : "",
           ]}
         />
+        </div>
       </div>
 
       <ConfirmDialog

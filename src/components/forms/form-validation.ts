@@ -35,9 +35,22 @@ export function isFormControl(
   );
 }
 
+/**
+ * Bestemmer en lesbar etikett for kontrollen. For radioknapper og avkrysninger
+ * er den nærmeste `label` bare valgteksten («OK»), så gruppens `legend` i
+ * omsluttende `fieldset` brukes når den finnes.
+ */
 function controlLabel(control: FormValidationControl): string {
   const aria = control.getAttribute("aria-label");
   if (aria) return aria;
+
+  if (control.type === "radio" || control.type === "checkbox") {
+    const fieldset = control.closest("fieldset");
+    const legend = fieldset?.querySelector(":scope > legend");
+    if (legend?.textContent?.trim()) {
+      return legend.textContent.replace(/\s*\*\s*$/, "").trim();
+    }
+  }
 
   if (control.id) {
     const explicit = document.querySelector<HTMLLabelElement>(
@@ -143,9 +156,26 @@ export function showFormControlError(
   paragraph.id = `${prefix}-${issue.fieldId}-error`;
   paragraph.className =
     "type-meta mt-1 font-bold text-[var(--risk-text,#b42318)]";
-  paragraph.setAttribute("role", "alert");
   paragraph.textContent = issue.message;
-  control.insertAdjacentElement("afterend", paragraph);
+  // Meldingen leses opp via oppsummeringen og `aria-describedby`; flere
+  // samtidige `role="alert"` ville gitt avbrytende opplesning per felt.
+  const isChoice = control.type === "radio" || control.type === "checkbox";
+  if (isChoice) {
+    // En radio ligger inne i(label) for sitt eget alternativ. Meldingen settes
+    // etter gruppens legend eller alternativets label, ikke midt i labelen.
+    const fieldset = control.closest("fieldset");
+    const legend = fieldset?.querySelector(":scope > legend");
+    const wrapper = control.closest("label");
+    if (legend) {
+      legend.insertAdjacentElement("afterend", paragraph);
+    } else if (wrapper) {
+      wrapper.insertAdjacentElement("afterend", paragraph);
+    } else {
+      control.insertAdjacentElement("afterend", paragraph);
+    }
+  } else {
+    control.insertAdjacentElement("afterend", paragraph);
+  }
   const existing = control
     .getAttribute("aria-describedby")
     ?.split(/\s+/)
@@ -200,15 +230,4 @@ export function validateFormControls(
   }
 
   return found;
-}
-
-/** Rydder alle innebygde feilmeldinger og attributter satt av valideringen. */
-export function clearFormValidation(
-  form: HTMLFormElement,
-  prefix: string,
-): void {
-  for (const element of Array.from(form.elements)) {
-    if (!isFormControl(element)) continue;
-    clearFormControlError(element, prefix);
-  }
 }

@@ -32,6 +32,18 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
   - Bildesteg og stegstripe viser pågående opplastinger (`0+1`), og «Fullfør
     enhet»/sveip forklarer at bildet lastes opp i stedet for å kalle feltet
     ubesvart.
+- **Rapportskjemaet (KR-oppfølging):**
+  - På mobil blir varsler og valideringsoppsummering stående synlig mens et
+    felt har fokus; bare send-knappen skjules mens montøren skriver.
+  - Radiogrupper får sjekkpunktets legend som feltnavn i valideringsmeldingen,
+    og den innebygde feilmeldingen settes etter legend/alternativlabel i
+    stedet for inne i labelen.
+  - Første endring rydder bare feilen for feltet som rettes; resten av
+    oppsummeringen står til de også er rettet eller skjemaet sendes på nytt.
+  - Innebygde feltmeldinger har ikke lenger egen `role="alert"`; oppsummeringen
+    og `aria-describedby` står for opplesningen.
+  - Manglende enhet/vurdering/svar forklares ett sted (over send-knappen) i
+    stedet for både øverst i sjekkpunktene og ved knappen.
 
 ## 0.11.9 — 2026-12-30
 

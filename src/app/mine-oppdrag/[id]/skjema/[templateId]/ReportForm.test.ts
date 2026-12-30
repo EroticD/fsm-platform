@@ -448,39 +448,42 @@ describe("ReportForm – stegstripen uten bildefelt", () => {
 });
 
 describe("ReportForm – påkrevde sjekkpunkter", () => {
-  it("stopper innsending og peker på feltet som mangler når et påkrevd bildefelt er tomt", () => {
+  const approvedUnit = {
+    productId: "",
+    label: "Port Nord",
+    serialNumber: "",
+    location: "",
+    status: "GODKJENT" as const,
+    comment: "",
+    answers: {},
+  };
+
+  it("stopper innsending og viser hva som mangler når et påkrevd bildefelt er tomt", () => {
     const html = render({
       fields: [{ id: "img", type: "IMAGE", label: "Bilde", required: true }],
-      initialReport: report(),
+      initialReport: report({ units: [approvedUnit] }),
     });
 
-    expect(html).toContain('id="report-missing-required"');
     expect(html).toContain('id="report-submit-reason"');
+    expect(html).toContain("orders.reportForm.missingRequired");
     // Send-knappen viser til forklaringen, og er deaktivert.
     expect(html).toContain('aria-describedby="report-submit-reason"');
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
   });
 
   it("navngir hvilken enhet som mangler svar når flere enheter deler malen", () => {
-    const unitEntry = {
-      productId: "",
-      label: "Port Nord",
-      serialNumber: "",
-      location: "",
-      status: "UNASSESSED" as const,
-      comment: "",
-      answers: {},
-    };
     const html = render({
       fields: [{ id: "s1", type: "STATUS", label: "Lås", required: true }],
-      initialReport: report({ units: [unitEntry, { ...unitEntry, label: "Port Sør" }] }),
+      initialReport: report({
+        units: [approvedUnit, { ...approvedUnit, label: "Port Sør" }],
+      }),
     });
-    const alert = html.match(
-      /id="report-missing-required"[^>]*>([^<]*)</,
+    const reason = html.match(
+      /id="report-submit-reason"[^>]*>([^<]*)</,
     )?.[1];
 
-    expect(alert).toContain("unitTitle {\\&quot;number\\&quot;:1}: Lås");
-    expect(alert).toContain("unitTitle {\\&quot;number\\&quot;:2}: Lås");
+    expect(reason).toContain("unitTitle {\\&quot;number\\&quot;:1}: Lås");
+    expect(reason).toContain("unitTitle {\\&quot;number\\&quot;:2}: Lås");
   });
 });
 
