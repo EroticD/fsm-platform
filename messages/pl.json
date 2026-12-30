@@ -1456,6 +1456,7 @@
         "missingRequired": "⛔ Wymagany punkt kontrolny nie ma odpowiedzi: {fields}",
         "photosBusy": "⏳ Zdjęcia wciąż się przesyłają lub czekają w kolejce. Poczekaj, aż to się zakończy, zanim wyślesz raport.",
         "unitTitle": "🔧 Urządzenie {number}",
+        "unitName": "Urządzenie {number}",
         "removeUnit": "🗑 Usuń urządzenie",
         "fromCustomerEquipment": "Pobierz z urządzeń klienta",
         "newUnit": "– Nowe urządzenie (wcześniej niezarejestrowane) –",

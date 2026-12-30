@@ -62,6 +62,13 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
     alle alternativene i gruppen.
   - Fokus og rulling på feilfelt deles med `ValidatedForm`; rullingen gjentas
     etter at mobilens tastatur har endret viewporten.
+- **Rapportskjemaet (QN-oppfølging):**
+  - Rydding av en valideringsfeil tar med alle alternativene i radiogruppen, så
+    ingen står igjen med `aria-invalid` mot en slettet melding.
+  - Den forsinkede korreksjonsrullingen avbrytes når brukeren selv ruller,
+    taster eller navigerer, og ved en ny valideringsfeil.
+  - Sperrelisten bruker et rent enhetsnavn uten ikon (`unitName`) i stedet for
+    overskriftsetiketten med 🔧.
 
 ## 0.11.9 — 2026-12-30
 

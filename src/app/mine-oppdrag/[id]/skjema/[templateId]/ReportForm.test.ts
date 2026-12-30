@@ -483,7 +483,7 @@ describe("ReportForm – påkrevde sjekkpunkter", () => {
     expect(html).toContain("orders.reportForm.missingRequired");
     // Vurderingsgrunnen navngir også hvilken enhet som mangler vurdering.
     expect(html).toContain(
-      "orders.reportForm.missingAssessment orders.reportForm.unitTitle {&quot;number&quot;:1}",
+      "orders.reportForm.missingAssessment orders.reportForm.unitName {&quot;number&quot;:1}",
     );
   });
 
@@ -495,8 +495,8 @@ describe("ReportForm – påkrevde sjekkpunkter", () => {
       }),
     });
 
-    expect(html).toContain("unitTitle {\\&quot;number\\&quot;:1}: Lås");
-    expect(html).toContain("unitTitle {\\&quot;number\\&quot;:2}: Lås");
+    expect(html).toContain("unitName {\\&quot;number\\&quot;:1}: Lås");
+    expect(html).toContain("unitName {\\&quot;number\\&quot;:2}: Lås");
   });
 });
 

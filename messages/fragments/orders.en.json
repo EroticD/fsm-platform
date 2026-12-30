@@ -670,6 +670,7 @@
       "missingRequired": "⛔ Required checkpoint is missing an answer: {fields}",
       "photosBusy": "⏳ Photos are still uploading or queued. Wait until they finish before submitting.",
       "unitTitle": "🔧 Unit {number}",
+      "unitName": "Unit {number}",
       "removeUnit": "🗑 Remove unit",
       "fromCustomerEquipment": "Get from the customer equipment",
       "newUnit": "– New unit (not registered before) –",

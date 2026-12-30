@@ -670,6 +670,7 @@
       "missingRequired": "⛔ Påkrevd sjekkpunkt mangler svar: {fields}",
       "photosBusy": "⏳ Bilder lastes fortsatt opp eller ligger i kø. Vent til de er ferdige før du sender.",
       "unitTitle": "🔧 Enhet {number}",
+      "unitName": "Enhet {number}",
       "removeUnit": "🗑 Fjern enhet",
       "fromCustomerEquipment": "Hent fra kundens utstyr",
       "newUnit": "– Ny enhet (ikke registrert fra før) –",

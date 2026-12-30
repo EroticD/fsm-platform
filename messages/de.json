@@ -1456,6 +1456,7 @@
         "missingRequired": "⛔ Pflichtprüfpunkt ohne Antwort: {fields}",
         "photosBusy": "⏳ Fotos werden noch hochgeladen oder sind in der Warteschlange. Warte, bis sie fertig sind, bevor du sendest.",
         "unitTitle": "🔧 Gerät {number}",
+        "unitName": "Gerät {number}",
         "removeUnit": "🗑 Gerät entfernen",
         "fromCustomerEquipment": "Aus den Kundengeräten übernehmen",
         "newUnit": "– Neues Gerät (noch nicht erfasst) –",

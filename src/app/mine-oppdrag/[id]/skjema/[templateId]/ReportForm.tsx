@@ -28,7 +28,7 @@ import {
 } from "@/components/field/fieldStyles";
 import { Field, Input, Select } from "@/components/ui";
 import {
-  clearFormControlError,
+  clearFormIssue,
   focusFormIssue,
   isFormControl,
   validateFormControls,
@@ -692,9 +692,8 @@ export default function ReportForm({
         const name = control.name || control.id;
         const issue = formIssues.find((entry) => entry.name === name);
         if (issue) {
-          const invalid = document.getElementById(issue.fieldId);
-          if (invalid && isFormControl(invalid)) {
-            clearFormControlError(invalid, validationPrefix);
+          if (formRef.current) {
+            clearFormIssue(formRef.current, issue, validationPrefix);
           }
           setFormIssues((prev) =>
             prev.filter((entry) => entry.name !== name),
@@ -1565,7 +1564,7 @@ export default function ReportForm({
           ),
         );
         return labels.length > 0
-          ? `${t("orders.reportForm.unitTitle", { number: index + 1 })}: ${labels.join(", ")}`
+          ? `${t("orders.reportForm.unitName", { number: index + 1 })}: ${labels.join(", ")}`
           : null;
       })
       .filter((line): line is string => line !== null)
@@ -1579,7 +1578,7 @@ export default function ReportForm({
     ? units
         .map((unit, index) =>
           unit.status !== "GODKJENT" && unit.status !== "AVVIK"
-            ? t("orders.reportForm.unitTitle", { number: index + 1 })
+            ? t("orders.reportForm.unitName", { number: index + 1 })
             : null,
         )
         .filter((label): label is string => label !== null)

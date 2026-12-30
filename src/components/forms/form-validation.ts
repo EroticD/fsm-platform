@@ -283,10 +283,53 @@ export function validateFormControls(
 }
 
 /**
+ * Rydder feilmeldingen for én valideringsfeil, inkludert alle alternativene i
+ * samme radiogruppe – alle fikk `aria-invalid` og `aria-describedby` da feilen
+ * ble vist.
+ */
+export function clearFormIssue(
+  form: HTMLFormElement,
+  issue: FormIssue,
+  prefix: string,
+): void {
+  const control = form.querySelector<HTMLElement>(
+    `#${CSS.escape(issue.fieldId)}`,
+  );
+  if (control && isFormControl(control)) {
+    clearFormControlError(control, prefix);
+    if (control.type === "radio" && control.name) {
+      for (const peer of Array.from(form.elements)) {
+        if (
+          peer instanceof HTMLInputElement &&
+          peer.type === "radio" &&
+          peer.name === control.name
+        ) {
+          clearFormControlError(peer, prefix);
+        }
+      }
+    }
+  } else {
+    // Kontrollen kan være fjernet fra DOM-en etter en remount; rydd i så fall
+    // meldingen og attributtene på resten av skjemaet som peker på den.
+    for (const element of Array.from(form.elements)) {
+      if (!isFormControl(element)) continue;
+      clearFormControlError(element, prefix);
+    }
+  }
+}
+
+interface PendingIssueScroll {
+  cancel: () => void;
+}
+
+let pendingIssueScroll: PendingIssueScroll | null = null;
+
+/**
  * Fokuserer første ugyldige kontroll og ruller ankeret (fieldsettet for
  * radiogrupper) til midten av visningen. Fokus settes før rullingen: på mobil
  * åpner fokus tastaturet og endrer viewporten, så rullingen gjentas etter at
- * layoutet har fått roet seg.
+ * layoutet har fått roet seg. Ruller brukeren selv, eller navigerer bort, blir
+ * den forsinkede rullingen avlyst.
  */
 export function focusFormIssue(form: HTMLFormElement, issue: FormIssue): void {
   const control = form.querySelector<HTMLElement>(
@@ -298,12 +341,35 @@ export function focusFormIssue(form: HTMLFormElement, issue: FormIssue): void {
   control?.focus({ preventScroll: true });
   const scroll = () =>
     anchor?.scrollIntoView({ block: "center", behavior: "smooth" });
+
+  pendingIssueScroll?.cancel();
+  pendingIssueScroll = null;
   if (typeof window === "undefined") {
     scroll();
     return;
   }
-  window.requestAnimationFrame(() => {
+
+  let raf = 0;
+  let timer: number | null = null;
+  const cancel = () => {
+    window.cancelAnimationFrame(raf);
+    if (timer !== null) window.clearTimeout(timer);
+    window.removeEventListener("wheel", cancel);
+    window.removeEventListener("touchstart", cancel);
+    window.removeEventListener("keydown", cancel);
+    pendingIssueScroll = null;
+  };
+  pendingIssueScroll = { cancel };
+  // Tar brukeren over rullingen selv, skal ikke den forsinkede korreksjonen
+  // dra visningen tilbake.
+  window.addEventListener("wheel", cancel, { passive: true });
+  window.addEventListener("touchstart", cancel, { passive: true });
+  window.addEventListener("keydown", cancel);
+  raf = window.requestAnimationFrame(() => {
     scroll();
-    window.setTimeout(scroll, 350);
+    timer = window.setTimeout(() => {
+      cancel();
+      scroll();
+    }, 350);
   });
 }
