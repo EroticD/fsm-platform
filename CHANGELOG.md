@@ -5,6 +5,8 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.10 — 2026-12-30
+
 - **Rapportskjemaet (ny klikkbane-analyse):**
   - Påkrevde, synlige sjekkpunkter uten svar – også bildefelt uten HTML
     `required` – stopper innsendingen med en melding om hva som mangler, i
