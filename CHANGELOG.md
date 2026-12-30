@@ -18,6 +18,20 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
   - Ankeret `#bilder` settes bare på første synlige enhet, ikke på hver enhet
     (unike DOM-id-er).
   - «Signer og send rapport» bruker primærknappestil, ikke fare-stil.
+- **Rapportskjemaet (KP-oppfølging):**
+  - Nettleserens egen valideringsboble er byttet ut med appens oversatte
+    feltmeldinger og en oppsummering i den faste handlingslinjen, med samme
+    valideringshjelper som `ValidatedForm` nå deler
+    (`components/forms/form-validation.ts`).
+  - Deaktivert send-knapp viser årsaken rett over knappen, ikke bare øverst i
+    skjemaet.
+  - Mangellisten navngir enheten når flere enheter deler malen, og bruker
+    `role="status"` så skjermlesere ikke avbryter for hvert tastetrykk.
+  - `?error=` fjernes fra adressen når banneret skjules, så reload ikke henter
+    fram gammel feil.
+  - Bildesteg og stegstripe viser pågående opplastinger (`0+1`), og «Fullfør
+    enhet»/sveip forklarer at bildet lastes opp i stedet for å kalle feltet
+    ubesvart.
 
 ## 0.11.9 — 2026-12-30
 

@@ -653,6 +653,7 @@
       "swipeMissingAnswers": "{count, plural, one {Cannot complete: # required checkpoint is missing an answer: {fields}} other {Cannot complete: # required checkpoints are missing answers: {fields}}}",
       "swipeDeviationTrigger": "Cannot complete: “{field}” is set to “{value}”. Use the Approved/Deviation options.",
       "swipeDeviationBlocked": "The unit is set to deviation. Change the result with the Approved/Deviation options.",
+      "swipePhotosUploading": "The photo is still uploading. Wait until the upload finishes and try again.",
       "jumpToMissingField": "Go to “{field}”",
       "draftRestored": "📝 A saved draft has been restored with all fields as you left them. Continue where you left off – or save the report when you are done.",
       "editingWarning": "⚠️ This report was locked, but has been unlocked by an administrator. Changes to a signed report should only be made if absolutely necessary. The report is locked again automatically when you save.",

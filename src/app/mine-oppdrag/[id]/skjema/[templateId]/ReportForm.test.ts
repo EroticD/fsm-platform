@@ -40,6 +40,7 @@ import ReportForm, {
   dropUnitEntries,
   okChoiceValue,
   revertAllOkAnswers,
+  withoutErrorParam,
   type InitialReport,
 } from "./ReportForm";
 import type { TemplateField } from "./FieldInput";
@@ -454,14 +455,45 @@ describe("ReportForm – påkrevde sjekkpunkter", () => {
     });
 
     expect(html).toContain('id="report-missing-required"');
-    expect(html).toContain(
-      "orders.reportForm.missingRequired {&quot;fields&quot;:&quot;Bilde&quot;}",
-    );
+    expect(html).toContain('id="report-submit-reason"');
     // Send-knappen viser til forklaringen, og er deaktivert.
-    expect(html).toContain(
-      'aria-describedby="report-missing-assessment report-missing-required"',
-    );
+    expect(html).toContain('aria-describedby="report-submit-reason"');
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
+  });
+
+  it("navngir hvilken enhet som mangler svar når flere enheter deler malen", () => {
+    const unitEntry = {
+      productId: "",
+      label: "Port Nord",
+      serialNumber: "",
+      location: "",
+      status: "UNASSESSED" as const,
+      comment: "",
+      answers: {},
+    };
+    const html = render({
+      fields: [{ id: "s1", type: "STATUS", label: "Lås", required: true }],
+      initialReport: report({ units: [unitEntry, { ...unitEntry, label: "Port Sør" }] }),
+    });
+    const alert = html.match(
+      /id="report-missing-required"[^>]*>([^<]*)</,
+    )?.[1];
+
+    expect(alert).toContain("unitTitle {\\&quot;number\\&quot;:1}: Lås");
+    expect(alert).toContain("unitTitle {\\&quot;number\\&quot;:2}: Lås");
+  });
+});
+
+describe("withoutErrorParam", () => {
+  it("fjerner bare error-parameteren og beholder resten av adressen", () => {
+    expect(
+      withoutErrorParam("https://fsm.test/f?returnTo=%2Fa&error=locked"),
+    ).toBe("https://fsm.test/f?returnTo=%2Fa");
+  });
+
+  it("returnerer samme streng når error ikke finnes", () => {
+    const href = "https://fsm.test/f?returnTo=%2Fa";
+    expect(withoutErrorParam(href)).toBe(href);
   });
 });
 

@@ -255,3 +255,29 @@ describe("findMissingRequiredAnswers", () => {
     ).toEqual([]);
   });
 });
+
+describe("evaluateUnitCompletion – bilde under opplasting", () => {
+  it("forklarer at bildet lastes opp i stedet for at feltet er ubesvart", () => {
+    const result = evaluateUnitCompletion({
+      unit: unit({ answers: { f1: "OK", f3: "OK" } }),
+      fields,
+      imageCounts: { f2: 0 },
+      pendingImageCounts: { f2: 1 },
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.blocker.kind).toBe("uploading");
+  });
+
+  it("lar manglende svar og avvik gå foran pågående opplasting", () => {
+    const result = evaluateUnitCompletion({
+      unit: unit({ answers: { f3: "OK" } }),
+      fields,
+      imageCounts: { f2: 0 },
+      pendingImageCounts: { f2: 1 },
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.blocker.kind).toBe("incomplete");
+  });
+});

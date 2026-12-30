@@ -653,6 +653,7 @@
       "swipeMissingAnswers": "{count, plural, one {Kan ikke fullføre: # påkrevd sjekkpunkt mangler svar: {fields}} other {Kan ikke fullføre: # påkrevde sjekkpunkter mangler svar: {fields}}}",
       "swipeDeviationTrigger": "Kan ikke fullføre: «{field}» er satt til «{value}». Bruk Godkjent/Avvik-valgene.",
       "swipeDeviationBlocked": "Enheten er satt til avvik. Endre resultatet med Godkjent/Avvik-valgene.",
+      "swipePhotosUploading": "Bildet lastes fortsatt opp. Vent til opplastingen er ferdig, og prøv igjen.",
       "jumpToMissingField": "Gå til «{field}»",
       "draftRestored": "📝 En lagret kladd er gjenopprettet med alle feltene slik du forlot dem. Fortsett der du slapp – eller lagre rapporten når du er ferdig.",
       "editingWarning": "⚠️ Denne rapporten var låst, men er låst opp av en administrator. Endringer på en signert rapport bør bare gjøres hvis det er absolutt nødvendig. Rapporten låses automatisk igjen når du lagrer.",

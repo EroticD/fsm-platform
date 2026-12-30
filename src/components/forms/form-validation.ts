@@ -1,0 +1,214 @@
+/**
+ * Felles klientsidevalidering for skjemaer.
+ *
+ * Nettleserens egne valideringsmeldinger er korte og på nettleserens språk.
+ * Hjelperne her bruker de samme begrensningene (`required`, `type`, `min`,
+ * `max`, `minLength`, `maxLength`, `pattern`), men returnerer feltspesifikke
+ * meldinger på appens språk og setter en tydelig melding rett under feltet.
+ * Brukes av `ValidatedForm` og rapportskjemaet, slik at begge oppfører seg likt.
+ */
+
+export type FormIssue = {
+  fieldId: string;
+  name: string;
+  label: string;
+  message: string;
+};
+
+export type FormValidationControl =
+  | HTMLInputElement
+  | HTMLSelectElement
+  | HTMLTextAreaElement;
+
+export type FormValidationTranslator = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+export function isFormControl(
+  element: Element,
+): element is FormValidationControl {
+  return (
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLSelectElement ||
+    element instanceof HTMLTextAreaElement
+  );
+}
+
+function controlLabel(control: FormValidationControl): string {
+  const aria = control.getAttribute("aria-label");
+  if (aria) return aria;
+
+  if (control.id) {
+    const explicit = document.querySelector<HTMLLabelElement>(
+      `label[for="${CSS.escape(control.id)}"]`,
+    );
+    if (explicit?.textContent?.trim()) {
+      return explicit.textContent.replace(/\s*\*\s*$/, "").trim();
+    }
+  }
+
+  const wrapping = control.closest("label");
+  if (wrapping?.textContent?.trim()) {
+    return wrapping.textContent.replace(/\s*\*\s*$/, "").trim();
+  }
+
+  return control.name || control.id || "Felt";
+}
+
+function safeId(name: string, fallback: string): string {
+  const normalized = name
+    .replace(/[^a-zA-Z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `field-${normalized || fallback}`;
+}
+
+export function formErrorMessage(
+  control: FormValidationControl,
+  label: string,
+  t: FormValidationTranslator,
+): string {
+  const validity = control.validity;
+  if (validity.valueMissing) {
+    return t("components.formErrors.required", { field: label });
+  }
+  if (validity.typeMismatch) {
+    return control.type === "email"
+      ? t("components.formErrors.email", { field: label })
+      : t("components.formErrors.invalid", { field: label });
+  }
+  if (validity.badInput) {
+    return control.type === "date"
+      ? t("components.formErrors.date", { field: label })
+      : t("components.formErrors.invalid", { field: label });
+  }
+  if (validity.rangeUnderflow) {
+    return t("components.formErrors.min", {
+      field: label,
+      min: control.getAttribute("min") ?? "",
+    });
+  }
+  if (validity.rangeOverflow) {
+    return t("components.formErrors.max", {
+      field: label,
+      max: control.getAttribute("max") ?? "",
+    });
+  }
+  if (validity.tooShort) {
+    return t("components.formErrors.minLength", {
+      field: label,
+      min: control.getAttribute("minlength") ?? "",
+    });
+  }
+  if (validity.tooLong) {
+    return t("components.formErrors.maxLength", {
+      field: label,
+      max: control.getAttribute("maxlength") ?? "",
+    });
+  }
+  if (validity.patternMismatch) {
+    return t("components.formErrors.pattern", { field: label });
+  }
+  return t("components.formErrors.invalid", { field: label });
+}
+
+export function clearFormControlError(
+  control: FormValidationControl,
+  prefix: string,
+): void {
+  const describedBy = control
+    .getAttribute("aria-describedby")
+    ?.split(/\s+/)
+    .filter(Boolean) ?? [];
+  const kept = describedBy.filter((token) => {
+    if (!token.startsWith(`${prefix}-`)) return true;
+    document.getElementById(token)?.remove();
+    return false;
+  });
+  if (kept.length > 0) {
+    control.setAttribute("aria-describedby", kept.join(" "));
+  } else {
+    control.removeAttribute("aria-describedby");
+  }
+  control.removeAttribute("aria-invalid");
+}
+
+export function showFormControlError(
+  control: FormValidationControl,
+  issue: FormIssue,
+  prefix: string,
+): void {
+  clearFormControlError(control, prefix);
+  const paragraph = document.createElement("p");
+  paragraph.id = `${prefix}-${issue.fieldId}-error`;
+  paragraph.className =
+    "type-meta mt-1 font-bold text-[var(--risk-text,#b42318)]";
+  paragraph.setAttribute("role", "alert");
+  paragraph.textContent = issue.message;
+  control.insertAdjacentElement("afterend", paragraph);
+  const existing = control
+    .getAttribute("aria-describedby")
+    ?.split(/\s+/)
+    .filter(Boolean) ?? [];
+  control.setAttribute("aria-invalid", "true");
+  control.setAttribute(
+    "aria-describedby",
+    [...existing, paragraph.id].join(" "),
+  );
+}
+
+/**
+ * Validerer alle synlige, validerbare kontroller i skjemaet. Ugyldige felt får
+ * en innebygd feilmelding og `aria-invalid`, gyldige får feilmeldingen ryddet.
+ */
+export function validateFormControls(
+  form: HTMLFormElement,
+  options: {
+    prefix: string;
+    labels?: Record<string, string>;
+    t: FormValidationTranslator;
+  },
+): FormIssue[] {
+  const { prefix, labels, t } = options;
+  const found: FormIssue[] = [];
+  const seen = new Set<string>();
+
+  for (const element of Array.from(form.elements)) {
+    if (!isFormControl(element)) continue;
+    if (element.disabled || element.type === "hidden") continue;
+    if (!element.willValidate) continue;
+
+    const name = element.name || element.id;
+    if (!name) continue;
+
+    if (!element.checkValidity()) {
+      const label = labels?.[element.name] ?? controlLabel(element);
+      const fieldId = element.id || safeId(name, `${seen.size + 1}`);
+      element.id = fieldId;
+      const issue: FormIssue = {
+        fieldId,
+        name,
+        label,
+        message: formErrorMessage(element, label, t),
+      };
+      found.push(issue);
+      seen.add(fieldId);
+      showFormControlError(element, issue, prefix);
+    } else {
+      clearFormControlError(element, prefix);
+    }
+  }
+
+  return found;
+}
+
+/** Rydder alle innebygde feilmeldinger og attributter satt av valideringen. */
+export function clearFormValidation(
+  form: HTMLFormElement,
+  prefix: string,
+): void {
+  for (const element of Array.from(form.elements)) {
+    if (!isFormControl(element)) continue;
+    clearFormControlError(element, prefix);
+  }
+}
