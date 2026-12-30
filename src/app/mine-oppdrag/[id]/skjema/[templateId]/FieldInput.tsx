@@ -169,6 +169,7 @@ export default function FieldInput({
   onValueChange,
   onCommentChange,
   onImageCountChange,
+  onPendingPhotosChange,
   workOrderId,
   anchorId,
 }: {
@@ -186,6 +187,8 @@ export default function FieldInput({
   onCommentChange?: (comment: string) => void;
   /** Antall ferdig opplastede bilder, til den levende stegstripen. */
   onImageCountChange?: (count: number) => void;
+  /** Antall bilder som venter på opplasting (minne eller lokal kø). */
+  onPendingPhotosChange?: (count: number) => void;
   /** Knytter opplastede bilder til oppdraget, slik at tilgangen kan styres. */
   workOrderId?: string;
   /** Valgfri anker-id, slik at stegstripen kan hoppe direkte til bildene. */
@@ -339,6 +342,7 @@ export default function FieldInput({
             initialUrls={parseImageUrls(defaultValue)}
             workOrderId={workOrderId}
             onCountChange={onImageCountChange}
+            onPendingChange={onPendingPhotosChange}
           />
         </div>
       );

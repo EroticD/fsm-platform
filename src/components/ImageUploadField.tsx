@@ -204,6 +204,7 @@ export default function ImageUploadField({
   initialUrls = [],
   workOrderId,
   onCountChange,
+  onPendingChange,
 }: {
   name: string;
   label: string;
@@ -214,6 +215,11 @@ export default function ImageUploadField({
   workOrderId?: string;
   /** Antall ferdig opplastede bilder, slik at stegstripen kan telle dem. */
   onCountChange?: (count: number) => void;
+  /**
+   * Antall bilder som venter på opplasting (i minnet eller i den lokale
+   * køen), slik at skjemaet kan stoppe innsending til de er på plass.
+   */
+  onPendingChange?: (count: number) => void;
 }) {
   const t = useTranslations("common");
   const scope = useContext(ReportScopeContext);
@@ -680,6 +686,21 @@ export default function ImageUploadField({
   useEffect(() => {
     onCountChange?.(doneUrls.length);
   }, [doneUrls.length, onCountChange]);
+  const pendingPhotos = items.filter(
+    (item) =>
+      item.status === "pending" ||
+      item.status === "uploading" ||
+      item.status === "queued",
+  ).length;
+  // Kalles på nytt når antallet endrer seg, også når forelderen sendte en ny
+  // inline-callback: ref-en holder siste callback uten å starte effekten.
+  const onPendingChangeRef = useRef(onPendingChange);
+  useEffect(() => {
+    onPendingChangeRef.current = onPendingChange;
+  });
+  useEffect(() => {
+    onPendingChangeRef.current?.(pendingPhotos);
+  }, [pendingPhotos]);
   const failedCount = items.filter((item) => item.status === "error").length;
   const busy = items.some(
     (item) => item.status === "pending" || item.status === "uploading",

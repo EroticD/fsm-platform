@@ -30,4 +30,12 @@ describe("canSubmitReport", () => {
   it("blokkerer innsending når både nett og enheter mangler", () => {
     expect(canSubmitReport({ online: false, missingUnits: true })).toBe(false);
   });
+
+  it("blokkerer innsending når påkrevde sjekkpunkter mangler svar", () => {
+    expect(canSubmitReport({ online: true, missingRequired: true })).toBe(false);
+  });
+
+  it("blokkerer innsending mens bilder lastes opp eller ligger i kø", () => {
+    expect(canSubmitReport({ online: true, photosBusy: true })).toBe(false);
+  });
 });

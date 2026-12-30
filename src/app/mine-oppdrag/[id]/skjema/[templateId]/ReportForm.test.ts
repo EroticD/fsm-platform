@@ -40,6 +40,7 @@ import ReportForm, {
   dropUnitEntries,
   okChoiceValue,
   revertAllOkAnswers,
+  withoutErrorParam,
   type InitialReport,
 } from "./ReportForm";
 import type { TemplateField } from "./FieldInput";
@@ -443,6 +444,92 @@ describe("ReportForm – stegstripen uten bildefelt", () => {
     expect(html).toContain(
       "orders.reportForm.stepNumber {&quot;number&quot;:2}",
     );
+  });
+});
+
+describe("ReportForm – påkrevde sjekkpunkter", () => {
+  const approvedUnit = {
+    productId: "",
+    label: "Port Nord",
+    serialNumber: "",
+    location: "",
+    status: "GODKJENT" as const,
+    comment: "",
+    answers: {},
+  };
+
+  it("stopper innsending og viser hva som mangler når et påkrevd bildefelt er tomt", () => {
+    const html = render({
+      fields: [{ id: "img", type: "IMAGE", label: "Bilde", required: true }],
+      initialReport: report({ units: [approvedUnit] }),
+    });
+
+    expect(html).toContain('id="report-submit-reason"');
+    expect(html).toContain("orders.reportForm.missingRequired");
+    // Send-knappen viser til forklaringen, og er deaktivert.
+    expect(html).toContain('aria-describedby="report-submit-reason"');
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
+  });
+
+  it("lister alle sperregrunnene samtidig, ikke bare den første", () => {
+    const html = render({
+      fields: [{ id: "img", type: "IMAGE", label: "Bilde", required: true }],
+      initialReport: report({
+        units: [{ ...approvedUnit, status: "UNASSESSED" }],
+      }),
+    });
+
+    expect(html).toContain("orders.reportForm.missingAssessment");
+    expect(html).toContain("orders.reportForm.missingRequired");
+    // Vurderingsgrunnen navngir også hvilken enhet som mangler vurdering.
+    expect(html).toContain(
+      "orders.reportForm.missingAssessment orders.reportForm.unitName {&quot;number&quot;:1}",
+    );
+  });
+
+  it("navngir hvilken enhet som mangler svar når flere enheter deler malen", () => {
+    const html = render({
+      fields: [{ id: "s1", type: "STATUS", label: "Lås", required: true }],
+      initialReport: report({
+        units: [approvedUnit, { ...approvedUnit, label: "Port Sør" }],
+      }),
+    });
+
+    expect(html).toContain("unitName {\\&quot;number\\&quot;:1}: Lås");
+    expect(html).toContain("unitName {\\&quot;number\\&quot;:2}: Lås");
+  });
+});
+
+describe("withoutErrorParam", () => {
+  it("fjerner bare error-parameteren og beholder resten av adressen", () => {
+    expect(
+      withoutErrorParam("https://fsm.test/f?returnTo=%2Fa&error=locked"),
+    ).toBe("https://fsm.test/f?returnTo=%2Fa");
+  });
+
+  it("returnerer samme streng når error ikke finnes", () => {
+    const href = "https://fsm.test/f?returnTo=%2Fa";
+    expect(withoutErrorParam(href)).toBe(href);
+  });
+});
+
+describe("ReportForm – bildeanker", () => {
+  it("gir bare første synlige enhet ankeret bilder", () => {
+    const unitEntry = {
+      productId: "",
+      label: "Port Nord",
+      serialNumber: "",
+      location: "",
+      status: "UNASSESSED" as const,
+      comment: "",
+      answers: {},
+    };
+    const html = render({
+      initialReport: report({ units: [unitEntry, { ...unitEntry, label: "Port Sør" }] }),
+    });
+
+    expect((html.match(/id="bilder"/g) ?? []).length).toBe(1);
+    expect(html).toContain('href="#bilder"');
   });
 });
 

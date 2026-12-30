@@ -198,6 +198,8 @@ export default function UnitCompletionHeader({
     );
   } else if (notice?.kind === "deviation") {
     leadLines.push(t("orders.reportForm.swipeDeviationBlocked"));
+  } else if (notice?.kind === "uploading") {
+    leadLines.push(t("orders.reportForm.swipePhotosUploading"));
   }
 
   // Uten anker-id-er (eller for en fremmed bruker av komponenten) faller

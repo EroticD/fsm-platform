@@ -5,6 +5,80 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.10 — 2026-12-30
+
+- **Rapportskjemaet (ny klikkbane-analyse):**
+  - Påkrevde, synlige sjekkpunkter uten svar – også bildefelt uten HTML
+    `required` – stopper innsendingen med en melding om hva som mangler, i
+    stedet for at serveren avviser med «ugyldig-data» etter
+    forhåndskontrollen.
+  - Innsending sperres mens bilder lastes opp eller ligger i den lokale køen,
+    så et bilde ikke blir utelatt fra en låst rapport uten at montøren ser det.
+  - Forhåndskontrollen åpnes ikke før nettleserens påkrevde felt er gyldige.
+  - Feilbanneret fra en avvist innsending forsvinner når montøren begynner å
+    rette skjemaet eller prøver å sende på nytt.
+  - Ankeret `#bilder` settes bare på første synlige enhet, ikke på hver enhet
+    (unike DOM-id-er).
+  - «Signer og send rapport» bruker primærknappestil, ikke fare-stil.
+- **Rapportskjemaet (KP-oppfølging):**
+  - Nettleserens egen valideringsboble er byttet ut med appens oversatte
+    feltmeldinger og en oppsummering i den faste handlingslinjen, med samme
+    valideringshjelper som `ValidatedForm` nå deler
+    (`components/forms/form-validation.ts`).
+  - Deaktivert send-knapp viser årsaken rett over knappen, ikke bare øverst i
+    skjemaet.
+  - Mangellisten navngir enheten når flere enheter deler malen, og bruker
+    `role="status"` så skjermlesere ikke avbryter for hvert tastetrykk.
+  - `?error=` fjernes fra adressen når banneret skjules, så reload ikke henter
+    fram gammel feil.
+  - Bildesteg og stegstripe viser pågående opplastinger (`0+1`), og «Fullfør
+    enhet»/sveip forklarer at bildet lastes opp i stedet for å kalle feltet
+    ubesvart.
+- **Rapportskjemaet (KR-oppfølging):**
+  - På mobil blir varsler og valideringsoppsummering stående synlig mens et
+    felt har fokus; bare send-knappen skjules mens montøren skriver.
+  - Radiogrupper får sjekkpunktets legend som feltnavn i valideringsmeldingen,
+    og den innebygde feilmeldingen settes etter legend/alternativlabel i
+    stedet for inne i labelen.
+  - Første endring rydder bare feilen for feltet som rettes; resten av
+    oppsummeringen står til de også er rettet eller skjemaet sendes på nytt.
+  - Innebygde feltmeldinger har ikke lenger egen `role="alert"`; oppsummeringen
+    og `aria-describedby` står for opplesningen.
+  - Manglende enhet/vurdering/svar forklares ett sted (over send-knappen) i
+    stedet for både øverst i sjekkpunktene og ved knappen.
+- **Rapportskjemaet (NT-oppfølging):**
+  - Valideringsoppsummeringen viser bare meldingen (som alt navngir feltet) i
+    stedet for «Felt: Felt er påkrevd.» – også i `ValidatedForm`.
+  - Sperrelisten viser alle grunnene samtidig (enhet, vurdering, manglende svar)
+    i stedet for bare den første.
+  - «Ingen enheter» forklares også ved «Legg til enhet».
+  - Den faste handlingslinjen har maks høyde og eget rullefelt for varsler, og
+    rullefeltet får ekstra bunnplass når varsler vises.
+  - Oppsummeringslenker ruller til gruppens fieldset for radiogrupper og
+    avkrysninger, mens fokus settes på selve kontrollen.
+- **Rapportskjemaet (PL-oppfølging):**
+  - Påkrevde bilder som fortsatt lastes opp telles ikke lenger som «mangler
+    svar» samtidig som opplastingsvarselet vises.
+  - Manglende vurdering navngir nå enhetene på samme måte som manglende svar.
+  - Validering av en radiogruppe gir én feil, og feilmeldingen knyttes til
+    alle alternativene i gruppen.
+  - Fokus og rulling på feilfelt deles med `ValidatedForm`; rullingen gjentas
+    etter at mobilens tastatur har endret viewporten.
+- **Rapportskjemaet (QN-oppfølging):**
+  - Rydding av en valideringsfeil tar med alle alternativene i radiogruppen, så
+    ingen står igjen med `aria-invalid` mot en slettet melding.
+  - Den forsinkede korreksjonsrullingen avbrytes når brukeren selv ruller,
+    taster eller navigerer, og ved en ny valideringsfeil.
+  - Sperrelisten bruker et rent enhetsnavn uten ikon (`unitName`) i stedet for
+    overskriftsetiketten med 🔧.
+- **Rapportskjemaet (RN-oppfølging):**
+  - Når en ugyldig kontroll er borte (remount/sletting), rydder `clearFormIssue`
+    bare feilen som hører til den, ikke alle feilene i skjemaet.
+  - Utsatt korreksjonsrulling avbrytes når skjemaet unmountes (navigasjon eller
+    bytte av oppdrag).
+  - Valideringsfeil for felt som forsvinner (slettet enhet eller skjult
+    betinget felt) fjernes fra oppsummeringen etter at DOM-en er oppdatert.
+
 ## 0.11.9 — 2026-12-30
 
 - **Rapportskjemaet (klikkbane-audit):**

@@ -91,10 +91,55 @@ export type DeviationTrigger = {
   value: string;
 };
 
+/** Et påkrevd sjekkpunkt som mangler svar, knyttet til enheten det gjelder. */
+export type MissingRequiredAnswer = {
+  unitKey: string;
+  fieldId: string;
+  label: string;
+};
+
+/**
+ * Finner påkrevde, synlige sjekkpunkter uten svar – det samme kravet serveren
+ * håndhever ved innsending. Brukes til å stoppe skjemaet før forhåndskontrollen
+ * og vise hva som mangler, også for bildefelt som ikke har HTML `required`.
+ * `imageCountsByUnit` er antall ferdig opplastede bilder per enhet og felt.
+ */
+export function findMissingRequiredAnswers(
+  units: Array<Pick<UnitEntry, "key" | "answers">>,
+  fields: CompletionField[],
+  imageCountsByUnit: Record<string, Record<string, number>> = {},
+  pendingImageCountsByUnit: Record<string, Record<string, number>> = {},
+): MissingRequiredAnswer[] {
+  const missing: MissingRequiredAnswer[] = [];
+
+  for (const unit of units) {
+    for (const field of fields) {
+      if (!field.required) continue;
+      if (!isFieldVisible(field, unit.answers)) continue;
+      const imageCount = imageCountsByUnit[unit.key]?.[field.id];
+      if (hasCompletionAnswer(field, unit.answers[field.id], imageCount)) {
+        continue;
+      }
+      // Et bilde som fortsatt lastes opp er ikke «ubesvart»: det forklares av
+      // opplastingsvarselet, og innsendingen er sperret så lenge det varer.
+      if (
+        field.type === "IMAGE" &&
+        (pendingImageCountsByUnit[unit.key]?.[field.id] ?? 0) > 0
+      ) {
+        continue;
+      }
+      missing.push({ unitKey: unit.key, fieldId: field.id, label: field.label });
+    }
+  }
+
+  return missing;
+}
+
 export type UnitCompletionBlocker =
   | { kind: "status-approved" }
   | { kind: "status-deviation" }
   | { kind: "unit-label" }
+  | { kind: "uploading" }
   | {
       kind: "incomplete";
       missing: MissingAnswer[];
@@ -114,10 +159,17 @@ export function evaluateUnitCompletion({
   unit,
   fields,
   imageCounts = {},
+  pendingImageCounts = {},
 }: {
   unit: Pick<UnitEntry, "status" | "answers" | "label">;
   fields: CompletionField[];
   imageCounts?: Record<string, number>;
+  /**
+   * Antall bilder som fortsatt lastes opp eller ligger i lokal kø, per
+   * felt-id. Et bildefelt med pågående opplasting er ikke «ubesvart» – det er
+   * underveis, og skal forklares som nettopp det.
+   */
+  pendingImageCounts?: Record<string, number>;
 }): UnitCompletionCheck {
   if (unit.status === "GODKJENT") {
     return { ok: false, blocker: { kind: "status-approved" } };
@@ -133,6 +185,7 @@ export function evaluateUnitCompletion({
 
   const missing: MissingAnswer[] = [];
   const triggers: DeviationTrigger[] = [];
+  let uploading = false;
 
   for (const field of fields) {
     if (!isFieldVisible(field, unit.answers)) continue;
@@ -151,15 +204,24 @@ export function evaluateUnitCompletion({
       field.required &&
       !hasCompletionAnswer(field, value, imageCounts[field.id])
     ) {
-      missing.push({ fieldId: field.id, label: field.label });
+      if (field.type === "IMAGE" && (pendingImageCounts[field.id] ?? 0) > 0) {
+        uploading = true;
+      } else {
+        missing.push({ fieldId: field.id, label: field.label });
+      }
     }
   }
 
+  // Avvik og manglende svar går foran en pågående bildeopplasting: de kan
+  // ikke løses av seg selv ved å vente.
   if (missing.length > 0 || triggers.length > 0) {
     return {
       ok: false,
       blocker: { kind: "incomplete", missing, triggers },
     };
+  }
+  if (uploading) {
+    return { ok: false, blocker: { kind: "uploading" } };
   }
 
   return { ok: true };
@@ -218,6 +280,7 @@ export function undoUnitStatus(
 /** Beskrivelsen som vises inline når en sveip/knapp ikke kan fullføre. */
 export type UnitCompletionNotice =
   | { kind: "unit-label" }
+  | { kind: "uploading" }
   | { kind: "missing"; count: number; fields: string[] }
   | {
       kind: "trigger";
