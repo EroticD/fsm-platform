@@ -666,6 +666,8 @@
       "addUnit": "＋ Add unit",
       "noUnits": "No units have been added. Add at least one unit before you can submit the report.",
       "missingAssessment": "⛔ Each unit must be assessed as Approved or Deviation before the report can be submitted.",
+      "missingRequired": "⛔ Required checkpoint is missing an answer: {fields}",
+      "photosBusy": "⏳ Photos are still uploading or queued. Wait until they finish before submitting.",
       "unitTitle": "🔧 Unit {number}",
       "removeUnit": "🗑 Remove unit",
       "fromCustomerEquipment": "Get from the customer equipment",

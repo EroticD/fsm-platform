@@ -1452,6 +1452,8 @@
         "addUnit": "＋ Gerät hinzufügen",
         "noUnits": "Es wurden keine Geräte hinzugefügt. Fügen Sie mindestens ein Gerät hinzu, bevor Sie den Bericht einreichen können.",
         "missingAssessment": "⛔ Jedes Gerät muss als Freigegeben oder Abweichung bewertet werden, bevor der Bericht eingereicht werden kann.",
+        "missingRequired": "⛔ Pflichtprüfpunkt ohne Antwort: {fields}",
+        "photosBusy": "⏳ Fotos werden noch hochgeladen oder sind in der Warteschlange. Warte, bis sie fertig sind, bevor du sendest.",
         "unitTitle": "🔧 Gerät {number}",
         "removeUnit": "🗑 Gerät entfernen",
         "fromCustomerEquipment": "Aus den Kundengeräten übernehmen",

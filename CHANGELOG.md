@@ -5,6 +5,20 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+- **Rapportskjemaet (ny klikkbane-analyse):**
+  - Påkrevde, synlige sjekkpunkter uten svar – også bildefelt uten HTML
+    `required` – stopper innsendingen med en melding om hva som mangler, i
+    stedet for at serveren avviser med «ugyldig-data» etter
+    forhåndskontrollen.
+  - Innsending sperres mens bilder lastes opp eller ligger i den lokale køen,
+    så et bilde ikke blir utelatt fra en låst rapport uten at montøren ser det.
+  - Forhåndskontrollen åpnes ikke før nettleserens påkrevde felt er gyldige.
+  - Feilbanneret fra en avvist innsending forsvinner når montøren begynner å
+    rette skjemaet eller prøver å sende på nytt.
+  - Ankeret `#bilder` settes bare på første synlige enhet, ikke på hver enhet
+    (unike DOM-id-er).
+  - «Signer og send rapport» bruker primærknappestil, ikke fare-stil.
+
 ## 0.11.9 — 2026-12-30
 
 - **Rapportskjemaet (klikkbane-audit):**

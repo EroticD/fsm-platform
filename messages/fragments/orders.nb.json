@@ -666,6 +666,8 @@
       "addUnit": "＋ Legg til enhet",
       "noUnits": "Ingen enheter er lagt til. Legg til minst én enhet før du kan sende rapporten.",
       "missingAssessment": "⛔ Hver enhet må vurderes som Godkjent eller Avvik før rapporten kan sendes.",
+      "missingRequired": "⛔ Påkrevd sjekkpunkt mangler svar: {fields}",
+      "photosBusy": "⏳ Bilder lastes fortsatt opp eller ligger i kø. Vent til de er ferdige før du sender.",
       "unitTitle": "🔧 Enhet {number}",
       "removeUnit": "🗑 Fjern enhet",
       "fromCustomerEquipment": "Hent fra kundens utstyr",

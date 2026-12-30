@@ -446,6 +446,45 @@ describe("ReportForm – stegstripen uten bildefelt", () => {
   });
 });
 
+describe("ReportForm – påkrevde sjekkpunkter", () => {
+  it("stopper innsending og peker på feltet som mangler når et påkrevd bildefelt er tomt", () => {
+    const html = render({
+      fields: [{ id: "img", type: "IMAGE", label: "Bilde", required: true }],
+      initialReport: report(),
+    });
+
+    expect(html).toContain('id="report-missing-required"');
+    expect(html).toContain(
+      "orders.reportForm.missingRequired {&quot;fields&quot;:&quot;Bilde&quot;}",
+    );
+    // Send-knappen viser til forklaringen, og er deaktivert.
+    expect(html).toContain(
+      'aria-describedby="report-missing-assessment report-missing-required"',
+    );
+    expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
+  });
+});
+
+describe("ReportForm – bildeanker", () => {
+  it("gir bare første synlige enhet ankeret bilder", () => {
+    const unitEntry = {
+      productId: "",
+      label: "Port Nord",
+      serialNumber: "",
+      location: "",
+      status: "UNASSESSED" as const,
+      comment: "",
+      answers: {},
+    };
+    const html = render({
+      initialReport: report({ units: [unitEntry, { ...unitEntry, label: "Port Sør" }] }),
+    });
+
+    expect((html.match(/id="bilder"/g) ?? []).length).toBe(1);
+    expect(html).toContain('href="#bilder"');
+  });
+});
+
 describe("ReportForm – opprydding av enhetslokal tilstand", () => {
   it("fjerner enhetsnøkkelen og prefiksede nøkler, og beholder andre rader", () => {
     const entries = {

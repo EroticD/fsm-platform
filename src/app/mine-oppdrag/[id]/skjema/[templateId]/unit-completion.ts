@@ -91,6 +91,41 @@ export type DeviationTrigger = {
   value: string;
 };
 
+/** Et påkrevd sjekkpunkt som mangler svar, knyttet til enheten det gjelder. */
+export type MissingRequiredAnswer = {
+  unitKey: string;
+  fieldId: string;
+  label: string;
+};
+
+/**
+ * Finner påkrevde, synlige sjekkpunkter uten svar – det samme kravet serveren
+ * håndhever ved innsending. Brukes til å stoppe skjemaet før forhåndskontrollen
+ * og vise hva som mangler, også for bildefelt som ikke har HTML `required`.
+ * `imageCountsByUnit` er antall ferdig opplastede bilder per enhet og felt.
+ */
+export function findMissingRequiredAnswers(
+  units: Array<Pick<UnitEntry, "key" | "answers">>,
+  fields: CompletionField[],
+  imageCountsByUnit: Record<string, Record<string, number>> = {},
+): MissingRequiredAnswer[] {
+  const missing: MissingRequiredAnswer[] = [];
+
+  for (const unit of units) {
+    for (const field of fields) {
+      if (!field.required) continue;
+      if (!isFieldVisible(field, unit.answers)) continue;
+      const imageCount = imageCountsByUnit[unit.key]?.[field.id];
+      if (hasCompletionAnswer(field, unit.answers[field.id], imageCount)) {
+        continue;
+      }
+      missing.push({ unitKey: unit.key, fieldId: field.id, label: field.label });
+    }
+  }
+
+  return missing;
+}
+
 export type UnitCompletionBlocker =
   | { kind: "status-approved" }
   | { kind: "status-deviation" }

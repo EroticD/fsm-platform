@@ -56,6 +56,7 @@ import {
 import {
   completionUndoReducer,
   evaluateUnitCompletion,
+  findMissingRequiredAnswers,
   hasAnswer,
   isFieldVisible,
   undoUnitStatus,
@@ -313,6 +314,9 @@ export default function ReportForm({
   // lukkes, slik at et tidligere valg aldri blir med på en ny innsending uten
   // at montøren ser det.
   const [completeWorkOrder, setCompleteWorkOrder] = useState(false);
+  // En feil fra forrige innsending kommer fra URL-en og skal bare stå til
+  // montøren begynner å rette på skjemaet eller prøver å sende på nytt.
+  const [submitErrorDismissed, setSubmitErrorDismissed] = useState(false);
   const t = useTranslations("common");
   const locale = useLocale();
   const formId = useId();
@@ -396,6 +400,41 @@ export default function ReportForm({
       current[key] === count ? current : { ...current, [key]: count },
     );
   }, []);
+  // Bilder som fortsatt lastes opp eller ligger i den lokale køen. Innsending
+  // sperres til de er ferdige, så en fersk bilde ikke blir utelatt fra en låst
+  // rapport uten at montøren ser det.
+  const [pendingPhotoCounts, setPendingPhotoCounts] = useState<
+    Record<string, number>
+  >({});
+  const registerPendingPhotoCount = useCallback(
+    (key: string, count: number) => {
+      setPendingPhotoCounts((current) => {
+        if ((current[key] ?? 0) === count) return current;
+        if (count === 0) {
+          const next = { ...current };
+          delete next[key];
+          return next;
+        }
+        return { ...current, [key]: count };
+      });
+    },
+    [],
+  );
+  const pendingPhotos = Object.values(pendingPhotoCounts).reduce(
+    (total, count) => total + count,
+    0,
+  );
+  /** Antall ferdig opplastede bilder per bildefelt for én enhet. */
+  const imageCountsForUnit = (unit: UnitEntry): Record<string, number> => {
+    const counts: Record<string, number> = {};
+    for (const field of fields) {
+      if (field.type !== "IMAGE") continue;
+      counts[field.id] =
+        photoCounts[`${unit.key}:${field.id}`] ??
+        parseImageUrls(unit.answers[field.id]).length;
+    }
+    return counts;
+  };
   const photoCount = units.reduce(
     (total, unit) =>
       total +
@@ -571,6 +610,9 @@ export default function ReportForm({
 
   const scheduleSave = useCallback(() => {
     userEditedRef.current = true;
+    // Første endring etter en avvist innsending skjuler feilbanneret fra
+    // søkeparameteren, så det ikke blir stående mens rapporten rettes.
+    setSubmitErrorDismissed(true);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       void saveDraftNow();
@@ -797,13 +839,7 @@ export default function ReportForm({
    * En enhet med avvik overskrives aldri – der må radioknappen brukes.
    */
   const completeUnit = (unit: UnitEntry, unitNumber: number) => {
-    const imageCounts: Record<string, number> = {};
-    for (const field of fields) {
-      if (field.type !== "IMAGE") continue;
-      imageCounts[field.id] =
-        photoCounts[`${unit.key}:${field.id}`] ??
-        parseImageUrls(unit.answers[field.id]).length;
-    }
+    const imageCounts = imageCountsForUnit(unit);
 
     const check = evaluateUnitCompletion({ unit, fields, imageCounts });
     if (!check.ok) {
@@ -987,6 +1023,7 @@ export default function ReportForm({
     setAllOkUndo((prev) => dropUnitEntries(prev, key));
     setFollowUps((prev) => dropUnitEntries(prev, key));
     setFieldRevisions((prev) => dropUnitEntries(prev, key));
+    setPendingPhotoCounts((prev) => dropUnitEntries(prev, key));
     setDuplicateProductUnitKey((prev) => (prev === key ? null : prev));
     setState((s) => ({ ...s, units: s.units.filter((u) => u.key !== key) }));
     scheduleSave();
@@ -1042,6 +1079,20 @@ export default function ReportForm({
     units.some(
       (unit) => unit.status !== "GODKJENT" && unit.status !== "AVVIK",
     );
+
+  // Påkrevde, synlige sjekkpunkter som mangler svar. Serveren avviser dem
+  // uansett; her stoppes skjemaet før forhåndskontrollen, også for bildefelt
+  // som bevisst ikke har HTML `required` (kamera og galleri er to innganger).
+  const missingRequired = findMissingRequiredAnswers(
+    units,
+    fields,
+    Object.fromEntries(
+      units.map((unit) => [unit.key, imageCountsForUnit(unit)]),
+    ),
+  );
+  // Bilder som fortsatt lastes opp eller ligger i kø må bli ferdige før en
+  // signert rapport låses, ellers blir bildet utelatt uten at montøren ser det.
+  const photosBusy = pendingPhotos > 0;
 
   // Fullføring tilbys bare når oppdraget ikke allerede er avsluttet.
   const showCompleteWorkOrderOption =
@@ -1122,9 +1173,21 @@ export default function ReportForm({
     }
     event.preventDefault();
     if (submittingRef.current) return;
-    if (missingUnits || missingAssessment) return;
+    setSubmitErrorDismissed(true);
+    if (missingUnits || missingAssessment || missingRequired.length > 0 || photosBusy) {
+      return;
+    }
+    const form = formRef.current;
+    if (!form) return;
+    // Nettleserens påkrevde felt (tekst, valg, kommentar) valideres før
+    // forhåndskontrollen åpnes, så dialogen ikke bekreftes for et skjema som
+    // uansett blir stoppet av nettleseren etterpå.
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
 
-    const payload = formRef.current ? readFormPayload(formRef.current) : {};
+    const payload = readFormPayload(form);
     const imageFieldIds = new Set(imageFields.map((field) => field.id));
     let photos = 0;
     for (const [key, value] of Object.entries(payload)) {
@@ -1156,7 +1219,13 @@ export default function ReportForm({
     setReviewOpen(false);
     if (
       submittingRef.current ||
-      !canSubmitReport({ online, missingUnits, missingAssessment }) ||
+      !canSubmitReport({
+        online,
+        missingUnits,
+        missingAssessment,
+        missingRequired: missingRequired.length > 0,
+        photosBusy,
+      }) ||
       !form
     ) {
       setCompleteWorkOrder(false);
@@ -1240,6 +1309,13 @@ export default function ReportForm({
   const deviationCount = units.filter((unit) => unit.status === "AVVIK").length;
   const firstImageFieldId = imageFields[0]?.id;
   const hasPhotosSection = imageFields.length > 0;
+  // Bare første synlige bildefelt i første synlige enhet får ankeret «bilder».
+  // Ellers ville flere enheter fått samme DOM-id, og hopplenken ville pekt
+  // vilkårlig på første treff.
+  const photoAnchorField = fields.find((field) => field.id === firstImageFieldId);
+  const photoAnchorUnitKey = photoAnchorField
+    ? units.find((unit) => isFieldVisible(photoAnchorField, unit.answers))?.key
+    : undefined;
   const draftProgressLabel =
     draftStatus === "saving"
       ? t("orders.reportForm.stepDraftSaving")
@@ -1330,7 +1406,7 @@ export default function ReportForm({
       ? [
           {
             id: "bilder" as const,
-            href: "#bilder",
+            href: photoAnchorUnitKey ? "#bilder" : "#sjekkpunkter",
             label: t("orders.reportForm.stepPhotos"),
             icon: "camera" as const,
             count: `${photoCount}`,
@@ -1357,9 +1433,18 @@ export default function ReportForm({
     locked: t("orders.reportForm.errorLocked"),
     "legal-hold": t("orders.reportForm.errorLegalHold"),
   };
-  const submitErrorMessage = submitError
-    ? (submitErrorMessages[submitError] ?? t("orders.reportForm.errorGeneric"))
-    : undefined;
+  // Feilen fra en avvist innsending ble vist mens montøren rettet skjemaet;
+  // etter første endring eller nytt innsendingsforsøk er den utdatert.
+  const submitErrorMessage =
+    submitError && !submitErrorDismissed
+      ? (submitErrorMessages[submitError] ?? t("orders.reportForm.errorGeneric"))
+      : undefined;
+
+  // Beskrivelsen av hva som mangler, uten duplikate feltnavn når flere enheter
+  // deler samme mal.
+  const missingRequiredLabels = Array.from(
+    new Set(missingRequired.map((entry) => entry.label)),
+  );
 
   const signedLabel = t("orders.reportForm.reviewSigned");
   const notSignedLabel = t("orders.reportForm.reviewNotSigned");
@@ -1615,6 +1700,14 @@ export default function ReportForm({
         {missingAssessment && (
           <p id="report-missing-assessment" role="alert" className={PAPER_WARNING_BOX}>
             {t("orders.reportForm.missingAssessment")}
+          </p>
+        )}
+
+        {missingRequired.length > 0 && (
+          <p id="report-missing-required" role="alert" className={PAPER_ERROR_BOX}>
+            {t("orders.reportForm.missingRequired", {
+              fields: missingRequiredLabels.join(", "),
+            })}
           </p>
         )}
 
@@ -1905,10 +1998,17 @@ export default function ReportForm({
                           clearCompletionNotice(unit.key);
                           registerPhotoCount(`${unit.key}:${field.id}`, count);
                         }}
+                        onPendingPhotosChange={(count) =>
+                          registerPendingPhotoCount(
+                            `${unit.key}:${field.id}`,
+                            count,
+                          )
+                        }
                         workOrderId={workOrderId}
                         anchorId={
                           field.type === "IMAGE" &&
-                          field.id === firstImageFieldId
+                          field.id === firstImageFieldId &&
+                          unit.key === photoAnchorUnitKey
                             ? "bilder"
                             : undefined
                         }
@@ -2021,6 +2121,16 @@ export default function ReportForm({
       {/* Sticky lagreknapp på mobil, så skjemaet kan fylles ut med én hånd.
           CSS-en skjuler den mens et felt har fokus, se globals.css. */}
       <div className="report-sticky-submit sticky bottom-0 z-20 -mx-4 border-t border-field-line bg-field/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+        {!!photosBusy && (
+          <p
+            id="report-photos-busy"
+            role="status"
+            aria-live="polite"
+            className="mb-2 rounded-xl border border-signal/40 bg-signal/10 px-3 py-2 text-sm font-bold text-signal"
+          >
+            {t("orders.reportForm.photosBusy")}
+          </p>
+        )}
         {!online && (
           <p
             id="report-offline-notice"
@@ -2033,12 +2143,19 @@ export default function ReportForm({
         )}
         <SubmitButton
           isEditing={isEditing}
-          disabled={missingUnits || missingAssessment}
+          disabled={
+            missingUnits ||
+            missingAssessment ||
+            missingRequired.length > 0 ||
+            photosBusy
+          }
           offline={!online}
           onIdle={handleSubmitIdle}
           descriptionIds={[
             missingUnits ? "report-no-units-error" : "",
             missingAssessment ? "report-missing-assessment" : "",
+            missingRequired.length > 0 ? "report-missing-required" : "",
+            photosBusy ? "report-photos-busy" : "",
           ]}
         />
       </div>
@@ -2049,7 +2166,6 @@ export default function ReportForm({
         description={reviewDescription}
         confirmLabel={t("orders.reportForm.reviewConfirm")}
         cancelLabel={t("orders.reportForm.reviewCancel")}
-        danger
         onCancel={closeReview}
         onConfirm={confirmSubmit}
       >
