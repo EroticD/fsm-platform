@@ -31,6 +31,7 @@ import { Field, Input, Select } from "@/components/ui";
 import {
   commentTriggerOptions,
   fieldOptions,
+  lineCommentKey,
   parseImageUrls,
   readLineComment,
   REPORT_STATUS_UNASSESSED,
@@ -163,6 +164,28 @@ export function collectAllOkTargets(
 }
 
 /**
+ * Fjerner alle oppføringer som hører til én enhet – både nøkkelen selv og
+ * nøkler med `enhetsnøkkel:`-prefiks (som `fieldRevisions`). Returnerer samme
+ * objekt når ingenting ble fjernet, så React-state ikke mister identitet.
+ */
+export function dropUnitEntries<T>(
+  entries: Record<string, T>,
+  unitKey: string,
+): Record<string, T> {
+  const prefix = `${unitKey}:`;
+  const next: Record<string, T> = {};
+  let removed = false;
+  for (const [key, value] of Object.entries(entries)) {
+    if (key === unitKey || key.startsWith(prefix)) {
+      removed = true;
+      continue;
+    }
+    next[key] = value;
+  }
+  return removed ? next : entries;
+}
+
+/**
  * Legger tilbake svarene enheten hadde før hurtigknappen. Felt som var tomme
  * fjernes helt, slik at de blir stående ubesvart i stedet for som tom tekst.
  */
@@ -189,15 +212,23 @@ function SubmitButton({
   disabled = false,
   offline = false,
   descriptionIds = [],
+  onIdle,
 }: {
   isEditing: boolean;
   disabled?: boolean;
   offline?: boolean;
   /** Forklaringene som hører til den deaktiverte knappen. */
   descriptionIds?: string[];
+  /** Kalles når en pågående innsending er over uten at siden har navigert. */
+  onIdle?: () => void;
 }) {
   const { pending } = useFormStatus();
   const t = useTranslations("common");
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (wasPending.current && !pending) onIdle?.();
+    wasPending.current = pending;
+  }, [pending, onIdle]);
   const describedBy =
     [offline ? "report-offline-notice" : null, ...descriptionIds]
       .filter(Boolean)
@@ -277,9 +308,11 @@ export default function ReportForm({
   );
   const [formVersion, setFormVersion] = useState(0);
   const [localDraftRestored, setLocalDraftRestored] = useState(false);
-  // Fullføring er standardvalget når oppdraget fortsatt er åpent. Valget
-  // sendes først med ved en vellykket innsending til serveren.
-  const [completeWorkOrder, setCompleteWorkOrder] = useState(true);
+  // Fullføring av oppdraget er et bevisst valg i forhåndskontrollen, ikke et
+  // standardvalg: avkrysningen står av, og nullstilles hver gang dialogen
+  // lukkes, slik at et tidligere valg aldri blir med på en ny innsending uten
+  // at montøren ser det.
+  const [completeWorkOrder, setCompleteWorkOrder] = useState(false);
   const t = useTranslations("common");
   const locale = useLocale();
   const formId = useId();
@@ -410,6 +443,11 @@ export default function ReportForm({
   const restoreAttemptedKey = useRef<string | null>(null);
   const restoreSettledKey = useRef<string | null>(null);
   const userEditedRef = useRef(false);
+  // Sperrer autolagring fra det øyeblikket en lokal kladd tas inn i skjemaet
+  // til de remonterte feltene (`formVersion`) faktisk står i DOM-en. Ellers
+  // kan en lagring som ble satt i kø før gjenopprettingen lese et halvt
+  // remountet skjema og overskrive den nyere lokale kladden med tomme felt.
+  const restorePendingRef = useRef(false);
   // Skriver lokale kladder sekvensielt, så en senere (nyere) snapshot alltid
   // havner etter en eldre – også om to lagringer skulle overlappe.
   const localWriteChain = useRef<Promise<void>>(Promise.resolve());
@@ -451,7 +489,7 @@ export default function ReportForm({
    */
   const writeLocalDraft = useCallback(async (): Promise<boolean> => {
     const form = formRef.current;
-    if (!form) return false;
+    if (!form || restorePendingRef.current) return false;
     const payload = readFormPayload(form);
     const snapshot: LocalDraftSnapshot = {
       state: stateRef.current,
@@ -490,7 +528,7 @@ export default function ReportForm({
 
   const saveDraftNow = useCallback(async () => {
     const form = formRef.current;
-    if (!form) return;
+    if (!form || restorePendingRef.current) return;
 
     const formData = new FormData(form);
 
@@ -603,6 +641,17 @@ export default function ReportForm({
         if (!restored) return;
         // State og startobjekt oppdateres i samme render, og `formVersion`
         // remonterer de ukontrollerte feltene med de gjenopprettede verdiene.
+        // Sperr autolagring og kast timere som ble satt i kø før kladden kom
+        // inn, slik at ingenting leses fra et halvt remountet skjema.
+        restorePendingRef.current = true;
+        if (localSaveTimer.current) {
+          clearTimeout(localSaveTimer.current);
+          localSaveTimer.current = null;
+        }
+        if (saveTimer.current) {
+          clearTimeout(saveTimer.current);
+          saveTimer.current = null;
+        }
         setState(restored.state);
         setSeed(restored.seed);
         setDuplicateProductsCleared(restored.duplicateProductsCleared);
@@ -631,6 +680,13 @@ export default function ReportForm({
     };
   }, [draftUpdatedAt, initialReport, requiresUnits, templateId, userId, workOrderId]);
 
+  // Når remounten av de gjenopprettede feltene har committet, kan
+  // autolagringen lese skjemaet igjen.
+  useEffect(() => {
+    if (formVersion === 0) return;
+    restorePendingRef.current = false;
+  }, [formVersion]);
+
   // Sjekkpunkter som krever oppfølging (f.eks. «Utbedres»), gruppert per enhet.
   // Brukes til å advare hvis enheten likevel er satt til «Godkjent».
   const [followUps, setFollowUps] = useState<Record<string, string[]>>({});
@@ -640,12 +696,12 @@ export default function ReportForm({
     Record<string, UnitCompletionNotice>
   >({});
   /**
-   * Anker-id-ene til de manglende sjekkpunktene i varselet, per enhet. De
-   * ligger ved siden av `completionNotices` fordi varseltypen er ren logikk uten
-   * kjennskap til DOM-id-er.
+   * De manglende sjekkpunktene i varselet, per enhet. Bare `fieldId` lagres;
+   * anker-id-en regnes ut ved klikk, så hopplenken fortsatt virker etter en
+   * remount eller kladdegjenoppretting.
    */
   const [completionTargets, setCompletionTargets] = useState<
-    Record<string, { id: string; label: string }[]>
+    Record<string, { fieldId: string; label: string }[]>
   >({});
   const [undoState, dispatchUndo] = useReducer(completionUndoReducer, {
     undo: null,
@@ -690,6 +746,18 @@ export default function ReportForm({
     }
   };
 
+  /**
+   * Fjerner en aktiv angre-toast for én enhet. Alle andre handlinger som
+   * endrer samme rad bruker denne, slik at to angre-mekanismer (enhetens
+   * hurtigfullføring og «Sett alle til OK») aldri holder hver sin utdaterte
+   * tilstand for samme enhet.
+   */
+  const clearCompletionUndoFor = (key: string) => {
+    if (undoState.undo?.unitKey !== key) return;
+    clearUndoTimer();
+    dispatchUndo({ type: "clear" });
+  };
+
   const clearCompletionNotice = (key: string) => {
     setCompletionNotices((prev) => {
       if (!prev[key]) return prev;
@@ -705,10 +773,10 @@ export default function ReportForm({
     });
   };
 
-  /** Holder anker-id-ene i takt med varselet for én enhet. */
+  /** Holder de manglende punktene i takt med varselet for én enhet. */
   const setUnitCompletionTargets = (
     key: string,
-    targets: { id: string; label: string }[],
+    targets: { fieldId: string; label: string }[],
   ) => {
     setCompletionTargets((prev) => {
       if (targets.length === 0) {
@@ -778,7 +846,7 @@ export default function ReportForm({
       setUnitCompletionTargets(
         unit.key,
         missing.map((entry) => ({
-          id: checkpointAnchorId(formId, unit.key, entry.fieldId),
+          fieldId: entry.fieldId,
           label: entry.label,
         })),
       );
@@ -813,10 +881,7 @@ export default function ReportForm({
 
   /** Vanlig radiovalg skal alltid vinne over en pågående angre-toast. */
   const changeUnitStatus = (key: string, status: UnitEntry["status"]) => {
-    if (undoState.undo?.unitKey === key) {
-      clearUndoTimer();
-      dispatchUndo({ type: "clear" });
-    }
+    clearCompletionUndoFor(key);
     clearCompletionNotice(key);
     patchUnit(key, { status });
   };
@@ -852,6 +917,9 @@ export default function ReportForm({
       }),
     }));
     clearCompletionNotice(unitKey);
+    // Hurtigfullføringen av samme enhet må ikke tilby «Angre» som setter
+    // statusen tilbake til uvurdert etter at feltene er fylt på nytt.
+    clearCompletionUndoFor(unitKey);
     setAllOkUndo((prev) => ({
       ...prev,
       [unitKey]: { count: targets.length, previous },
@@ -871,6 +939,7 @@ export default function ReportForm({
   const undoAllFieldsOk = (unitKey: string) => {
     const entry = allOkUndo[unitKey];
     if (!entry) return;
+    clearCompletionUndoFor(unitKey);
 
     setState((s) => ({
       ...s,
@@ -910,11 +979,15 @@ export default function ReportForm({
   };
 
   const removeUnit = (key: string) => {
-    if (undoState.undo?.unitKey === key) {
-      clearUndoTimer();
-      dispatchUndo({ type: "clear" });
-    }
+    clearCompletionUndoFor(key);
     clearCompletionNotice(key);
+    // Enhetslokal midlertidig tilstand må ryddes sammen med raden, ellers kan
+    // en senere rad med samme nøkkel (eller en ny sidetilstand) arve et gammelt
+    // «Sett alle til OK»-angre eller en utdatert revisjon.
+    setAllOkUndo((prev) => dropUnitEntries(prev, key));
+    setFollowUps((prev) => dropUnitEntries(prev, key));
+    setFieldRevisions((prev) => dropUnitEntries(prev, key));
+    setDuplicateProductUnitKey((prev) => (prev === key ? null : prev));
     setState((s) => ({ ...s, units: s.units.filter((u) => u.key !== key) }));
     scheduleSave();
   };
@@ -999,6 +1072,24 @@ export default function ReportForm({
     customerSigned: boolean;
   } | null>(null);
   const bypassReview = useRef(false);
+  // Hindrer at et nytt bekreft-klikk sender inn på nytt mens server-handlingen
+  // pågår. Nullstilles av `SubmitButton` når innsendingen er over uten at
+  // siden navigerte (f.eks. avvist av serveren eller nettbrudd).
+  const submittingRef = useRef(false);
+  const handleSubmitIdle = useCallback(() => {
+    submittingRef.current = false;
+    bypassReview.current = false;
+  }, []);
+
+  /**
+   * Lukker forhåndskontrollen. Avkrysningen for å fullføre oppdraget
+   * nullstilles alltid, slik at den aldri står igjen som et usynlig
+   * standardvalg for en senere innsending.
+   */
+  const closeReview = () => {
+    setReviewOpen(false);
+    setCompleteWorkOrder(false);
+  };
 
   // Forsvinner nettet mens forhåndskontrollen står åpen, skal rapporten ikke
   // sendes. Vi lukker dialogen og skriver siste endring lokalt, slik at
@@ -1006,6 +1097,7 @@ export default function ReportForm({
   useEffect(() => {
     const onOffline = () => {
       setReviewOpen(false);
+      setCompleteWorkOrder(false);
       void writeLocalDraft();
     };
     window.addEventListener("offline", onOffline);
@@ -1018,14 +1110,18 @@ export default function ReportForm({
     if (!online) {
       event.preventDefault();
       bypassReview.current = false;
-      setReviewOpen(false);
+      closeReview();
       return;
     }
+    // En bekreftet innsending som allerede er sluppet gjennom: la nettleseren
+    // sende skjemaet. Flagget forbrukes her, så en gjentatt submit mens
+    // server-handlingen pågår havner i sperren lenger ned i stedet.
     if (bypassReview.current) {
       bypassReview.current = false;
       return;
     }
     event.preventDefault();
+    if (submittingRef.current) return;
     if (missingUnits || missingAssessment) return;
 
     const payload = formRef.current ? readFormPayload(formRef.current) : {};
@@ -1056,19 +1152,51 @@ export default function ReportForm({
   };
 
   const confirmSubmit = () => {
+    const form = formRef.current;
     setReviewOpen(false);
     if (
+      submittingRef.current ||
       !canSubmitReport({ online, missingUnits, missingAssessment }) ||
-      !formRef.current
-    )
+      !form
+    ) {
+      setCompleteWorkOrder(false);
       return;
+    }
+    // Nettleserens egen validering (påkrevde felt) må sjekkes før flagget
+    // settes: ellers avviser `requestSubmit` innsendingen uten at skjemaet
+    // får vist feilene, og flagget blir stående.
+    if (!form.checkValidity()) {
+      setCompleteWorkOrder(false);
+      form.reportValidity();
+      return;
+    }
+    submittingRef.current = true;
     bypassReview.current = true;
-    formRef.current.requestSubmit();
-    // Hvis nettleservalideringen stopper innsendingen, må neste klikk igjen
-    // åpne forhåndskontrollen i stedet for å sende direkte.
-    window.setTimeout(() => {
-      bypassReview.current = false;
-    }, 0);
+    form.requestSubmit();
+    // Nullstill avkrysningen etter at skjemaets FormData er hentet ut, så et
+    // tidligere valg ikke blir med på en senere innsending.
+    window.setTimeout(() => setCompleteWorkOrder(false), 0);
+  };
+
+  // Linjekommentaren (tilstandsfelt) holdes i state i tillegg til DOM-en, slik
+  // at et remount av feltet eller en kladdegjenoppretting beholder teksten når
+  // montøren velger et kommentarpliktig svar igjen. Selve innsendingen styres
+  // av om kommentarfeltet er synlig (se `StatusInput`).
+  const setLineComment = (unitKey: string, fieldId: string, value: string) => {
+    setState((s) => ({
+      ...s,
+      units: s.units.map((unit) =>
+        unit.key === unitKey
+          ? {
+              ...unit,
+              answers: {
+                ...unit.answers,
+                [lineCommentKey(fieldId)]: value,
+              },
+            }
+          : unit,
+      ),
+    }));
   };
 
   // Enhetslisten sendes som JSON, mens svarene sendes som vanlige felt
@@ -1111,7 +1239,7 @@ export default function ReportForm({
   );
   const deviationCount = units.filter((unit) => unit.status === "AVVIK").length;
   const firstImageFieldId = imageFields[0]?.id;
-  const photosHref = firstImageFieldId ? "#bilder" : "#sjekkpunkter";
+  const hasPhotosSection = imageFields.length > 0;
   const draftProgressLabel =
     draftStatus === "saving"
       ? t("orders.reportForm.stepDraftSaving")
@@ -1143,11 +1271,10 @@ export default function ReportForm({
             : "clock";
 
   // Aktivt steg følger faktisk rulleposisjon. Bildesteget finnes bare når
-  // malen har et bildefelt; ellers hopper det til sjekkpunktene.
+  // malen har et bildefelt; ellers vises bare sjekkpunkter og signaturer.
   const [activeStep, setActiveStep] = useState<
     "sjekkpunkter" | "bilder" | "signer"
   >("sjekkpunkter");
-  const hasPhotosSection = imageFields.length > 0;
   useEffect(() => {
     const ids = hasPhotosSection
       ? (["sjekkpunkter", "bilder", "signer"] as const)
@@ -1185,11 +1312,12 @@ export default function ReportForm({
     };
   }, [hasPhotosSection]);
 
+  // Stegene nummereres etter hvilke som faktisk finnes: en mal uten bildefelt
+  // skal ikke vise et bildesteg som peker på en seksjon som ikke finnes.
   const stepItems = [
     {
       id: "sjekkpunkter" as const,
       href: "#sjekkpunkter",
-      number: 1,
       label: t("orders.reportForm.stepCheckpoints"),
       icon: "check" as const,
       count: `${checkpointProgress.answered}/${checkpointProgress.total}`,
@@ -1198,25 +1326,27 @@ export default function ReportForm({
         total: checkpointProgress.total,
       }),
     },
-    {
-      id: "bilder" as const,
-      href: photosHref,
-      number: 2,
-      label: t("orders.reportForm.stepPhotos"),
-      icon: "camera" as const,
-      count: `${photoCount}`,
-      countLabel: t("orders.imageUpload.uploaded", { count: photoCount }),
-    },
+    ...(hasPhotosSection
+      ? [
+          {
+            id: "bilder" as const,
+            href: "#bilder",
+            label: t("orders.reportForm.stepPhotos"),
+            icon: "camera" as const,
+            count: `${photoCount}`,
+            countLabel: t("orders.imageUpload.uploaded", { count: photoCount }),
+          },
+        ]
+      : []),
     {
       id: "signer" as const,
       href: "#signer",
-      number: 3,
       label: t("orders.reportForm.stepSignatures"),
       icon: "pen" as const,
       count: `${signedCount}/2`,
       countLabel: t("orders.reportForm.stepSignatures"),
     },
-  ];
+  ].map((step, index) => ({ ...step, number: index + 1 }));
 
   const submitErrorMessages: Record<string, string> = {
     "ugyldig-data": t("orders.reportForm.errorInvalidData"),
@@ -1502,7 +1632,9 @@ export default function ReportForm({
                   status={unit.status}
                   notice={completionNotices[unit.key]}
                   missingFields={completionTargets[unit.key]}
-                  onJumpToField={focusCheckpoint}
+                  onJumpToField={(fieldId) =>
+                    focusCheckpoint(checkpointAnchorId(formId, unit.key, fieldId))
+                  }
                   undoAvailable={undoState.undo?.unitKey === unit.key}
                   onComplete={() => completeUnit(unit, index + 1)}
                   onUndo={undoCompletion}
@@ -1766,6 +1898,9 @@ export default function ReportForm({
                             answers: { ...unit.answers, [field.id]: value },
                           });
                         }}
+                        onCommentChange={(comment) =>
+                          setLineComment(unit.key, field.id, comment)
+                        }
                         onImageCountChange={(count) => {
                           clearCompletionNotice(unit.key);
                           registerPhotoCount(`${unit.key}:${field.id}`, count);
@@ -1900,6 +2035,7 @@ export default function ReportForm({
           isEditing={isEditing}
           disabled={missingUnits || missingAssessment}
           offline={!online}
+          onIdle={handleSubmitIdle}
           descriptionIds={[
             missingUnits ? "report-no-units-error" : "",
             missingAssessment ? "report-missing-assessment" : "",
@@ -1914,7 +2050,7 @@ export default function ReportForm({
         confirmLabel={t("orders.reportForm.reviewConfirm")}
         cancelLabel={t("orders.reportForm.reviewCancel")}
         danger
-        onCancel={() => setReviewOpen(false)}
+        onCancel={closeReview}
         onConfirm={confirmSubmit}
       >
         {showCompleteWorkOrderOption && (
