@@ -51,11 +51,15 @@ export default function ValidatedForm({
         setIssues(found);
         if (found.length > 0) {
           event.preventDefault();
-          const first = form.querySelector<HTMLElement>(
-            `#${CSS.escape(found[0].fieldId)}`,
+          const first = found[0];
+          const control = form.querySelector<HTMLElement>(
+            `#${CSS.escape(first.fieldId)}`,
           );
-          first?.focus();
-          first?.scrollIntoView({ block: "center", behavior: "smooth" });
+          const anchor =
+            form.querySelector<HTMLElement>(`#${CSS.escape(first.anchorId)}`) ??
+            control;
+          anchor?.scrollIntoView({ block: "center", behavior: "smooth" });
+          control?.focus({ preventScroll: true });
         }
         props.onSubmit?.(event);
       }}
@@ -73,24 +77,27 @@ export default function ValidatedForm({
             {issues.map((issue) => (
               <li key={issue.fieldId}>
                 <a
-                  href={`#${issue.fieldId}`}
+                  href={`#${issue.anchorId}`}
                   className="font-bold underline decoration-2 underline-offset-2"
                   onClick={(event) => {
                     event.preventDefault();
-                    const target = formRef.current?.querySelector<HTMLElement>(
+                    const form = formRef.current;
+                    const control = form?.querySelector<HTMLElement>(
                       `#${CSS.escape(issue.fieldId)}`,
                     );
-                    target?.focus();
-                    target?.scrollIntoView({
+                    const anchor =
+                      form?.querySelector<HTMLElement>(
+                        `#${CSS.escape(issue.anchorId)}`,
+                      ) ?? control;
+                    anchor?.scrollIntoView({
                       block: "center",
                       behavior: "smooth",
                     });
+                    control?.focus({ preventScroll: true });
                   }}
                 >
-                  {issue.label}
+                  {issue.message}
                 </a>
-                {": "}
-                {issue.message}
               </li>
             ))}
           </ul>

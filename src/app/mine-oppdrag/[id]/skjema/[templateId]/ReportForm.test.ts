@@ -471,6 +471,18 @@ describe("ReportForm – påkrevde sjekkpunkter", () => {
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
   });
 
+  it("lister alle sperregrunnene samtidig, ikke bare den første", () => {
+    const html = render({
+      fields: [{ id: "img", type: "IMAGE", label: "Bilde", required: true }],
+      initialReport: report({
+        units: [{ ...approvedUnit, status: "UNASSESSED" }],
+      }),
+    });
+
+    expect(html).toContain("orders.reportForm.missingAssessment");
+    expect(html).toContain("orders.reportForm.missingRequired");
+  });
+
   it("navngir hvilken enhet som mangler svar når flere enheter deler malen", () => {
     const html = render({
       fields: [{ id: "s1", type: "STATUS", label: "Lås", required: true }],
@@ -478,12 +490,9 @@ describe("ReportForm – påkrevde sjekkpunkter", () => {
         units: [approvedUnit, { ...approvedUnit, label: "Port Sør" }],
       }),
     });
-    const reason = html.match(
-      /id="report-submit-reason"[^>]*>([^<]*)</,
-    )?.[1];
 
-    expect(reason).toContain("unitTitle {\\&quot;number\\&quot;:1}: Lås");
-    expect(reason).toContain("unitTitle {\\&quot;number\\&quot;:2}: Lås");
+    expect(html).toContain("unitTitle {\\&quot;number\\&quot;:1}: Lås");
+    expect(html).toContain("unitTitle {\\&quot;number\\&quot;:2}: Lås");
   });
 });
 

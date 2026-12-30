@@ -147,6 +147,27 @@ export function focusCheckpoint(anchorId: string): boolean {
 }
 
 /**
+ * Ruller til og fokuserer en valideringsfeil. Selve kontrollen får fokus, mens
+ * rullingen bruker ankeret – for radiogrupper er det fieldsettet, så visningen
+ * lander på spørsmålet og ikke på første svaralternativ.
+ */
+function focusFirstFormIssue(
+  form: HTMLFormElement,
+  issues: FormIssue[],
+): void {
+  const first = issues[0];
+  if (!first) return;
+  const control = form.querySelector<HTMLElement>(
+    `#${CSS.escape(first.fieldId)}`,
+  );
+  const anchor =
+    form.querySelector<HTMLElement>(`#${CSS.escape(first.anchorId)}`) ??
+    control;
+  anchor?.scrollIntoView({ block: "center", behavior: "smooth" });
+  control?.focus({ preventScroll: true });
+}
+
+/**
  * Tilstandsfeltene i én enhet som kan settes til OK med ett trykk.
  *
  * Regelen er bevisst konservativ: bare felt uten svar fylles. Et felt som alt
@@ -1274,11 +1295,7 @@ export default function ReportForm({
     });
     setFormIssues(issues);
     if (issues.length > 0) {
-      const first = form.querySelector<HTMLElement>(
-        `#${CSS.escape(issues[0].fieldId)}`,
-      );
-      first?.focus();
-      first?.scrollIntoView({ block: "center", behavior: "smooth" });
+      focusFirstFormIssue(form, issues);
       return;
     }
 
@@ -1332,11 +1349,7 @@ export default function ReportForm({
     if (issues.length > 0) {
       setFormIssues(issues);
       setCompleteWorkOrder(false);
-      const first = form.querySelector<HTMLElement>(
-        `#${CSS.escape(issues[0].fieldId)}`,
-      );
-      first?.focus();
-      first?.scrollIntoView({ block: "center", behavior: "smooth" });
+      focusFirstFormIssue(form, issues);
       return;
     }
     submittingRef.current = true;
@@ -1570,20 +1583,19 @@ export default function ReportForm({
       .join(" · ");
   })();
 
-  // Kort forklaring rett over den faste send-knappen, så en deaktivert knapp
-  // alltid har en synlig årsak også når forklaringen øverst i skjemaet er
-  // rullet ut av skjermen.
-  const submitBlockedReason = !online
-    ? null
-    : missingUnits
-      ? t("orders.reportForm.noUnits")
-      : missingAssessment
-        ? t("orders.reportForm.missingAssessment")
-        : missingRequired.length > 0
-          ? t("orders.reportForm.missingRequired", {
-              fields: missingRequiredSummary,
-            })
-          : null;
+  // Alle grunner til at innsendingen er sperret – ikke bare den første – så
+  // montøren ser hele listen uten flere runder.
+  const submitBlockedReasons = [
+    missingUnits ? t("orders.reportForm.noUnits") : null,
+    missingAssessment ? t("orders.reportForm.missingAssessment") : null,
+    missingRequired.length > 0
+      ? t("orders.reportForm.missingRequired", {
+          fields: missingRequiredSummary,
+        })
+      : null,
+  ].filter((line): line is string => line !== null);
+  const submitBlockedReason =
+    submitBlockedReasons.length > 0 ? submitBlockedReasons.join(" ") : null;
 
   const signedLabel = t("orders.reportForm.reviewSigned");
   const notSignedLabel = t("orders.reportForm.reviewNotSigned");
@@ -1814,6 +1826,11 @@ export default function ReportForm({
             <div>
               <h2 className="text-lg font-black text-paper">{t("orders.reportForm.unitsTitle")}</h2>
               <p className="text-2xs text-paper/70">{t("orders.reportForm.unitsHint")}</p>
+              {missingUnits && (
+                <p className="mt-1 text-xs font-bold text-warning-text">
+                  {t("orders.reportForm.noUnits")}
+                </p>
+              )}
             </div>
             <button
               type="button"
@@ -2241,7 +2258,7 @@ export default function ReportForm({
           fokus, men beholder varsler og valideringsoppsummering synlige (uten
           selve knappen), se globals.css. */}
       <div className="report-sticky-submit sticky bottom-0 z-20 -mx-4 border-t border-field-line bg-field/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
-        <div className="report-submit-notices">
+        <div className="report-submit-notices max-h-[40vh] space-y-2 overflow-y-auto">
         {formIssues.length > 0 && (
           <div
             id="report-validation-summary"
@@ -2255,25 +2272,17 @@ export default function ReportForm({
               {formIssues.map((issue) => (
                 <li key={issue.fieldId}>
                   <a
-                    href={`#${issue.fieldId}`}
+                    href={`#${issue.anchorId}`}
                     className="font-bold underline decoration-2 underline-offset-2"
                     onClick={(event) => {
                       event.preventDefault();
-                      const target =
-                        formRef.current?.querySelector<HTMLElement>(
-                          `#${CSS.escape(issue.fieldId)}`,
-                        );
-                      target?.focus();
-                      target?.scrollIntoView({
-                        block: "center",
-                        behavior: "smooth",
-                      });
+                      if (formRef.current) {
+                        focusFirstFormIssue(formRef.current, [issue]);
+                      }
                     }}
                   >
-                    {issue.label}
+                    {issue.message}
                   </a>
-                  {": "}
-                  {issue.message}
                 </li>
               ))}
             </ul>
@@ -2285,7 +2294,11 @@ export default function ReportForm({
             role="status"
             className={`${PAPER_WARNING_BOX} mb-2`}
           >
-            {submitBlockedReason}
+            {submitBlockedReasons.map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
           </p>
         )}
         {!!photosBusy && (

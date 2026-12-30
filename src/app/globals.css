@@ -555,4 +555,10 @@ textarea::placeholder {
   html:has(.report-form) {
     scroll-padding-bottom: 9rem;
   }
+
+  /* Med varsler i den faste linjen må rullefeltet gi plass til dem også, så
+     et fokusert felt ikke havner bak oppsummeringen. */
+  html:has(.report-submit-notices > *) {
+    scroll-padding-bottom: 22rem;
+  }
 }

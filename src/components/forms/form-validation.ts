@@ -9,7 +9,14 @@
  */
 
 export type FormIssue = {
+  /** Kontrollen som skal ha fokus (id på selve feltet). */
   fieldId: string;
+  /**
+   * Elementet oppsummeringslenken ruller til. For radiogrupper og avkrysninger
+   * er dette gruppens fieldset, så lenken lander på spørsmålet og ikke på
+   * første svaralternativ.
+   */
+  anchorId: string;
   name: string;
   label: string;
   message: string;
@@ -215,8 +222,17 @@ export function validateFormControls(
       const label = labels?.[element.name] ?? controlLabel(element);
       const fieldId = element.id || safeId(name, `${seen.size + 1}`);
       element.id = fieldId;
+      let anchorId = fieldId;
+      if (element.type === "radio" || element.type === "checkbox") {
+        const group = element.closest("fieldset");
+        if (group) {
+          if (!group.id) group.id = `${fieldId}-group`;
+          anchorId = group.id;
+        }
+      }
       const issue: FormIssue = {
         fieldId,
+        anchorId,
         name,
         label,
         message: formErrorMessage(element, label, t),

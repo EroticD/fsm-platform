@@ -44,6 +44,16 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
     og `aria-describedby` står for opplesningen.
   - Manglende enhet/vurdering/svar forklares ett sted (over send-knappen) i
     stedet for både øverst i sjekkpunktene og ved knappen.
+- **Rapportskjemaet (NT-oppfølging):**
+  - Valideringsoppsummeringen viser bare meldingen (som alt navngir feltet) i
+    stedet for «Felt: Felt er påkrevd.» – også i `ValidatedForm`.
+  - Sperrelisten viser alle grunnene samtidig (enhet, vurdering, manglende svar)
+    i stedet for bare den første.
+  - «Ingen enheter» forklares også ved «Legg til enhet».
+  - Den faste handlingslinjen har maks høyde og eget rullefelt for varsler, og
+    rullefeltet får ekstra bunnplass når varsler vises.
+  - Oppsummeringslenker ruller til gruppens fieldset for radiogrupper og
+    avkrysninger, mens fokus settes på selve kontrollen.
 
 ## 0.11.9 — 2026-12-30
 
