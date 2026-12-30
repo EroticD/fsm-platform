@@ -29,6 +29,7 @@ import {
 import { Field, Input, Select } from "@/components/ui";
 import {
   clearFormControlError,
+  focusFormIssue,
   isFormControl,
   validateFormControls,
   type FormIssue,
@@ -144,27 +145,6 @@ export function focusCheckpoint(anchorId: string): boolean {
   );
   focusable?.focus({ preventScroll: true });
   return true;
-}
-
-/**
- * Ruller til og fokuserer en valideringsfeil. Selve kontrollen får fokus, mens
- * rullingen bruker ankeret – for radiogrupper er det fieldsettet, så visningen
- * lander på spørsmålet og ikke på første svaralternativ.
- */
-function focusFirstFormIssue(
-  form: HTMLFormElement,
-  issues: FormIssue[],
-): void {
-  const first = issues[0];
-  if (!first) return;
-  const control = form.querySelector<HTMLElement>(
-    `#${CSS.escape(first.fieldId)}`,
-  );
-  const anchor =
-    form.querySelector<HTMLElement>(`#${CSS.escape(first.anchorId)}`) ??
-    control;
-  anchor?.scrollIntoView({ block: "center", behavior: "smooth" });
-  control?.focus({ preventScroll: true });
 }
 
 /**
@@ -480,6 +460,17 @@ export default function ReportForm({
       counts[field.id] =
         photoCounts[`${unit.key}:${field.id}`] ??
         parseImageUrls(unit.answers[field.id]).length;
+    }
+    return counts;
+  };
+  /** Antall bilder som fortsatt lastes opp eller ligger i kø, per bildefelt. */
+  const pendingImageCountsForUnit = (
+    unit: UnitEntry,
+  ): Record<string, number> => {
+    const counts: Record<string, number> = {};
+    for (const field of fields) {
+      if (field.type !== "IMAGE") continue;
+      counts[field.id] = pendingPhotoCounts[`${unit.key}:${field.id}`] ?? 0;
     }
     return counts;
   };
@@ -928,12 +919,7 @@ export default function ReportForm({
    */
   const completeUnit = (unit: UnitEntry, unitNumber: number) => {
     const imageCounts = imageCountsForUnit(unit);
-    const pendingImageCounts: Record<string, number> = {};
-    for (const field of fields) {
-      if (field.type !== "IMAGE") continue;
-      pendingImageCounts[field.id] =
-        pendingPhotoCounts[`${unit.key}:${field.id}`] ?? 0;
-    }
+    const pendingImageCounts = pendingImageCountsForUnit(unit);
 
     const check = evaluateUnitCompletion({
       unit,
@@ -1196,6 +1182,9 @@ export default function ReportForm({
     Object.fromEntries(
       units.map((unit) => [unit.key, imageCountsForUnit(unit)]),
     ),
+    Object.fromEntries(
+      units.map((unit) => [unit.key, pendingImageCountsForUnit(unit)]),
+    ),
   );
   // Bilder som fortsatt lastes opp eller ligger i kø må bli ferdige før en
   // signert rapport låses, ellers blir bildet utelatt uten at montøren ser det.
@@ -1295,7 +1284,7 @@ export default function ReportForm({
     });
     setFormIssues(issues);
     if (issues.length > 0) {
-      focusFirstFormIssue(form, issues);
+      focusFormIssue(form, issues[0]);
       return;
     }
 
@@ -1349,7 +1338,7 @@ export default function ReportForm({
     if (issues.length > 0) {
       setFormIssues(issues);
       setCompleteWorkOrder(false);
-      focusFirstFormIssue(form, issues);
+      focusFormIssue(form, issues[0]);
       return;
     }
     submittingRef.current = true;
@@ -1584,10 +1573,27 @@ export default function ReportForm({
   })();
 
   // Alle grunner til at innsendingen er sperret – ikke bare den første – så
-  // montøren ser hele listen uten flere runder.
+  // montøren ser hele listen uten flere runder. Også manglende vurdering
+  // navngir enhetene, på samme måte som manglende svar.
+  const missingAssessmentUnits = requiresUnits
+    ? units
+        .map((unit, index) =>
+          unit.status !== "GODKJENT" && unit.status !== "AVVIK"
+            ? t("orders.reportForm.unitTitle", { number: index + 1 })
+            : null,
+        )
+        .filter((label): label is string => label !== null)
+    : [];
   const submitBlockedReasons = [
     missingUnits ? t("orders.reportForm.noUnits") : null,
-    missingAssessment ? t("orders.reportForm.missingAssessment") : null,
+    missingAssessment
+      ? [
+          t("orders.reportForm.missingAssessment"),
+          ...(missingAssessmentUnits.length > 0
+            ? [missingAssessmentUnits.join(", ")]
+            : []),
+        ].join(" ")
+      : null,
     missingRequired.length > 0
       ? t("orders.reportForm.missingRequired", {
           fields: missingRequiredSummary,
@@ -2277,7 +2283,7 @@ export default function ReportForm({
                     onClick={(event) => {
                       event.preventDefault();
                       if (formRef.current) {
-                        focusFirstFormIssue(formRef.current, [issue]);
+                        focusFormIssue(formRef.current, issue);
                       }
                     }}
                   >

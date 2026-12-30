@@ -108,6 +108,7 @@ export function findMissingRequiredAnswers(
   units: Array<Pick<UnitEntry, "key" | "answers">>,
   fields: CompletionField[],
   imageCountsByUnit: Record<string, Record<string, number>> = {},
+  pendingImageCountsByUnit: Record<string, Record<string, number>> = {},
 ): MissingRequiredAnswer[] {
   const missing: MissingRequiredAnswer[] = [];
 
@@ -117,6 +118,14 @@ export function findMissingRequiredAnswers(
       if (!isFieldVisible(field, unit.answers)) continue;
       const imageCount = imageCountsByUnit[unit.key]?.[field.id];
       if (hasCompletionAnswer(field, unit.answers[field.id], imageCount)) {
+        continue;
+      }
+      // Et bilde som fortsatt lastes opp er ikke «ubesvart»: det forklares av
+      // opplastingsvarselet, og innsendingen er sperret så lenge det varer.
+      if (
+        field.type === "IMAGE" &&
+        (pendingImageCountsByUnit[unit.key]?.[field.id] ?? 0) > 0
+      ) {
         continue;
       }
       missing.push({ unitKey: unit.key, fieldId: field.id, label: field.label });

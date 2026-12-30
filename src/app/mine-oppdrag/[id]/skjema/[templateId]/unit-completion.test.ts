@@ -254,6 +254,17 @@ describe("findMissingRequiredAnswers", () => {
       findMissingRequiredAnswers([unit({ answers: { c1: "true" } })], checkbox),
     ).toEqual([]);
   });
+
+  it("utelater bildefelt som fortsatt lastes opp fra mangellisten", () => {
+    const missing = findMissingRequiredAnswers(
+      [unit({ answers: { f1: "OK", f3: "OK" } })],
+      fields,
+      { "unit-0": { f2: 0 } },
+      { "unit-0": { f2: 1 } },
+    );
+
+    expect(missing).toEqual([]);
+  });
 });
 
 describe("evaluateUnitCompletion – bilde under opplasting", () => {

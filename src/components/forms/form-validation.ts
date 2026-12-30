@@ -153,11 +153,29 @@ export function clearFormControlError(
   control.removeAttribute("aria-invalid");
 }
 
+function addAriaDescribedBy(
+  control: FormValidationControl,
+  descriptionId: string,
+): void {
+  const existing =
+    control
+      .getAttribute("aria-describedby")
+      ?.split(/\s+/)
+      .filter(Boolean) ?? [];
+  control.setAttribute("aria-invalid", "true");
+  control.setAttribute(
+    "aria-describedby",
+    [...existing.filter((token) => token !== descriptionId), descriptionId].join(
+      " ",
+    ),
+  );
+}
+
 export function showFormControlError(
   control: FormValidationControl,
   issue: FormIssue,
   prefix: string,
-): void {
+): string {
   clearFormControlError(control, prefix);
   const paragraph = document.createElement("p");
   paragraph.id = `${prefix}-${issue.fieldId}-error`;
@@ -183,15 +201,8 @@ export function showFormControlError(
   } else {
     control.insertAdjacentElement("afterend", paragraph);
   }
-  const existing = control
-    .getAttribute("aria-describedby")
-    ?.split(/\s+/)
-    .filter(Boolean) ?? [];
-  control.setAttribute("aria-invalid", "true");
-  control.setAttribute(
-    "aria-describedby",
-    [...existing, paragraph.id].join(" "),
-  );
+  addAriaDescribedBy(control, paragraph.id);
+  return paragraph.id;
 }
 
 /**
@@ -209,6 +220,7 @@ export function validateFormControls(
   const { prefix, labels, t } = options;
   const found: FormIssue[] = [];
   const seen = new Set<string>();
+  const handledRadioGroups = new Set<string>();
 
   for (const element of Array.from(form.elements)) {
     if (!isFormControl(element)) continue;
@@ -219,6 +231,16 @@ export function validateFormControls(
     if (!name) continue;
 
     if (!element.checkValidity()) {
+      // Alle radioknapper i samme påkrevde gruppe er ugyldige samtidig. Gruppen
+      // skal gi én feil, og hvert alternativ skal få feilmeldingen knyttet til
+      // seg – ikke bare det første.
+      const isRadio = element.type === "radio";
+      if (isRadio && element.name) {
+        const groupKey = `radio:${element.name}`;
+        if (handledRadioGroups.has(groupKey)) continue;
+        handledRadioGroups.add(groupKey);
+      }
+
       const label = labels?.[element.name] ?? controlLabel(element);
       const fieldId = element.id || safeId(name, `${seen.size + 1}`);
       element.id = fieldId;
@@ -239,11 +261,49 @@ export function validateFormControls(
       };
       found.push(issue);
       seen.add(fieldId);
-      showFormControlError(element, issue, prefix);
+      const paragraphId = showFormControlError(element, issue, prefix);
+      if (isRadio && element.name) {
+        for (const peer of Array.from(form.elements)) {
+          if (
+            peer instanceof HTMLInputElement &&
+            peer.type === "radio" &&
+            peer.name === element.name &&
+            peer !== element
+          ) {
+            addAriaDescribedBy(peer, paragraphId);
+          }
+        }
+      }
     } else {
       clearFormControlError(element, prefix);
     }
   }
 
   return found;
+}
+
+/**
+ * Fokuserer første ugyldige kontroll og ruller ankeret (fieldsettet for
+ * radiogrupper) til midten av visningen. Fokus settes før rullingen: på mobil
+ * åpner fokus tastaturet og endrer viewporten, så rullingen gjentas etter at
+ * layoutet har fått roet seg.
+ */
+export function focusFormIssue(form: HTMLFormElement, issue: FormIssue): void {
+  const control = form.querySelector<HTMLElement>(
+    `#${CSS.escape(issue.fieldId)}`,
+  );
+  const anchor =
+    form.querySelector<HTMLElement>(`#${CSS.escape(issue.anchorId)}`) ??
+    control;
+  control?.focus({ preventScroll: true });
+  const scroll = () =>
+    anchor?.scrollIntoView({ block: "center", behavior: "smooth" });
+  if (typeof window === "undefined") {
+    scroll();
+    return;
+  }
+  window.requestAnimationFrame(() => {
+    scroll();
+    window.setTimeout(scroll, 350);
+  });
 }

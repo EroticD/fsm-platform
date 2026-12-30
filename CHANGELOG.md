@@ -54,6 +54,14 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
     rullefeltet får ekstra bunnplass når varsler vises.
   - Oppsummeringslenker ruller til gruppens fieldset for radiogrupper og
     avkrysninger, mens fokus settes på selve kontrollen.
+- **Rapportskjemaet (PL-oppfølging):**
+  - Påkrevde bilder som fortsatt lastes opp telles ikke lenger som «mangler
+    svar» samtidig som opplastingsvarselet vises.
+  - Manglende vurdering navngir nå enhetene på samme måte som manglende svar.
+  - Validering av en radiogruppe gir én feil, og feilmeldingen knyttes til
+    alle alternativene i gruppen.
+  - Fokus og rulling på feilfelt deles med `ValidatedForm`; rullingen gjentas
+    etter at mobilens tastatur har endret viewporten.
 
 ## 0.11.9 — 2026-12-30
 

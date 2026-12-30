@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useTranslations } from "next-intl";
 import {
+  focusFormIssue,
   validateFormControls,
   type FormIssue,
 } from "@/components/forms/form-validation";
@@ -51,15 +52,7 @@ export default function ValidatedForm({
         setIssues(found);
         if (found.length > 0) {
           event.preventDefault();
-          const first = found[0];
-          const control = form.querySelector<HTMLElement>(
-            `#${CSS.escape(first.fieldId)}`,
-          );
-          const anchor =
-            form.querySelector<HTMLElement>(`#${CSS.escape(first.anchorId)}`) ??
-            control;
-          anchor?.scrollIntoView({ block: "center", behavior: "smooth" });
-          control?.focus({ preventScroll: true });
+          focusFormIssue(form, found[0]);
         }
         props.onSubmit?.(event);
       }}
@@ -81,19 +74,9 @@ export default function ValidatedForm({
                   className="font-bold underline decoration-2 underline-offset-2"
                   onClick={(event) => {
                     event.preventDefault();
-                    const form = formRef.current;
-                    const control = form?.querySelector<HTMLElement>(
-                      `#${CSS.escape(issue.fieldId)}`,
-                    );
-                    const anchor =
-                      form?.querySelector<HTMLElement>(
-                        `#${CSS.escape(issue.anchorId)}`,
-                      ) ?? control;
-                    anchor?.scrollIntoView({
-                      block: "center",
-                      behavior: "smooth",
-                    });
-                    control?.focus({ preventScroll: true });
+                    if (formRef.current) {
+                      focusFormIssue(formRef.current, issue);
+                    }
                   }}
                 >
                   {issue.message}
