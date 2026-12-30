@@ -5,6 +5,29 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.9 — 2026-12-30
+
+- **Rapportskjemaet (klikkbane-audit):**
+  - «Marker oppdraget som fullført» i forhåndskontrollen står nå av som standard,
+    nullstilles hver gang dialogen lukkes og sendes bare med når montøren har
+    krysset av bevisst. Før kunne et tidligere valg bli med på en ny innsending
+    uten at avkrysningen var synlig.
+  - Kommentaren på et tilstandsfelt huskes når montøren bytter til et annet svar
+    og tilbake, og en skjult kommentar blir ikke lenger med i den signerte
+    rapporten. Lokale kladder beholder teksten også når feltet er skjult.
+  - Lokal kladdegjenoppretting sperrer autolagring og kaster ventende timere til
+    de gjenopprettede feltene er rendret på nytt, så en kladd skrevet midt i
+    remounten ikke kan overskrive den nyere lokale kladden med tomme felt.
+  - Hopplenkene i «mangler»-varselet lagrer felt-id i stedet for DOM-id og regner
+    ut ankeret ved klikk, så de fortsatt virker etter remount og gjenoppretting.
+  - «Sett alle til OK» og enhetens hurtigfullføring rydder hverandres
+    angre-tilstand, og sletting av en enhet rydder all enhetslokal tilstand
+    (angre, revisjoner, oppfølgingsvarsler og duplikatfeil).
+  - Bekreft-knappen kan ikke sende inn to ganger mens server-handlingen pågår,
+    og nettleserens påkrevde felt valideres før innsendingen slippes gjennom.
+  - Stegstripen viser bare bilde-steget når malen har bildefelt, og nummererer
+    stegene etter det som faktisk finnes.
+
 ## 0.11.8 — 2026-12-28
 
 - Sikkerhetsoppdatering: Prisma CLI-laget i Docker-imaget overstyrer nå

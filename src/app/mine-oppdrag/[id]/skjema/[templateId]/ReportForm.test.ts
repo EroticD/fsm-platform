@@ -37,6 +37,7 @@ vi.mock("@/components/ErrorBanner", () => ({ default: () => null }));
 
 import ReportForm, {
   collectAllOkTargets,
+  dropUnitEntries,
   okChoiceValue,
   revertAllOkAnswers,
   type InitialReport,
@@ -418,5 +419,51 @@ describe("ReportForm – «Sett alle til OK»", () => {
 
     expect(html).not.toContain("orders.reportForm.allOk");
     expect(html).not.toContain("orders.reportForm.allOkUndo");
+  });
+});
+
+describe("ReportForm – lukker oppdraget bare når det er valgt", () => {
+  it("sender completeWorkOrder=0 som standard", () => {
+    const html = render({ workOrderStatus: "IN_PROGRESS" });
+
+    expect(html).toContain('name="completeWorkOrder" value="0"');
+    expect(html).not.toContain('name="completeWorkOrder" value="1"');
+  });
+});
+
+describe("ReportForm – stegstripen uten bildefelt", () => {
+  it("viser bare sjekkpunkter og signaturer når malen ikke har bilder", () => {
+    const html = render({
+      fields: [{ id: "f1", type: "TEXT", label: "Tilstand" }],
+    });
+
+    expect(html).not.toContain('href="#bilder"');
+    expect(html).not.toContain("orders.reportForm.stepPhotos");
+    expect(html).toContain('href="#signer"');
+    expect(html).toContain(
+      "orders.reportForm.stepNumber {&quot;number&quot;:2}",
+    );
+  });
+});
+
+describe("ReportForm – opprydding av enhetslokal tilstand", () => {
+  it("fjerner enhetsnøkkelen og prefiksede nøkler, og beholder andre rader", () => {
+    const entries = {
+      "unit-0": 1,
+      "unit-0:s1": 2,
+      "unit-1": 3,
+      "unit-1:s1": 4,
+    };
+
+    expect(dropUnitEntries(entries, "unit-0")).toEqual({
+      "unit-1": 3,
+      "unit-1:s1": 4,
+    });
+  });
+
+  it("returnerer samme objekt når ingenting hører til enheten", () => {
+    const entries = { "unit-1": 3 };
+
+    expect(dropUnitEntries(entries, "unit-0")).toBe(entries);
   });
 });

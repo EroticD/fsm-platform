@@ -37,8 +37,8 @@ describe("UnitCompletionHeader – manglende sjekkpunkter", () => {
         fields: ["Tilstand", "Tetthet"],
       },
       missingFields: [
-        { id: "anker-tilstand", label: "Tilstand" },
-        { id: "anker-tetthet", label: "Tetthet" },
+        { fieldId: "tilstand", label: "Tilstand" },
+        { fieldId: "tetthet", label: "Tetthet" },
       ],
     });
 
