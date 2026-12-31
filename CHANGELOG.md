@@ -5,6 +5,8 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.11 — 2026-12-31
+
 - **Rapportskjemaet:** valideringsoppsummeringen og «Signer og send»-knappen
   ligger nå i normal dokumentflyt nederst i skjemaet etter signaturene, i
   stedet for som en flytende bunnlinje over feltene. Ved manglende utfylling
