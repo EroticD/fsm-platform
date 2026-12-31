@@ -498,6 +498,34 @@ describe("ReportForm – påkrevde sjekkpunkter", () => {
     expect(html).toContain("unitName {\\&quot;number\\&quot;:1}: Lås");
     expect(html).toContain("unitName {\\&quot;number\\&quot;:2}: Lås");
   });
+  it("legger sendeseksjonen i bunnen av skjemaet med snarveier, uten flytende posisjonering", () => {
+    const html = render({
+      fields: [{ id: "s1", type: "STATUS", label: "Lås", required: true }],
+      initialReport: report({ units: [approvedUnit] }),
+    });
+
+    expect(html).not.toContain("report-sticky-submit");
+    expect(html).not.toContain("sticky bottom-0");
+    expect(html).toContain('id="report-submit"');
+    expect(html.indexOf('id="signer"')).toBeLessThan(
+      html.indexOf('id="report-submit"'),
+    );
+    expect(html).toContain("orders.reportForm.jumpToMissing");
+    expect(html).toMatch(/href="#[^"]*-s1"/);
+  });
+
+  it("gir snarvei til enhetsvurderingen når enheten mangler resultat", () => {
+    const html = render({
+      fields: [{ id: "s1", type: "STATUS", label: "Lås", required: true }],
+      initialReport: report({
+        units: [{ ...approvedUnit, status: "UNASSESSED" }],
+      }),
+    });
+
+    expect(html).toContain("orders.reportForm.jumpToMissing");
+    expect(html).toMatch(/href="#[^"]*-result"/);
+    expect(html).toContain("orders.reportForm.unitResult");
+  });
 });
 
 describe("withoutErrorParam", () => {

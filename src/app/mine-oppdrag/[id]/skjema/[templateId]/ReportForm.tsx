@@ -1610,18 +1610,29 @@ export default function ReportForm({
     ? units
         .map((unit, index) =>
           unit.status !== "GODKJENT" && unit.status !== "AVVIK"
-            ? t("orders.reportForm.unitName", { number: index + 1 })
+            ? {
+                unitKey: unit.key,
+                label: t("orders.reportForm.unitName", { number: index + 1 }),
+              }
             : null,
         )
-        .filter((label): label is string => label !== null)
+        .filter(
+          (entry): entry is { unitKey: string; label: string } => entry !== null,
+        )
     : [];
+  const missingAssessmentLabels = missingAssessmentUnits.map(
+    (entry) => entry.label,
+  );
+  const unitNumberByKey = new Map(
+    units.map((unit, index) => [unit.key, index + 1]),
+  );
   const submitBlockedReasons = [
     missingUnits ? t("orders.reportForm.noUnits") : null,
     missingAssessment
       ? [
           t("orders.reportForm.missingAssessment"),
-          ...(missingAssessmentUnits.length > 0
-            ? [missingAssessmentUnits.join(", ")]
+          ...(missingAssessmentLabels.length > 0
+            ? [missingAssessmentLabels.join(", ")]
             : []),
         ].join(" ")
       : null,
@@ -2028,7 +2039,10 @@ export default function ReportForm({
 
             {/* RESULTAT – enhetsstatus finnes bare når malen bruker enheter. */}
             {visibility.showUnitResult && (
-              <fieldset>
+              <fieldset
+                id={`${formId}-${unit.key}-result`}
+                className="scroll-mt-48"
+              >
                 <legend className={PAPER_FIELD_LABEL}>{t("orders.reportForm.unitResult")}</legend>
                 {unit.status === REPORT_STATUS_UNASSESSED && (
                   <p className="mb-3 text-xs font-bold text-warning-text">
@@ -2291,93 +2305,157 @@ export default function ReportForm({
       </div>
       </div>
 
-      {/* Fast handlingslinje på mobil. CSS-en skjuler den mens et felt har
-          fokus, men beholder varsler og valideringsoppsummering synlige (uten
-          selve knappen), se globals.css. */}
-      <div className="report-sticky-submit sticky bottom-0 z-20 -mx-4 border-t border-field-line bg-field/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
-        <div className="report-submit-notices max-h-[40vh] space-y-2 overflow-y-auto">
-        {formIssues.length > 0 && (
-          <div
-            id="report-validation-summary"
-            role="alert"
-            className="mb-2 rounded-xl border-2 border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-sm text-[var(--risk-text,#b42318)]"
-          >
-            <p className="font-bold">
-              {t("components.formErrors.summary", { count: formIssues.length })}
+      {/* Send-seksjonen ligger i normal dokumentflyt nederst i skjemaet, etter
+          signaturfeltene. Den skal ikke være sticky/fixed over feltene;
+          snarveiene gjør det likevel raskt å hoppe til det som mangler. */}
+      <section
+        id="report-submit"
+        className="report-submit mt-8 space-y-4 border-t-2 border-field-line pt-6"
+      >
+        {(formIssues.length > 0 ||
+          submitBlockedReasons.length > 0 ||
+          photosBusy ||
+          !online) && (
+          <div className="report-submit-notices space-y-2">
+            {formIssues.length > 0 && (
+              <div
+                id="report-validation-summary"
+                role="alert"
+                className="rounded-xl border-2 border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-sm text-[var(--risk-text,#b42318)]"
+              >
+                <p className="font-bold">
+                  {t("components.formErrors.summary", {
+                    count: formIssues.length,
+                  })}
+                </p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                  {formIssues.map((issue) => (
+                    <li key={issue.fieldId}>
+                      <a
+                        href={`#${issue.anchorId}`}
+                        className="font-bold underline decoration-2 underline-offset-2"
+                        onClick={(event) => {
+                          event.preventDefault();
+                          if (formRef.current) {
+                            focusFormIssue(formRef.current, issue);
+                          }
+                        }}
+                      >
+                        {issue.message}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {submitBlockedReason && (
+              <p
+                id="report-submit-reason"
+                role="status"
+                className={PAPER_WARNING_BOX}
+              >
+                {submitBlockedReasons.map((line) => (
+                  <span key={line} className="block">
+                    {line}
+                  </span>
+                ))}
+              </p>
+            )}
+            {!!photosBusy && (
+              <p
+                id="report-photos-busy"
+                role="status"
+                aria-live="polite"
+                className="rounded-xl border border-signal/40 bg-signal/10 px-3 py-2 text-sm font-bold text-signal"
+              >
+                {t("orders.reportForm.photosBusy")}
+              </p>
+            )}
+            {!online && (
+              <p
+                id="report-offline-notice"
+                role="status"
+                aria-live="polite"
+                className="rounded-xl border border-signal/40 bg-signal/10 px-3 py-2 text-sm font-bold text-signal"
+              >
+                {t("orders.reportForm.offlineNotice")}
+              </p>
+            )}
+          </div>
+        )}
+        {(missingRequired.length > 0 ||
+          missingAssessmentUnits.length > 0) && (
+          <div className="rounded-xl border border-field-line bg-surface/40 p-3">
+            <p className="text-xs font-black uppercase tracking-wide text-paper/60">
+              {t("orders.reportForm.jumpToMissing")}
             </p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-5">
-              {formIssues.map((issue) => (
-                <li key={issue.fieldId}>
-                  <a
-                    href={`#${issue.anchorId}`}
-                    className="font-bold underline decoration-2 underline-offset-2"
-                    onClick={(event) => {
-                      event.preventDefault();
-                      if (formRef.current) {
-                        focusFormIssue(formRef.current, issue);
-                      }
-                    }}
-                  >
-                    {issue.message}
-                  </a>
-                </li>
-              ))}
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {missingAssessmentUnits.map((entry) => {
+                const anchorId = `${formId}-${entry.unitKey}-result`;
+                return (
+                  <li key={`result-${entry.unitKey}`}>
+                    <a
+                      href={`#${anchorId}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        focusCheckpoint(anchorId);
+                      }}
+                      className="inline-flex min-h-11 items-center rounded-lg border border-field-line bg-field px-3 py-1.5 text-xs font-bold text-paper transition hover:border-signal/60"
+                    >
+                      {entry.label}: {t("orders.reportForm.unitResult")}
+                    </a>
+                  </li>
+                );
+              })}
+              {missingRequired.map((entry) => {
+                const anchorId = checkpointAnchorId(
+                  formId,
+                  entry.unitKey,
+                  entry.fieldId,
+                );
+                const unitNumber = unitNumberByKey.get(entry.unitKey);
+                const label = unitNumber
+                  ? `${t("orders.reportForm.unitName", {
+                      number: unitNumber,
+                    })}: ${entry.label}`
+                  : entry.label;
+                return (
+                  <li key={`required-${entry.unitKey}-${entry.fieldId}`}>
+                    <a
+                      href={`#${anchorId}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        focusCheckpoint(anchorId);
+                      }}
+                      className="inline-flex min-h-11 items-center rounded-lg border border-field-line bg-field px-3 py-1.5 text-xs font-bold text-paper transition hover:border-signal/60"
+                    >
+                      {label}
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}
-        {submitBlockedReason && (
-          <p
-            id="report-submit-reason"
-            role="status"
-            className={`${PAPER_WARNING_BOX} mb-2`}
-          >
-            {submitBlockedReasons.map((line) => (
-              <span key={line} className="block">
-                {line}
-              </span>
-            ))}
-          </p>
-        )}
-        {!!photosBusy && (
-          <p
-            id="report-photos-busy"
-            role="status"
-            aria-live="polite"
-            className="mb-2 rounded-xl border border-signal/40 bg-signal/10 px-3 py-2 text-sm font-bold text-signal"
-          >
-            {t("orders.reportForm.photosBusy")}
-          </p>
-        )}
-        {!online && (
-          <p
-            id="report-offline-notice"
-            role="status"
-            aria-live="polite"
-            className="mb-2 rounded-xl border border-signal/40 bg-signal/10 px-3 py-2 text-sm font-bold text-signal"
-          >
-            {t("orders.reportForm.offlineNotice")}
-          </p>
-        )}
-        </div>
         <div className="report-submit-action">
-        <SubmitButton
-          isEditing={isEditing}
-          disabled={
-            missingUnits ||
-            missingAssessment ||
-            missingRequired.length > 0 ||
-            photosBusy
-          }
-          offline={!online}
-          onIdle={handleSubmitIdle}
-          descriptionIds={[
-            submitBlockedReason ? "report-submit-reason" : "",
-            formIssues.length > 0 ? "report-validation-summary" : "",
-            photosBusy ? "report-photos-busy" : "",
-          ]}
-        />
+          <SubmitButton
+            isEditing={isEditing}
+            disabled={
+              missingUnits ||
+              missingAssessment ||
+              missingRequired.length > 0 ||
+              photosBusy
+            }
+            offline={!online}
+            onIdle={handleSubmitIdle}
+            descriptionIds={[
+              submitBlockedReason ? "report-submit-reason" : "",
+              formIssues.length > 0 ? "report-validation-summary" : "",
+              photosBusy ? "report-photos-busy" : "",
+            ]}
+          />
         </div>
-      </div>
+      </section>
 
       <ConfirmDialog
         open={reviewOpen && online}
