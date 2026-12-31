@@ -5,6 +5,14 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.12 — 2026-12-31
+
+- **Rapportskjemaet:** validering og manglende felt vises først når montøren
+  har begynt å fylle ut eller har forsøkt å sende, slik at et tomt skjema ikke
+  møter en liste over alt som mangler.
+- **Rapportskjemaet:** den faste stegstripen komprimeres når siden rulles ned,
+  slik at steg 1/2/3 skjules og bare fremdrift, avvik og kladd blir stående.
+
 ## 0.11.11 — 2026-12-31
 
 - **Rapportskjemaet:** valideringsoppsummeringen og «Signer og send»-knappen

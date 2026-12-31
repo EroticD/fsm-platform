@@ -340,8 +340,13 @@ export default function ReportForm({
   // En feil fra forrige innsending kommer fra URL-en og skal bare stå til
   // montøren begynner å rette på skjemaet eller prøver å sende på nytt.
   const [submitErrorDismissed, setSubmitErrorDismissed] = useState(false);
-  // Påkrevde felt som nettleseren (eller malen) avviser før innsending, med
-  // oversatte meldinger i stedet for nettleserens egen språkvalgte boble.
+  // Validering av påkrevde felt vises først når montøren har begynt å fylle ut
+  // eller har forsøkt å sende, slik at et tomt skjema ikke møter en liste over
+  // alt som mangler før det er en faktisk situasjon.
+  const [hasInteracted, setHasInteracted] = useState(false);
+  // Den faste stegstripen komprimeres til bare fremdrift, avvik og kladd når
+  // siden er rullet ned, slik at den ikke dekker feltene under.
+  const [compactHeader, setCompactHeader] = useState(false);
   const [formIssues, setFormIssues] = useState<FormIssue[]>([]);
   const t = useTranslations("common");
   const locale = useLocale();
@@ -710,6 +715,7 @@ export default function ReportForm({
    * feilene for resten til de også er rettet eller skjemaet sendes på nytt.
    */
   const handleFormEdit = (event: React.FormEvent<HTMLFormElement>) => {
+    setHasInteracted(true);
     let nextIssues = formIssues;
     if (formIssues.length > 0) {
       const target = event.target;
@@ -734,6 +740,26 @@ export default function ReportForm({
   // En utsatt korreksjonsrulling skal ikke leve videre etter at skjemaet er
   // borte (navigasjon eller bytte av oppdrag).
   useEffect(() => () => cancelPendingFormIssueScroll(), []);
+
+  // Komprimer stegstripen når siden rulles nedover, og utvid den igjen øverst.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setCompactHeader(window.scrollY > 64);
+    };
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   // Lagre når fanen skjules eller lukkes, så siste endring ikke går tapt.
   useEffect(() => {
@@ -1283,6 +1309,7 @@ export default function ReportForm({
   }, [writeLocalDraft]);
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    setHasInteracted(true);
     // Innsending krever nett. Knappen er deaktivert, men Enter i et felt kan
     // fortsatt utløse submit i noen nettlesere.
     if (!online) {
@@ -1644,6 +1671,7 @@ export default function ReportForm({
   ].filter((line): line is string => line !== null);
   const submitBlockedReason =
     submitBlockedReasons.length > 0 ? submitBlockedReasons.join(" ") : null;
+  const showSubmitIssues = hasInteracted || formIssues.length > 0;
 
   const signedLabel = t("orders.reportForm.reviewSigned");
   const notSignedLabel = t("orders.reportForm.reviewNotSigned");
@@ -1699,53 +1727,66 @@ export default function ReportForm({
         {announcement}
       </p>
 
-      {/* Fast 3-stegsstripe med levende telling, kladdestatus og tid. */}
+      {/* Fast 3-stegsstripe med levende telling, kladdestatus og tid.
+          Når siden rulles nedover, skjules selve stegknappene og bare
+          fremdrift, avvik og kladd (nederste del) blir stående. */}
       <nav
         aria-label={t("orders.reportForm.stepsLabel")}
-        className="field-card sticky top-0 z-30 p-3 shadow-[0_18px_40px_rgba(0,0,0,0.35)] sm:top-2 sm:p-4"
+        data-compact={compactHeader}
+        className={`field-card sticky top-0 z-30 shadow-[0_18px_40px_rgba(0,0,0,0.35)] sm:top-2 ${
+          compactHeader ? "p-3" : "p-3 sm:p-4"
+        }`}
       >
-        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-          {stepItems.map((step) => {
-            const active = activeStep === step.id;
-            return (
-              <a
-                key={step.id}
-                href={step.href}
-                aria-current={active ? "step" : undefined}
-                className={`min-h-14 rounded-xl border p-2.5 transition sm:p-3 ${
-                  active
-                    ? "border-signal bg-signal text-ink shadow-sm"
-                    : "border-[var(--field-line)] bg-field text-paper hover:border-signal/60 hover:bg-surface/[0.08]"
-                }`}
-              >
-                <span
-                  className={`flex items-center gap-1 text-2xs font-black uppercase tracking-[0.14em] ${
-                    active ? "text-ink/60" : "text-paper/55"
+        {!compactHeader && (
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+            {stepItems.map((step) => {
+              const active = activeStep === step.id;
+              return (
+                <a
+                  key={step.id}
+                  href={step.href}
+                  aria-current={active ? "step" : undefined}
+                  className={`min-h-14 rounded-xl border p-2.5 transition sm:p-3 ${
+                    active
+                      ? "border-signal bg-signal text-ink shadow-sm"
+                      : "border-[var(--field-line)] bg-field text-paper hover:border-signal/60 hover:bg-surface/[0.08]"
                   }`}
                 >
-                  <Icon name={step.icon} className="h-3.5 w-3.5 shrink-0" />
-                  {t("orders.reportForm.stepNumber", {
-                    number: step.number,
-                  })}
-                </span>
-                <span className="mt-1 block text-2xs font-black leading-tight sm:text-sm">
-                  {step.label}
-                </span>
-                <span
-                  title={step.countLabel}
-                  aria-label={step.countLabel}
-                  className={`mt-1 block text-2xs font-black ${
-                    active ? "text-ink/75" : "text-signal"
-                  }`}
-                >
-                  {step.count}
-                </span>
-              </a>
-            );
-          })}
-        </div>
+                  <span
+                    className={`flex items-center gap-1 text-2xs font-black uppercase tracking-[0.14em] ${
+                      active ? "text-ink/60" : "text-paper/55"
+                    }`}
+                  >
+                    <Icon name={step.icon} className="h-3.5 w-3.5 shrink-0" />
+                    {t("orders.reportForm.stepNumber", {
+                      number: step.number,
+                    })}
+                  </span>
+                  <span className="mt-1 block text-2xs font-black leading-tight sm:text-sm">
+                    {step.label}
+                  </span>
+                  <span
+                    title={step.countLabel}
+                    aria-label={step.countLabel}
+                    className={`mt-1 block text-2xs font-black ${
+                      active ? "text-ink/75" : "text-signal"
+                    }`}
+                  >
+                    {step.count}
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        )}
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--field-line)] pt-2">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 ${
+            compactHeader
+              ? ""
+              : "mt-2 border-t border-[var(--field-line)] pt-2"
+          }`}
+        >
           <div className="min-w-0 flex-1">
             <p
               className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs font-bold text-paper/70"
@@ -2313,7 +2354,7 @@ export default function ReportForm({
         className="report-submit mt-8 space-y-4 border-t-2 border-field-line pt-6"
       >
         {(formIssues.length > 0 ||
-          submitBlockedReasons.length > 0 ||
+          (showSubmitIssues && submitBlockedReasons.length > 0) ||
           photosBusy ||
           !online) && (
           <div className="report-submit-notices space-y-2">
@@ -2348,7 +2389,7 @@ export default function ReportForm({
                 </ul>
               </div>
             )}
-            {submitBlockedReason && (
+            {showSubmitIssues && submitBlockedReason && (
               <p
                 id="report-submit-reason"
                 role="status"
@@ -2383,8 +2424,9 @@ export default function ReportForm({
             )}
           </div>
         )}
-        {(missingRequired.length > 0 ||
-          missingAssessmentUnits.length > 0) && (
+        {showSubmitIssues &&
+          (missingRequired.length > 0 ||
+            missingAssessmentUnits.length > 0) && (
           <div className="rounded-xl border border-field-line bg-surface/40 p-3">
             <p className="text-xs font-black uppercase tracking-wide text-paper/60">
               {t("orders.reportForm.jumpToMissing")}
@@ -2449,7 +2491,9 @@ export default function ReportForm({
             offline={!online}
             onIdle={handleSubmitIdle}
             descriptionIds={[
-              submitBlockedReason ? "report-submit-reason" : "",
+              showSubmitIssues && submitBlockedReason
+                ? "report-submit-reason"
+                : "",
               formIssues.length > 0 ? "report-validation-summary" : "",
               photosBusy ? "report-photos-busy" : "",
             ]}

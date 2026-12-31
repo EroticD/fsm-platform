@@ -441,6 +441,7 @@ describe("ReportForm – stegstripen uten bildefelt", () => {
     expect(html).not.toContain('href="#bilder"');
     expect(html).not.toContain("orders.reportForm.stepPhotos");
     expect(html).toContain('href="#signer"');
+    expect(html).toContain('data-compact="false"');
     expect(html).toContain(
       "orders.reportForm.stepNumber {&quot;number&quot;:2}",
     );
@@ -458,20 +459,19 @@ describe("ReportForm – påkrevde sjekkpunkter", () => {
     answers: {},
   };
 
-  it("stopper innsending og viser hva som mangler når et påkrevd bildefelt er tomt", () => {
+  it("skjuler sperregrunner i et tomt skjema, men holder send deaktivert", () => {
     const html = render({
       fields: [{ id: "img", type: "IMAGE", label: "Bilde", required: true }],
       initialReport: report({ units: [approvedUnit] }),
     });
 
-    expect(html).toContain('id="report-submit-reason"');
-    expect(html).toContain("orders.reportForm.missingRequired");
-    // Send-knappen viser til forklaringen, og er deaktivert.
-    expect(html).toContain('aria-describedby="report-submit-reason"');
+    expect(html).not.toContain('id="report-submit-reason"');
+    expect(html).not.toContain("orders.reportForm.missingRequired");
+    expect(html).not.toContain('aria-describedby="report-submit-reason"');
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
   });
 
-  it("lister alle sperregrunnene samtidig, ikke bare den første", () => {
+  it("viser ikke manglende enhetsvurdering før brukeren har begynt å fylle ut", () => {
     const html = render({
       fields: [{ id: "img", type: "IMAGE", label: "Bilde", required: true }],
       initialReport: report({
@@ -479,26 +479,11 @@ describe("ReportForm – påkrevde sjekkpunkter", () => {
       }),
     });
 
-    expect(html).toContain("orders.reportForm.missingAssessment");
-    expect(html).toContain("orders.reportForm.missingRequired");
-    // Vurderingsgrunnen navngir også hvilken enhet som mangler vurdering.
-    expect(html).toContain(
-      "orders.reportForm.missingAssessment orders.reportForm.unitName {&quot;number&quot;:1}",
-    );
+    expect(html).not.toContain("orders.reportForm.missingAssessment");
+    expect(html).not.toContain("orders.reportForm.missingRequired");
   });
 
-  it("navngir hvilken enhet som mangler svar når flere enheter deler malen", () => {
-    const html = render({
-      fields: [{ id: "s1", type: "STATUS", label: "Lås", required: true }],
-      initialReport: report({
-        units: [approvedUnit, { ...approvedUnit, label: "Port Sør" }],
-      }),
-    });
-
-    expect(html).toContain("unitName {\\&quot;number\\&quot;:1}: Lås");
-    expect(html).toContain("unitName {\\&quot;number\\&quot;:2}: Lås");
-  });
-  it("legger sendeseksjonen i bunnen av skjemaet med snarveier, uten flytende posisjonering", () => {
+  it("legger sendeseksjonen i bunnen av skjemaet uten flytende posisjonering", () => {
     const html = render({
       fields: [{ id: "s1", type: "STATUS", label: "Lås", required: true }],
       initialReport: report({ units: [approvedUnit] }),
@@ -510,11 +495,12 @@ describe("ReportForm – påkrevde sjekkpunkter", () => {
     expect(html.indexOf('id="signer"')).toBeLessThan(
       html.indexOf('id="report-submit"'),
     );
-    expect(html).toContain("orders.reportForm.jumpToMissing");
-    expect(html).toMatch(/href="#[^"]*-s1"/);
+    // Snarveiene vises først etter interaksjon, men ankrene finnes allerede.
+    expect(html).not.toContain("orders.reportForm.jumpToMissing");
+    expect(html).toMatch(/id="[^"]*-s1"/);
   });
 
-  it("gir snarvei til enhetsvurderingen når enheten mangler resultat", () => {
+  it("har et eget anker for enhetsvurderingen som snarveiene kan peke på", () => {
     const html = render({
       fields: [{ id: "s1", type: "STATUS", label: "Lås", required: true }],
       initialReport: report({
@@ -522,9 +508,8 @@ describe("ReportForm – påkrevde sjekkpunkter", () => {
       }),
     });
 
-    expect(html).toContain("orders.reportForm.jumpToMissing");
-    expect(html).toMatch(/href="#[^"]*-result"/);
-    expect(html).toContain("orders.reportForm.unitResult");
+    expect(html).not.toContain("orders.reportForm.jumpToMissing");
+    expect(html).toMatch(/id="[^"]*-result"/);
   });
 });
 
