@@ -441,7 +441,10 @@ describe("ReportForm – stegstripen uten bildefelt", () => {
     expect(html).not.toContain('href="#bilder"');
     expect(html).not.toContain("orders.reportForm.stepPhotos");
     expect(html).toContain('href="#signer"');
-    expect(html).toContain('data-compact="false"');
+    // Stegknappene ligger i vanlig flyt og skal ikke selv være sticky.
+    expect(html).not.toMatch(/<nav[^>]*sticky/);
+    // Statuslinjen under er den eneste faste delen.
+    expect(html).toMatch(/class="field-card sticky top-0 z-30/);
     expect(html).toContain(
       "orders.reportForm.stepNumber {&quot;number&quot;:2}",
     );

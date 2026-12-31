@@ -344,9 +344,6 @@ export default function ReportForm({
   // eller har forsøkt å sende, slik at et tomt skjema ikke møter en liste over
   // alt som mangler før det er en faktisk situasjon.
   const [hasInteracted, setHasInteracted] = useState(false);
-  // Den faste stegstripen komprimeres til bare fremdrift, avvik og kladd når
-  // siden er rullet ned, slik at den ikke dekker feltene under.
-  const [compactHeader, setCompactHeader] = useState(false);
   const [formIssues, setFormIssues] = useState<FormIssue[]>([]);
   const t = useTranslations("common");
   const locale = useLocale();
@@ -740,26 +737,6 @@ export default function ReportForm({
   // En utsatt korreksjonsrulling skal ikke leve videre etter at skjemaet er
   // borte (navigasjon eller bytte av oppdrag).
   useEffect(() => () => cancelPendingFormIssueScroll(), []);
-
-  // Komprimer stegstripen når siden rulles nedover, og utvid den igjen øverst.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      setCompactHeader(window.scrollY > 64);
-    };
-    const onScroll = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, []);
 
   // Lagre når fanen skjules eller lukkes, så siste endring ikke går tapt.
   useEffect(() => {
@@ -1727,18 +1704,14 @@ export default function ReportForm({
         {announcement}
       </p>
 
-      {/* Fast 3-stegsstripe med levende telling, kladdestatus og tid.
-          Når siden rulles nedover, skjules selve stegknappene og bare
-          fremdrift, avvik og kladd (nederste del) blir stående. */}
+      {/* Stegknappene ligger i vanlig dokumentflyt øverst i skjemaet og
+          ruller bort sammen med innholdet. Bare statuslinjen under er fast. */}
       <nav
         aria-label={t("orders.reportForm.stepsLabel")}
-        data-compact={compactHeader}
-        className={`field-card sticky top-0 z-30 shadow-[0_18px_40px_rgba(0,0,0,0.35)] sm:top-2 ${
-          compactHeader ? "p-3" : "p-3 sm:p-4"
-        }`}
+        data-compact="false"
+        className="field-card p-3 sm:p-4"
       >
-        {!compactHeader && (
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             {stepItems.map((step) => {
               const active = activeStep === step.id;
               return (
@@ -1778,15 +1751,12 @@ export default function ReportForm({
               );
             })}
           </div>
-        )}
+      </nav>
 
-        <div
-          className={`flex flex-wrap items-center justify-between gap-2 ${
-            compactHeader
-              ? ""
-              : "mt-2 border-t border-[var(--field-line)] pt-2"
-          }`}
-        >
+      {/* Fast statuslinje med fremdrift, avvik og kladd. Den er skilt fra
+          stegknappene over, slik at bare denne delen blir stående ved scrolling. */}
+      <div className="field-card sticky top-0 z-30 p-3 shadow-[0_18px_40px_rgba(0,0,0,0.35)] sm:top-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <p
               className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs font-bold text-paper/70"
@@ -1864,7 +1834,7 @@ export default function ReportForm({
             {t("orders.reportForm.saveDraftNow")}
           </button>
         </div>
-      </nav>
+      </div>
 
       {(initialDraft || localDraftRestored) && (
         <div className={PAPER_INFO_BOX}>
