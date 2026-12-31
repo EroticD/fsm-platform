@@ -5,6 +5,12 @@ Versjoner følger `package.json` og git-taggene `v<versjon>`.
 
 ## Unreleased (dev)
 
+## 0.11.13 — 2026-12-31
+
+- **Rapportskjemaet:** stegknappene for steg 1/2/3 ligger nå i vanlig
+  dokumentflyt øverst i skjemaet og ruller bort sammen med innholdet. Bare
+  statuslinjen med fremdrift, avvik og kladd er fast når man scroller.
+
 ## 0.11.12 — 2026-12-31
 
 - **Rapportskjemaet:** validering og manglende felt vises først når montøren
