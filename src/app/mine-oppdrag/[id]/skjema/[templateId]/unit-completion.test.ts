@@ -4,6 +4,7 @@ import {
   applyUnitStatus,
   completionUndoReducer,
   evaluateUnitCompletion,
+  findMissingRequiredAnswers,
   undoUnitStatus,
   type CompletionField,
   type CompletionUndoState,
@@ -208,5 +209,86 @@ describe("angre av hurtigfullføring", () => {
 
     expect(restored[0].status).toBe("AVVIK");
     expect(restored[1].status).toBe("AVVIK");
+  });
+});
+
+describe("findMissingRequiredAnswers", () => {
+  it("finner påkrevde felt uten svar, også bildefelt uten opplastede bilder", () => {
+    expect(findMissingRequiredAnswers([unit()], fields)).toEqual([
+      { unitKey: "unit-0", fieldId: "f1", label: "Tilstand" },
+      { unitKey: "unit-0", fieldId: "f2", label: "Bilde" },
+      { unitKey: "unit-0", fieldId: "f3", label: "Status" },
+    ]);
+  });
+
+  it("godtar besvarte felt og bilde-telling, og vurderer betingede felt etter synlighet", () => {
+    const answered = unit({ answers: { f1: "OK", f3: "OK" } });
+
+    expect(
+      findMissingRequiredAnswers([answered], fields, {
+        "unit-0": { f2: 2 },
+      }),
+    ).toEqual([]);
+
+    const deviation = unit({ answers: { f1: "OK", f3: "Avvik" } });
+    expect(
+      findMissingRequiredAnswers([deviation], fields, {
+        "unit-0": { f2: 1 },
+      }),
+    ).toEqual([
+      { unitKey: "unit-0", fieldId: "f4", label: "Avviksbeskrivelse" },
+    ]);
+  });
+
+  it("regner en avkrysning som ubesvart når den ikke er krysset av", () => {
+    const checkbox: CompletionField[] = [
+      { id: "c1", type: "CHECKBOX", label: "Kvittering", required: true },
+    ];
+
+    expect(
+      findMissingRequiredAnswers([unit({ answers: { c1: "false" } })], checkbox),
+    ).toEqual([
+      { unitKey: "unit-0", fieldId: "c1", label: "Kvittering" },
+    ]);
+    expect(
+      findMissingRequiredAnswers([unit({ answers: { c1: "true" } })], checkbox),
+    ).toEqual([]);
+  });
+
+  it("utelater bildefelt som fortsatt lastes opp fra mangellisten", () => {
+    const missing = findMissingRequiredAnswers(
+      [unit({ answers: { f1: "OK", f3: "OK" } })],
+      fields,
+      { "unit-0": { f2: 0 } },
+      { "unit-0": { f2: 1 } },
+    );
+
+    expect(missing).toEqual([]);
+  });
+});
+
+describe("evaluateUnitCompletion – bilde under opplasting", () => {
+  it("forklarer at bildet lastes opp i stedet for at feltet er ubesvart", () => {
+    const result = evaluateUnitCompletion({
+      unit: unit({ answers: { f1: "OK", f3: "OK" } }),
+      fields,
+      imageCounts: { f2: 0 },
+      pendingImageCounts: { f2: 1 },
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.blocker.kind).toBe("uploading");
+  });
+
+  it("lar manglende svar og avvik gå foran pågående opplasting", () => {
+    const result = evaluateUnitCompletion({
+      unit: unit({ answers: { f3: "OK" } }),
+      fields,
+      imageCounts: { f2: 0 },
+      pendingImageCounts: { f2: 1 },
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.blocker.kind).toBe("incomplete");
   });
 });

@@ -21,7 +21,6 @@ import Icon from "@/components/icons";
 import {
   FIELD_PRIMARY_BUTTON,
   FIELD_SHEET_PANEL,
-  PAPER_ERROR_BOX,
   PAPER_FIELD_LABEL,
   PAPER_INFO_BOX,
   PAPER_SECTION_LABEL,
@@ -29,8 +28,17 @@ import {
 } from "@/components/field/fieldStyles";
 import { Field, Input, Select } from "@/components/ui";
 import {
+  cancelPendingFormIssueScroll,
+  clearFormIssue,
+  focusFormIssue,
+  isFormControl,
+  validateFormControls,
+  type FormIssue,
+} from "@/components/forms/form-validation";
+import {
   commentTriggerOptions,
   fieldOptions,
+  lineCommentKey,
   parseImageUrls,
   readLineComment,
   REPORT_STATUS_UNASSESSED,
@@ -55,6 +63,7 @@ import {
 import {
   completionUndoReducer,
   evaluateUnitCompletion,
+  findMissingRequiredAnswers,
   hasAnswer,
   isFieldVisible,
   undoUnitStatus,
@@ -163,6 +172,44 @@ export function collectAllOkTargets(
 }
 
 /**
+ * Fjerner alle oppføringer som hører til én enhet – både nøkkelen selv og
+ * nøkler med `enhetsnøkkel:`-prefiks (som `fieldRevisions`). Returnerer samme
+ * objekt når ingenting ble fjernet, så React-state ikke mister identitet.
+ */
+export function dropUnitEntries<T>(
+  entries: Record<string, T>,
+  unitKey: string,
+): Record<string, T> {
+  const prefix = `${unitKey}:`;
+  const next: Record<string, T> = {};
+  let removed = false;
+  for (const [key, value] of Object.entries(entries)) {
+    if (key === unitKey || key.startsWith(prefix)) {
+      removed = true;
+      continue;
+    }
+    next[key] = value;
+  }
+  return removed ? next : entries;
+}
+
+/**
+ * Fjerner `error`-parameteren fra en lenke, så en avvist innsending ikke
+ * dukker opp igjen som gammel feilmelding ved reload. Returnerer samme streng
+ * når parameteren ikke finnes.
+ */
+export function withoutErrorParam(href: string): string {
+  try {
+    const url = new URL(href);
+    if (!url.searchParams.has("error")) return href;
+    url.searchParams.delete("error");
+    return url.toString();
+  } catch {
+    return href;
+  }
+}
+
+/**
  * Legger tilbake svarene enheten hadde før hurtigknappen. Felt som var tomme
  * fjernes helt, slik at de blir stående ubesvart i stedet for som tom tekst.
  */
@@ -189,15 +236,23 @@ function SubmitButton({
   disabled = false,
   offline = false,
   descriptionIds = [],
+  onIdle,
 }: {
   isEditing: boolean;
   disabled?: boolean;
   offline?: boolean;
   /** Forklaringene som hører til den deaktiverte knappen. */
   descriptionIds?: string[];
+  /** Kalles når en pågående innsending er over uten at siden har navigert. */
+  onIdle?: () => void;
 }) {
   const { pending } = useFormStatus();
   const t = useTranslations("common");
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (wasPending.current && !pending) onIdle?.();
+    wasPending.current = pending;
+  }, [pending, onIdle]);
   const describedBy =
     [offline ? "report-offline-notice" : null, ...descriptionIds]
       .filter(Boolean)
@@ -277,12 +332,23 @@ export default function ReportForm({
   );
   const [formVersion, setFormVersion] = useState(0);
   const [localDraftRestored, setLocalDraftRestored] = useState(false);
-  // Fullføring er standardvalget når oppdraget fortsatt er åpent. Valget
-  // sendes først med ved en vellykket innsending til serveren.
-  const [completeWorkOrder, setCompleteWorkOrder] = useState(true);
+  // Fullføring av oppdraget er et bevisst valg i forhåndskontrollen, ikke et
+  // standardvalg: avkrysningen står av, og nullstilles hver gang dialogen
+  // lukkes, slik at et tidligere valg aldri blir med på en ny innsending uten
+  // at montøren ser det.
+  const [completeWorkOrder, setCompleteWorkOrder] = useState(false);
+  // En feil fra forrige innsending kommer fra URL-en og skal bare stå til
+  // montøren begynner å rette på skjemaet eller prøver å sende på nytt.
+  const [submitErrorDismissed, setSubmitErrorDismissed] = useState(false);
+  // Påkrevde felt som nettleseren (eller malen) avviser før innsending, med
+  // oversatte meldinger i stedet for nettleserens egen språkvalgte boble.
+  const [formIssues, setFormIssues] = useState<FormIssue[]>([]);
   const t = useTranslations("common");
   const locale = useLocale();
   const formId = useId();
+  // Egen prefiks for de innebygde feilmeldingene, så de ikke kolliderer med
+  // andre skjemaers meldinger i samme dokument.
+  const validationPrefix = useId().replace(/[^a-zA-Z0-9_-]+/g, "");
   // Hydreringssikker nettstatus: antar online på serveren og oppdateres rett
   // etterpå i nettleseren. Endres automatisk når nettet forsvinner/kommer
   // tilbake, så innsendingen låses opp uten reload.
@@ -363,6 +429,52 @@ export default function ReportForm({
       current[key] === count ? current : { ...current, [key]: count },
     );
   }, []);
+  // Bilder som fortsatt lastes opp eller ligger i den lokale køen. Innsending
+  // sperres til de er ferdige, så en fersk bilde ikke blir utelatt fra en låst
+  // rapport uten at montøren ser det.
+  const [pendingPhotoCounts, setPendingPhotoCounts] = useState<
+    Record<string, number>
+  >({});
+  const registerPendingPhotoCount = useCallback(
+    (key: string, count: number) => {
+      setPendingPhotoCounts((current) => {
+        if ((current[key] ?? 0) === count) return current;
+        if (count === 0) {
+          const next = { ...current };
+          delete next[key];
+          return next;
+        }
+        return { ...current, [key]: count };
+      });
+    },
+    [],
+  );
+  const pendingPhotos = Object.values(pendingPhotoCounts).reduce(
+    (total, count) => total + count,
+    0,
+  );
+  /** Antall ferdig opplastede bilder per bildefelt for én enhet. */
+  const imageCountsForUnit = (unit: UnitEntry): Record<string, number> => {
+    const counts: Record<string, number> = {};
+    for (const field of fields) {
+      if (field.type !== "IMAGE") continue;
+      counts[field.id] =
+        photoCounts[`${unit.key}:${field.id}`] ??
+        parseImageUrls(unit.answers[field.id]).length;
+    }
+    return counts;
+  };
+  /** Antall bilder som fortsatt lastes opp eller ligger i kø, per bildefelt. */
+  const pendingImageCountsForUnit = (
+    unit: UnitEntry,
+  ): Record<string, number> => {
+    const counts: Record<string, number> = {};
+    for (const field of fields) {
+      if (field.type !== "IMAGE") continue;
+      counts[field.id] = pendingPhotoCounts[`${unit.key}:${field.id}`] ?? 0;
+    }
+    return counts;
+  };
   const photoCount = units.reduce(
     (total, unit) =>
       total +
@@ -410,6 +522,11 @@ export default function ReportForm({
   const restoreAttemptedKey = useRef<string | null>(null);
   const restoreSettledKey = useRef<string | null>(null);
   const userEditedRef = useRef(false);
+  // Sperrer autolagring fra det øyeblikket en lokal kladd tas inn i skjemaet
+  // til de remonterte feltene (`formVersion`) faktisk står i DOM-en. Ellers
+  // kan en lagring som ble satt i kø før gjenopprettingen lese et halvt
+  // remountet skjema og overskrive den nyere lokale kladden med tomme felt.
+  const restorePendingRef = useRef(false);
   // Skriver lokale kladder sekvensielt, så en senere (nyere) snapshot alltid
   // havner etter en eldre – også om to lagringer skulle overlappe.
   const localWriteChain = useRef<Promise<void>>(Promise.resolve());
@@ -451,7 +568,7 @@ export default function ReportForm({
    */
   const writeLocalDraft = useCallback(async (): Promise<boolean> => {
     const form = formRef.current;
-    if (!form) return false;
+    if (!form || restorePendingRef.current) return false;
     const payload = readFormPayload(form);
     const snapshot: LocalDraftSnapshot = {
       state: stateRef.current,
@@ -490,7 +607,7 @@ export default function ReportForm({
 
   const saveDraftNow = useCallback(async () => {
     const form = formRef.current;
-    if (!form) return;
+    if (!form || restorePendingRef.current) return;
 
     const formData = new FormData(form);
 
@@ -531,8 +648,25 @@ export default function ReportForm({
     }
   }, [writeLocalDraft, templateId, userId, workOrderId]);
 
+  /**
+   * Skjuler feilbanneret fra en avvist innsending og fjerner `?error=` fra
+   * adressen, så meldingen ikke kommer tilbake ved reload.
+   */
+  const dismissSubmitError = useCallback(() => {
+    setSubmitErrorDismissed((previous) => (previous ? previous : true));
+    if (typeof window === "undefined") return;
+    const current = window.location.href;
+    const next = withoutErrorParam(current);
+    if (next !== current) {
+      window.history.replaceState(null, "", next);
+    }
+  }, []);
+
   const scheduleSave = useCallback(() => {
     userEditedRef.current = true;
+    // Første endring etter en avvist innsending skjuler feilbanneret fra
+    // søkeparameteren, så det ikke blir stående mens rapporten rettes.
+    dismissSubmitError();
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       void saveDraftNow();
@@ -544,7 +678,62 @@ export default function ReportForm({
       localSaveTimer.current = null;
       void writeLocalDraft();
     }, 200);
-  }, [saveDraftNow, writeLocalDraft]);
+  }, [dismissSubmitError, saveDraftNow, writeLocalDraft]);
+
+  /**
+   * Fjerner valideringsfeil for felt som ikke lenger finnes i skjemaet – en
+   * enhet som er slettet, eller et betinget felt som er blitt skjult – sammen
+   * med selve feilmeldingen. Kjøres etter at DOM-en har fått sin oppdatering.
+   */
+  const pruneStaleFormIssues = (current: FormIssue[]) => {
+    if (current.length === 0 || typeof window === "undefined") return;
+    window.requestAnimationFrame(() => {
+      const form = formRef.current;
+      if (!form) return;
+      const remaining = current.filter((issue) =>
+        form.querySelector(`#${CSS.escape(issue.fieldId)}`),
+      );
+      if (remaining.length === current.length) return;
+      for (const issue of current) {
+        if (!remaining.includes(issue)) {
+          document
+            .getElementById(`${validationPrefix}-${issue.fieldId}-error`)
+            ?.remove();
+        }
+      }
+      setFormIssues(remaining);
+    });
+  };
+
+  /**
+   * Rydder valideringsfeilen for feltet montøren nettopp rettet, og beholder
+   * feilene for resten til de også er rettet eller skjemaet sendes på nytt.
+   */
+  const handleFormEdit = (event: React.FormEvent<HTMLFormElement>) => {
+    let nextIssues = formIssues;
+    if (formIssues.length > 0) {
+      const target = event.target;
+      const control =
+        target instanceof Element ? target.closest("input, select, textarea") : null;
+      if (control && isFormControl(control)) {
+        const name = control.name || control.id;
+        const issue = formIssues.find((entry) => entry.name === name);
+        if (issue) {
+          if (formRef.current) {
+            clearFormIssue(formRef.current, issue, validationPrefix);
+          }
+          nextIssues = formIssues.filter((entry) => entry.name !== name);
+          setFormIssues(nextIssues);
+        }
+      }
+    }
+    scheduleSave();
+    pruneStaleFormIssues(nextIssues);
+  };
+
+  // En utsatt korreksjonsrulling skal ikke leve videre etter at skjemaet er
+  // borte (navigasjon eller bytte av oppdrag).
+  useEffect(() => () => cancelPendingFormIssueScroll(), []);
 
   // Lagre når fanen skjules eller lukkes, så siste endring ikke går tapt.
   useEffect(() => {
@@ -603,6 +792,17 @@ export default function ReportForm({
         if (!restored) return;
         // State og startobjekt oppdateres i samme render, og `formVersion`
         // remonterer de ukontrollerte feltene med de gjenopprettede verdiene.
+        // Sperr autolagring og kast timere som ble satt i kø før kladden kom
+        // inn, slik at ingenting leses fra et halvt remountet skjema.
+        restorePendingRef.current = true;
+        if (localSaveTimer.current) {
+          clearTimeout(localSaveTimer.current);
+          localSaveTimer.current = null;
+        }
+        if (saveTimer.current) {
+          clearTimeout(saveTimer.current);
+          saveTimer.current = null;
+        }
         setState(restored.state);
         setSeed(restored.seed);
         setDuplicateProductsCleared(restored.duplicateProductsCleared);
@@ -631,6 +831,13 @@ export default function ReportForm({
     };
   }, [draftUpdatedAt, initialReport, requiresUnits, templateId, userId, workOrderId]);
 
+  // Når remounten av de gjenopprettede feltene har committet, kan
+  // autolagringen lese skjemaet igjen.
+  useEffect(() => {
+    if (formVersion === 0) return;
+    restorePendingRef.current = false;
+  }, [formVersion]);
+
   // Sjekkpunkter som krever oppfølging (f.eks. «Utbedres»), gruppert per enhet.
   // Brukes til å advare hvis enheten likevel er satt til «Godkjent».
   const [followUps, setFollowUps] = useState<Record<string, string[]>>({});
@@ -640,12 +847,12 @@ export default function ReportForm({
     Record<string, UnitCompletionNotice>
   >({});
   /**
-   * Anker-id-ene til de manglende sjekkpunktene i varselet, per enhet. De
-   * ligger ved siden av `completionNotices` fordi varseltypen er ren logikk uten
-   * kjennskap til DOM-id-er.
+   * De manglende sjekkpunktene i varselet, per enhet. Bare `fieldId` lagres;
+   * anker-id-en regnes ut ved klikk, så hopplenken fortsatt virker etter en
+   * remount eller kladdegjenoppretting.
    */
   const [completionTargets, setCompletionTargets] = useState<
-    Record<string, { id: string; label: string }[]>
+    Record<string, { fieldId: string; label: string }[]>
   >({});
   const [undoState, dispatchUndo] = useReducer(completionUndoReducer, {
     undo: null,
@@ -690,6 +897,18 @@ export default function ReportForm({
     }
   };
 
+  /**
+   * Fjerner en aktiv angre-toast for én enhet. Alle andre handlinger som
+   * endrer samme rad bruker denne, slik at to angre-mekanismer (enhetens
+   * hurtigfullføring og «Sett alle til OK») aldri holder hver sin utdaterte
+   * tilstand for samme enhet.
+   */
+  const clearCompletionUndoFor = (key: string) => {
+    if (undoState.undo?.unitKey !== key) return;
+    clearUndoTimer();
+    dispatchUndo({ type: "clear" });
+  };
+
   const clearCompletionNotice = (key: string) => {
     setCompletionNotices((prev) => {
       if (!prev[key]) return prev;
@@ -705,10 +924,10 @@ export default function ReportForm({
     });
   };
 
-  /** Holder anker-id-ene i takt med varselet for én enhet. */
+  /** Holder de manglende punktene i takt med varselet for én enhet. */
   const setUnitCompletionTargets = (
     key: string,
-    targets: { id: string; label: string }[],
+    targets: { fieldId: string; label: string }[],
   ) => {
     setCompletionTargets((prev) => {
       if (targets.length === 0) {
@@ -729,17 +948,25 @@ export default function ReportForm({
    * En enhet med avvik overskrives aldri – der må radioknappen brukes.
    */
   const completeUnit = (unit: UnitEntry, unitNumber: number) => {
-    const imageCounts: Record<string, number> = {};
-    for (const field of fields) {
-      if (field.type !== "IMAGE") continue;
-      imageCounts[field.id] =
-        photoCounts[`${unit.key}:${field.id}`] ??
-        parseImageUrls(unit.answers[field.id]).length;
-    }
+    const imageCounts = imageCountsForUnit(unit);
+    const pendingImageCounts = pendingImageCountsForUnit(unit);
 
-    const check = evaluateUnitCompletion({ unit, fields, imageCounts });
+    const check = evaluateUnitCompletion({
+      unit,
+      fields,
+      imageCounts,
+      pendingImageCounts,
+    });
     if (!check.ok) {
       if (check.blocker.kind === "status-approved") return;
+      if (check.blocker.kind === "uploading") {
+        setCompletionNotices((prev) => ({
+          ...prev,
+          [unit.key]: { kind: "uploading" },
+        }));
+        setUnitCompletionTargets(unit.key, []);
+        return;
+      }
       if (check.blocker.kind === "status-deviation") {
         setCompletionNotices((prev) => ({
           ...prev,
@@ -778,7 +1005,7 @@ export default function ReportForm({
       setUnitCompletionTargets(
         unit.key,
         missing.map((entry) => ({
-          id: checkpointAnchorId(formId, unit.key, entry.fieldId),
+          fieldId: entry.fieldId,
           label: entry.label,
         })),
       );
@@ -813,10 +1040,7 @@ export default function ReportForm({
 
   /** Vanlig radiovalg skal alltid vinne over en pågående angre-toast. */
   const changeUnitStatus = (key: string, status: UnitEntry["status"]) => {
-    if (undoState.undo?.unitKey === key) {
-      clearUndoTimer();
-      dispatchUndo({ type: "clear" });
-    }
+    clearCompletionUndoFor(key);
     clearCompletionNotice(key);
     patchUnit(key, { status });
   };
@@ -852,6 +1076,9 @@ export default function ReportForm({
       }),
     }));
     clearCompletionNotice(unitKey);
+    // Hurtigfullføringen av samme enhet må ikke tilby «Angre» som setter
+    // statusen tilbake til uvurdert etter at feltene er fylt på nytt.
+    clearCompletionUndoFor(unitKey);
     setAllOkUndo((prev) => ({
       ...prev,
       [unitKey]: { count: targets.length, previous },
@@ -871,6 +1098,7 @@ export default function ReportForm({
   const undoAllFieldsOk = (unitKey: string) => {
     const entry = allOkUndo[unitKey];
     if (!entry) return;
+    clearCompletionUndoFor(unitKey);
 
     setState((s) => ({
       ...s,
@@ -910,13 +1138,19 @@ export default function ReportForm({
   };
 
   const removeUnit = (key: string) => {
-    if (undoState.undo?.unitKey === key) {
-      clearUndoTimer();
-      dispatchUndo({ type: "clear" });
-    }
+    clearCompletionUndoFor(key);
     clearCompletionNotice(key);
+    // Enhetslokal midlertidig tilstand må ryddes sammen med raden, ellers kan
+    // en senere rad med samme nøkkel (eller en ny sidetilstand) arve et gammelt
+    // «Sett alle til OK»-angre eller en utdatert revisjon.
+    setAllOkUndo((prev) => dropUnitEntries(prev, key));
+    setFollowUps((prev) => dropUnitEntries(prev, key));
+    setFieldRevisions((prev) => dropUnitEntries(prev, key));
+    setPendingPhotoCounts((prev) => dropUnitEntries(prev, key));
+    setDuplicateProductUnitKey((prev) => (prev === key ? null : prev));
     setState((s) => ({ ...s, units: s.units.filter((u) => u.key !== key) }));
     scheduleSave();
+    pruneStaleFormIssues(formIssues);
   };
 
   /**
@@ -970,6 +1204,23 @@ export default function ReportForm({
       (unit) => unit.status !== "GODKJENT" && unit.status !== "AVVIK",
     );
 
+  // Påkrevde, synlige sjekkpunkter som mangler svar. Serveren avviser dem
+  // uansett; her stoppes skjemaet før forhåndskontrollen, også for bildefelt
+  // som bevisst ikke har HTML `required` (kamera og galleri er to innganger).
+  const missingRequired = findMissingRequiredAnswers(
+    units,
+    fields,
+    Object.fromEntries(
+      units.map((unit) => [unit.key, imageCountsForUnit(unit)]),
+    ),
+    Object.fromEntries(
+      units.map((unit) => [unit.key, pendingImageCountsForUnit(unit)]),
+    ),
+  );
+  // Bilder som fortsatt lastes opp eller ligger i kø må bli ferdige før en
+  // signert rapport låses, ellers blir bildet utelatt uten at montøren ser det.
+  const photosBusy = pendingPhotos > 0;
+
   // Fullføring tilbys bare når oppdraget ikke allerede er avsluttet.
   const showCompleteWorkOrderOption =
     workOrderStatus !== "COMPLETED" && workOrderStatus !== "CANCELLED";
@@ -999,6 +1250,24 @@ export default function ReportForm({
     customerSigned: boolean;
   } | null>(null);
   const bypassReview = useRef(false);
+  // Hindrer at et nytt bekreft-klikk sender inn på nytt mens server-handlingen
+  // pågår. Nullstilles av `SubmitButton` når innsendingen er over uten at
+  // siden navigerte (f.eks. avvist av serveren eller nettbrudd).
+  const submittingRef = useRef(false);
+  const handleSubmitIdle = useCallback(() => {
+    submittingRef.current = false;
+    bypassReview.current = false;
+  }, []);
+
+  /**
+   * Lukker forhåndskontrollen. Avkrysningen for å fullføre oppdraget
+   * nullstilles alltid, slik at den aldri står igjen som et usynlig
+   * standardvalg for en senere innsending.
+   */
+  const closeReview = () => {
+    setReviewOpen(false);
+    setCompleteWorkOrder(false);
+  };
 
   // Forsvinner nettet mens forhåndskontrollen står åpen, skal rapporten ikke
   // sendes. Vi lukker dialogen og skriver siste endring lokalt, slik at
@@ -1006,6 +1275,7 @@ export default function ReportForm({
   useEffect(() => {
     const onOffline = () => {
       setReviewOpen(false);
+      setCompleteWorkOrder(false);
       void writeLocalDraft();
     };
     window.addEventListener("offline", onOffline);
@@ -1018,17 +1288,38 @@ export default function ReportForm({
     if (!online) {
       event.preventDefault();
       bypassReview.current = false;
-      setReviewOpen(false);
+      closeReview();
       return;
     }
+    // En bekreftet innsending som allerede er sluppet gjennom: la nettleseren
+    // sende skjemaet. Flagget forbrukes her, så en gjentatt submit mens
+    // server-handlingen pågår havner i sperren lenger ned i stedet.
     if (bypassReview.current) {
       bypassReview.current = false;
       return;
     }
     event.preventDefault();
-    if (missingUnits || missingAssessment) return;
+    if (submittingRef.current) return;
+    dismissSubmitError();
+    if (missingUnits || missingAssessment || missingRequired.length > 0 || photosBusy) {
+      return;
+    }
+    const form = formRef.current;
+    if (!form) return;
+    // Påkrevde felt (tekst, valg, kommentar) valideres med appens egne,
+    // oversatte meldinger før forhåndskontrollen åpnes – ikke nettleserens
+    // egen melding på nettleserens språk.
+    const issues = validateFormControls(form, {
+      prefix: validationPrefix,
+      t,
+    });
+    setFormIssues(issues);
+    if (issues.length > 0) {
+      focusFormIssue(form, issues[0]);
+      return;
+    }
 
-    const payload = formRef.current ? readFormPayload(formRef.current) : {};
+    const payload = readFormPayload(form);
     const imageFieldIds = new Set(imageFields.map((field) => field.id));
     let photos = 0;
     for (const [key, value] of Object.entries(payload)) {
@@ -1056,19 +1347,58 @@ export default function ReportForm({
   };
 
   const confirmSubmit = () => {
+    const form = formRef.current;
     setReviewOpen(false);
     if (
-      !canSubmitReport({ online, missingUnits, missingAssessment }) ||
-      !formRef.current
-    )
+      submittingRef.current ||
+      !canSubmitReport({
+        online,
+        missingUnits,
+        missingAssessment,
+        missingRequired: missingRequired.length > 0,
+        photosBusy,
+      }) ||
+      !form
+    ) {
+      setCompleteWorkOrder(false);
       return;
+    }
+    // Samme oversatte validering som i handleSubmit, som en siste kontroll før
+    // skjemaet slippes gjennom.
+    const issues = validateFormControls(form, { prefix: validationPrefix, t });
+    if (issues.length > 0) {
+      setFormIssues(issues);
+      setCompleteWorkOrder(false);
+      focusFormIssue(form, issues[0]);
+      return;
+    }
+    submittingRef.current = true;
     bypassReview.current = true;
-    formRef.current.requestSubmit();
-    // Hvis nettleservalideringen stopper innsendingen, må neste klikk igjen
-    // åpne forhåndskontrollen i stedet for å sende direkte.
-    window.setTimeout(() => {
-      bypassReview.current = false;
-    }, 0);
+    form.requestSubmit();
+    // Nullstill avkrysningen etter at skjemaets FormData er hentet ut, så et
+    // tidligere valg ikke blir med på en senere innsending.
+    window.setTimeout(() => setCompleteWorkOrder(false), 0);
+  };
+
+  // Linjekommentaren (tilstandsfelt) holdes i state i tillegg til DOM-en, slik
+  // at et remount av feltet eller en kladdegjenoppretting beholder teksten når
+  // montøren velger et kommentarpliktig svar igjen. Selve innsendingen styres
+  // av om kommentarfeltet er synlig (se `StatusInput`).
+  const setLineComment = (unitKey: string, fieldId: string, value: string) => {
+    setState((s) => ({
+      ...s,
+      units: s.units.map((unit) =>
+        unit.key === unitKey
+          ? {
+              ...unit,
+              answers: {
+                ...unit.answers,
+                [lineCommentKey(fieldId)]: value,
+              },
+            }
+          : unit,
+      ),
+    }));
   };
 
   // Enhetslisten sendes som JSON, mens svarene sendes som vanlige felt
@@ -1111,7 +1441,14 @@ export default function ReportForm({
   );
   const deviationCount = units.filter((unit) => unit.status === "AVVIK").length;
   const firstImageFieldId = imageFields[0]?.id;
-  const photosHref = firstImageFieldId ? "#bilder" : "#sjekkpunkter";
+  const hasPhotosSection = imageFields.length > 0;
+  // Bare første synlige bildefelt i første synlige enhet får ankeret «bilder».
+  // Ellers ville flere enheter fått samme DOM-id, og hopplenken ville pekt
+  // vilkårlig på første treff.
+  const photoAnchorField = fields.find((field) => field.id === firstImageFieldId);
+  const photoAnchorUnitKey = photoAnchorField
+    ? units.find((unit) => isFieldVisible(photoAnchorField, unit.answers))?.key
+    : undefined;
   const draftProgressLabel =
     draftStatus === "saving"
       ? t("orders.reportForm.stepDraftSaving")
@@ -1143,11 +1480,10 @@ export default function ReportForm({
             : "clock";
 
   // Aktivt steg følger faktisk rulleposisjon. Bildesteget finnes bare når
-  // malen har et bildefelt; ellers hopper det til sjekkpunktene.
+  // malen har et bildefelt; ellers vises bare sjekkpunkter og signaturer.
   const [activeStep, setActiveStep] = useState<
     "sjekkpunkter" | "bilder" | "signer"
   >("sjekkpunkter");
-  const hasPhotosSection = imageFields.length > 0;
   useEffect(() => {
     const ids = hasPhotosSection
       ? (["sjekkpunkter", "bilder", "signer"] as const)
@@ -1185,11 +1521,12 @@ export default function ReportForm({
     };
   }, [hasPhotosSection]);
 
+  // Stegene nummereres etter hvilke som faktisk finnes: en mal uten bildefelt
+  // skal ikke vise et bildesteg som peker på en seksjon som ikke finnes.
   const stepItems = [
     {
       id: "sjekkpunkter" as const,
       href: "#sjekkpunkter",
-      number: 1,
       label: t("orders.reportForm.stepCheckpoints"),
       icon: "check" as const,
       count: `${checkpointProgress.answered}/${checkpointProgress.total}`,
@@ -1198,25 +1535,31 @@ export default function ReportForm({
         total: checkpointProgress.total,
       }),
     },
-    {
-      id: "bilder" as const,
-      href: photosHref,
-      number: 2,
-      label: t("orders.reportForm.stepPhotos"),
-      icon: "camera" as const,
-      count: `${photoCount}`,
-      countLabel: t("orders.imageUpload.uploaded", { count: photoCount }),
-    },
+    ...(hasPhotosSection
+      ? [
+          {
+            id: "bilder" as const,
+            href: photoAnchorUnitKey ? "#bilder" : "#sjekkpunkter",
+            label: t("orders.reportForm.stepPhotos"),
+            icon: "camera" as const,
+            count: photosBusy
+              ? `${photoCount}+${pendingPhotos}`
+              : `${photoCount}`,
+            countLabel: photosBusy
+              ? `${t("orders.imageUpload.uploaded", { count: photoCount })} · ${t("orders.imageUpload.uploadingShort")}`
+              : t("orders.imageUpload.uploaded", { count: photoCount }),
+          },
+        ]
+      : []),
     {
       id: "signer" as const,
       href: "#signer",
-      number: 3,
       label: t("orders.reportForm.stepSignatures"),
       icon: "pen" as const,
       count: `${signedCount}/2`,
       countLabel: t("orders.reportForm.stepSignatures"),
     },
-  ];
+  ].map((step, index) => ({ ...step, number: index + 1 }));
 
   const submitErrorMessages: Record<string, string> = {
     "ugyldig-data": t("orders.reportForm.errorInvalidData"),
@@ -1227,9 +1570,69 @@ export default function ReportForm({
     locked: t("orders.reportForm.errorLocked"),
     "legal-hold": t("orders.reportForm.errorLegalHold"),
   };
-  const submitErrorMessage = submitError
-    ? (submitErrorMessages[submitError] ?? t("orders.reportForm.errorGeneric"))
-    : undefined;
+  // Feilen fra en avvist innsending ble vist mens montøren rettet skjemaet;
+  // etter første endring eller nytt innsendingsforsøk er den utdatert.
+  const submitErrorMessage =
+    submitError && !submitErrorDismissed
+      ? (submitErrorMessages[submitError] ?? t("orders.reportForm.errorGeneric"))
+      : undefined;
+
+  // Samlet beskrivelse av hva som mangler: med enhetsnavn når rapporten har
+  // flere enheter, slik at montøren vet hvilken rad som mangler svar.
+  const missingRequiredSummary = (() => {
+    if (missingRequired.length === 0) return "";
+    if (!requiresUnits) {
+      return Array.from(new Set(missingRequired.map((entry) => entry.label))).join(
+        ", ",
+      );
+    }
+    return units
+      .map((unit, index) => {
+        const labels = Array.from(
+          new Set(
+            missingRequired
+              .filter((entry) => entry.unitKey === unit.key)
+              .map((entry) => entry.label),
+          ),
+        );
+        return labels.length > 0
+          ? `${t("orders.reportForm.unitName", { number: index + 1 })}: ${labels.join(", ")}`
+          : null;
+      })
+      .filter((line): line is string => line !== null)
+      .join(" · ");
+  })();
+
+  // Alle grunner til at innsendingen er sperret – ikke bare den første – så
+  // montøren ser hele listen uten flere runder. Også manglende vurdering
+  // navngir enhetene, på samme måte som manglende svar.
+  const missingAssessmentUnits = requiresUnits
+    ? units
+        .map((unit, index) =>
+          unit.status !== "GODKJENT" && unit.status !== "AVVIK"
+            ? t("orders.reportForm.unitName", { number: index + 1 })
+            : null,
+        )
+        .filter((label): label is string => label !== null)
+    : [];
+  const submitBlockedReasons = [
+    missingUnits ? t("orders.reportForm.noUnits") : null,
+    missingAssessment
+      ? [
+          t("orders.reportForm.missingAssessment"),
+          ...(missingAssessmentUnits.length > 0
+            ? [missingAssessmentUnits.join(", ")]
+            : []),
+        ].join(" ")
+      : null,
+    missingRequired.length > 0
+      ? t("orders.reportForm.missingRequired", {
+          fields: missingRequiredSummary,
+        })
+      : null,
+  ].filter((line): line is string => line !== null);
+  const submitBlockedReason =
+    submitBlockedReasons.length > 0 ? submitBlockedReasons.join(" ") : null;
 
   const signedLabel = t("orders.reportForm.reviewSigned");
   const notSignedLabel = t("orders.reportForm.reviewNotSigned");
@@ -1260,8 +1663,8 @@ export default function ReportForm({
     <form
       ref={formRef}
       action={submitReport}
-      onChange={scheduleSave}
-      onInput={scheduleSave}
+      onChange={handleFormEdit}
+      onInput={handleFormEdit}
       onSubmit={handleSubmit}
       className="report-form space-y-5"
     >
@@ -1460,6 +1863,11 @@ export default function ReportForm({
             <div>
               <h2 className="text-lg font-black text-paper">{t("orders.reportForm.unitsTitle")}</h2>
               <p className="text-2xs text-paper/70">{t("orders.reportForm.unitsHint")}</p>
+              {missingUnits && (
+                <p className="mt-1 text-xs font-bold text-warning-text">
+                  {t("orders.reportForm.noUnits")}
+                </p>
+              )}
             </div>
             <button
               type="button"
@@ -1476,18 +1884,6 @@ export default function ReportForm({
           </div>
         )}
 
-        {missingUnits && (
-          <p id="report-no-units-error" role="alert" className={PAPER_ERROR_BOX}>
-            {t("orders.reportForm.noUnits")}
-          </p>
-        )}
-
-        {missingAssessment && (
-          <p id="report-missing-assessment" role="alert" className={PAPER_WARNING_BOX}>
-            {t("orders.reportForm.missingAssessment")}
-          </p>
-        )}
-
         {units.map((unit, index) => (
           <div
             key={unit.key}
@@ -1502,7 +1898,9 @@ export default function ReportForm({
                   status={unit.status}
                   notice={completionNotices[unit.key]}
                   missingFields={completionTargets[unit.key]}
-                  onJumpToField={focusCheckpoint}
+                  onJumpToField={(fieldId) =>
+                    focusCheckpoint(checkpointAnchorId(formId, unit.key, fieldId))
+                  }
                   undoAvailable={undoState.undo?.unitKey === unit.key}
                   onComplete={() => completeUnit(unit, index + 1)}
                   onUndo={undoCompletion}
@@ -1766,14 +2164,24 @@ export default function ReportForm({
                             answers: { ...unit.answers, [field.id]: value },
                           });
                         }}
+                        onCommentChange={(comment) =>
+                          setLineComment(unit.key, field.id, comment)
+                        }
                         onImageCountChange={(count) => {
                           clearCompletionNotice(unit.key);
                           registerPhotoCount(`${unit.key}:${field.id}`, count);
                         }}
+                        onPendingPhotosChange={(count) =>
+                          registerPendingPhotoCount(
+                            `${unit.key}:${field.id}`,
+                            count,
+                          )
+                        }
                         workOrderId={workOrderId}
                         anchorId={
                           field.type === "IMAGE" &&
-                          field.id === firstImageFieldId
+                          field.id === firstImageFieldId &&
+                          unit.key === photoAnchorUnitKey
                             ? "bilder"
                             : undefined
                         }
@@ -1883,9 +2291,63 @@ export default function ReportForm({
       </div>
       </div>
 
-      {/* Sticky lagreknapp på mobil, så skjemaet kan fylles ut med én hånd.
-          CSS-en skjuler den mens et felt har fokus, se globals.css. */}
+      {/* Fast handlingslinje på mobil. CSS-en skjuler den mens et felt har
+          fokus, men beholder varsler og valideringsoppsummering synlige (uten
+          selve knappen), se globals.css. */}
       <div className="report-sticky-submit sticky bottom-0 z-20 -mx-4 border-t border-field-line bg-field/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+        <div className="report-submit-notices max-h-[40vh] space-y-2 overflow-y-auto">
+        {formIssues.length > 0 && (
+          <div
+            id="report-validation-summary"
+            role="alert"
+            className="mb-2 rounded-xl border-2 border-[var(--risk,#f04427)] bg-[var(--risk-surface,#fdf4f2)] px-3 py-2 text-sm text-[var(--risk-text,#b42318)]"
+          >
+            <p className="font-bold">
+              {t("components.formErrors.summary", { count: formIssues.length })}
+            </p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {formIssues.map((issue) => (
+                <li key={issue.fieldId}>
+                  <a
+                    href={`#${issue.anchorId}`}
+                    className="font-bold underline decoration-2 underline-offset-2"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      if (formRef.current) {
+                        focusFormIssue(formRef.current, issue);
+                      }
+                    }}
+                  >
+                    {issue.message}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {submitBlockedReason && (
+          <p
+            id="report-submit-reason"
+            role="status"
+            className={`${PAPER_WARNING_BOX} mb-2`}
+          >
+            {submitBlockedReasons.map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
+          </p>
+        )}
+        {!!photosBusy && (
+          <p
+            id="report-photos-busy"
+            role="status"
+            aria-live="polite"
+            className="mb-2 rounded-xl border border-signal/40 bg-signal/10 px-3 py-2 text-sm font-bold text-signal"
+          >
+            {t("orders.reportForm.photosBusy")}
+          </p>
+        )}
         {!online && (
           <p
             id="report-offline-notice"
@@ -1896,15 +2358,25 @@ export default function ReportForm({
             {t("orders.reportForm.offlineNotice")}
           </p>
         )}
+        </div>
+        <div className="report-submit-action">
         <SubmitButton
           isEditing={isEditing}
-          disabled={missingUnits || missingAssessment}
+          disabled={
+            missingUnits ||
+            missingAssessment ||
+            missingRequired.length > 0 ||
+            photosBusy
+          }
           offline={!online}
+          onIdle={handleSubmitIdle}
           descriptionIds={[
-            missingUnits ? "report-no-units-error" : "",
-            missingAssessment ? "report-missing-assessment" : "",
+            submitBlockedReason ? "report-submit-reason" : "",
+            formIssues.length > 0 ? "report-validation-summary" : "",
+            photosBusy ? "report-photos-busy" : "",
           ]}
         />
+        </div>
       </div>
 
       <ConfirmDialog
@@ -1913,8 +2385,7 @@ export default function ReportForm({
         description={reviewDescription}
         confirmLabel={t("orders.reportForm.reviewConfirm")}
         cancelLabel={t("orders.reportForm.reviewCancel")}
-        danger
-        onCancel={() => setReviewOpen(false)}
+        onCancel={closeReview}
         onConfirm={confirmSubmit}
       >
         {showCompleteWorkOrderOption && (

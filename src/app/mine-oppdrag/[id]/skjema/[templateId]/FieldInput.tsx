@@ -45,6 +45,7 @@ function StatusInput({
   defaultComment,
   onNeedsComment,
   onValueChange,
+  onCommentChange,
 }: {
   field: TemplateField;
   name: string;
@@ -54,12 +55,18 @@ function StatusInput({
   /** Sier fra til skjemaet når denne linjen krever en kommentar (brukes til advarsler). */
   onNeedsComment?: (needs: boolean) => void;
   onValueChange?: (value: string) => void;
+  /** Varsler skjemaet om kommentarteksten, så den ikke bare finnes i DOM-en. */
+  onCommentChange?: (comment: string) => void;
 }) {
   const options = fieldOptions(field);
   const triggers = commentTriggerOptions(field);
   const t = useTranslations("common");
   const [value, setValue] = useState(asText(defaultValue));
   const mustComment = triggers.includes(value);
+  // Kommentaren holdes i state, ikke bare i det betingede feltet: bytter
+  // montøren til et annet svar og tilbake, skal teksten han skrev stå der
+  // fortsatt – og den skal ikke forsvinne ut av skjemaet når feltet skjules.
+  const [comment, setComment] = useState(defaultComment ?? "");
 
   // Rapporterer tilstanden både ved første visning (f.eks. en opplåst rapport)
   // og hver gang montøren endrer valget.
@@ -129,11 +136,18 @@ function StatusInput({
             name={commentName}
             required
             rows={3}
-            defaultValue={defaultComment}
+            defaultValue={comment}
             placeholder={t("orders.fieldInput.commentPlaceholder")}
+            onChange={(next) => {
+              setComment(next);
+              onCommentChange?.(next);
+            }}
           />
         </div>
       ) : (
+        // Kommentaren blir liggende i komponentens state, men sendes ikke med
+        // når linjen ikke krever den: en usynlig kommentar skal ikke havne i en
+        // signert rapport. Bytter montøren svaret tilbake, står teksten der.
         <input type="hidden" name={commentName} value="" />
       )}
     </fieldset>
@@ -153,7 +167,9 @@ export default function FieldInput({
   defaultComment,
   onNeedsComment,
   onValueChange,
+  onCommentChange,
   onImageCountChange,
+  onPendingPhotosChange,
   workOrderId,
   anchorId,
 }: {
@@ -167,8 +183,12 @@ export default function FieldInput({
   onNeedsComment?: (needs: boolean) => void;
   /** Varsler skjemaet om svaret, slik at betingede felt kan vises/skjules. */
   onValueChange?: (value: string) => void;
+  /** Varsler skjemaet om kommentarteksten på linjen (bare for tilstandsfelt). */
+  onCommentChange?: (comment: string) => void;
   /** Antall ferdig opplastede bilder, til den levende stegstripen. */
   onImageCountChange?: (count: number) => void;
+  /** Antall bilder som venter på opplasting (minne eller lokal kø). */
+  onPendingPhotosChange?: (count: number) => void;
   /** Knytter opplastede bilder til oppdraget, slik at tilgangen kan styres. */
   workOrderId?: string;
   /** Valgfri anker-id, slik at stegstripen kan hoppe direkte til bildene. */
@@ -225,6 +245,7 @@ export default function FieldInput({
           defaultComment={defaultComment}
           onNeedsComment={onNeedsComment}
           onValueChange={onValueChange}
+          onCommentChange={onCommentChange}
         />
       );
 
@@ -321,6 +342,7 @@ export default function FieldInput({
             initialUrls={parseImageUrls(defaultValue)}
             workOrderId={workOrderId}
             onCountChange={onImageCountChange}
+            onPendingChange={onPendingPhotosChange}
           />
         </div>
       );

@@ -164,7 +164,10 @@ function mergeFormIntoState(
         }
         if (key.startsWith(lineCommentPrefix)) {
           const fieldId = key.slice(lineCommentPrefix.length);
-          if (fieldId) answers[lineCommentKey(fieldId)] = value;
+          // Tomt felt betyr at kommentaren er skjult fordi linjen ikke krever
+          // den. Teksten ligger i state og skal overleve gjenopprettingen til
+          // montøren eventuelt velger et kommentarpliktig svar igjen.
+          if (fieldId && value !== "") answers[lineCommentKey(fieldId)] = value;
         }
       }
 

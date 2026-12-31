@@ -18,6 +18,10 @@ export type ReportSubmitGate = {
   missingUnits?: boolean;
   /** En eller flere enheter mangler en vurdering (godkjent/avvik). */
   missingAssessment?: boolean;
+  /** Ett eller flere påkrevde, synlige sjekkpunkter mangler svar. */
+  missingRequired?: boolean;
+  /** Bilder laster fortsatt opp eller ligger i den lokale køen. */
+  photosBusy?: boolean;
 };
 
 export function canSubmitReport({
@@ -25,8 +29,17 @@ export function canSubmitReport({
   pending = false,
   missingUnits = false,
   missingAssessment = false,
+  missingRequired = false,
+  photosBusy = false,
 }: ReportSubmitGate): boolean {
-  return online && !pending && !missingUnits && !missingAssessment;
+  return (
+    online &&
+    !pending &&
+    !missingUnits &&
+    !missingAssessment &&
+    !missingRequired &&
+    !photosBusy
+  );
 }
 
 function subscribeToConnectivity(callback: () => void): () => void {

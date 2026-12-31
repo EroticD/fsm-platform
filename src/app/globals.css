@@ -538,7 +538,27 @@ textarea::placeholder {
     display: none;
   }
 
+  /* Har linjen et varsel eller en valideringsoppsummering, skal den bli
+     stående synlig også mens et felt har fokus, så forklaringen ikke
+     forsvinner når valideringen flytter fokus til første feilfelt. Selve
+     send-knappen skjules fortsatt mens montøren skriver. */
+  .report-form:has(input:focus, textarea:focus, select:focus)
+    .report-sticky-submit:has(.report-submit-notices > *) {
+    display: block;
+  }
+
+  .report-form:has(input:focus, textarea:focus, select:focus)
+    .report-sticky-submit .report-submit-action {
+    display: none;
+  }
+
   html:has(.report-form) {
     scroll-padding-bottom: 9rem;
+  }
+
+  /* Med varsler i den faste linjen må rullefeltet gi plass til dem også, så
+     et fokusert felt ikke havner bak oppsummeringen. */
+  html:has(.report-submit-notices > *) {
+    scroll-padding-bottom: 22rem;
   }
 }

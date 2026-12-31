@@ -31,13 +31,13 @@ export default function UnitCompletionHeader({
   status: UnitStatus;
   notice?: UnitCompletionNotice;
   /**
-   * De manglende sjekkpunktene med anker-id, i samme rekkefølge som
-   * `notice.fields`. Hvert punkt blir en egen hopplenke i stedet for én lang
-   * kommaseparert tekst.
+   * De manglende sjekkpunktene i samme rekkefølge som `notice.fields`. Hvert
+   * punkt blir en egen hopplenke i stedet for én lang kommaseparert tekst.
+   * Bare `fieldId` sendes; skjemaet eier anker-id-en og regner den ut ved klikk.
    */
-  missingFields?: { id: string; label: string }[];
-  /** Ruller til feltet og setter fokus på første svaralternativ. */
-  onJumpToField?: (anchorId: string) => void;
+  missingFields?: { fieldId: string; label: string }[];
+  /** Hopper til feltet med denne felt-id-en i samme enhet. */
+  onJumpToField?: (fieldId: string) => void;
   undoAvailable: boolean;
   onComplete: () => void;
   onUndo: () => void;
@@ -164,7 +164,7 @@ export default function UnitCompletionHeader({
   // skjemaet, som eier feltene; her er de bare adresser.
   const missingPoints =
     notice?.kind === "missing" || notice?.kind === "trigger"
-      ? missingFields.filter((entry) => entry.id !== "")
+      ? missingFields.filter((entry) => entry.fieldId !== "")
       : [];
   const missingLabels =
     notice?.kind === "missing"
@@ -198,6 +198,8 @@ export default function UnitCompletionHeader({
     );
   } else if (notice?.kind === "deviation") {
     leadLines.push(t("orders.reportForm.swipeDeviationBlocked"));
+  } else if (notice?.kind === "uploading") {
+    leadLines.push(t("orders.reportForm.swipePhotosUploading"));
   }
 
   // Uten anker-id-er (eller for en fremmed bruker av komponenten) faller
@@ -323,10 +325,10 @@ export default function UnitCompletionHeader({
                 )}
                 <ul className="flex flex-wrap gap-1.5">
                   {missingPoints.map((point) => (
-                    <li key={point.id}>
+                    <li key={point.fieldId}>
                       <button
                         type="button"
-                        onClick={() => onJumpToField?.(point.id)}
+                        onClick={() => onJumpToField?.(point.fieldId)}
                         aria-label={t("orders.reportForm.jumpToMissingField", {
                           field: point.label,
                         })}

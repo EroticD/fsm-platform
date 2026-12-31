@@ -309,6 +309,39 @@ describe("restoreLocalDraft", () => {
     ]);
   });
 
+  it("beholder en lagret linjekommentar når skjemaet sender tomt fordi linjen ikke krever den", () => {
+    const restored = restoreLocalDraft({
+      requiresUnits: true,
+      fallback: seed(),
+      snapshot: {
+        state: {
+          counter: 1,
+          units: [
+            {
+              key: "unit-0",
+              productId: "",
+              label: "Port Nord",
+              serialNumber: "",
+              location: "",
+              status: "UNASSESSED",
+              comment: "",
+              answers: { f1: "OK", "f1__kommentar": "Må følges opp" },
+            },
+          ],
+        },
+        form: {
+          "answer__unit-0__f1": "OK",
+          "linecomment__unit-0__f1": "",
+        },
+      },
+    });
+
+    expect(restored?.state.units[0].answers).toMatchObject({
+      f1: "OK",
+      "f1__kommentar": "Må følges opp",
+    });
+  });
+
   it("avviser kladder uten brukbar state", () => {
     expect(
       restoreLocalDraft({

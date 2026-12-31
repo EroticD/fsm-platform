@@ -9,11 +9,11 @@
 
 | Felt | Verdi |
 | --- | --- |
-| Dato | 2026-12-21 |
-| Kodegren | `master` og `dev` @ `v0.11.8` |
-| Versjon | 0.11.8 (`v0.11.8`) |
+| Dato | 2026-12-30 |
+| Kodegren | `master` og `dev` @ `v0.11.10` |
+| Versjon | 0.11.10 (`v0.11.10`) |
 | Repository | 148 Prisma-modeller, 39 enums, 114 `page.tsx`, 131 API-ruter, 24 moduler |
-| Tester | 480 testfiler, 4 444 enhetstester, 14 E2E-spesifikasjoner |
+| Tester | 481 testfiler, 4 451 enhetstester, 14 E2E-spesifikasjoner |
 | P0 | Ingen åpne P0 |
 | P1 | 7 produksjons-/governanceoppgaver |
 | P2 | 7 integrasjonsoppgaver |
@@ -76,6 +76,16 @@ kjernefunksjonalitet.
   rollemping, break-glass.
 - **Felt:** PWA/Capacitor-skall, skann/QR, offline-cache, dypelenker til
   kart, tidsregistrering per dag, kjøring/utlegg og lønnseksport (CSV).
+- **Rapportskjemaet – klikkbane- og tilstandsfikser (2026-12-30):**
+  forhåndskontrollen starter ikke lenger med «Marker oppdraget som fullført»
+  avkrysset og nullstiller valget når dialogen lukkes; linjekommentarer beholdes
+  når svaret byttes og tilbake, uten å følge med en skjult linje i rapporten;
+  lokal kladdegjenoppretting sperrer autolagring til feltene er rendret på nytt;
+  hopplenkene til manglende sjekkpunkter lagrer felt-id og regner ut ankeret ved
+  klikk; «Sett alle til OK», hurtigfullføring og sletting rydder hverandres
+  angre- og feiltilstand; bekreft-knappen kan ikke sende inn to ganger mens
+  server-handlingen pågår; stegstripen skjuler bilde-steget når malen ikke har
+  bildefelt.
 
 ### Ruting, kalender og produktmoduler
 
