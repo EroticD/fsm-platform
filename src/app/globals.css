@@ -514,51 +514,17 @@ textarea::placeholder {
 }
 
 /*
- * Rapportskjemaet på mobil. Den sticky lagreknappen skjules mens et felt har
- * fokus, slik at den ikke dekker feltet eller tastaturet. Ekstra bunnpadding
- * sørger for at siste felt kan rulles opp over knappen når den vises igjen.
+ * Rapportskjemaet på mobil: iOS zoomer inn i skjemafelt når tekststørrelsen
+ * er under 16 px. Hold feltene på 16 px, men la avkrysningsbokser og
+ * radioknapper beholde sin lille visuelle størrelse.
+ *
+ * Send-seksjonen ligger i normal dokumentflyt nederst i skjemaet, så det
+ * trengs ingen faste bunnavstander eller skjulte handlingslinjer her.
  */
 @media (max-width: 639px) {
-  /* iOS zoomer inn i skjemafelt når tekststørrelsen er under 16 px. Hold
-     feltene på 16 px på mobil, men la avkrysningsbokser og radioknapper
-     beholde sin lille visuelle størrelse. */
   input:not([type="checkbox"]):not([type="radio"]),
   select,
   textarea {
     font-size: 16px;
-  }
-
-  /* Ligg over den faste mobilmenyen, ikke bak den. */
-  .report-sticky-submit {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 3.75rem);
-  }
-
-  .report-form:has(input:focus, textarea:focus, select:focus)
-    .report-sticky-submit {
-    display: none;
-  }
-
-  /* Har linjen et varsel eller en valideringsoppsummering, skal den bli
-     stående synlig også mens et felt har fokus, så forklaringen ikke
-     forsvinner når valideringen flytter fokus til første feilfelt. Selve
-     send-knappen skjules fortsatt mens montøren skriver. */
-  .report-form:has(input:focus, textarea:focus, select:focus)
-    .report-sticky-submit:has(.report-submit-notices > *) {
-    display: block;
-  }
-
-  .report-form:has(input:focus, textarea:focus, select:focus)
-    .report-sticky-submit .report-submit-action {
-    display: none;
-  }
-
-  html:has(.report-form) {
-    scroll-padding-bottom: 9rem;
-  }
-
-  /* Med varsler i den faste linjen må rullefeltet gi plass til dem også, så
-     et fokusert felt ikke havner bak oppsummeringen. */
-  html:has(.report-submit-notices > *) {
-    scroll-padding-bottom: 22rem;
   }
 }

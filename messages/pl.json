@@ -1454,6 +1454,7 @@
         "noUnits": "Nie dodano żadnych urządzeń. Dodaj co najmniej jedno urządzenie, zanim będzie można wysłać raport.",
         "missingAssessment": "⛔ Każde urządzenie musi zostać ocenione jako Zatwierdzone lub Odchylenie, zanim będzie można wysłać raport.",
         "missingRequired": "⛔ Wymagany punkt kontrolny nie ma odpowiedzi: {fields}",
+        "jumpToMissing": "Przejdź do brakujących pól:",
         "photosBusy": "⏳ Zdjęcia wciąż się przesyłają lub czekają w kolejce. Poczekaj, aż to się zakończy, zanim wyślesz raport.",
         "unitTitle": "🔧 Urządzenie {number}",
         "unitName": "Urządzenie {number}",
